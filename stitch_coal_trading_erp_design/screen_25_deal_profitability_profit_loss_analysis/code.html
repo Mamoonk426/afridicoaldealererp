@@ -1,0 +1,401 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "on-error": "#ffffff",
+          "inverse-surface": "#233144",
+          "tertiary": "#000000",
+          "outline": "#76777d",
+          "surface-bright": "#f8f9ff",
+          "on-secondary-fixed": "#2a1700",
+          "outline-variant": "#c6c6cd",
+          "inverse-primary": "#c0c6db",
+          "error-container": "#ffdad6",
+          "on-error-container": "#93000a",
+          "surface-container-lowest": "#ffffff",
+          "inverse-on-surface": "#ebf1ff",
+          "on-tertiary-container": "#069669",
+          "on-tertiary": "#ffffff",
+          "on-primary-fixed": "#141b2b",
+          "secondary-container": "#fea619",
+          "tertiary-container": "#002114",
+          "primary-fixed": "#dce2f7",
+          "error": "#ba1a1a",
+          "on-primary-fixed-variant": "#404758",
+          "tertiary-fixed-dim": "#68dba9",
+          "on-tertiary-fixed": "#002114",
+          "surface-container": "#e6eeff",
+          "on-secondary-fixed-variant": "#653e00",
+          "on-secondary-container": "#684000",
+          "surface-container-high": "#dde9ff",
+          "primary-fixed-dim": "#c0c6db",
+          "on-surface-variant": "#45464c",
+          "surface-tint": "#575e70",
+          "on-secondary": "#ffffff",
+          "surface-container-low": "#eff4ff",
+          "surface": "#f8f9ff",
+          "on-background": "#0d1c2f",
+          "on-surface": "#0d1c2f",
+          "primary": "#000000",
+          "on-primary-container": "#7d8497",
+          "tertiary-fixed": "#85f8c4",
+          "on-tertiary-fixed-variant": "#005137",
+          "surface-dim": "#ccdbf4",
+          "secondary-fixed-dim": "#ffb95f",
+          "secondary-fixed": "#ffddb8",
+          "secondary": "#855300",
+          "on-primary": "#ffffff",
+          "surface-variant": "#d5e3fd",
+          "background": "#f8f9ff",
+          "surface-container-highest": "#d5e3fd",
+          "primary-container": "#141b2b"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "gutter": "1rem",
+          "margin": "1.5rem",
+          "gutter-compact": "0.5rem",
+          "margin-compact": "1rem",
+          "space-xs": "0.25rem",
+          "space-xl": "1.5rem",
+          "space-md": "0.75rem",
+          "space-sm": "0.5rem",
+          "space-lg": "1rem"
+        },
+        "fontFamily": {
+          "body-lg": ["Inter"],
+          "body-sm": ["Inter"],
+          "label-lg": ["Inter"],
+          "headline-md": ["Inter"],
+          "headline-sm": ["Inter"],
+          "tabular-numeric-md": ["Inter"],
+          "label-md": ["Inter"],
+          "tabular-numeric-lg": ["Inter"],
+          "body-md": ["Inter"],
+          "tabular-numeric-sm": ["Inter"],
+          "headline-xl": ["Inter"],
+          "title-md": ["Inter"],
+          "headline-lg": ["Inter"],
+          "label-sm": ["Inter"]
+        },
+        "fontSize": {
+          "body-lg": ["1rem", {"lineHeight": "1.5rem", "fontWeight": "400"}],
+          "body-sm": ["0.75rem", {"lineHeight": "1rem", "fontWeight": "400"}],
+          "label-lg": ["0.875rem", {"lineHeight": "1.25rem", "fontWeight": "500"}],
+          "headline-md": ["1.25rem", {"lineHeight": "1.75rem", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "headline-sm": ["1.125rem", {"lineHeight": "1.5rem", "fontWeight": "600"}],
+          "tabular-numeric-md": ["0.875rem", {"lineHeight": "1.25rem", "fontWeight": "600"}],
+          "label-md": ["0.75rem", {"lineHeight": "1rem", "letterSpacing": "0.025em", "fontWeight": "600"}],
+          "tabular-numeric-lg": ["1.5rem", {"lineHeight": "1.75rem", "fontWeight": "700"}],
+          "body-md": ["0.875rem", {"lineHeight": "1.25rem", "fontWeight": "400"}],
+          "tabular-numeric-sm": ["0.75rem", {"lineHeight": "1rem", "fontWeight": "500"}],
+          "headline-xl": ["2rem", {"lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+          "title-md": ["1rem", {"lineHeight": "1.5rem", "fontWeight": "600"}],
+          "headline-lg": ["1.5rem", {"lineHeight": "2rem", "letterSpacing": "-0.015em", "fontWeight": "700"}],
+          "label-sm": ["0.6875rem", {"lineHeight": "0.875rem", "letterSpacing": "0.05em", "fontWeight": "600"}]
+        }
+      }
+    }
+  }</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[240px] bg-[#111827] z-50 flex flex-col justify-between select-none shadow-[0_1px_8px_rgba(0,0,0,0.2)]"><div class="flex flex-col"><div class="px-space-lg pt-space-lg pb-space-md flex items-center gap-space-sm"><div class="w-9 h-9 rounded bg-[#1e293b] flex items-center justify-center shrink-0"><svg class="w-6 h-6 text-[#F59E0B]" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3L2 19h20L12 3zm0 4.5l6.5 10.5h-13L12 7.5z"></path><polygon fill="#111827" points="12,10 15,15 9,15"></polygon></svg></div><div class="flex flex-col min-w-0"><span class="text-[#F8FAFC] font-title-md text-title-md font-semibold tracking-tight truncate leading-tight">Coal Trading ERP</span><span class="text-[#94A3B8] font-label-sm text-label-sm tracking-widest font-semibold uppercase">BUSINESS MANAGEMENT</span></div></div><div class="px-space-md mt-space-sm"><nav class="flex flex-col gap-0.5" data-active-classes="bg-[#F59E0B]/15 text-[#F59E0B] font-semibold border-l-4 border-[#F59E0B] pl-2.5"><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="dashboard" href="#"><span class="font-label-lg text-label-lg">Dashboard</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="coal-deals" href="#"><span class="font-label-lg text-label-lg">Coal Deals</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="pending-sales" href="#"><span class="font-label-lg text-label-lg">Pending Sales</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="dispatches" href="#"><span class="font-label-lg text-label-lg">Dispatches</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="parties-and-ledgers" href="#"><span class="font-label-lg text-label-lg">Parties &amp; Ledgers</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="bank-and-cash" href="#"><span class="font-label-lg text-label-lg">Bank &amp; Cash</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="expenses" href="#"><span class="font-label-lg text-label-lg">Expenses</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="reports" href="#"><span class="font-label-lg text-label-lg">Reports</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="settings" href="#"><span class="font-label-lg text-label-lg">Settings</span></a></nav></div></div><div class="px-space-md pb-space-lg pt-space-sm"><div class="flex items-center gap-space-sm px-space-sm py-space-sm rounded bg-[#1e293b]/70"><span class="material-symbols-outlined text-[#94A3B8] text-[20px]">account_circle</span><div class="flex flex-col min-w-0"><span class="text-[#F8FAFC] font-label-md text-label-md leading-tight">Dealer</span><span class="text-[#64748B] font-label-sm text-label-sm">Desk Operator</span></div></div></div></aside><div class="pl-[240px]"><header class="fixed top-0 left-[240px] right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-xl"><div class="flex flex-col justify-center"><div class="flex items-center gap-1.5 text-on-surface-variant font-label-sm text-label-sm"><span class="text-on-surface-variant/70">Dashboard</span><span class="text-outline-variant">/</span><span class="text-on-surface font-medium">Reports</span></div><div class="flex items-baseline gap-space-sm mt-0.5"><h1 class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">Reports Center</h1><span class="text-on-surface-variant font-body-sm text-body-sm hidden md:inline">— Access trading, financial, and operational reports.</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md bg-surface-container-low px-space-sm py-1 rounded"><span class="material-symbols-outlined text-[16px]">schedule</span><span>UTC+05:30</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-16 min-h-screen bg-[#F8FAFC] p-space-xl"><div class="flex flex-col w-full">
+<!-- Top Navigation & Header Row -->
+<div class="flex flex-col md:flex-row md:items-center justify-between pb-space-lg mb-space-md">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5 text-on-surface-variant font-label-sm text-label-sm mb-1">
+<span>Reports</span>
+<span class="text-outline-variant">/</span>
+<span class="text-on-surface font-label-sm text-label-sm">Deal Profitability</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Deal Profitability &amp; Profit/Loss</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">Analyze finalized deal revenue, costs, and trading profit.</p>
+</div>
+<div class="mt-space-md md:mt-0 flex items-center">
+<button class="inline-flex items-center justify-center gap-space-xs h-[44px] px-space-lg bg-surface-container-lowest text-on-surface font-label-lg text-label-lg rounded-[10px] shadow-[0_2px_4px_rgba(0,0,0,0.02),0_1px_1px_rgba(0,0,0,0.04)] hover:bg-surface-container-low transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+<span>Back to Reports</span>
+</button>
+</div>
+</div>
+<!-- Four Financial KPI Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-space-lg mb-space-xl">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest p-[22px] rounded-[14px] shadow-[0_4px_12px_rgba(15,23,42,0.03),0_1px_2px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-md">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Finalized Sales Revenue</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</div>
+</div>
+<div>
+<div class="font-tabular-numeric-lg text-tabular-numeric-lg text-on-surface tracking-tight">Rs 1,165,000</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Revenue from 2 completed deals</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest p-[22px] rounded-[14px] shadow-[0_4px_12px_rgba(15,23,42,0.03),0_1px_2px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-md">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Related Purchase Costs</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span>
+</div>
+</div>
+<div>
+<div class="font-tabular-numeric-lg text-tabular-numeric-lg text-on-surface tracking-tight">Rs 1,060,000</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Cost of the 2 finalized deals</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest p-[22px] rounded-[14px] shadow-[0_4px_12px_rgba(15,23,42,0.03),0_1px_2px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-md">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Direct Deal Expenses</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">description</span>
+</div>
+</div>
+<div>
+<div class="font-tabular-numeric-lg text-tabular-numeric-lg text-on-surface tracking-tight">Rs 27,000</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Known costs of finalized deals</div>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="bg-surface-container-lowest p-[22px] rounded-[14px] shadow-[0_4px_12px_rgba(15,23,42,0.03),0_1px_2px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-md">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Trading Profit</span>
+<div class="w-9 h-9 rounded-lg bg-[#059669]/10 flex items-center justify-center text-[#059669]">
+<span class="material-symbols-outlined text-[20px]">trending_up</span>
+</div>
+</div>
+<div>
+<div class="font-tabular-numeric-lg text-tabular-numeric-lg text-[#059669] tracking-tight">Rs 78,000</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Before general operating expenses</div>
+</div>
+</div>
+</div>
+<!-- Search & Filter Toolbar -->
+<div class="bg-surface-container-lowest p-[18px] rounded-[12px] shadow-[0_2px_8px_rgba(15,23,42,0.02),0_1px_2px_rgba(15,23,42,0.03)] mb-space-xl flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex flex-wrap items-center gap-space-md">
+<!-- Search -->
+<div class="relative w-[320px]">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none">search</span>
+<input class="w-full h-[44px] pl-10 pr-space-md bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-[10px] shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)] focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/30" placeholder="Search by Deal ID or truck number..." type="text">
+</div>
+<!-- Filter 1 -->
+<div class="relative">
+<button class="h-[44px] px-space-md bg-surface-container-low text-on-surface font-label-md text-label-md rounded-[10px] flex items-center gap-space-sm hover:bg-surface-container transition-colors" type="button">
+<span>All Sale Statuses</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+</div>
+<!-- Filter 2 -->
+<div class="relative">
+<button class="h-[44px] px-space-md bg-surface-container-low text-on-surface font-label-md text-label-md rounded-[10px] flex items-center gap-space-sm hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">calendar_today</span>
+<span>All Dates</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+</div>
+</div>
+<!-- Reset Action -->
+<div>
+<button class="h-[44px] px-space-md text-on-surface-variant hover:text-on-surface font-label-md text-label-md flex items-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+<span>Reset Filters</span>
+</button>
+</div>
+</div>
+<!-- Main Deal Profitability Table -->
+<div class="bg-surface-container-lowest p-[22px] rounded-[14px] shadow-[0_4px_12px_rgba(15,23,42,0.03),0_1px_2px_rgba(15,23,42,0.04)] mb-space-xl">
+<div class="flex items-center justify-between pb-space-lg mb-space-md">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Deal Profitability</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Financial results for completed and pending coal deals.</p>
+</div>
+<span class="bg-surface-container-low text-on-surface font-label-sm text-label-sm px-space-sm py-1 rounded-full">3 Deals</span>
+</div>
+<div class="w-full overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low/50">
+<th class="py-3 px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider rounded-l-lg">Deal</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Parties</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Purchase Cost</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Sale Revenue</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Direct Expenses</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Trading Profit</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Sale Status</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider rounded-r-lg">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y-0">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-4 px-space-md align-middle">
+<div class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface font-semibold">DEAL-0001</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">18 Oct 2026 • LEA-1234</div>
+</td>
+<td class="py-4 px-space-md align-middle">
+<div class="font-body-md text-body-md text-on-surface">Supplier A</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Customer A</div>
+</td>
+<td class="py-4 px-space-md align-middle font-tabular-numeric-md text-tabular-numeric-md text-on-surface">
+              Rs 600,000
+            </td>
+<td class="py-4 px-space-md align-middle font-tabular-numeric-md text-tabular-numeric-md text-on-surface">
+              Rs 660,000
+            </td>
+<td class="py-4 px-space-md align-middle font-tabular-numeric-md text-tabular-numeric-md text-on-surface">
+              Rs 15,000
+            </td>
+<td class="py-4 px-space-md align-middle font-tabular-numeric-md text-tabular-numeric-md text-[#059669]">
+              Rs 45,000
+            </td>
+<td class="py-4 px-space-md align-middle">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-[#059669]/10 text-[#059669]">
+                Completed
+              </span>
+</td>
+<td class="py-4 px-space-md align-middle">
+<a class="font-label-md text-label-md text-on-surface hover:text-[#F59E0B] font-medium transition-colors" href="#">View Deal</a>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-4 px-space-md align-middle">
+<div class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface font-semibold">DEAL-0002</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">19 Oct 2026 • PSE-4578</div>
+</td>
+<td class="py-4 px-space-md align-middle">
+<div class="font-body-md text-body-md text-on-surface">Supplier B</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Not Assigned</div>
+</td>
+<td class="py-4 px-space-md align-middle font-tabular-numeric-md text-tabular-numeric-md text-on-surface">
+              Rs 546,000
+            </td>
+<td class="py-4 px-space-md align-middle font-tabular-numeric-md text-tabular-numeric-md text-on-surface-variant">
+              —
+            </td>
+<td class="py-4 px-space-md align-middle font-tabular-numeric-md text-tabular-numeric-md text-on-surface-variant">
+              —
+            </td>
+<td class="py-4 px-space-md align-middle font-tabular-numeric-md text-tabular-numeric-md text-on-surface-variant">
+              —
+            </td>
+<td class="py-4 px-space-md align-middle">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-[#F59E0B]/15 text-[#855300]">
+                Sale Pending
+              </span>
+</td>
+<td class="py-4 px-space-md align-middle">
+<a class="font-label-md text-label-md text-on-surface hover:text-[#F59E0B] font-medium transition-colors" href="#">View Deal</a>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-4 px-space-md align-middle">
+<div class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface font-semibold">DEAL-0003</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">19 Oct 2026 • LEC-8092</div>
+</td>
+<td class="py-4 px-space-md align-middle">
+<div class="font-body-md text-body-md text-on-surface">Supplier C</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Customer B</div>
+</td>
+<td class="py-4 px-space-md align-middle font-tabular-numeric-md text-tabular-numeric-md text-on-surface">
+              Rs 460,000
+            </td>
+<td class="py-4 px-space-md align-middle font-tabular-numeric-md text-tabular-numeric-md text-on-surface">
+              Rs 505,000
+            </td>
+<td class="py-4 px-space-md align-middle font-tabular-numeric-md text-tabular-numeric-md text-on-surface">
+              Rs 12,000
+            </td>
+<td class="py-4 px-space-md align-middle font-tabular-numeric-md text-tabular-numeric-md text-[#059669]">
+              Rs 33,000
+            </td>
+<td class="py-4 px-space-md align-middle">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-[#059669]/10 text-[#059669]">
+                Completed
+              </span>
+</td>
+<td class="py-4 px-space-md align-middle">
+<a class="font-label-md text-label-md text-on-surface hover:text-[#F59E0B] font-medium transition-colors" href="#">View Deal</a>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination -->
+<div class="flex items-center justify-between pt-space-lg mt-space-md">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Showing 1–3 of 3 deals</span>
+<div class="flex items-center gap-1">
+<button class="w-8 h-8 rounded flex items-center justify-center text-outline-variant cursor-not-allowed" disabled="" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button class="w-8 h-8 rounded bg-surface-container text-on-surface font-label-md text-label-md flex items-center justify-center font-semibold" type="button">
+          1
+        </button>
+<button class="w-8 h-8 rounded flex items-center justify-center text-outline-variant cursor-not-allowed" disabled="" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Profit & Loss Summary Panel -->
+<div class="bg-surface-container-lowest p-[24px] rounded-[14px] shadow-[0_4px_12px_rgba(15,23,42,0.03),0_1px_2px_rgba(15,23,42,0.04)] mb-space-lg">
+<div class="pb-space-md mb-space-md">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Profit &amp; Loss Summary</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Finalized trading results and overall profit availability.</p>
+</div>
+<div class="flex flex-col gap-3 max-w-2xl">
+<!-- Row 1 -->
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface-variant">Finalized Sales Revenue</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface">Rs 1,165,000</span>
+</div>
+<!-- Row 2 -->
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface-variant">Related Purchase Costs</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface">Rs 1,060,000</span>
+</div>
+<!-- Row 3 -->
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface-variant">Direct Deal Expenses</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface">Rs 27,000</span>
+</div>
+<!-- Divider -->
+<div class="h-px w-full bg-surface-container my-1"></div>
+<!-- Row 4 Emphasized -->
+<div class="flex items-center justify-between py-2 px-space-sm bg-surface-container-low rounded-lg">
+<span class="font-title-md text-title-md text-on-surface font-semibold">Trading Profit</span>
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg text-[#059669]">Rs 78,000</span>
+</div>
+<!-- Divider -->
+<div class="h-px w-full bg-surface-container my-1"></div>
+<!-- Row 5 -->
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-md text-body-md text-on-surface-variant">General Operating Expenses</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface-variant">—</span>
+</div>
+<!-- Row 6 -->
+<div class="flex items-center justify-between py-1.5">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">Net Business Profit</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface-variant">—</span>
+</div>
+</div>
+</div>
+<!-- Accounting Information Note -->
+<div class="bg-surface-container-low p-space-md rounded-[10px] flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] shrink-0">info</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">
+      Pending sales are excluded from finalized trading profit. General expenses are required to calculate overall net business profit.
+    </span>
+</div>
+</div></main></div></body></html>

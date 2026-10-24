@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "error-container": "#ffdad6",
+          "tertiary-fixed-dim": "#68dba9",
+          "surface-container-highest": "#d5e3fd",
+          "secondary-container": "#fea619",
+          "surface": "#f8f9ff",
+          "on-error": "#ffffff",
+          "on-background": "#0d1c2f",
+          "on-primary": "#ffffff",
+          "background": "#f8f9ff",
+          "on-secondary-container": "#684000",
+          "surface-container-lowest": "#ffffff",
+          "surface-container-low": "#eff4ff",
+          "on-secondary": "#ffffff",
+          "secondary": "#855300",
+          "tertiary": "#000000",
+          "surface-dim": "#ccdbf4",
+          "inverse-surface": "#233144",
+          "primary": "#000000",
+          "surface-bright": "#f8f9ff",
+          "on-tertiary-fixed-variant": "#005137",
+          "on-surface-variant": "#45464c",
+          "inverse-primary": "#c0c6db",
+          "tertiary-container": "#002114",
+          "surface-container-high": "#dde9ff",
+          "on-surface": "#0d1c2f",
+          "surface-variant": "#d5e3fd",
+          "surface-tint": "#575e70",
+          "on-primary-fixed": "#141b2b",
+          "primary-fixed-dim": "#c0c6db",
+          "on-tertiary-fixed": "#002114",
+          "on-tertiary-container": "#069669",
+          "secondary-fixed": "#ffddb8",
+          "on-secondary-fixed-variant": "#653e00",
+          "on-primary-fixed-variant": "#404758",
+          "outline": "#76777d",
+          "secondary-fixed-dim": "#ffb95f",
+          "on-tertiary": "#ffffff",
+          "primary-fixed": "#dce2f7",
+          "on-primary-container": "#7d8497",
+          "tertiary-fixed": "#85f8c4",
+          "surface-container": "#e6eeff",
+          "inverse-on-surface": "#ebf1ff",
+          "primary-container": "#141b2b",
+          "outline-variant": "#c6c6cd",
+          "on-error-container": "#93000a",
+          "on-secondary-fixed": "#2a1700",
+          "error": "#ba1a1a"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "margin-compact": "1rem",
+          "space-xl": "1.5rem",
+          "space-md": "0.75rem",
+          "gutter-compact": "0.5rem",
+          "space-lg": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "1rem",
+          "margin": "1.5rem",
+          "space-sm": "0.5rem"
+        },
+        "fontFamily": {
+          "headline-sm": [
+            "Inter"
+          ],
+          "label-lg": [
+            "Inter"
+          ],
+          "tabular-numeric-md": [
+            "Inter"
+          ],
+          "title-md": [
+            "Inter"
+          ],
+          "tabular-numeric-lg": [
+            "Inter"
+          ],
+          "body-sm": [
+            "Inter"
+          ],
+          "tabular-numeric-sm": [
+            "Inter"
+          ],
+          "label-md": [
+            "Inter"
+          ],
+          "headline-md": [
+            "Inter"
+          ],
+          "headline-lg": [
+            "Inter"
+          ],
+          "label-sm": [
+            "Inter"
+          ],
+          "body-md": [
+            "Inter"
+          ],
+          "headline-xl": [
+            "Inter"
+          ],
+          "body-lg": [
+            "Inter"
+          ]
+        },
+        "fontSize": {
+          "headline-sm": [
+            "1.125rem",
+            {
+              "lineHeight": "1.5rem",
+              "fontWeight": "600"
+            }
+          ],
+          "label-lg": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "fontWeight": "500"
+            }
+          ],
+          "tabular-numeric-md": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "fontWeight": "600"
+            }
+          ],
+          "title-md": [
+            "1rem",
+            {
+              "lineHeight": "1.5rem",
+              "fontWeight": "600"
+            }
+          ],
+          "tabular-numeric-lg": [
+            "1.5rem",
+            {
+              "lineHeight": "1.75rem",
+              "fontWeight": "700"
+            }
+          ],
+          "body-sm": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "fontWeight": "400"
+            }
+          ],
+          "tabular-numeric-sm": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "fontWeight": "500"
+            }
+          ],
+          "label-md": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0.025em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-md": [
+            "1.25rem",
+            {
+              "lineHeight": "1.75rem",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-lg": [
+            "1.5rem",
+            {
+              "lineHeight": "2rem",
+              "letterSpacing": "-0.015em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-sm": [
+            "0.6875rem",
+            {
+              "lineHeight": "0.875rem",
+              "letterSpacing": "0.05em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-md": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "fontWeight": "400"
+            }
+          ],
+          "headline-xl": [
+            "2rem",
+            {
+              "lineHeight": "2.5rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "body-lg": [
+            "1rem",
+            {
+              "lineHeight": "1.5rem",
+              "fontWeight": "400"
+            }
+          ]
+        }
+      }
+    }
+  }</script></head><body class="bg-background font-body-md text-body-md text-on-surface"><aside class="fixed left-0 top-0 h-full w-[240px] bg-primary-container z-50 flex flex-col justify-between py-space-lg px-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col gap-space-lg"><div class="flex items-center gap-space-md px-space-xs py-space-xs"><div class="w-9 h-9 rounded-lg bg-secondary-container flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-primary text-[22px]">terrain</span></div><div class="flex flex-col min-w-0"><span class="font-title-md text-title-md text-on-primary truncate tracking-tight">Coal Trading ERP</span><span class="font-label-sm text-label-sm text-on-primary-container tracking-wider uppercase font-semibold">BUSINESS MANAGEMENT</span></div></div><nav class="flex flex-col gap-space-xs" data-active-classes="bg-secondary-container/20 text-on-primary border-l-4 border-secondary-container font-semibold"><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="dashboard" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-secondary-container group-hover:text-secondary-container">dashboard</span><span class="font-label-lg text-label-lg">Dashboard</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="coal-deals" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">handshake</span><span class="font-label-lg text-label-lg">Coal Deals</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="pending-sales" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">pending_actions</span><span class="font-label-lg text-label-lg">Pending Sales</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="dispatches" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">local_shipping</span><span class="font-label-lg text-label-lg">Dispatches</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="parties-and-ledgers" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">menu_book</span><span class="font-label-lg text-label-lg">Parties &amp; Ledgers</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="bank-and-cash" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">account_balance</span><span class="font-label-lg text-label-lg">Bank &amp; Cash</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="expenses" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">receipt_long</span><span class="font-label-lg text-label-lg">Expenses</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="reports" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">monitoring</span><span class="font-label-lg text-label-lg">Reports</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="settings" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">settings</span><span class="font-label-lg text-label-lg">Settings</span></a></nav></div><div class="pt-space-md mt-auto border-t border-outline-variant/10"><div class="flex items-center gap-space-md px-space-sm py-space-xs rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 transition-colors"><span class="material-symbols-outlined text-[20px] text-on-primary-container">person</span><span class="font-label-lg text-label-lg text-on-primary">Dealer</span></div></div></aside><div class="pl-[240px]"><header class="fixed top-0 left-[240px] right-0 h-16 bg-surface-container-lowest/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-xl"><div class="flex items-center gap-space-sm"><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Terminal</span><span class="text-outline-variant">/</span><span class="font-label-md text-label-md text-on-surface">Desk 01</span></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs text-on-surface-variant mr-space-sm"><span class="material-symbols-outlined text-[18px] text-on-tertiary-container">check_circle</span><span class="font-label-sm text-label-sm text-on-surface-variant">Ledger Synced</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative w-full pt-16 bg-background min-h-screen px-space-xl py-space-lg"><div class="flex flex-col w-full gap-space-xl">
+<!-- Dynamic Sync for Navigation Active State -->
+<script>
+    (function() {
+      const navLinks = document.querySelectorAll('aside nav a');
+      navLinks.forEach(link => {
+        if (link.getAttribute('data-path') === 'coal-deals') {
+          link.classList.remove('text-on-primary-container');
+          link.classList.add('bg-secondary-container/20', 'text-on-primary', 'font-semibold');
+          link.style.borderLeft = '4px solid #fea619';
+          const icon = link.querySelector('.material-symbols-outlined');
+          if (icon) {
+            icon.classList.remove('text-on-primary-container');
+            icon.classList.add('text-secondary-container');
+          }
+        } else if (link.getAttribute('data-path') === 'dashboard') {
+          link.classList.remove('bg-secondary-container/20', 'text-on-primary', 'font-semibold');
+          link.style.borderLeft = 'none';
+          const icon = link.querySelector('.material-symbols-outlined');
+          if (icon) {
+            icon.classList.remove('text-secondary-container');
+            icon.classList.add('text-on-primary-container');
+          }
+        }
+      });
+    })();
+  </script>
+<!-- 1. PAGE HEADER -->
+<div class="flex items-center justify-between">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant">
+<span>Dashboard</span>
+<span class="text-outline-variant">/</span>
+<span class="text-on-surface font-semibold">Coal Deals</span>
+</div>
+<h1 class="font-headline-xl text-headline-xl text-on-surface tracking-tight">Coal Deals</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Manage coal purchases, sales, and transaction records.</p>
+</div>
+<!-- Primary Action Button: + New Deal -->
+<button class="h-[44px] px-[20px] rounded-[10px] bg-secondary-container hover:bg-secondary-fixed text-primary font-label-lg text-label-lg font-semibold flex items-center gap-space-xs shadow-[0_2px_4px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.04)] active:scale-[0.98] transition-all">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>+ New Deal</span>
+</button>
+</div>
+<!-- 2. TRANSACTION SUMMARY CARDS -->
+<div class="grid grid-cols-4 gap-space-lg">
+<!-- Card 1: Total Deals -->
+<div class="bg-surface-container-lowest rounded-[14px] p-[20px] shadow-[0_2px_8px_rgba(15,23,42,0.04),inset_0_1px_0_rgba(255,255,255,0.8)] flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Total Deals</span>
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg text-on-surface mt-space-xs">3</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Recorded coal deals</span>
+</div>
+<div class="w-11 h-11 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[22px]">receipt_long</span>
+</div>
+</div>
+<!-- Card 2: Completed Sales -->
+<div class="bg-surface-container-lowest rounded-[14px] p-[20px] shadow-[0_2px_8px_rgba(15,23,42,0.04),inset_0_1px_0_rgba(255,255,255,0.8)] flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Completed Sales</span>
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg text-on-tertiary-container mt-space-xs">2</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Sales finalized</span>
+</div>
+<div class="w-11 h-11 rounded-lg bg-tertiary-fixed/30 flex items-center justify-center text-on-tertiary-container">
+<span class="material-symbols-outlined text-[22px]">check_circle</span>
+</div>
+</div>
+<!-- Card 3: Pending Sales -->
+<div class="bg-surface-container-lowest rounded-[14px] p-[20px] shadow-[0_2px_8px_rgba(15,23,42,0.04),inset_0_1px_0_rgba(255,255,255,0.8)] flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Pending Sales</span>
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg text-secondary-container mt-space-xs">1</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Awaiting sale completion</span>
+</div>
+<div class="w-11 h-11 rounded-lg bg-secondary-fixed/40 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[22px]">schedule</span>
+</div>
+</div>
+<!-- Card 4: Draft Deals -->
+<div class="bg-surface-container-lowest rounded-[14px] p-[20px] shadow-[0_2px_8px_rgba(15,23,42,0.04),inset_0_1px_0_rgba(255,255,255,0.8)] flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Draft Deals</span>
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg text-on-surface mt-space-xs">0</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Unconfirmed entries</span>
+</div>
+<div class="w-11 h-11 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[22px]">edit_note</span>
+</div>
+</div>
+</div>
+<!-- 3. FILTER AND SEARCH TOOLBAR -->
+<div class="bg-surface-container-lowest rounded-[12px] p-[16px] shadow-[0_2px_8px_rgba(15,23,42,0.04)] flex items-center gap-[12px]">
+<!-- Search Bar -->
+<div class="relative w-[330px]">
+<span class="material-symbols-outlined absolute left-space-md top-1/2 -translate-y-1/2 text-[18px] text-outline">search</span>
+<input class="w-full h-[44px] pl-[38px] pr-space-md rounded-[10px] bg-surface-container-lowest text-on-surface font-body-md text-body-md placeholder:text-outline shadow-[inset_0_1px_3px_rgba(0,0,0,0.03)] focus:bg-surface-container-lowest focus:outline-none" placeholder="Search deals, parties, or trucks..." type="text"/>
+</div>
+<!-- Date Filter -->
+<button class="h-[44px] px-space-md rounded-[10px] bg-surface-container-lowest text-on-surface font-label-md text-label-md flex items-center gap-space-sm hover:bg-surface-container-low transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">calendar_today</span>
+<span>All Dates</span>
+<span class="material-symbols-outlined text-[18px] text-outline">expand_more</span>
+</button>
+<!-- Status Filter -->
+<button class="h-[44px] px-space-md rounded-[10px] bg-surface-container-lowest text-on-surface font-label-md text-label-md flex items-center gap-space-sm hover:bg-surface-container-low transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">tune</span>
+<span>All Statuses</span>
+<span class="material-symbols-outlined text-[18px] text-outline">expand_more</span>
+</button>
+<!-- Supplier Filter -->
+<button class="h-[44px] px-space-md rounded-[10px] bg-surface-container-lowest text-on-surface font-label-md text-label-md flex items-center gap-space-sm hover:bg-surface-container-low transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">corporate_fare</span>
+<span>All Suppliers</span>
+<span class="material-symbols-outlined text-[18px] text-outline">expand_more</span>
+</button>
+<!-- Reset Filter Action -->
+<button class="ml-auto h-[44px] px-space-md rounded-[10px] text-on-surface-variant hover:text-on-surface font-label-md text-label-md flex items-center gap-space-xs transition-colors group">
+<span class="material-symbols-outlined text-[18px] group-hover:rotate-180 transition-transform duration-300">refresh</span>
+<span>Reset Filters</span>
+</button>
+</div>
+<!-- 4. TRANSACTION STATUS TABS -->
+<div class="flex items-center gap-space-lg px-space-xs">
+<button class="relative py-space-sm text-on-surface font-label-lg text-label-lg font-semibold after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-secondary-container">
+      All Deals
+    </button>
+<button class="py-space-sm text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg font-medium transition-colors">
+      Completed
+    </button>
+<button class="py-space-sm text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg font-medium transition-colors">
+      Sale Pending
+    </button>
+<button class="py-space-sm text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg font-medium transition-colors">
+      Drafts
+    </button>
+</div>
+<!-- 5. MAIN COAL DEALS TABLE CONTAINER -->
+<div class="bg-surface-container-lowest rounded-[14px] p-[20px] shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex flex-col">
+<!-- Top Header Area -->
+<div class="flex items-center justify-between pb-space-lg">
+<div class="flex flex-col">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Coal Transactions</h2>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Purchase and sale records</span>
+</div>
+<button class="h-[36px] px-space-md rounded-[10px] bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label-md text-label-md font-medium flex items-center gap-space-xs shadow-[0_1px_3px_rgba(0,0,0,0.05)] transition-all">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">download</span>
+<span>Export</span>
+</button>
+</div>
+<!-- Data Table Container -->
+<div class="w-full overflow-x-auto">
+<table class="w-full text-left">
+<thead>
+<tr class="h-[36px] bg-surface-container-low/50">
+<th class="px-space-md py-space-xs font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Deal ID</th>
+<th class="px-space-md py-space-xs font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Date</th>
+<th class="px-space-md py-space-xs font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Supplier</th>
+<th class="px-space-md py-space-xs font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Customer</th>
+<th class="px-space-md py-space-xs font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Truck</th>
+<th class="px-space-md py-space-xs font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Quantity (MT)</th>
+<th class="px-space-md py-space-xs font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold text-right">Purchase Amount</th>
+<th class="px-space-md py-space-xs font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold text-right">Sale Amount</th>
+<th class="px-space-md py-space-xs font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold text-right">Profit</th>
+<th class="px-space-md py-space-xs font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Status</th>
+<th class="px-space-md py-space-xs font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold text-center">Actions</th>
+</tr>
+</thead>
+<tbody>
+<!-- Record 1 -->
+<tr class="h-[52px] hover:bg-surface-container-low transition-colors">
+<td class="px-space-md py-space-sm font-label-md text-label-md font-semibold text-on-surface cursor-pointer hover:text-secondary">
+              DEAL-0001
+            </td>
+<td class="px-space-md py-space-sm font-body-md text-body-md text-on-surface">
+              18 Oct 2026
+            </td>
+<td class="px-space-md py-space-sm font-body-md text-body-md text-on-surface">
+              Supplier A
+            </td>
+<td class="px-space-md py-space-sm font-body-md text-body-md text-on-surface">
+              Customer A
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-surface">
+              LEA-1234
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-surface">
+              30 MT
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-surface text-right">
+              Rs 600,000
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-surface text-right">
+              Rs 660,000
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-tertiary-container text-right">
+              Rs 45,000
+            </td>
+<td class="px-space-md py-space-sm">
+<span class="inline-flex items-center gap-[4px] px-space-sm py-[2px] rounded-full bg-tertiary-fixed/30 text-on-tertiary-container font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">check</span>
+<span>Completed</span>
+</span>
+</td>
+<td class="px-space-md py-space-sm text-center">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors mx-auto">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Record 2 -->
+<tr class="h-[52px] hover:bg-surface-container-low transition-colors bg-surface-container-low/20">
+<td class="px-space-md py-space-sm font-label-md text-label-md font-semibold text-on-surface cursor-pointer hover:text-secondary">
+              DEAL-0002
+            </td>
+<td class="px-space-md py-space-sm font-body-md text-body-md text-on-surface">
+              19 Oct 2026
+            </td>
+<td class="px-space-md py-space-sm font-body-md text-body-md text-on-surface">
+              Supplier B
+            </td>
+<td class="px-space-md py-space-sm font-body-md text-body-md text-on-surface-variant italic">
+              Not Assigned
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-surface">
+              PSE-4578
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-surface">
+              28 MT
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-surface text-right">
+              Rs 546,000
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-surface-variant text-right">
+              Pending
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-surface-variant text-right">
+              Pending
+            </td>
+<td class="px-space-md py-space-sm">
+<span class="inline-flex items-center gap-[4px] px-space-sm py-[2px] rounded-full bg-secondary-fixed/40 text-on-secondary-container font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>Sale Pending</span>
+</span>
+</td>
+<td class="px-space-md py-space-sm text-center">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors mx-auto">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Record 3 -->
+<tr class="h-[52px] hover:bg-surface-container-low transition-colors">
+<td class="px-space-md py-space-sm font-label-md text-label-md font-semibold text-on-surface cursor-pointer hover:text-secondary">
+              DEAL-0003
+            </td>
+<td class="px-space-md py-space-sm font-body-md text-body-md text-on-surface">
+              19 Oct 2026
+            </td>
+<td class="px-space-md py-space-sm font-body-md text-body-md text-on-surface">
+              Supplier C
+            </td>
+<td class="px-space-md py-space-sm font-body-md text-body-md text-on-surface">
+              Customer B
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-surface">
+              LEC-8092
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-surface">
+              25 MT
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-surface text-right">
+              Rs 460,000
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-surface text-right">
+              Rs 505,000
+            </td>
+<td class="px-space-md py-space-sm font-tabular-numeric-md text-tabular-numeric-md text-on-tertiary-container text-right">
+              Rs 33,000
+            </td>
+<td class="px-space-md py-space-sm">
+<span class="inline-flex items-center gap-[4px] px-space-sm py-[2px] rounded-full bg-tertiary-fixed/30 text-on-tertiary-container font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">check</span>
+<span>Completed</span>
+</span>
+</td>
+<td class="px-space-md py-space-sm text-center">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors mx-auto">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- 6. TABLE PAGINATION FOOTER -->
+<div class="flex items-center justify-between pt-space-lg mt-space-sm">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Showing 1–3 of 3 deals</span>
+<div class="flex items-center gap-space-xs">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-outline-variant cursor-not-allowed" disabled="">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button class="w-8 h-8 rounded-lg bg-secondary-container text-primary font-label-sm text-label-sm font-semibold flex items-center justify-center shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
+          1
+        </button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-outline-variant cursor-not-allowed" disabled="">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div></main></div></body></html>

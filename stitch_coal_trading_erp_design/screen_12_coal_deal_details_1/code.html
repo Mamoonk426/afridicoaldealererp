@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "error-container": "#ffdad6",
+          "tertiary-fixed-dim": "#68dba9",
+          "surface-container-highest": "#d5e3fd",
+          "secondary-container": "#fea619",
+          "surface": "#f8f9ff",
+          "on-error": "#ffffff",
+          "on-background": "#0d1c2f",
+          "on-primary": "#ffffff",
+          "background": "#f8f9ff",
+          "on-secondary-container": "#684000",
+          "surface-container-lowest": "#ffffff",
+          "surface-container-low": "#eff4ff",
+          "on-secondary": "#ffffff",
+          "secondary": "#855300",
+          "tertiary": "#000000",
+          "surface-dim": "#ccdbf4",
+          "inverse-surface": "#233144",
+          "primary": "#000000",
+          "surface-bright": "#f8f9ff",
+          "on-tertiary-fixed-variant": "#005137",
+          "on-surface-variant": "#45464c",
+          "inverse-primary": "#c0c6db",
+          "tertiary-container": "#002114",
+          "surface-container-high": "#dde9ff",
+          "on-surface": "#0d1c2f",
+          "surface-variant": "#d5e3fd",
+          "surface-tint": "#575e70",
+          "on-primary-fixed": "#141b2b",
+          "primary-fixed-dim": "#c0c6db",
+          "on-tertiary-fixed": "#002114",
+          "on-tertiary-container": "#069669",
+          "secondary-fixed": "#ffddb8",
+          "on-secondary-fixed-variant": "#653e00",
+          "on-primary-fixed-variant": "#404758",
+          "outline": "#76777d",
+          "secondary-fixed-dim": "#ffb95f",
+          "on-tertiary": "#ffffff",
+          "primary-fixed": "#dce2f7",
+          "on-primary-container": "#7d8497",
+          "tertiary-fixed": "#85f8c4",
+          "surface-container": "#e6eeff",
+          "inverse-on-surface": "#ebf1ff",
+          "primary-container": "#141b2b",
+          "outline-variant": "#c6c6cd",
+          "on-error-container": "#93000a",
+          "on-secondary-fixed": "#2a1700",
+          "error": "#ba1a1a"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "margin-compact": "1rem",
+          "space-xl": "1.5rem",
+          "space-md": "0.75rem",
+          "gutter-compact": "0.5rem",
+          "space-lg": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "1rem",
+          "margin": "1.5rem",
+          "space-sm": "0.5rem"
+        },
+        "fontFamily": {
+          "headline-sm": [
+            "Inter"
+          ],
+          "label-lg": [
+            "Inter"
+          ],
+          "tabular-numeric-md": [
+            "Inter"
+          ],
+          "title-md": [
+            "Inter"
+          ],
+          "tabular-numeric-lg": [
+            "Inter"
+          ],
+          "body-sm": [
+            "Inter"
+          ],
+          "tabular-numeric-sm": [
+            "Inter"
+          ],
+          "label-md": [
+            "Inter"
+          ],
+          "headline-md": [
+            "Inter"
+          ],
+          "headline-lg": [
+            "Inter"
+          ],
+          "label-sm": [
+            "Inter"
+          ],
+          "body-md": [
+            "Inter"
+          ],
+          "headline-xl": [
+            "Inter"
+          ],
+          "body-lg": [
+            "Inter"
+          ]
+        },
+        "fontSize": {
+          "headline-sm": [
+            "1.125rem",
+            {
+              "lineHeight": "1.5rem",
+              "fontWeight": "600"
+            }
+          ],
+          "label-lg": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "fontWeight": "500"
+            }
+          ],
+          "tabular-numeric-md": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "fontWeight": "600"
+            }
+          ],
+          "title-md": [
+            "1rem",
+            {
+              "lineHeight": "1.5rem",
+              "fontWeight": "600"
+            }
+          ],
+          "tabular-numeric-lg": [
+            "1.5rem",
+            {
+              "lineHeight": "1.75rem",
+              "fontWeight": "700"
+            }
+          ],
+          "body-sm": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "fontWeight": "400"
+            }
+          ],
+          "tabular-numeric-sm": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "fontWeight": "500"
+            }
+          ],
+          "label-md": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0.025em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-md": [
+            "1.25rem",
+            {
+              "lineHeight": "1.75rem",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-lg": [
+            "1.5rem",
+            {
+              "lineHeight": "2rem",
+              "letterSpacing": "-0.015em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-sm": [
+            "0.6875rem",
+            {
+              "lineHeight": "0.875rem",
+              "letterSpacing": "0.05em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-md": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "fontWeight": "400"
+            }
+          ],
+          "headline-xl": [
+            "2rem",
+            {
+              "lineHeight": "2.5rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "body-lg": [
+            "1rem",
+            {
+              "lineHeight": "1.5rem",
+              "fontWeight": "400"
+            }
+          ]
+        }
+      }
+    }
+  }</script></head><body class="bg-background font-body-md text-body-md text-on-surface"><aside class="fixed left-0 top-0 h-full w-[240px] bg-primary-container z-50 flex flex-col justify-between py-space-lg px-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col gap-space-lg"><div class="flex items-center gap-space-md px-space-xs py-space-xs"><div class="w-9 h-9 rounded-lg bg-secondary-container flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-primary text-[22px]">terrain</span></div><div class="flex flex-col min-w-0"><span class="font-title-md text-title-md text-on-primary truncate tracking-tight">Coal Trading ERP</span><span class="font-label-sm text-label-sm text-on-primary-container tracking-wider uppercase font-semibold">BUSINESS MANAGEMENT</span></div></div><nav class="flex flex-col gap-space-xs" data-active-classes="bg-secondary-container/20 text-on-primary border-l-4 border-secondary-container font-semibold"><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="dashboard" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-secondary-container group-hover:text-secondary-container">dashboard</span><span class="font-label-lg text-label-lg">Dashboard</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="coal-deals" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">handshake</span><span class="font-label-lg text-label-lg">Coal Deals</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="pending-sales" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">pending_actions</span><span class="font-label-lg text-label-lg">Pending Sales</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="dispatches" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">local_shipping</span><span class="font-label-lg text-label-lg">Dispatches</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="parties-and-ledgers" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">menu_book</span><span class="font-label-lg text-label-lg">Parties &amp; Ledgers</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="bank-and-cash" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">account_balance</span><span class="font-label-lg text-label-lg">Bank &amp; Cash</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="expenses" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">receipt_long</span><span class="font-label-lg text-label-lg">Expenses</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="reports" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">monitoring</span><span class="font-label-lg text-label-lg">Reports</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="settings" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">settings</span><span class="font-label-lg text-label-lg">Settings</span></a></nav></div><div class="pt-space-md mt-auto border-t border-outline-variant/10"><div class="flex items-center gap-space-md px-space-sm py-space-xs rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 transition-colors"><span class="material-symbols-outlined text-[20px] text-on-primary-container">person</span><span class="font-label-lg text-label-lg text-on-primary">Dealer</span></div></div></aside><div class="pl-[240px]"><header class="fixed top-0 left-[240px] right-0 h-16 bg-surface-container-lowest/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-xl"><div class="flex items-center gap-space-sm"><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Terminal</span><span class="text-outline-variant">/</span><span class="font-label-md text-label-md text-on-surface">Desk 01</span></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs text-on-surface-variant mr-space-sm"><span class="material-symbols-outlined text-[18px] text-on-tertiary-container">check_circle</span><span class="font-label-sm text-label-sm text-on-surface-variant">Ledger Synced</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative w-full pt-16 bg-background min-h-screen px-space-xl py-space-lg"><div class="flex flex-col w-full gap-space-lg pb-space-xl">
+<!-- Top Navigation & Action Bar -->
+<div class="flex items-center justify-between">
+<div class="flex flex-col gap-space-xs">
+<nav class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm">
+<span class="hover:text-on-surface cursor-pointer transition-colors">Coal Deals</span>
+<span class="text-outline-variant">/</span>
+<span class="text-on-surface font-semibold">Deal Details</span>
+</nav>
+<div class="flex items-baseline gap-space-md">
+<h1 class="font-headline-xl text-headline-xl text-on-surface tracking-tight">Deal Details</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Review purchase, sale, expenses, and linked records.</p>
+</div>
+</div>
+<button class="flex items-center gap-space-sm h-[42px] px-space-lg rounded-[10px] bg-surface-container-lowest text-on-surface font-label-lg text-label-lg shadow-sm hover:bg-surface-container-low active:bg-surface-container transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Back to Coal Deals</span>
+</button>
+</div>
+<!-- Deal Identity and Status Header Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex items-center justify-between">
+<div class="flex items-center gap-space-xl">
+<div class="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[26px] text-on-surface">inventory_2</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Deal Reference</span>
+<div class="flex items-center gap-space-md mt-space-xs">
+<span class="font-headline-lg text-headline-lg text-on-surface tracking-tight">DEAL-0001</span>
+<span class="w-1.5 h-1.5 rounded-full bg-outline-variant"></span>
+<div class="flex items-center gap-space-xs text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span>
+<span class="font-body-md text-body-md">18 Oct 2026</span>
+</div>
+</div>
+</div>
+</div>
+<div class="flex flex-col items-end gap-space-xs">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Sale Status</span>
+<div class="flex items-center gap-space-xs px-space-md py-1 rounded-full bg-tertiary-fixed/30 text-on-tertiary-fixed-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[16px] text-on-tertiary-container" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span>Completed</span>
+</div>
+</div>
+</section>
+<!-- Top Financial Summary Cards -->
+<section class="grid grid-cols-4 gap-space-md">
+<!-- Purchase Amount -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col justify-between h-[116px]">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Purchase Amount</span>
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px] text-on-surface">shopping_cart</span>
+</div>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg text-on-surface">Rs 600,000</span>
+</div>
+</div>
+<!-- Sale Amount -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col justify-between h-[116px]">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Sale Amount</span>
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px] text-on-surface">receipt_long</span>
+</div>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg text-on-surface">Rs 660,000</span>
+</div>
+</div>
+<!-- Direct Expenses -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col justify-between h-[116px]">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Direct Expenses</span>
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px] text-on-surface">account_balance_wallet</span>
+</div>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg text-on-surface">Rs 15,000</span>
+</div>
+</div>
+<!-- Trading Profit -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col justify-between h-[116px]">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Trading Profit</span>
+<div class="w-8 h-8 rounded-lg bg-tertiary-fixed/30 flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px] text-on-tertiary-container">trending_up</span>
+</div>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg text-on-tertiary-container">Rs 45,000</span>
+</div>
+</div>
+</section>
+<!-- Main Two-Column Workspace -->
+<section class="grid grid-cols-12 gap-space-lg items-start">
+<!-- Left Column (64% width / 8 cols) -->
+<div class="col-span-8 flex flex-col gap-space-lg">
+<!-- Purchase Details Card -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<div class="px-space-lg py-space-md bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-on-surface">shopping_cart</span>
+<h2 class="font-title-md text-title-md text-on-surface">Purchase Details</h2>
+</div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Procurement</span>
+</div>
+<div class="p-space-lg grid grid-cols-2 gap-y-space-md gap-x-space-xl">
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Supplier</span>
+<span class="font-body-lg text-body-lg text-on-surface font-semibold">Supplier A</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Purchase Date</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">18 Oct 2026</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Purchased Weight</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface">30 MT</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Purchase Amount</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface font-bold text-headline-sm">Rs 600,000</span>
+</div>
+</div>
+</div>
+<!-- Sale Details Card -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<div class="px-space-lg py-space-md bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-on-surface">receipt</span>
+<h2 class="font-title-md text-title-md text-on-surface">Sale Details</h2>
+</div>
+<div class="flex items-center gap-space-xs px-space-sm py-0.5 rounded-full bg-tertiary-fixed/30 text-on-tertiary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px] text-on-tertiary-container" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span>Completed</span>
+</div>
+</div>
+<div class="p-space-lg grid grid-cols-2 gap-y-space-md gap-x-space-xl">
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Customer</span>
+<span class="font-body-lg text-body-lg text-on-surface font-semibold">Customer A</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sale Amount</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface font-bold text-headline-sm">Rs 660,000</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sale Status</span>
+<div class="flex items-center gap-space-xs mt-0.5">
+<span class="material-symbols-outlined text-[16px] text-on-tertiary-container" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Completed</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Transportation & Direct Expenses Row -->
+<div class="grid grid-cols-2 gap-space-lg">
+<!-- Transportation Details Card -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col justify-between">
+<div>
+<div class="px-space-lg py-space-md bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-on-surface">local_shipping</span>
+<h2 class="font-title-md text-title-md text-on-surface">Transportation Details</h2>
+</div>
+</div>
+<div class="p-space-lg flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Truck Number</span>
+<div class="flex items-center gap-space-sm mt-space-xs">
+<div class="px-space-md py-1 rounded bg-surface-container-high text-on-surface font-tabular-numeric-md text-tabular-numeric-md font-bold tracking-wider">
+                  LEA-1234
+                </div>
+</div>
+</div>
+</div>
+</div>
+<!-- Direct Expenses Card -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col justify-between">
+<div>
+<div class="px-space-lg py-space-md bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-on-surface">wallet</span>
+<h2 class="font-title-md text-title-md text-on-surface">Direct Expenses</h2>
+</div>
+</div>
+<div class="p-space-lg flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Total Direct Expenses</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface font-bold text-headline-sm">Rs 15,000</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-sm">Expense breakdown not provided in this preview.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column (36% width / 4 cols) -->
+<div class="col-span-4 flex flex-col gap-space-lg">
+<!-- Financial Breakdown Card -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<div class="px-space-lg py-space-md bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-on-surface">calculate</span>
+<div>
+<h2 class="font-title-md text-title-md text-on-surface">Financial Breakdown</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Deal profitability summary</p>
+</div>
+</div>
+</div>
+<div class="p-space-lg flex flex-col gap-space-md">
+<div class="flex items-center justify-between py-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Sale Amount</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface font-medium">Rs 660,000</span>
+</div>
+<div class="flex items-center justify-between py-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Purchase Amount</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface font-medium">- Rs 600,000</span>
+</div>
+<div class="flex items-center justify-between py-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Direct Expenses</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface font-medium">- Rs 15,000</span>
+</div>
+<div class="h-[1px] w-full bg-surface-container-highest my-space-xs"></div>
+<!-- Trading Profit Highlight -->
+<div class="flex items-center justify-between p-space-md rounded-lg bg-tertiary-fixed/20">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-tertiary-fixed-variant">Net Margin</span>
+<span class="font-title-md text-title-md text-on-surface font-bold">Trading Profit</span>
+</div>
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg text-on-tertiary-container font-bold">Rs 45,000</span>
+</div>
+</div>
+</div>
+<!-- Linked Parties Card -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<div class="px-space-lg py-space-md bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-on-surface">group</span>
+<h2 class="font-title-md text-title-md text-on-surface">Linked Parties</h2>
+</div>
+</div>
+<div class="p-space-lg flex flex-col gap-space-md">
+<!-- Supplier Row -->
+<div class="flex items-center justify-between p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-md">
+<div class="w-9 h-9 rounded-full bg-surface-container-high flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px] text-on-surface">store</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Supplier</span>
+<span class="font-body-md text-body-md text-on-surface font-semibold truncate">Supplier A</span>
+</div>
+</div>
+<button class="flex items-center gap-space-xs text-on-surface hover:text-secondary-container transition-colors font-label-md text-label-md" type="button">
+<span>View Ledger</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+<!-- Customer Row -->
+<div class="flex items-center justify-between p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-md">
+<div class="w-9 h-9 rounded-full bg-surface-container-high flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px] text-on-surface">person</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Customer</span>
+<span class="font-body-md text-body-md text-on-surface font-semibold truncate">Customer A</span>
+</div>
+</div>
+<button class="flex items-center gap-space-xs text-on-surface hover:text-secondary-container transition-colors font-label-md text-label-md" type="button">
+<span>View Ledger</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Linked Payments Panel (Full Width) -->
+<section class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
+<div class="px-space-lg py-space-md bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-on-surface">payments</span>
+<div>
+<h2 class="font-title-md text-title-md text-on-surface">Linked Payments</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Payments associated with this deal</p>
+</div>
+</div>
+</div>
+<!-- Table Header -->
+<div class="grid grid-cols-5 px-space-lg py-space-sm bg-surface-container-low/50 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+<span>Date</span>
+<span>Type</span>
+<span>Party</span>
+<span>Account</span>
+<span class="text-right">Amount</span>
+</div>
+<!-- Empty State Body -->
+<div class="py-12 flex flex-col items-center justify-center text-center">
+<div class="w-12 h-12 rounded-full bg-surface-container-low flex items-center justify-center mb-space-sm">
+<span class="material-symbols-outlined text-[24px] text-outline">receipt_long</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">No payment records supplied for this preview.</p>
+</div>
+</section>
+<!-- Activity History Panel (Full Width) -->
+<section class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
+<div class="px-space-lg py-space-md bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-on-surface">history</span>
+<div>
+<h2 class="font-title-md text-title-md text-on-surface">Activity History</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Recorded changes and deal events</p>
+</div>
+</div>
+</div>
+<!-- Table Header -->
+<div class="grid grid-cols-12 px-space-lg py-space-sm bg-surface-container-low/50 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+<span class="col-span-3">Date</span>
+<span class="col-span-3">Event</span>
+<span class="col-span-6">Details</span>
+</div>
+<!-- Empty State Body -->
+<div class="py-12 flex flex-col items-center justify-center text-center">
+<div class="w-12 h-12 rounded-full bg-surface-container-low flex items-center justify-center mb-space-sm">
+<span class="material-symbols-outlined text-[24px] text-outline">schedule</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">No activity entries supplied for this preview.</p>
+</div>
+</section>
+</div></main></div></body></html>

@@ -1,0 +1,303 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "on-error": "#ffffff",
+          "inverse-surface": "#233144",
+          "tertiary": "#000000",
+          "outline": "#76777d",
+          "surface-bright": "#f8f9ff",
+          "on-secondary-fixed": "#2a1700",
+          "outline-variant": "#c6c6cd",
+          "inverse-primary": "#c0c6db",
+          "error-container": "#ffdad6",
+          "on-error-container": "#93000a",
+          "surface-container-lowest": "#ffffff",
+          "inverse-on-surface": "#ebf1ff",
+          "on-tertiary-container": "#069669",
+          "on-tertiary": "#ffffff",
+          "on-primary-fixed": "#141b2b",
+          "secondary-container": "#fea619",
+          "tertiary-container": "#002114",
+          "primary-fixed": "#dce2f7",
+          "error": "#ba1a1a",
+          "on-primary-fixed-variant": "#404758",
+          "tertiary-fixed-dim": "#68dba9",
+          "on-tertiary-fixed": "#002114",
+          "surface-container": "#e6eeff",
+          "on-secondary-fixed-variant": "#653e00",
+          "on-secondary-container": "#684000",
+          "surface-container-high": "#dde9ff",
+          "primary-fixed-dim": "#c0c6db",
+          "on-surface-variant": "#45464c",
+          "surface-tint": "#575e70",
+          "on-secondary": "#ffffff",
+          "surface-container-low": "#eff4ff",
+          "surface": "#f8f9ff",
+          "on-background": "#0d1c2f",
+          "on-surface": "#0d1c2f",
+          "primary": "#000000",
+          "on-primary-container": "#7d8497",
+          "tertiary-fixed": "#85f8c4",
+          "on-tertiary-fixed-variant": "#005137",
+          "surface-dim": "#ccdbf4",
+          "secondary-fixed-dim": "#ffb95f",
+          "secondary-fixed": "#ffddb8",
+          "secondary": "#855300",
+          "on-primary": "#ffffff",
+          "surface-variant": "#d5e3fd",
+          "background": "#f8f9ff",
+          "surface-container-highest": "#d5e3fd",
+          "primary-container": "#141b2b"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "gutter": "1rem",
+          "margin": "1.5rem",
+          "gutter-compact": "0.5rem",
+          "margin-compact": "1rem",
+          "space-xs": "0.25rem",
+          "space-xl": "1.5rem",
+          "space-md": "0.75rem",
+          "space-sm": "0.5rem",
+          "space-lg": "1rem"
+        },
+        "fontFamily": {
+          "body-lg": ["Inter"],
+          "body-sm": ["Inter"],
+          "label-lg": ["Inter"],
+          "headline-md": ["Inter"],
+          "headline-sm": ["Inter"],
+          "tabular-numeric-md": ["Inter"],
+          "label-md": ["Inter"],
+          "tabular-numeric-lg": ["Inter"],
+          "body-md": ["Inter"],
+          "tabular-numeric-sm": ["Inter"],
+          "headline-xl": ["Inter"],
+          "title-md": ["Inter"],
+          "headline-lg": ["Inter"],
+          "label-sm": ["Inter"]
+        },
+        "fontSize": {
+          "body-lg": ["1rem", {"lineHeight": "1.5rem", "fontWeight": "400"}],
+          "body-sm": ["0.75rem", {"lineHeight": "1rem", "fontWeight": "400"}],
+          "label-lg": ["0.875rem", {"lineHeight": "1.25rem", "fontWeight": "500"}],
+          "headline-md": ["1.25rem", {"lineHeight": "1.75rem", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "headline-sm": ["1.125rem", {"lineHeight": "1.5rem", "fontWeight": "600"}],
+          "tabular-numeric-md": ["0.875rem", {"lineHeight": "1.25rem", "fontWeight": "600"}],
+          "label-md": ["0.75rem", {"lineHeight": "1rem", "letterSpacing": "0.025em", "fontWeight": "600"}],
+          "tabular-numeric-lg": ["1.5rem", {"lineHeight": "1.75rem", "fontWeight": "700"}],
+          "body-md": ["0.875rem", {"lineHeight": "1.25rem", "fontWeight": "400"}],
+          "tabular-numeric-sm": ["0.75rem", {"lineHeight": "1rem", "fontWeight": "500"}],
+          "headline-xl": ["2rem", {"lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+          "title-md": ["1rem", {"lineHeight": "1.5rem", "fontWeight": "600"}],
+          "headline-lg": ["1.5rem", {"lineHeight": "2rem", "letterSpacing": "-0.015em", "fontWeight": "700"}],
+          "label-sm": ["0.6875rem", {"lineHeight": "0.875rem", "letterSpacing": "0.05em", "fontWeight": "600"}]
+        }
+      }
+    }
+  }</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[240px] bg-[#111827] z-50 flex flex-col justify-between select-none shadow-[0_1px_8px_rgba(0,0,0,0.2)]"><div class="flex flex-col"><div class="px-space-lg pt-space-lg pb-space-md flex items-center gap-space-sm"><div class="w-9 h-9 rounded bg-[#1e293b] flex items-center justify-center shrink-0"><svg class="w-6 h-6 text-[#F59E0B]" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3L2 19h20L12 3zm0 4.5l6.5 10.5h-13L12 7.5z"></path><polygon fill="#111827" points="12,10 15,15 9,15"></polygon></svg></div><div class="flex flex-col min-w-0"><span class="text-[#F8FAFC] font-title-md text-title-md font-semibold tracking-tight truncate leading-tight">Coal Trading ERP</span><span class="text-[#94A3B8] font-label-sm text-label-sm tracking-widest font-semibold uppercase">BUSINESS MANAGEMENT</span></div></div><div class="px-space-md mt-space-sm"><nav class="flex flex-col gap-0.5" data-active-classes="bg-[#F59E0B]/15 text-[#F59E0B] font-semibold border-l-4 border-[#F59E0B] pl-2.5"><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="dashboard" href="#"><span class="font-label-lg text-label-lg">Dashboard</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="coal-deals" href="#"><span class="font-label-lg text-label-lg">Coal Deals</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="pending-sales" href="#"><span class="font-label-lg text-label-lg">Pending Sales</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="dispatches" href="#"><span class="font-label-lg text-label-lg">Dispatches</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="parties-and-ledgers" href="#"><span class="font-label-lg text-label-lg">Parties &amp; Ledgers</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="bank-and-cash" href="#"><span class="font-label-lg text-label-lg">Bank &amp; Cash</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="expenses" href="#"><span class="font-label-lg text-label-lg">Expenses</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="reports" href="#"><span class="font-label-lg text-label-lg">Reports</span></a><a class="flex items-center px-space-sm py-2 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1f2937] transition-colors" data-path="settings" href="#"><span class="font-label-lg text-label-lg">Settings</span></a></nav></div></div><div class="px-space-md pb-space-lg pt-space-sm"><div class="flex items-center gap-space-sm px-space-sm py-space-sm rounded bg-[#1e293b]/70"><span class="material-symbols-outlined text-[#94A3B8] text-[20px]">account_circle</span><div class="flex flex-col min-w-0"><span class="text-[#F8FAFC] font-label-md text-label-md leading-tight">Dealer</span><span class="text-[#64748B] font-label-sm text-label-sm">Desk Operator</span></div></div></div></aside><div class="pl-[240px]"><header class="fixed top-0 left-[240px] right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-xl"><div class="flex flex-col justify-center"><div class="flex items-center gap-1.5 text-on-surface-variant font-label-sm text-label-sm"><span class="text-on-surface-variant/70">Dashboard</span><span class="text-outline-variant">/</span><span class="text-on-surface font-medium">Reports</span></div><div class="flex items-baseline gap-space-sm mt-0.5"><h1 class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">Reports Center</h1><span class="text-on-surface-variant font-body-sm text-body-sm hidden md:inline">— Access trading, financial, and operational reports.</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md bg-surface-container-low px-space-sm py-1 rounded"><span class="material-symbols-outlined text-[16px]">schedule</span><span>UTC+05:30</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-16 min-h-screen bg-[#F8FAFC] p-space-xl"><div class="flex flex-col w-full">
+<!-- SEARCH REPORTS TOOLBAR -->
+<section class="bg-surface-container-lowest rounded-xl p-[20px] shadow-[0_1px_3px_0_rgba(15,23,42,0.05),0_1px_2px_-1px_rgba(15,23,42,0.05)] shadow-sm">
+<div class="relative w-full max-w-[400px]">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</div>
+<input autocomplete="off" class="w-full h-[44px] pl-10 pr-4 bg-surface-container-lowest rounded-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-secondary-container/40 transition-all shadow-inner" id="reportSearchInput" placeholder="Search reports..." type="text">
+</div>
+</section>
+<!-- TRADING REPORTS SECTION -->
+<section class="mt-space-xl">
+<div class="flex flex-col mb-space-md">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Trading Reports</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">Purchases, sales, pending deals, and trading profitability.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
+<!-- Card 1 -->
+<article class="report-card group bg-surface-container-lowest rounded-xl p-[22px] flex flex-col justify-between shadow-[0_1px_3px_0_rgba(15,23,42,0.05)] hover:shadow-[0_4px_12px_rgba(245,158,11,0.12)] transition-all duration-200">
+<div>
+<div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant group-hover:text-secondary group-hover:bg-secondary-fixed/30 transition-colors">
+<span class="material-symbols-outlined text-[22px]">shopping_bag</span>
+</div>
+<h3 class="font-title-md text-title-md text-on-surface font-semibold mt-space-md">Purchase Report</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1.5 leading-relaxed">Review recorded coal purchases and purchased quantities.</p>
+</div>
+<div class="mt-space-lg pt-space-sm flex items-center">
+<a class="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-on-surface font-semibold group-hover:text-secondary transition-colors" href="#">
+<span>Open Report</span>
+<span class="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">arrow_outward</span>
+</a>
+</div>
+</article>
+<!-- Card 2 -->
+<article class="report-card group bg-surface-container-lowest rounded-xl p-[22px] flex flex-col justify-between shadow-[0_1px_3px_0_rgba(15,23,42,0.05)] hover:shadow-[0_4px_12px_rgba(245,158,11,0.12)] transition-all duration-200">
+<div>
+<div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant group-hover:text-secondary group-hover:bg-secondary-fixed/30 transition-colors">
+<span class="material-symbols-outlined text-[22px]">receipt_long</span>
+</div>
+<h3 class="font-title-md text-title-md text-on-surface font-semibold mt-space-md">Sales Report</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1.5 leading-relaxed">Review finalized coal sales and sales amounts.</p>
+</div>
+<div class="mt-space-lg pt-space-sm flex items-center">
+<a class="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-on-surface font-semibold group-hover:text-secondary transition-colors" href="#">
+<span>Open Report</span>
+<span class="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">arrow_outward</span>
+</a>
+</div>
+</article>
+<!-- Card 3 -->
+<article class="report-card group bg-surface-container-lowest rounded-xl p-[22px] flex flex-col justify-between shadow-[0_1px_3px_0_rgba(15,23,42,0.05)] hover:shadow-[0_4px_12px_rgba(245,158,11,0.12)] transition-all duration-200">
+<div>
+<div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant group-hover:text-secondary group-hover:bg-secondary-fixed/30 transition-colors">
+<span class="material-symbols-outlined text-[22px]">assignment_late</span>
+</div>
+<h3 class="font-title-md text-title-md text-on-surface font-semibold mt-space-md">Pending Sales Report</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1.5 leading-relaxed">Review purchased loads awaiting sale completion.</p>
+</div>
+<div class="mt-space-lg pt-space-sm flex items-center">
+<a class="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-on-surface font-semibold group-hover:text-secondary transition-colors" href="#">
+<span>Open Report</span>
+<span class="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">arrow_outward</span>
+</a>
+</div>
+</article>
+<!-- Card 4 -->
+<article class="report-card group bg-surface-container-lowest rounded-xl p-[22px] flex flex-col justify-between shadow-[0_1px_3px_0_rgba(15,23,42,0.05)] hover:shadow-[0_4px_12px_rgba(245,158,11,0.12)] transition-all duration-200">
+<div>
+<div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant group-hover:text-secondary group-hover:bg-secondary-fixed/30 transition-colors">
+<span class="material-symbols-outlined text-[22px]">query_stats</span>
+</div>
+<h3 class="font-title-md text-title-md text-on-surface font-semibold mt-space-md">Deal Profitability Report</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1.5 leading-relaxed">Analyze finalized deal revenue, costs, and trading profit.</p>
+</div>
+<div class="mt-space-lg pt-space-sm flex items-center">
+<a class="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-on-surface font-semibold group-hover:text-secondary transition-colors" href="#">
+<span>Open Report</span>
+<span class="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">arrow_outward</span>
+</a>
+</div>
+</article>
+</div>
+</section>
+<!-- FINANCIAL REPORTS SECTION -->
+<section class="mt-space-xl">
+<div class="flex flex-col mb-space-md">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Financial Reports</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">Party balances, financial accounts, and business expenses.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
+<!-- Card 5 -->
+<article class="report-card group bg-surface-container-lowest rounded-xl p-[22px] flex flex-col justify-between shadow-[0_1px_3px_0_rgba(15,23,42,0.05)] hover:shadow-[0_4px_12px_rgba(245,158,11,0.12)] transition-all duration-200">
+<div>
+<div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant group-hover:text-secondary group-hover:bg-secondary-fixed/30 transition-colors">
+<span class="material-symbols-outlined text-[22px]">menu_book</span>
+</div>
+<h3 class="font-title-md text-title-md text-on-surface font-semibold mt-space-md">Party Ledger Report</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1.5 leading-relaxed">Review unified party transactions and net balances.</p>
+</div>
+<div class="mt-space-lg pt-space-sm flex items-center">
+<a class="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-on-surface font-semibold group-hover:text-secondary transition-colors" href="#">
+<span>Open Report</span>
+<span class="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">arrow_outward</span>
+</a>
+</div>
+</article>
+<!-- Card 6 -->
+<article class="report-card group bg-surface-container-lowest rounded-xl p-[22px] flex flex-col justify-between shadow-[0_1px_3px_0_rgba(15,23,42,0.05)] hover:shadow-[0_4px_12px_rgba(245,158,11,0.12)] transition-all duration-200">
+<div>
+<div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant group-hover:text-secondary group-hover:bg-secondary-fixed/30 transition-colors">
+<span class="material-symbols-outlined text-[22px]">account_balance</span>
+</div>
+<h3 class="font-title-md text-title-md text-on-surface font-semibold mt-space-md">Bank &amp; Cash Report</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1.5 leading-relaxed">Review account statements, receipts, payments, and transfers.</p>
+</div>
+<div class="mt-space-lg pt-space-sm flex items-center">
+<a class="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-on-surface font-semibold group-hover:text-secondary transition-colors" href="#">
+<span>Open Report</span>
+<span class="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">arrow_outward</span>
+</a>
+</div>
+</article>
+<!-- Card 7 -->
+<article class="report-card group bg-surface-container-lowest rounded-xl p-[22px] flex flex-col justify-between shadow-[0_1px_3px_0_rgba(15,23,42,0.05)] hover:shadow-[0_4px_12px_rgba(245,158,11,0.12)] transition-all duration-200">
+<div>
+<div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant group-hover:text-secondary group-hover:bg-secondary-fixed/30 transition-colors">
+<span class="material-symbols-outlined text-[22px]">payments</span>
+</div>
+<h3 class="font-title-md text-title-md text-on-surface font-semibold mt-space-md">Expense Report</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1.5 leading-relaxed">Analyze direct deal costs and general operating expenses.</p>
+</div>
+<div class="mt-space-lg pt-space-sm flex items-center">
+<a class="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-on-surface font-semibold group-hover:text-secondary transition-colors" href="#">
+<span>Open Report</span>
+<span class="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">arrow_outward</span>
+</a>
+</div>
+</article>
+</div>
+</section>
+<!-- OPERATIONS REPORTS SECTION -->
+<section class="mt-space-xl">
+<div class="flex flex-col mb-space-md">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Operations Reports</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">Truck movement, recorded weights, and delivery information.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
+<!-- Card 8 -->
+<article class="report-card group bg-surface-container-lowest rounded-xl p-[22px] flex flex-col justify-between shadow-[0_1px_3px_0_rgba(15,23,42,0.05)] hover:shadow-[0_4px_12px_rgba(245,158,11,0.12)] transition-all duration-200">
+<div>
+<div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant group-hover:text-secondary group-hover:bg-secondary-fixed/30 transition-colors">
+<span class="material-symbols-outlined text-[22px]">local_shipping</span>
+</div>
+<h3 class="font-title-md text-title-md text-on-surface font-semibold mt-space-md">Dispatch &amp; Delivery Report</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1.5 leading-relaxed">Review truck dispatches, weighbridge records, and deliveries.</p>
+</div>
+<div class="mt-space-lg pt-space-sm flex items-center">
+<a class="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-on-surface font-semibold group-hover:text-secondary transition-colors" href="#">
+<span>Open Report</span>
+<span class="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">arrow_outward</span>
+</a>
+</div>
+</article>
+</div>
+</section>
+<!-- ACCOUNTING INFORMATION NOTE -->
+<section class="mt-space-xl pb-space-lg">
+<div class="w-full bg-surface-container-low rounded-lg p-[14px] flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0">info</span>
+<p class="font-body-md text-body-md text-on-surface-variant">
+        Reports use recorded transactions. Pending sales and unverified deliveries remain separate from finalized results.
+      </p>
+</div>
+</section>
+</div>
+<script>
+  (function () {
+    const searchInput = document.getElementById('reportSearchInput');
+    if (!searchInput) return;
+
+    searchInput.addEventListener('input', function (e) {
+      const query = (e.target.value || '').toLowerCase().trim();
+      const cards = document.querySelectorAll('.report-card');
+
+      cards.forEach(card => {
+        const title = card.querySelector('h3')?.textContent?.toLowerCase() || '';
+        const desc = card.querySelector('p')?.textContent?.toLowerCase() || '';
+        if (title.includes(query) || desc.includes(query)) {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+    });
+  })();
+</script></main></div></body></html>

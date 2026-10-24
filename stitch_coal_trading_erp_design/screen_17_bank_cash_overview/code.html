@@ -1,0 +1,391 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=1440, initial-scale=1.0" name="viewport">
+<title>Coal Trading ERP — Unified Party Ledger</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #F8FAFC;
+      color: #111827;
+      -webkit-font-smoothing: antialiased;
+    }
+    .neumorphic-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 4px 20px -2px rgba(17, 24, 39, 0.05), 0 2px 6px -1px rgba(17, 24, 39, 0.02);
+    }
+    .neumorphic-inset {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      box-shadow: inset 0 2px 4px 0 rgba(17, 24, 39, 0.04);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+<meta content="web_dashboard" name="shell-type"></head>
+<body class="w-[1440px] h-[900px] overflow-hidden flex bg-[#F8FAFC] text-[#111827]">
+<!-- FIXED LEFT NAVIGATION SIDEBAR (240px, Charcoal Black #111827) -->
+<aside class="w-[240px] h-full bg-[#111827] text-white flex flex-col justify-between shrink-0 select-none border-r border-[#1F2937]">
+<!-- Top Brand & Navigation -->
+<div class="flex flex-col">
+<!-- App Branding -->
+<div class="px-6 pt-7 pb-6 border-b border-[#1F2937]/70">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-[#1F2937] border border-[#374151] flex items-center justify-center text-[#F59E0B] shadow-inner">
+<!-- Coal / Mountain Geometric Mark -->
+<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+<path d="M3 18l6-10 4 6 3-4 5 8H3z"></path>
+</svg>
+</div>
+<div class="flex flex-col">
+<span class="text-[17px] font-semibold text-white tracking-tight leading-tight">Coal Trading ERP</span>
+<span class="text-[10px] font-semibold tracking-wider text-[#9CA3AF] uppercase mt-0.5">BUSINESS MANAGEMENT</span>
+</div>
+</div>
+</div>
+<!-- Navigation Items (EXACT 9 items in EXACT order) -->
+<nav class="px-3 py-5 space-y-1.5">
+<!-- 1. Dashboard -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="7" width="7" x="3" y="3"></rect><rect height="7" width="7" x="14" y="3"></rect><rect height="7" width="7" x="14" y="14"></rect><rect height="7" width="7" x="3" y="14"></rect></svg>
+<span>Dashboard</span>
+</a>
+<!-- 2. Coal Deals -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" x2="8" y1="13" y2="13"></line><line x1="16" x2="8" y1="17" y2="17"></line></svg>
+<span>Coal Deals</span>
+</a>
+<!-- 3. Pending Sales -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+<span>Pending Sales</span>
+</a>
+<!-- 4. Dispatches -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="13" width="15" x="1" y="3"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+<span>Dispatches</span>
+</a>
+<!-- 5. Parties & Ledgers (ACTIVE in Amber #F59E0B) -->
+<a class="flex items-center justify-between px-3.5 h-[42px] rounded-lg text-[13.5px] font-semibold text-white bg-[#1F2937] border-l-4 border-[#F59E0B] shadow-sm" href="#">
+<div class="flex items-center gap-3">
+<svg class="w-[18px] h-[18px] text-[#F59E0B]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+<span class="text-white">Parties &amp; Ledgers</span>
+</div>
+<span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]"></span>
+</a>
+<!-- 6. Bank & Cash -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="12" rx="2" width="20" x="2" y="6"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
+<span>Bank &amp; Cash</span>
+</a>
+<!-- 7. Expenses -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><line x1="12" x2="12" y1="1" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+<span>Expenses</span>
+</a>
+<!-- 8. Reports -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
+<span>Reports</span>
+</a>
+<!-- 9. Settings -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Sidebar Footer (Dealer User) -->
+<div class="p-4 border-t border-[#1F2937]">
+<div class="flex items-center gap-3 px-2 py-1.5 rounded-lg bg-[#1F2937]/50">
+<div class="w-8 h-8 rounded-full bg-[#374151] flex items-center justify-center text-[#E5E7EB]">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+</div>
+<div class="flex flex-col">
+<span class="text-[13px] font-semibold text-white leading-tight">Dealer</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- RIGHT WORKSPACE (Remaining 1200px, 24px padding) -->
+<main class="flex-1 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col gap-5"><div class="flex flex-col w-full">
+<!-- Top Bar / Breadcrumb & Header View -->
+<div class="flex items-center justify-between pb-6">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-1.5 text-on-surface-variant font-label-sm text-label-sm tracking-wider uppercase">
+<span>Dashboard</span>
+<span class="text-outline-variant">/</span>
+<span class="text-secondary font-semibold">Bank &amp; Cash</span>
+</div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface tracking-tight">Bank &amp; Cash</h1>
+<p class="text-body-md font-body-md text-on-surface-variant">Manage your business accounts, balances, and fund movements.</p>
+</div>
+<!-- Right Primary CTA: Internal Transfer -->
+<div class="flex items-center gap-3">
+<button class="flex items-center gap-2.5 px-5 h-[44px] rounded-xl bg-secondary-container text-on-secondary-container hover:bg-[#F59E0B] transition-all duration-150 shadow-sm active:scale-[0.98]" type="button">
+<svg class="w-[18px] h-[18px] stroke-[2.2]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+<path d="M8 3 4 7l4 4"></path>
+<path d="M4 7h16"></path>
+<path d="m16 21 4-4-4-4"></path>
+<path d="M20 17H4"></path>
+</svg>
+<span class="text-label-lg font-label-lg font-semibold tracking-tight text-primary">Internal Transfer</span>
+</button>
+</div>
+</div>
+<!-- Financial Summary Stat Cards (3-column layout) -->
+<div class="grid grid-cols-3 gap-5 mb-6">
+<!-- Card 1: Total Bank & Cash -->
+<div class="bg-surface-container-lowest rounded-xl p-[22px] shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<span class="text-body-sm font-label-md text-on-surface-variant">Total Bank &amp; Cash</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-secondary">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<rect height="14" rx="2" width="20" x="2" y="5"></rect>
+<line x1="2" x2="22" y1="10" y2="10"></line>
+</svg>
+</div>
+</div>
+<div class="flex flex-col">
+<span class="text-headline-xl font-headline-xl text-on-surface tabular-nums tracking-tight leading-none mb-1.5">—</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant">Combined recorded account balances</span>
+</div>
+</div>
+<!-- Card 2: Total Bank Balance -->
+<div class="bg-surface-container-lowest rounded-xl p-[22px] shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<span class="text-body-sm font-label-md text-on-surface-variant">Total Bank Balance</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<line x1="3" x2="21" y1="21" y2="21"></line>
+<line x1="6" x2="6" y1="11" y2="11"></line>
+<line x1="10" x2="10" y1="11" y2="11"></line>
+<line x1="14" x2="14" y1="11" y2="11"></line>
+<line x1="18" x2="18" y1="11" y2="11"></line>
+<polygon points="12 3 2 8 22 8 12 3"></polygon>
+</svg>
+</div>
+</div>
+<div class="flex flex-col">
+<span class="text-headline-xl font-headline-xl text-on-surface tabular-nums tracking-tight leading-none mb-1.5">—</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant">Balances across configured bank accounts</span>
+</div>
+</div>
+<!-- Card 3: Cash in Hand -->
+<div class="bg-surface-container-lowest rounded-xl p-[22px] shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<span class="text-body-sm font-label-md text-on-surface-variant">Cash in Hand</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<rect height="12" rx="2" width="20" x="2" y="6"></rect>
+<circle cx="12" cy="12" r="2"></circle>
+<path d="M6 12h.01M18 12h.01"></path>
+</svg>
+</div>
+</div>
+<div class="flex flex-col">
+<span class="text-headline-xl font-headline-xl text-on-surface tabular-nums tracking-tight leading-none mb-1.5">—</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant">Recorded physical cash balance</span>
+</div>
+</div>
+</div>
+<!-- Quick Financial Actions -->
+<div class="flex items-center justify-between bg-surface-container-lowest rounded-xl px-5 py-3.5 mb-6 shadow-sm">
+<div class="flex items-center gap-2">
+<div class="w-1.5 h-4 bg-secondary rounded-full"></div>
+<span class="text-label-lg font-headline-sm text-on-surface">Quick Actions</span>
+</div>
+<div class="flex items-center gap-3">
+<button class="flex items-center gap-2 h-[42px] px-4 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors shadow-sm" type="button">
+<svg class="w-4 h-4 text-secondary stroke-[2.2]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+<line x1="17" x2="7" y1="7" y2="17"></line>
+<polyline points="17 17 7 17 7 7"></polyline>
+</svg>
+<span class="text-label-lg font-label-lg">Receive Payment</span>
+</button>
+<button class="flex items-center gap-2 h-[42px] px-4 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors shadow-sm" type="button">
+<svg class="w-4 h-4 text-on-surface-variant stroke-[2.2]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+<line x1="7" x2="17" y1="17" y2="7"></line>
+<polyline points="7 7 17 7 17 17"></polyline>
+</svg>
+<span class="text-label-lg font-label-lg">Make Payment</span>
+</button>
+<button class="flex items-center gap-2 h-[42px] px-4 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors shadow-sm" type="button">
+<svg class="w-4 h-4 text-secondary stroke-[2.2]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+<line x1="12" x2="12" y1="5" y2="19"></line>
+<line x1="5" x2="19" y1="12" y2="12"></line>
+</svg>
+<span class="text-label-lg font-label-lg">+ Add Bank Account</span>
+</button>
+</div>
+</div>
+<!-- Search & Filter Controls -->
+<div class="flex items-center justify-between bg-surface-container-lowest rounded-xl px-5 py-3.5 mb-6 shadow-sm">
+<div class="flex items-center gap-3">
+<!-- Search Input Container -->
+<div class="relative w-[340px]">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-on-surface-variant">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+</svg>
+</div>
+<input class="w-full h-[44px] pl-10 pr-4 text-body-md font-body-md rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest transition-all" placeholder="Search accounts..." type="text">
+</div>
+<!-- Account Type Select -->
+<div class="relative w-[190px]">
+<select class="w-full h-[44px] pl-3.5 pr-8 appearance-none text-body-md font-body-md rounded-lg bg-surface-container-low text-on-surface focus:outline-none cursor-pointer">
+<option>All Account Types</option>
+</select>
+<div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-on-surface-variant">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<polyline points="6 9 12 15 18 9"></polyline>
+</svg>
+</div>
+</div>
+</div>
+<!-- Reset Action -->
+<button class="flex items-center gap-1.5 text-on-surface-variant hover:text-on-surface text-body-sm font-label-md px-3 py-2 rounded-lg transition-colors" type="button">
+<svg class="w-4 h-4 text-on-surface-variant" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+<path d="M3 3v5h5"></path>
+</svg>
+<span>Reset Filters</span>
+</button>
+</div>
+<!-- Accounts Overview Table Section -->
+<div class="bg-surface-container-lowest rounded-xl p-5 mb-6 shadow-sm flex flex-col">
+<!-- Section Header Area -->
+<div class="flex items-center justify-between pb-4">
+<div class="flex flex-col">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Accounts Overview</h2>
+<span class="text-body-sm font-body-sm text-on-surface-variant">Business bank and cash ledger accounts.</span>
+</div>
+<div class="px-3 py-1 bg-surface-container-low text-on-surface-variant rounded-md text-label-sm font-label-sm uppercase tracking-wider">
+        Account Balances
+      </div>
+</div>
+<!-- Table Container -->
+<div class="w-full overflow-x-auto">
+<table class="w-full text-left">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+<th class="py-3 px-4 rounded-l-md">Account Name</th>
+<th class="py-3 px-4">Account Type</th>
+<th class="py-3 px-4 text-right">Balance</th>
+<th class="py-3 px-4 text-center">Last Activity</th>
+<th class="py-3 px-4 text-right rounded-r-md">Actions</th>
+</tr>
+</thead>
+<tbody class="text-body-md font-body-md text-on-surface">
+<!-- Row 1: Cash in Hand -->
+<tr class="h-[56px] hover:bg-surface-container-low/50 transition-colors">
+<td class="px-4 py-2">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-secondary">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<rect height="14" rx="2" width="20" x="2" y="5"></rect>
+<line x1="2" x2="22" y1="10" y2="10"></line>
+</svg>
+</div>
+<span class="font-headline-sm text-body-md text-on-surface">Cash in Hand</span>
+</div>
+</td>
+<td class="px-4 py-2">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-label-sm font-label-sm bg-surface-container text-on-surface-variant">
+                Cash
+              </span>
+</td>
+<td class="px-4 py-2 text-right font-headline-sm text-body-md tabular-nums text-on-surface">
+              —
+            </td>
+<td class="px-4 py-2 text-center text-body-sm font-body-sm text-on-surface-variant">
+              —
+            </td>
+<td class="px-4 py-2 text-right">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface text-body-sm font-label-md transition-colors shadow-sm" type="button">
+<svg class="w-4 h-4 text-on-surface-variant" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+<polyline points="14 2 14 8 20 8"></polyline>
+<line x1="16" x2="8" y1="13" y2="13"></line>
+<line x1="16" x2="8" y1="17" y2="17"></line>
+</svg>
+<span>View Statement</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Informational Note under Table -->
+<div class="mt-4 p-3.5 bg-surface-container-low rounded-lg flex items-center justify-center gap-2">
+<svg class="w-4 h-4 text-outline" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<line x1="3" x2="21" y1="21" y2="21"></line>
+<line x1="6" x2="6" y1="11" y2="11"></line>
+<line x1="10" x2="10" y1="11" y2="11"></line>
+<line x1="14" x2="14" y1="11" y2="11"></line>
+<line x1="18" x2="18" y1="11" y2="11"></line>
+<polygon points="12 3 2 8 22 8 12 3"></polygon>
+</svg>
+<span class="text-body-sm font-body-sm text-on-surface-variant">Bank account records not provided for this preview.</span>
+</div>
+</div>
+<!-- Recent Account Activity Panel -->
+<div class="bg-surface-container-lowest rounded-xl p-5 mb-4 shadow-sm flex flex-col">
+<!-- Header -->
+<div class="flex flex-col pb-4">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Recent Account Activity</h2>
+<span class="text-body-sm font-body-sm text-on-surface-variant">Recorded money movements across your accounts.</span>
+</div>
+<!-- Activity Table Structure -->
+<div class="w-full overflow-x-auto">
+<table class="w-full text-left">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+<th class="py-3 px-4 rounded-l-md">Date</th>
+<th class="py-3 px-4">Account</th>
+<th class="py-3 px-4">Type</th>
+<th class="py-3 px-4 text-right">Amount</th>
+<th class="py-3 px-4 text-right rounded-r-md">Reference</th>
+</tr>
+</thead>
+<tbody>
+<!-- Empty State Row -->
+<tr>
+<td class="py-12 text-center" colspan="5">
+<div class="flex flex-col items-center justify-center gap-2">
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-outline">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<circle cx="12" cy="12" r="10"></circle>
+<polyline points="12 6 12 12 16 14"></polyline>
+</svg>
+</div>
+<span class="text-body-sm font-body-sm text-on-surface-variant">No account activity supplied for this preview.</span>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div></main>
+</body></html>

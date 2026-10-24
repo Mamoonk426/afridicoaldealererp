@@ -1,0 +1,275 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=1440, initial-scale=1.0" name="viewport">
+<title>Coal Trading ERP — Unified Party Ledger</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #F8FAFC;
+      color: #111827;
+      -webkit-font-smoothing: antialiased;
+    }
+    .neumorphic-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 4px 20px -2px rgba(17, 24, 39, 0.05), 0 2px 6px -1px rgba(17, 24, 39, 0.02);
+    }
+    .neumorphic-inset {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      box-shadow: inset 0 2px 4px 0 rgba(17, 24, 39, 0.04);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+<meta content="web_dashboard" name="shell-type"></head>
+<body class="w-[1440px] h-[900px] overflow-hidden flex bg-[#F8FAFC] text-[#111827]">
+<!-- FIXED LEFT NAVIGATION SIDEBAR (240px, Charcoal Black #111827) -->
+<aside class="w-[240px] h-full bg-[#111827] text-white flex flex-col justify-between shrink-0 select-none border-r border-[#1F2937]">
+<!-- Top Brand & Navigation -->
+<div class="flex flex-col">
+<!-- App Branding -->
+<div class="px-6 pt-7 pb-6 border-b border-[#1F2937]/70">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-[#1F2937] border border-[#374151] flex items-center justify-center text-[#F59E0B] shadow-inner">
+<!-- Coal / Mountain Geometric Mark -->
+<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+<path d="M3 18l6-10 4 6 3-4 5 8H3z"></path>
+</svg>
+</div>
+<div class="flex flex-col">
+<span class="text-[17px] font-semibold text-white tracking-tight leading-tight">Coal Trading ERP</span>
+<span class="text-[10px] font-semibold tracking-wider text-[#9CA3AF] uppercase mt-0.5">BUSINESS MANAGEMENT</span>
+</div>
+</div>
+</div>
+<!-- Navigation Items (EXACT 9 items in EXACT order) -->
+<nav class="px-3 py-5 space-y-1.5">
+<!-- 1. Dashboard -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="7" width="7" x="3" y="3"></rect><rect height="7" width="7" x="14" y="3"></rect><rect height="7" width="7" x="14" y="14"></rect><rect height="7" width="7" x="3" y="14"></rect></svg>
+<span>Dashboard</span>
+</a>
+<!-- 2. Coal Deals -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" x2="8" y1="13" y2="13"></line><line x1="16" x2="8" y1="17" y2="17"></line></svg>
+<span>Coal Deals</span>
+</a>
+<!-- 3. Pending Sales -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+<span>Pending Sales</span>
+</a>
+<!-- 4. Dispatches -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="13" width="15" x="1" y="3"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+<span>Dispatches</span>
+</a>
+<!-- 5. Parties & Ledgers (ACTIVE in Amber #F59E0B) -->
+<a class="flex items-center justify-between px-3.5 h-[42px] rounded-lg text-[13.5px] font-semibold text-white bg-[#1F2937] border-l-4 border-[#F59E0B] shadow-sm" href="#">
+<div class="flex items-center gap-3">
+<svg class="w-[18px] h-[18px] text-[#F59E0B]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+<span class="text-white">Parties &amp; Ledgers</span>
+</div>
+<span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]"></span>
+</a>
+<!-- 6. Bank & Cash -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="12" rx="2" width="20" x="2" y="6"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
+<span>Bank &amp; Cash</span>
+</a>
+<!-- 7. Expenses -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><line x1="12" x2="12" y1="1" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+<span>Expenses</span>
+</a>
+<!-- 8. Reports -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
+<span>Reports</span>
+</a>
+<!-- 9. Settings -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Sidebar Footer (Dealer User) -->
+<div class="p-4 border-t border-[#1F2937]">
+<div class="flex items-center gap-3 px-2 py-1.5 rounded-lg bg-[#1F2937]/50">
+<div class="w-8 h-8 rounded-full bg-[#374151] flex items-center justify-center text-[#E5E7EB]">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+</div>
+<div class="flex flex-col">
+<span class="text-[13px] font-semibold text-white leading-tight">Dealer</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- RIGHT WORKSPACE (Remaining 1200px, 24px padding) -->
+<main class="flex-1 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col gap-5"><div class="flex flex-col w-full">
+<!-- PAGE HEADER -->
+<div class="flex items-center justify-between w-full mb-6">
+<div class="flex flex-col">
+<!-- Breadcrumb -->
+<div class="flex items-center gap-1.5 font-label-md text-label-md text-outline">
+<span>Bank &amp; Cash</span>
+<span class="material-symbols-outlined text-outline text-[16px] leading-none">chevron_right</span>
+<span class="text-on-surface-variant font-medium">Internal Transfer</span>
+</div>
+<!-- Title & Subtitle -->
+<h1 class="font-headline-xl text-headline-xl text-primary mt-1 tracking-tight">Internal Transfer</h1>
+<p class="font-body-md text-body-md text-outline mt-0.5">Move funds between your own business accounts.</p>
+</div>
+<!-- Right Side Header Action -->
+<a class="h-[44px] px-4 rounded-[10px] bg-surface-container-lowest border border-outline-variant/60 hover:bg-surface-container-low transition-colors duration-150 flex items-center gap-2.5 shadow-sm text-primary group" href="#">
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-[20px]">arrow_back</span>
+<span class="font-label-lg text-label-lg font-semibold text-primary">Back to Bank &amp; Cash</span>
+</a>
+</div>
+<!-- TWO-COLUMN WORKSPACE GRID (Left ~62%, Right ~38%) -->
+<div class="grid grid-cols-12 gap-6 items-start w-full">
+<!-- LEFT COLUMN: TRANSFER DETAILS FORM CARD (~62% -> col-span-7) -->
+<div class="col-span-12 lg:col-span-7 bg-surface-container-lowest rounded-[16px] p-7 border border-outline-variant/50 shadow-[0_4px_20px_-2px_rgba(17,24,39,0.04),0_2px_6px_-1px_rgba(17,24,39,0.02)]">
+<!-- Card Header -->
+<div class="flex items-center justify-between pb-5 border-b border-outline-variant/40">
+<div>
+<h2 class="font-headline-md text-headline-md text-primary tracking-tight">Transfer Details</h2>
+<p class="font-body-sm text-body-sm text-outline mt-0.5">Select the accounts and enter the amount to transfer.</p>
+</div>
+<div class="w-10 h-10 rounded-[10px] bg-surface-container-low flex items-center justify-center text-outline-variant">
+<span class="material-symbols-outlined text-outline text-[22px]">swap_horiz</span>
+</div>
+</div>
+<!-- Form Body -->
+<form class="flex flex-col gap-5 pt-6" onsubmit="event.preventDefault();">
+<!-- 1. From Account Field -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-lg text-label-lg font-medium text-primary" for="from-account">From Account</label>
+<div class="relative w-full">
+<select class="w-full h-[48px] appearance-none bg-surface-container-lowest border border-outline-variant rounded-[10px] px-4 font-body-md text-body-md text-outline focus:outline-none focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all cursor-pointer" id="from-account">
+<option disabled="" selected="" value="">Select source account</option>
+</select>
+<div class="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-outline">
+<span class="material-symbols-outlined text-[20px]">expand_more</span>
+</div>
+</div>
+</div>
+<!-- 2. Account Direction Indicator -->
+<div class="flex items-center justify-center -my-1">
+<div class="w-9 h-9 rounded-full bg-surface-container-lowest border border-outline-variant/60 shadow-[inset_0_1px_3px_rgba(0,0,0,0.05),0_2px_4px_rgba(0,0,0,0.04)] flex items-center justify-center text-outline">
+<span class="material-symbols-outlined text-[18px]">south</span>
+</div>
+</div>
+<!-- 3. To Account Field -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-lg text-label-lg font-medium text-primary" for="to-account">To Account</label>
+<div class="relative w-full">
+<select class="w-full h-[48px] appearance-none bg-surface-container-lowest border border-outline-variant rounded-[10px] px-4 font-body-md text-body-md text-outline focus:outline-none focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all cursor-pointer" id="to-account">
+<option disabled="" selected="" value="">Select destination account</option>
+</select>
+<div class="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-outline">
+<span class="material-symbols-outlined text-[20px]">expand_more</span>
+</div>
+</div>
+</div>
+<!-- 4. Transfer Amount Field -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-lg text-label-lg font-medium text-primary" for="transfer-amount">Transfer Amount</label>
+<div class="flex h-[48px] w-full rounded-[10px] border border-outline-variant bg-surface-container-lowest overflow-hidden focus-within:border-secondary-container focus-within:ring-2 focus-within:ring-secondary-container/20 transition-all">
+<div class="px-4 bg-surface-container-low/60 border-r border-outline-variant/60 flex items-center justify-center font-tabular-numeric-md text-tabular-numeric-md font-medium text-outline select-none">
+              Rs
+            </div>
+<input class="w-full px-4 font-body-md text-body-md text-primary placeholder:text-outline focus:outline-none bg-transparent" id="transfer-amount" placeholder="Enter amount" type="text">
+</div>
+</div>
+<!-- 5. Informational Note -->
+<div class="bg-surface-container-low/80 border border-outline-variant/50 rounded-xl p-3.5 flex items-center gap-3 mt-1">
+<span class="material-symbols-outlined text-outline text-[20px] shrink-0">info</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-snug">
+            Transfers between your accounts do not count as income or expense.
+          </p>
+</div>
+<!-- 6. Bottom Form Actions -->
+<div class="flex items-center justify-end gap-3.5 pt-6 border-t border-outline-variant/40 mt-3">
+<button class="h-[46px] px-6 rounded-[10px] border border-outline-variant bg-surface-container-lowest font-label-lg text-label-lg font-medium text-primary hover:bg-surface-container-low transition-colors duration-150" type="button">
+            Cancel
+          </button>
+<!-- Disabled State: Visually distinct, non-clickable -->
+<button class="h-[46px] px-8 rounded-[10px] bg-secondary-container/40 text-on-surface-variant/60 font-label-lg text-label-lg font-semibold cursor-not-allowed opacity-60 select-none shadow-none" disabled="" type="button">
+            Confirm Transfer
+          </button>
+</div>
+</form>
+</div>
+<!-- RIGHT COLUMN: BALANCE IMPACT PREVIEW CARD (~38% -> col-span-5) -->
+<div class="col-span-12 lg:col-span-5 bg-surface-container-lowest rounded-[16px] p-7 border border-outline-variant/50 shadow-[0_4px_20px_-2px_rgba(17,24,39,0.04),0_2px_6px_-1px_rgba(17,24,39,0.02)]">
+<!-- Card Header -->
+<div class="flex items-center justify-between pb-5 border-b border-outline-variant/40">
+<div>
+<h2 class="font-headline-md text-headline-md text-primary tracking-tight">Balance Impact Preview</h2>
+<p class="font-body-sm text-body-sm text-outline mt-0.5">See how this transfer will affect your accounts.</p>
+</div>
+<div class="w-10 h-10 rounded-[10px] bg-surface-container-low flex items-center justify-center text-outline-variant">
+<span class="material-symbols-outlined text-outline text-[22px]">calculate</span>
+</div>
+</div>
+<!-- Preview Sections -->
+<div class="flex flex-col gap-4 pt-6">
+<!-- 1. Source Account Balance Section -->
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-outline">Source Account Balance</span>
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg font-semibold text-primary mt-0.5 tracking-tight">—</span>
+<span class="font-label-md text-label-md text-outline mt-3">Balance After Transfer</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md font-semibold text-on-surface-variant mt-0.5 tracking-tight">—</span>
+</div>
+<!-- Thin Divider -->
+<div class="h-px w-full bg-outline-variant/40 my-1"></div>
+<!-- 2. Destination Account Balance Section -->
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-outline">Destination Account Balance</span>
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg font-semibold text-primary mt-0.5 tracking-tight">—</span>
+<span class="font-label-md text-label-md text-outline mt-3">Balance After Transfer</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md font-semibold text-on-surface-variant mt-0.5 tracking-tight">—</span>
+</div>
+<!-- Thin Divider -->
+<div class="h-px w-full bg-outline-variant/40 my-1"></div>
+<!-- 3. Transfer Summary Section -->
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-outline">Transfer Amount</span>
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg font-bold text-primary mt-0.5 tracking-tight">—</span>
+</div>
+<!-- 4. Total Funds Impact Panel -->
+<div class="flex items-center justify-between p-4 bg-surface-container-low/70 border border-outline-variant/60 rounded-xl mt-3">
+<span class="font-label-lg text-label-lg font-medium text-primary">Total Bank &amp; Cash Impact</span>
+<span class="font-label-md text-label-md font-semibold text-on-tertiary-container bg-tertiary-fixed/30 border border-on-tertiary-container/20 px-3 py-1 rounded-full">
+            No Change
+          </span>
+</div>
+</div>
+</div>
+</div>
+</div></main>
+</body></html>

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"surface-bright":"#f8f9ff","secondary":"#855300","on-tertiary-fixed":"#002114","surface-container-lowest":"#ffffff","on-tertiary":"#ffffff","on-error":"#ffffff","primary":"#000000","tertiary":"#000000","surface":"#f8f9ff","error-container":"#ffdad6","inverse-primary":"#c0c6db","outline-variant":"#c6c6cd","inverse-surface":"#233144","surface-container-low":"#eff4ff","on-surface-variant":"#45464c","on-primary-fixed-variant":"#404758","surface-container-high":"#dde9ff","on-secondary-container":"#684000","on-background":"#0d1c2f","error":"#ba1a1a","secondary-fixed-dim":"#ffb95f","secondary-fixed":"#ffddb8","background":"#f8f9ff","primary-fixed":"#dce2f7","on-primary":"#ffffff","primary-container":"#141b2b","surface-dim":"#ccdbf4","tertiary-fixed-dim":"#68dba9","outline":"#76777d","tertiary-container":"#002114","surface-variant":"#d5e3fd","on-tertiary-container":"#069669","on-surface":"#0d1c2f","tertiary-fixed":"#85f8c4","on-tertiary-fixed-variant":"#005137","inverse-on-surface":"#ebf1ff","on-secondary":"#ffffff","surface-tint":"#575e70","on-error-container":"#93000a","surface-container-highest":"#d5e3fd","on-secondary-fixed":"#2a1700","on-primary-fixed":"#141b2b","on-primary-container":"#7d8497","surface-container":"#e6eeff","primary-fixed-dim":"#c0c6db","secondary-container":"#fea619","on-secondary-fixed-variant":"#653e00"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-xs":"0.25rem","gutter":"1rem","margin":"1.5rem","space-xl":"1.5rem","space-sm":"0.5rem","space-md":"0.75rem","gutter-compact":"0.5rem","margin-compact":"1rem","space-lg":"1rem"},"fontFamily":{"headline-md":["Inter"],"label-lg":["Inter"],"body-md":["Inter"],"headline-sm":["Inter"],"tabular-numeric-sm":["Inter"],"tabular-numeric-md":["Inter"],"label-md":["Inter"],"tabular-numeric-lg":["Inter"],"label-sm":["Inter"],"title-md":["Inter"],"headline-lg":["Inter"],"body-sm":["Inter"],"headline-xl":["Inter"],"body-lg":["Inter"]},"fontSize":{"headline-md":["1.25rem",{"lineHeight":"1.75rem","letterSpacing":"-0.01em","fontWeight":"600"}],"label-lg":["0.875rem",{"lineHeight":"1.25rem","fontWeight":"500"}],"body-md":["0.875rem",{"lineHeight":"1.25rem","fontWeight":"400"}],"headline-sm":["1.125rem",{"lineHeight":"1.5rem","fontWeight":"600"}],"tabular-numeric-sm":["0.75rem",{"lineHeight":"1rem","fontWeight":"500"}],"tabular-numeric-md":["0.875rem",{"lineHeight":"1.25rem","fontWeight":"600"}],"label-md":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0.025em","fontWeight":"600"}],"tabular-numeric-lg":["1.5rem",{"lineHeight":"1.75rem","fontWeight":"700"}],"label-sm":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.05em","fontWeight":"600"}],"title-md":["1rem",{"lineHeight":"1.5rem","fontWeight":"600"}],"headline-lg":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.015em","fontWeight":"700"}],"body-sm":["0.75rem",{"lineHeight":"1rem","fontWeight":"400"}],"headline-xl":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.02em","fontWeight":"700"}],"body-lg":["1rem",{"lineHeight":"1.5rem","fontWeight":"400"}]}}}};</script></head><body class="bg-surface font-body-md text-on-surface"><aside class="fixed left-0 top-0 h-full w-[240px] bg-primary-container z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col"><div class="h-14 px-space-lg flex items-center gap-space-sm"><div class="w-8 h-8 rounded bg-secondary flex items-center justify-center text-on-secondary shadow-sm"><span class="material-symbols-outlined text-[20px]">landscape</span></div><div class="flex flex-col"><span class="font-title-md text-title-md text-surface-container-lowest leading-none">Coal Trading ERP</span><span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary mt-1">BUSINESS MANAGEMENT</span></div></div><nav class="flex flex-col py-space-sm" data-active-classes="bg-secondary/15 text-secondary-fixed border-l-2 border-secondary font-label-lg"><a class="flex items-center gap-space-md px-space-lg py-space-sm text-on-primary-container hover:bg-surface-container-low/10 hover:text-surface-container-lowest transition-colors" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[18px]">dashboard</span><span class="font-body-md text-body-md">Dashboard</span></a><a class="flex items-center gap-space-md px-space-lg py-space-sm text-on-primary-container hover:bg-surface-container-low/10 hover:text-surface-container-lowest transition-colors" data-path="coal-deals" href="#"><span class="material-symbols-outlined text-[18px]">handshake</span><span class="font-body-md text-body-md">Coal Deals</span></a><a class="flex items-center gap-space-md px-space-lg py-space-sm text-on-primary-container hover:bg-surface-container-low/10 hover:text-surface-container-lowest transition-colors" data-path="pending-sales" href="#"><span class="material-symbols-outlined text-[18px]">pending_actions</span><span class="font-body-md text-body-md">Pending Sales</span></a><a aria-current="page" class="flex items-center gap-space-md px-space-lg py-space-sm transition-colors bg-secondary/15 text-secondary-fixed border-l-2 border-secondary font-label-lg" data-path="dispatches" href="#"><span class="material-symbols-outlined text-[18px]">local_shipping</span><span class="font-body-md text-body-md">Dispatches</span></a><a class="flex items-center gap-space-md px-space-lg py-space-sm text-on-primary-container hover:bg-surface-container-low/10 hover:text-surface-container-lowest transition-colors" data-path="parties-and-ledgers" href="#"><span class="material-symbols-outlined text-[18px]">menu_book</span><span class="font-body-md text-body-md">Parties &amp; Ledgers</span></a><a class="flex items-center gap-space-md px-space-lg py-space-sm text-on-primary-container hover:bg-surface-container-low/10 hover:text-surface-container-lowest transition-colors" data-path="bank-and-cash" href="#"><span class="material-symbols-outlined text-[18px]">account_balance</span><span class="font-body-md text-body-md">Bank &amp; Cash</span></a><a class="flex items-center gap-space-md px-space-lg py-space-sm text-on-primary-container hover:bg-surface-container-low/10 hover:text-surface-container-lowest transition-colors" data-path="expenses" href="#"><span class="material-symbols-outlined text-[18px]">payments</span><span class="font-body-md text-body-md">Expenses</span></a><a class="flex items-center gap-space-md px-space-lg py-space-sm text-on-primary-container hover:bg-surface-container-low/10 hover:text-surface-container-lowest transition-colors" data-path="reports" href="#"><span class="material-symbols-outlined text-[18px]">assessment</span><span class="font-body-md text-body-md">Reports</span></a><a class="flex items-center gap-space-md px-space-lg py-space-sm text-on-primary-container hover:bg-surface-container-low/10 hover:text-surface-container-lowest transition-colors" data-path="settings" href="#"><span class="material-symbols-outlined text-[18px]">settings</span><span class="font-body-md text-body-md">Settings</span></a></nav></div><div class="p-space-lg"><div class="flex items-center gap-space-md py-space-sm px-space-sm rounded bg-surface-container-low/5 text-on-primary-container"><span class="material-symbols-outlined text-[20px]">account_circle</span><span class="font-label-md text-label-md text-surface-container-lowest">Dealer</span></div></div></aside><div class="pl-[240px]"><header class="fixed top-0 left-[240px] right-0 h-14 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-margin"><div class="flex items-center gap-space-md"><span class="font-title-md text-title-md text-on-surface font-semibold">Coal Operations Console</span></div><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm text-on-surface-variant"><span class="material-symbols-outlined text-[20px]">notifications</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="w-full pt-14 bg-surface px-margin"><div class="flex flex-col w-full font-body-md text-on-surface">
+<!-- TOP CONSOLE / BREADCRUMB & HEADER -->
+<header class="flex flex-col md:flex-row md:items-center justify-between pb-space-lg gap-space-md">
+<div class="flex flex-col gap-1">
+<nav class="flex items-center gap-space-xs text-on-surface-variant font-label-sm uppercase tracking-wider">
+<span>Dispatches</span>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<span class="text-secondary font-semibold">Weighbridge &amp; Delivery</span>
+</nav>
+<h1 class="font-headline-lg text-[28px] leading-8 text-[#111827] tracking-tight font-semibold">Weighbridge &amp; Delivery</h1>
+<p class="font-body-md text-[#334155] text-sm">Review coal weights, weighbridge records, and delivery information.</p>
+</div>
+<div class="flex items-center">
+<button class="inline-flex items-center justify-center gap-space-sm px- space-xl h-[44px] px-5 bg-[#F59E0B] hover:bg-[#D97706] active:bg-[#B45309] text-[#111827] font-label-lg font-semibold rounded-[10px] shadow-[0_4px_12px_rgba(245,158,11,0.22)] transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">scale</span>
+<span>+ Record Weighment</span>
+</button>
+</div>
+</header>
+<!-- OPERATIONAL SUMMARY KPI CARDS -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-space-lg mb-space-lg">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest rounded-[14px] p-[22px] shadow-[6px_6px_16px_rgba(15,23,42,0.04),-4px_-4px_12px_rgba(255,255,255,0.9)] flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-[#334155] uppercase tracking-wider mb-1">Truck-Linked Loads</span>
+<span class="font-tabular-numeric-lg text-[24px] font-bold text-[#111827] leading-none mb-2">3</span>
+<span class="font-body-sm text-xs text-on-surface-variant">Loads with recorded truck numbers</span>
+</div>
+<div class="w-10 h-10 rounded-[10px] bg-surface-container-low flex items-center justify-center text-[#111827] shadow-[inset_2px_2px_4px_rgba(15,23,42,0.04)]">
+<span class="material-symbols-outlined text-[22px]">local_shipping</span>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest rounded-[14px] p-[22px] shadow-[6px_6px_16px_rgba(15,23,42,0.04),-4px_-4px_12px_rgba(255,255,255,0.9)] flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-[#334155] uppercase tracking-wider mb-1">Purchased Weight</span>
+<span class="font-tabular-numeric-lg text-[24px] font-bold text-[#111827] leading-none mb-2">83 MT</span>
+<span class="font-body-sm text-xs text-on-surface-variant">Total purchased weight of listed loads</span>
+</div>
+<div class="w-10 h-10 rounded-[10px] bg-surface-container-low flex items-center justify-center text-[#111827] shadow-[inset_2px_2px_4px_rgba(15,23,42,0.04)]">
+<span class="material-symbols-outlined text-[22px]">scale</span>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest rounded-[14px] p-[22px] shadow-[6px_6px_16px_rgba(15,23,42,0.04),-4px_-4px_12px_rgba(255,255,255,0.9)] flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-[#334155] uppercase tracking-wider mb-1">Verified Delivered Weight</span>
+<span class="font-tabular-numeric-lg text-[24px] font-bold text-[#334155] leading-none mb-2">—</span>
+<span class="font-body-sm text-xs text-on-surface-variant">From confirmed delivery records</span>
+</div>
+<div class="w-10 h-10 rounded-[10px] bg-surface-container-low flex items-center justify-center text-[#334155] shadow-[inset_2px_2px_4px_rgba(15,23,42,0.04)]">
+<span class="material-symbols-outlined text-[22px]">inventory</span>
+</div>
+</div>
+</section>
+<!-- SEARCH AND FILTER TOOLBAR -->
+<section class="bg-surface-container-lowest rounded-[14px] p-4 mb-space-lg shadow-[4px_4px_14px_rgba(15,23,42,0.03),-3px_-3px_10px_rgba(255,255,255,0.8)]">
+<div class="flex flex-wrap items-center gap-space-md">
+<!-- Search Input -->
+<div class="relative w-full sm:w-[320px] h-[44px]">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</div>
+<input class="w-full h-full pl-10 pr-3 rounded-[10px] bg-surface-bright text-[#111827] text-body-md font-body-md placeholder:text-[#76777d] outline-none shadow-[inset_2px_2px_4px_rgba(15,23,42,0.04)] transition-all" placeholder="Search by Deal ID or truck number..." type="text"/>
+</div>
+<!-- Date Filter -->
+<div class="relative h-[44px] min-w-[150px]">
+<button class="w-full h-full px-3.5 rounded-[10px] bg-surface-bright text-[#334155] flex items-center justify-between gap-2 shadow-[2px_2px_6px_rgba(15,23,42,0.04)] hover:bg-surface-container-low transition-colors" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">calendar_today</span>
+<span class="font-label-md text-sm">All Dates</span>
+</div>
+<span class="material-symbols-outlined text-[18px]">expand_more</span>
+</button>
+</div>
+<!-- Weighbridge Filter -->
+<div class="relative h-[44px] min-w-[200px]">
+<button class="w-full h-full px-3.5 rounded-[10px] bg-surface-bright text-[#334155] flex items-center justify-between gap-2 shadow-[2px_2px_6px_rgba(15,23,42,0.04)] hover:bg-surface-container-low transition-colors" type="button">
+<span class="font-label-md text-sm">All Weighbridge Records</span>
+<span class="material-symbols-outlined text-[18px]">expand_more</span>
+</button>
+</div>
+<!-- Delivery Filter -->
+<div class="relative h-[44px] min-w-[170px]">
+<button class="w-full h-full px-3.5 rounded-[10px] bg-surface-bright text-[#334155] flex items-center justify-between gap-2 shadow-[2px_2px_6px_rgba(15,23,42,0.04)] hover:bg-surface-container-low transition-colors" type="button">
+<span class="font-label-md text-sm">All Delivery States</span>
+<span class="material-symbols-outlined text-[18px]">expand_more</span>
+</button>
+</div>
+<!-- Reset Action -->
+<button class="h-[44px] px-4 ml-auto rounded-[10px] text-[#334155] hover:text-[#111827] flex items-center gap-1.5 font-label-md text-sm transition-colors hover:bg-surface-bright" type="button">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+<span>Reset Filters</span>
+</button>
+</div>
+</section>
+<!-- MAIN RECORD WORKSPACE -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start pb-space-xl">
+<!-- LEFT COLUMN: LOAD WEIGHT RECORDS TABLE (~68%) -->
+<div class="lg:col-span-8 bg-surface-container-lowest rounded-[14px] p-5 shadow-[6px_6px_16px_rgba(15,23,42,0.04),-4px_-4px_12px_rgba(255,255,255,0.9)] flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between pb-4">
+<div class="flex flex-col">
+<h2 class="font-headline-sm text-base font-semibold text-[#111827]">Load Weight Records</h2>
+<p class="font-body-sm text-xs text-[#334155]">Purchase and delivery measurements for linked deals.</p>
+</div>
+<span class="px-2.5 py-1 rounded-[6px] bg-surface-container-low text-[#334155] font-label-sm text-xs font-semibold">
+            3 Records
+          </span>
+</div>
+<div class="overflow-x-auto w-full">
+<table class="w-full text-left">
+<thead>
+<tr class="bg-surface-bright/70 text-on-surface-variant font-label-sm text-[11px] uppercase tracking-wider select-none">
+<th class="py-2.5 px-3 rounded-l-md font-semibold">Deal ID</th>
+<th class="py-2.5 px-3 font-semibold">Truck</th>
+<th class="py-2.5 px-3 font-semibold">Supplier</th>
+<th class="py-2.5 px-3 font-semibold">Customer</th>
+<th class="py-2.5 px-3 text-right font-semibold">Purchased Weight</th>
+<th class="py-2.5 px-3 text-right font-semibold">Delivered Weight</th>
+<th class="py-2.5 px-3 text-right font-semibold">Difference (MT)</th>
+<th class="py-2.5 px-3 text-center font-semibold">Delivery Status</th>
+<th class="py-2.5 px-3 rounded-r-md text-right font-semibold">Actions</th>
+</tr>
+</thead>
+<tbody class="text-body-md text-sm divide-y-0" id="deals-table-body">
+<!-- ROW 1 (SELECTED) -->
+<tr class="deal-row group bg-[#FFFBEB] hover:bg-[#FEF3C7]/40 cursor-pointer transition-colors shadow-sm rounded-md" data-deal-id="DEAL-0001" data-purchased="30 MT" data-truck="LEA-1234">
+<td class="py-3 px-3 font-semibold text-[#111827] flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]"></span>
+<span>DEAL-0001</span>
+</td>
+<td class="py-3 px-3 text-[#111827] font-medium">LEA-1234</td>
+<td class="py-3 px-3 text-[#334155]">Supplier A</td>
+<td class="py-3 px-3 text-[#334155]">Customer A</td>
+<td class="py-3 px-3 text-right font-tabular-numeric-md font-semibold text-[#111827]">30 MT</td>
+<td class="py-3 px-3 text-right text-on-surface-variant font-medium">—</td>
+<td class="py-3 px-3 text-right text-on-surface-variant font-medium">—</td>
+<td class="py-3 px-3 text-center text-on-surface-variant font-medium">—</td>
+<td class="py-3 px-3 text-right">
+<button class="view-detail-btn px-2.5 py-1 text-xs font-label-md text-[#111827] bg-surface-container-lowest rounded-[6px] shadow-[1px_1px_4px_rgba(0,0,0,0.06)] hover:bg-surface-bright transition-all" type="button">
+                    View Details
+                  </button>
+</td>
+</tr>
+<!-- ROW 2 -->
+<tr class="deal-row group hover:bg-surface-bright cursor-pointer transition-colors" data-deal-id="DEAL-0002" data-purchased="28 MT" data-truck="PSE-4578">
+<td class="py-3 px-3 font-semibold text-[#111827] flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-transparent"></span>
+<span>DEAL-0002</span>
+</td>
+<td class="py-3 px-3 text-[#111827] font-medium">PSE-4578</td>
+<td class="py-3 px-3 text-[#334155]">Supplier B</td>
+<td class="py-3 px-3 text-[#76777d]">Not Assigned</td>
+<td class="py-3 px-3 text-right font-tabular-numeric-md font-semibold text-[#111827]">28 MT</td>
+<td class="py-3 px-3 text-right text-on-surface-variant font-medium">—</td>
+<td class="py-3 px-3 text-right text-on-surface-variant font-medium">—</td>
+<td class="py-3 px-3 text-center text-on-surface-variant font-medium">—</td>
+<td class="py-3 px-3 text-right">
+<button class="view-detail-btn px-2.5 py-1 text-xs font-label-md text-[#111827] bg-surface-container-lowest rounded-[6px] shadow-[1px_1px_4px_rgba(0,0,0,0.06)] hover:bg-surface-bright transition-all" type="button">
+                    View Details
+                  </button>
+</td>
+</tr>
+<!-- ROW 3 -->
+<tr class="deal-row group hover:bg-surface-bright cursor-pointer transition-colors" data-deal-id="DEAL-0003" data-purchased="25 MT" data-truck="LEC-8092">
+<td class="py-3 px-3 font-semibold text-[#111827] flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-transparent"></span>
+<span>DEAL-0003</span>
+</td>
+<td class="py-3 px-3 text-[#111827] font-medium">LEC-8092</td>
+<td class="py-3 px-3 text-[#334155]">Supplier C</td>
+<td class="py-3 px-3 text-[#334155]">Customer B</td>
+<td class="py-3 px-3 text-right font-tabular-numeric-md font-semibold text-[#111827]">25 MT</td>
+<td class="py-3 px-3 text-right text-on-surface-variant font-medium">—</td>
+<td class="py-3 px-3 text-right text-on-surface-variant font-medium">—</td>
+<td class="py-3 px-3 text-center text-on-surface-variant font-medium">—</td>
+<td class="py-3 px-3 text-right">
+<button class="view-detail-btn px-2.5 py-1 text-xs font-label-md text-[#111827] bg-surface-container-lowest rounded-[6px] shadow-[1px_1px_4px_rgba(0,0,0,0.06)] hover:bg-surface-bright transition-all" type="button">
+                    View Details
+                  </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- TABLE PAGINATION -->
+<div class="flex items-center justify-between pt-5 mt-4">
+<span class="font-body-sm text-xs text-[#334155]">Showing 1–3 of 3 records</span>
+<div class="flex items-center gap-1.5">
+<button class="w-8 h-8 rounded-[6px] bg-surface-bright text-outline-variant flex items-center justify-center cursor-not-allowed" disabled="" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<span class="w-8 h-8 rounded-[6px] bg-[#111827] text-white flex items-center justify-center font-label-md text-xs font-semibold shadow-sm">
+            1
+          </span>
+<button class="w-8 h-8 rounded-[6px] bg-surface-bright text-outline-variant flex items-center justify-center cursor-not-allowed" disabled="" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- RIGHT COLUMN: SELECTED LOAD DETAILS PANEL (~32%) -->
+<div class="lg:col-span-4 bg-surface-container-lowest rounded-[14px] p-[22px] shadow-[6px_6px_16px_rgba(15,23,42,0.04),-4px_-4px_12px_rgba(255,255,255,0.9)] flex flex-col justify-between">
+<div class="space-y-4">
+<!-- HEADER -->
+<div class="flex items-start justify-between pb-2">
+<div class="flex flex-col">
+<span class="font-label-sm text-[11px] uppercase tracking-wider text-[#334155]">Active Inspection</span>
+<h3 class="font-headline-sm text-base font-semibold text-[#111827]">Selected Load Details</h3>
+</div>
+<div class="flex items-center gap-1.5 px-2.5 py-1 bg-surface-container-low rounded-[8px] text-[#111827]">
+<span class="material-symbols-outlined text-[16px]">scale</span>
+<span class="font-tabular-numeric-md font-semibold text-xs tracking-tight" id="detail-deal-id">DEAL-0001</span>
+</div>
+</div>
+<!-- BASIC INFORMATION -->
+<div class="bg-surface-bright p-3.5 rounded-[10px] space-y-2.5 shadow-[inset_1px_1px_3px_rgba(15,23,42,0.03)]">
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-xs text-[#334155]">Truck Number</span>
+<span class="font-tabular-numeric-md text-sm font-semibold text-[#111827]" id="detail-truck">LEA-1234</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-xs text-[#334155]">Purchased Weight</span>
+<span class="font-tabular-numeric-md text-sm font-bold text-[#111827]" id="detail-purchased">30 MT</span>
+</div>
+</div>
+<div class="h-[1px] bg-surface-container-low w-full"></div>
+<!-- WEIGHBRIDGE MEASUREMENTS -->
+<div class="space-y-2.5">
+<h4 class="font-label-md text-xs uppercase tracking-wider font-semibold text-[#111827] flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-[#334155]">straighten</span>
+<span>Weighbridge Measurements</span>
+</h4>
+<div class="grid grid-cols-2 gap-2 text-sm">
+<div class="bg-surface-bright/80 p-2.5 rounded-[8px]">
+<span class="block font-body-sm text-[11px] text-[#334155] mb-0.5">Gross Weight</span>
+<span class="font-tabular-numeric-md font-semibold text-[#334155]">—</span>
+</div>
+<div class="bg-surface-bright/80 p-2.5 rounded-[8px]">
+<span class="block font-body-sm text-[11px] text-[#334155] mb-0.5">Tare Weight</span>
+<span class="font-tabular-numeric-md font-semibold text-[#334155]">—</span>
+</div>
+<div class="bg-surface-bright/80 p-2.5 rounded-[8px]">
+<span class="block font-body-sm text-[11px] text-[#334155] mb-0.5">Measured Net Weight</span>
+<span class="font-tabular-numeric-md font-semibold text-[#334155]">—</span>
+</div>
+<div class="bg-surface-bright/80 p-2.5 rounded-[8px]">
+<span class="block font-body-sm text-[11px] text-[#334155] mb-0.5">Weighbridge Slip</span>
+<span class="font-tabular-numeric-md font-semibold text-[#334155]">—</span>
+</div>
+</div>
+</div>
+<div class="h-[1px] bg-surface-container-low w-full"></div>
+<!-- DELIVERY INFORMATION -->
+<div class="space-y-2.5">
+<h4 class="font-label-md text-xs uppercase tracking-wider font-semibold text-[#111827] flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-[#334155]">fact_check</span>
+<span>Delivery Information</span>
+</h4>
+<div class="space-y-2 text-sm bg-surface-bright/80 p-3 rounded-[10px]">
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-xs text-[#334155]">Confirmed Delivered Weight</span>
+<span class="font-tabular-numeric-md text-sm font-semibold text-[#334155]">—</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-xs text-[#334155]">Weight Difference</span>
+<span class="font-tabular-numeric-md text-sm font-semibold text-[#334155]">—</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-xs text-[#334155]">Delivery Date</span>
+<span class="font-body-sm text-xs font-semibold text-[#334155]">—</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-xs text-[#334155]">Delivery Status</span>
+<span class="font-body-sm text-xs font-semibold text-[#334155]">—</span>
+</div>
+</div>
+</div>
+</div>
+<!-- BOTTOM ACTION BUTTONS -->
+<div class="pt-6 flex flex-col w-full">
+<button class="w-full h-[42px] bg-[#F59E0B] hover:bg-[#D97706] active:bg-[#B45309] text-[#111827] font-label-md font-semibold rounded-[10px] flex items-center justify-center gap-2 shadow-[0_3px_10px_rgba(245,158,11,0.2)] transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">scale</span>
+<span>Record Weighment</span>
+</button>
+<button class="w-full h-[42px] mt-[10px] bg-white hover:bg-surface-bright active:bg-surface-container-low text-[#111827] font-label-md font-semibold rounded-[10px] flex items-center justify-center gap-2 shadow-[2px_2px_8px_rgba(15,23,42,0.04)] transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+<span>Manage Delivery</span>
+</button>
+</div>
+</div>
+</section>
+</div>
+<script>
+  (function initWeighbridgeDesk() {
+    const rows = document.querySelectorAll('.deal-row');
+    const dealIdText = document.getElementById('detail-deal-id');
+    const truckText = document.getElementById('detail-truck');
+    const purchasedText = document.getElementById('detail-purchased');
+
+    rows.forEach(row => {
+      row.addEventListener('click', function() {
+        // Deselect all rows
+        rows.forEach(r => {
+          r.classList.remove('bg-[#FFFBEB]', 'hover:bg-[#FEF3C7]/40', 'shadow-sm');
+          r.classList.add('hover:bg-surface-bright');
+          const indicator = r.querySelector('td:first-child span');
+          if (indicator) {
+            indicator.classList.remove('bg-[#F59E0B]');
+            indicator.classList.add('bg-transparent');
+          }
+        });
+
+        // Select current row
+        this.classList.add('bg-[#FFFBEB]', 'hover:bg-[#FEF3C7]/40', 'shadow-sm');
+        this.classList.remove('hover:bg-surface-bright');
+        const activeIndicator = this.querySelector('td:first-child span');
+        if (activeIndicator) {
+          activeIndicator.classList.add('bg-[#F59E0B]');
+          activeIndicator.classList.remove('bg-transparent');
+        }
+
+        // Update Details Panel
+        const id = this.getAttribute('data-deal-id');
+        const truck = this.getAttribute('data-truck');
+        const purchased = this.getAttribute('data-purchased');
+
+        if (dealIdText) dealIdText.textContent = id;
+        if (truckText) truckText.textContent = truck;
+        if (purchasedText) purchasedText.textContent = purchased;
+      });
+    });
+  })();
+</script></main></div></body></html>

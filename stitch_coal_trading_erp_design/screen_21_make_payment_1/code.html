@@ -1,0 +1,315 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=1440, initial-scale=1.0" name="viewport">
+<title>Coal Trading ERP — Make Payment</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #F8FAFC;
+      color: #111827;
+      -webkit-font-smoothing: antialiased;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+<meta content="web_dashboard" name="shell-type">
+</head>
+<body class="w-[1440px] h-[900px] overflow-hidden flex bg-[#F8FAFC] text-[#111827]">
+<!-- FIXED LEFT NAVIGATION SIDEBAR (240px, Charcoal Black #111827) -->
+<aside class="w-[240px] h-full bg-[#111827] text-white flex flex-col justify-between shrink-0 select-none border-r border-[#1F2937]">
+<!-- Top Brand & Navigation -->
+<div class="flex flex-col">
+<!-- App Branding -->
+<div class="px-6 pt-7 pb-6 border-b border-[#1F2937]/70">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-[#1F2937] border border-[#374151] flex items-center justify-center text-[#F59E0B] shadow-inner">
+<!-- Coal / Mountain Geometric Mark -->
+<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+<path d="M3 18l6-10 4 6 3-4 5 8H3z"></path>
+</svg>
+</div>
+<div class="flex flex-col">
+<span class="text-[17px] font-semibold text-white tracking-tight leading-tight">Coal Trading ERP</span>
+<span class="text-[10px] font-semibold tracking-wider text-[#9CA3AF] uppercase mt-0.5">BUSINESS MANAGEMENT</span>
+</div>
+</div>
+</div>
+<!-- Navigation Items (EXACT 9 items in EXACT order) -->
+<nav class="px-3 py-5 space-y-1.5">
+<!-- 1. Dashboard -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="7" width="7" x="3" y="3"></rect><rect height="7" width="7" x="14" y="3"></rect><rect height="7" width="7" x="14" y="14"></rect><rect height="7" width="7" x="3" y="14"></rect></svg>
+<span>Dashboard</span>
+</a>
+<!-- 2. Coal Deals -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" x2="8" y1="13" y2="13"></line><line x1="16" x2="8" y1="17" y2="17"></line></svg>
+<span>Coal Deals</span>
+</a>
+<!-- 3. Pending Sales -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+<span>Pending Sales</span>
+</a>
+<!-- 4. Dispatches -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="13" width="15" x="1" y="3"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+<span>Dispatches</span>
+</a>
+<!-- 5. Parties & Ledgers (INACTIVE) -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+<span>Parties &amp; Ledgers</span>
+</a>
+<!-- 6. Bank & Cash (ACTIVE in Amber #F59E0B) -->
+<a class="flex items-center justify-between px-3.5 h-[42px] rounded-lg text-[13.5px] font-semibold text-white bg-[#1F2937] border-l-4 border-[#F59E0B] shadow-sm" href="#">
+<div class="flex items-center gap-3">
+<svg class="w-[18px] h-[18px] text-[#F59E0B]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="12" rx="2" width="20" x="2" y="6"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
+<span class="text-white">Bank &amp; Cash</span>
+</div>
+<span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]"></span>
+</a>
+<!-- 7. Expenses -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><line x1="12" x2="12" y1="1" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+<span>Expenses</span>
+</a>
+<!-- 8. Reports -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
+<span>Reports</span>
+</a>
+<!-- 9. Settings -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Sidebar Footer (Dealer User) -->
+<div class="p-4 border-t border-[#1F2937]">
+<div class="flex items-center gap-3 px-2 py-1.5 rounded-lg bg-[#1F2937]/50">
+<div class="w-8 h-8 rounded-full bg-[#374151] flex items-center justify-center text-[#E5E7EB]">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+</div>
+<div class="flex flex-col">
+<span class="text-[13px] font-semibold text-white leading-tight">Dealer</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- RIGHT WORKSPACE (Remaining 1200px, 24px padding) -->
+<main class="flex-1 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col gap-5">
+<div class="flex flex-col w-full">
+<!-- PAGE HEADER & CONTEXT -->
+<header class="flex items-center justify-between mb-6">
+<div class="flex flex-col gap-1">
+<!-- Breadcrumb Hierarchy -->
+<nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-[13px] font-medium text-[#64748B]">
+<span class="hover:text-[#111827] transition-colors cursor-pointer">Bank &amp; Cash</span>
+<span class="text-[#94A3B8]">/</span>
+<span class="text-[#111827] font-semibold">Make Payment</span>
+</nav>
+<!-- Main Title & Operational Scope -->
+<div class="flex items-baseline gap-3 mt-1">
+<h1 class="text-[28px] font-semibold text-[#111827] tracking-tight leading-tight">Make Payment</h1>
+</div>
+<p class="text-[14px] text-[#334155] mt-0.5">Record money paid to a business party.</p>
+</div>
+<!-- Secondary Navigation Action -->
+<button class="h-11 px-4 rounded-[10px] bg-white border border-[#E2E8F0] text-[#111827] text-[14px] font-medium flex items-center gap-2 shadow-sm hover:bg-[#F8FAFC] transition-all focus:outline-none" type="button">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Back to Bank &amp; Cash</span>
+</button>
+</header>
+<!-- TWO-COLUMN WORKSPACE: FORM + PREVIEW -->
+<div class="grid grid-cols-12 gap-6 items-start">
+<!-- LEFT WORKSPACE COLUMN (~62%): PAYMENT DETAILS FORM -->
+<section class="col-span-12 lg:col-span-7 xl:col-span-7 bg-white border border-[#E2E8F0] rounded-[16px] p-7 shadow-sm">
+<!-- Card Header -->
+<div class="flex items-start justify-between pb-4 mb-5 border-b border-[#F1F5F9]">
+<div class="flex flex-col">
+<h2 class="text-[18px] font-semibold text-[#111827] tracking-tight">Payment Details</h2>
+<p class="text-[13px] text-[#64748B] mt-0.5">Enter the details of the payment being made.</p>
+</div>
+<div class="w-10 h-10 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#111827]">
+<span class="material-symbols-outlined text-[20px]">north_east</span>
+</div>
+</div>
+<!-- Transaction Entry Form -->
+<form class="space-y-4" onsubmit="return false;">
+<!-- 1. Party -->
+<div class="flex flex-col gap-1.5">
+<label class="text-[13px] font-medium text-[#111827]" for="party-selector">
+                Party
+              </label>
+<div class="relative w-full">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#94A3B8]">
+<span class="material-symbols-outlined text-[20px]">group</span>
+</div>
+<select class="w-full h-12 pl-11 pr-10 rounded-[10px] bg-white border border-[#E2E8F0] text-[#111827] text-[14px] appearance-none focus:outline-none focus:border-[#CBD5E1] shadow-sm cursor-pointer transition-colors" id="party-selector">
+<option disabled="" hidden="" selected="" value="">Select party</option>
+</select>
+<div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-[#94A3B8]">
+<span class="material-symbols-outlined text-[20px]">expand_more</span>
+</div>
+</div>
+</div>
+<!-- 2. Pay From -->
+<div class="flex flex-col gap-1.5">
+<label class="text-[13px] font-medium text-[#111827]" for="account-selector">
+                Pay From
+              </label>
+<div class="relative w-full">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#94A3B8]">
+<span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+</div>
+<select class="w-full h-12 pl-11 pr-10 rounded-[10px] bg-white border border-[#E2E8F0] text-[#111827] text-[14px] appearance-none focus:outline-none focus:border-[#CBD5E1] shadow-sm cursor-pointer transition-colors" id="account-selector">
+<option disabled="" hidden="" selected="" value="">Select bank or cash account</option>
+</select>
+<div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-[#94A3B8]">
+<span class="material-symbols-outlined text-[20px]">expand_more</span>
+</div>
+</div>
+</div>
+<!-- 3. Amount Paid & 4. Payment Date (Dual Column) -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Amount Paid -->
+<div class="flex flex-col gap-1.5">
+<label class="text-[13px] font-medium text-[#111827]" for="amount-input">
+                  Amount Paid
+                </label>
+<div class="relative w-full">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#94A3B8] text-[14px] font-medium select-none">
+                    Rs
+                  </div>
+<input class="w-full h-12 pl-10 pr-3.5 rounded-[10px] bg-white border border-[#E2E8F0] text-[#111827] text-[14px] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#CBD5E1] shadow-sm transition-all" id="amount-input" inputmode="decimal" placeholder="Enter amount" type="text">
+</div>
+</div>
+<!-- Payment Date -->
+<div class="flex flex-col gap-1.5">
+<label class="text-[13px] font-medium text-[#111827]" for="date-input">
+                  Payment Date
+                </label>
+<div class="relative w-full">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#94A3B8]">
+<span class="material-symbols-outlined text-[20px]">calendar_today</span>
+</div>
+<input class="w-full h-12 pl-11 pr-3.5 rounded-[10px] bg-white border border-[#E2E8F0] text-[#111827] text-[14px] focus:outline-none focus:border-[#CBD5E1] shadow-sm transition-all" id="date-input" placeholder="Select date" type="date">
+</div>
+</div>
+</div>
+<!-- 5. Reference (Optional) -->
+<div class="flex flex-col gap-1.5">
+<label class="text-[13px] font-medium text-[#111827]" for="reference-input">
+                Reference (Optional)
+              </label>
+<input class="w-full h-12 px-3.5 rounded-[10px] bg-white border border-[#E2E8F0] text-[#111827] text-[14px] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#CBD5E1] shadow-sm transition-all" id="reference-input" placeholder="Enter reference" type="text">
+</div>
+<!-- 6. Notes (Optional) -->
+<div class="flex flex-col gap-1.5">
+<label class="text-[13px] font-medium text-[#111827]" for="notes-input">
+                Notes (Optional)
+              </label>
+<textarea class="w-full h-[90px] p-3.5 rounded-[10px] bg-white border border-[#E2E8F0] text-[#111827] text-[14px] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#CBD5E1] shadow-sm resize-none transition-all" id="notes-input" placeholder="Add payment notes" rows="3"></textarea>
+</div>
+<!-- Accounting Rule Notice -->
+<div class="rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 flex items-start gap-3 mt-3">
+<span class="material-symbols-outlined text-[#64748B] text-[18px] mt-0.5 shrink-0">info</span>
+<p class="text-[13px] text-[#475569] leading-relaxed">
+                Making a payment reduces the selected account balance and increases the party's signed net balance.
+              </p>
+</div>
+<!-- Form Button Group -->
+<div class="flex items-center justify-end gap-3 pt-4 mt-4">
+<button class="h-[46px] px-6 rounded-[10px] bg-white border border-[#E2E8F0] text-[#111827] text-[14px] font-medium hover:bg-[#F8FAFC] shadow-sm transition-all" type="button">
+                Cancel
+              </button>
+<!-- Primary Action with disabled muted styling -->
+<button class="h-[46px] px-6 rounded-[10px] bg-[#F59E0B]/40 text-white/80 text-[14px] font-semibold flex items-center gap-2 cursor-not-allowed select-none shadow-none" disabled="" type="button">
+<span>Record Payment</span>
+</button>
+</div>
+</form>
+</section>
+<!-- RIGHT WORKSPACE COLUMN (~38%): PAYMENT IMPACT PREVIEW -->
+<aside class="col-span-12 lg:col-span-5 xl:col-span-5 bg-white border border-[#E2E8F0] rounded-[16px] p-7 shadow-sm sticky top-6">
+<!-- Card Header -->
+<div class="flex items-start justify-between pb-4 mb-5 border-b border-[#F1F5F9]">
+<div class="flex flex-col">
+<h2 class="text-[18px] font-semibold text-[#111827] tracking-tight">Payment Impact Preview</h2>
+<p class="text-[13px] text-[#64748B] mt-0.5">Review the expected balance changes before recording.</p>
+</div>
+<div class="w-10 h-10 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#111827]">
+<span class="material-symbols-outlined text-[20px]">calculate</span>
+</div>
+</div>
+<!-- Preview Section A: Party Balance Flow -->
+<div class="py-3 space-y-3">
+<h3 class="text-[14px] text-[#111827] font-semibold tracking-tight">Party Balance</h3>
+<div class="space-y-2.5 pt-1">
+<div class="flex items-center justify-between text-[14px]">
+<span class="text-[#475569]">Current Net Balance</span>
+<span class="font-medium text-[#64748B]">—</span>
+</div>
+<div class="flex items-center justify-between text-[14px]">
+<span class="text-[#475569]">Payment Made</span>
+<span class="font-medium text-[#64748B]">—</span>
+</div>
+<div class="flex items-center justify-between text-[14px] font-semibold pt-1">
+<span class="text-[#111827]">Net Balance After</span>
+<span class="font-semibold text-[#64748B]">—</span>
+</div>
+</div>
+</div>
+<div class="h-px bg-[#F1F5F9] my-4"></div>
+<!-- Preview Section B: Paying Account Ledger -->
+<div class="py-3 space-y-3">
+<h3 class="text-[14px] text-[#111827] font-semibold tracking-tight">Paying Account</h3>
+<div class="space-y-2.5 pt-1">
+<div class="flex items-center justify-between text-[14px]">
+<span class="text-[#475569]">Current Account Balance</span>
+<span class="font-medium text-[#64748B]">—</span>
+</div>
+<div class="flex items-center justify-between text-[14px]">
+<span class="text-[#475569]">Money Out</span>
+<span class="font-medium text-[#64748B]">—</span>
+</div>
+<div class="flex items-center justify-between text-[14px] font-semibold pt-1">
+<span class="text-[#111827]">Account Balance After</span>
+<span class="font-semibold text-[#64748B]">—</span>
+</div>
+</div>
+</div>
+<div class="h-px bg-[#F1F5F9] my-4"></div>
+<!-- Preview Section C: Payment Summary KPI Tile -->
+<div class="mt-4 p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+<div class="flex items-center justify-between">
+<span class="text-[14px] font-semibold text-[#111827]">Amount Paid</span>
+<span class="text-[20px] font-bold text-[#64748B] select-none">—</span>
+</div>
+</div>
+</aside>
+</div>
+</div>
+</main>
+</body></html>

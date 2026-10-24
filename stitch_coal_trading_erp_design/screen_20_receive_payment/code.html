@@ -1,0 +1,295 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=1440, initial-scale=1.0" name="viewport">
+<title>Coal Trading ERP — Unified Party Ledger</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #F8FAFC;
+      color: #111827;
+      -webkit-font-smoothing: antialiased;
+    }
+    .neumorphic-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 4px 20px -2px rgba(17, 24, 39, 0.05), 0 2px 6px -1px rgba(17, 24, 39, 0.02);
+    }
+    .neumorphic-inset {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      box-shadow: inset 0 2px 4px 0 rgba(17, 24, 39, 0.04);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+<meta content="web_dashboard" name="shell-type"></head>
+<body class="w-[1440px] h-[900px] overflow-hidden flex bg-[#F8FAFC] text-[#111827]">
+<!-- FIXED LEFT NAVIGATION SIDEBAR (240px, Charcoal Black #111827) -->
+<aside class="w-[240px] h-full bg-[#111827] text-white flex flex-col justify-between shrink-0 select-none border-r border-[#1F2937]">
+<!-- Top Brand & Navigation -->
+<div class="flex flex-col">
+<!-- App Branding -->
+<div class="px-6 pt-7 pb-6 border-b border-[#1F2937]/70">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-[#1F2937] border border-[#374151] flex items-center justify-center text-[#F59E0B] shadow-inner">
+<!-- Coal / Mountain Geometric Mark -->
+<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+<path d="M3 18l6-10 4 6 3-4 5 8H3z"></path>
+</svg>
+</div>
+<div class="flex flex-col">
+<span class="text-[17px] font-semibold text-white tracking-tight leading-tight">Coal Trading ERP</span>
+<span class="text-[10px] font-semibold tracking-wider text-[#9CA3AF] uppercase mt-0.5">BUSINESS MANAGEMENT</span>
+</div>
+</div>
+</div>
+<!-- Navigation Items (EXACT 9 items in EXACT order) -->
+<nav class="px-3 py-5 space-y-1.5">
+<!-- 1. Dashboard -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="7" width="7" x="3" y="3"></rect><rect height="7" width="7" x="14" y="3"></rect><rect height="7" width="7" x="14" y="14"></rect><rect height="7" width="7" x="3" y="14"></rect></svg>
+<span>Dashboard</span>
+</a>
+<!-- 2. Coal Deals -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" x2="8" y1="13" y2="13"></line><line x1="16" x2="8" y1="17" y2="17"></line></svg>
+<span>Coal Deals</span>
+</a>
+<!-- 3. Pending Sales -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+<span>Pending Sales</span>
+</a>
+<!-- 4. Dispatches -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="13" width="15" x="1" y="3"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+<span>Dispatches</span>
+</a>
+<!-- 5. Parties & Ledgers (ACTIVE in Amber #F59E0B) -->
+<a class="flex items-center justify-between px-3.5 h-[42px] rounded-lg text-[13.5px] font-semibold text-white bg-[#1F2937] border-l-4 border-[#F59E0B] shadow-sm" href="#">
+<div class="flex items-center gap-3">
+<svg class="w-[18px] h-[18px] text-[#F59E0B]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+<span class="text-white">Parties &amp; Ledgers</span>
+</div>
+<span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]"></span>
+</a>
+<!-- 6. Bank & Cash -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="12" rx="2" width="20" x="2" y="6"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
+<span>Bank &amp; Cash</span>
+</a>
+<!-- 7. Expenses -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><line x1="12" x2="12" y1="1" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+<span>Expenses</span>
+</a>
+<!-- 8. Reports -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
+<span>Reports</span>
+</a>
+<!-- 9. Settings -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Sidebar Footer (Dealer User) -->
+<div class="p-4 border-t border-[#1F2937]">
+<div class="flex items-center gap-3 px-2 py-1.5 rounded-lg bg-[#1F2937]/50">
+<div class="w-8 h-8 rounded-full bg-[#374151] flex items-center justify-center text-[#E5E7EB]">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+</div>
+<div class="flex flex-col">
+<span class="text-[13px] font-semibold text-white leading-tight">Dealer</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- RIGHT WORKSPACE (Remaining 1200px, 24px padding) -->
+<main class="flex-1 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col gap-5"><div class="flex flex-col w-full">
+<!-- Top Application Workspace Header -->
+<header class="flex items-center justify-between pb-6">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Bank &amp; Cash</span>
+<span class="text-on-surface-variant text-xs">/</span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">Receive Payment</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Receive Payment</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Record money received from a business party.</p>
+</div>
+<!-- Right Header Action -->
+<a class="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-surface-container-lowest text-on-surface font-label-lg text-label-lg shadow-sm hover:bg-surface-container transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px] text-on-surface">arrow_back</span>
+<span>Back to Bank &amp; Cash</span>
+</a>
+</header>
+<!-- Two-Column Form & Impact Preview Workspace (62% Left, 38% Right) -->
+<div class="grid grid-cols-12 gap-6 items-start pb-8">
+<!-- LEFT COLUMN (62% / 7 cols in 12-col grid adjusted) -->
+<section class="col-span-12 lg:col-span-7 bg-surface-container-lowest rounded-xl p-7 shadow-sm">
+<!-- Card Header -->
+<div class="flex items-start justify-between pb-5 border-b border-surface-container">
+<div class="flex flex-col gap-0.5">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Payment Details</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Enter the details of the received payment.</p>
+</div>
+<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-on-tertiary-container">
+<span class="material-symbols-outlined text-[22px]">south_west</span>
+</div>
+</div>
+<!-- Payment Form Fields -->
+<form class="flex flex-col gap-5 pt-6" onsubmit="return false;">
+<!-- Field 1: Party (Unified Party Model) -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-lg text-label-lg text-on-surface font-medium" for="party-select">Party</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3.5 text-on-surface-variant text-[20px] pointer-events-none">group</span>
+<select class="w-full h-12 pl-10 pr-10 rounded-lg bg-surface-container-lowest text-on-surface font-body-md text-body-md appearance-none focus:outline-none focus:ring-2 focus:ring-secondary-container" id="party-select">
+<option disabled="" selected="" value="">Select party</option>
+</select>
+<span class="material-symbols-outlined absolute right-3.5 text-on-surface-variant text-[20px] pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Field 2: Receive Into -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-lg text-label-lg text-on-surface font-medium" for="account-select">Receive Into</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3.5 text-on-surface-variant text-[20px] pointer-events-none">account_balance</span>
+<select class="w-full h-12 pl-10 pr-10 rounded-lg bg-surface-container-lowest text-on-surface font-body-md text-body-md appearance-none focus:outline-none focus:ring-2 focus:ring-secondary-container" id="account-select">
+<option disabled="" selected="" value="">Select bank or cash account</option>
+</select>
+<span class="material-symbols-outlined absolute right-3.5 text-on-surface-variant text-[20px] pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Field 3: Amount Received -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-lg text-label-lg text-on-surface font-medium" for="amount-received">Amount Received</label>
+<div class="relative flex items-center">
+<span class="absolute left-3.5 font-label-md text-label-md text-on-surface-variant uppercase select-none">Rs</span>
+<input class="w-full h-12 pl-12 pr-4 rounded-lg bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-secondary-container placeholder:text-outline" id="amount-received" inputmode="decimal" placeholder="Enter amount" type="text">
+</div>
+</div>
+<!-- Field 4: Payment Date -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-lg text-label-lg text-on-surface font-medium" for="payment-date">Payment Date</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3.5 text-on-surface-variant text-[20px] pointer-events-none">calendar_today</span>
+<input class="w-full h-12 pl-10 pr-4 rounded-lg bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-secondary-container placeholder:text-outline" id="payment-date" placeholder="Select date" type="text">
+</div>
+</div>
+<!-- Field 5: Reference (Optional) -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-lg text-label-lg text-on-surface font-medium" for="payment-reference">Reference (Optional)</label>
+<input class="w-full h-12 px-4 rounded-lg bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-secondary-container placeholder:text-outline" id="payment-reference" placeholder="Enter reference" type="text">
+</div>
+<!-- Field 6: Notes (Optional) -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-lg text-label-lg text-on-surface font-medium" for="payment-notes">Notes (Optional)</label>
+<textarea class="w-full p-3.5 rounded-lg bg-surface-container-lowest text-on-surface font-body-md text-body-md resize-none focus:outline-none focus:ring-2 focus:ring-secondary-container placeholder:text-outline h-[84px]" id="payment-notes" placeholder="Add payment notes" rows="3"></textarea>
+</div>
+<!-- Compact Informational Note -->
+<div class="mt-2 bg-surface-container-low rounded-xl p-3.5 flex items-start gap-3">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant mt-0.5 shrink-0">info</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Receiving a payment increases the selected account balance and reduces the party's net balance.
+          </p>
+</div>
+<!-- Bottom Form Actions -->
+<div class="flex items-center justify-end gap-3 pt-6 border-t border-surface-container">
+<button class="h-[46px] px-6 rounded-lg bg-surface-container-lowest text-on-surface font-label-lg text-label-lg shadow-sm hover:bg-surface-container transition-colors" type="button">
+            Cancel
+          </button>
+<!-- Primary CTA (Disabled initially in default state) -->
+<button class="h-[46px] px-6 rounded-lg bg-secondary-container text-on-secondary-fixed font-headline-sm text-label-lg flex items-center gap-2 opacity-50 cursor-not-allowed pointer-events-none select-none shadow-sm" disabled="" type="button">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+<span>Record Payment</span>
+</button>
+</div>
+</form>
+</section>
+<!-- RIGHT COLUMN (38% / 5 cols in 12-col grid adjusted) -->
+<aside class="col-span-12 lg:col-span-5 bg-surface-container-lowest rounded-xl p-7 shadow-sm flex flex-col gap-6">
+<!-- Card Header -->
+<div class="flex items-start justify-between pb-5 border-b border-surface-container">
+<div class="flex flex-col gap-0.5">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Payment Impact Preview</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Review the expected balance changes before recording.</p>
+</div>
+<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[22px]">calculate</span>
+</div>
+</div>
+<!-- Section A: Party Balance -->
+<div class="flex flex-col gap-3">
+<h3 class="font-title-md text-title-md text-on-surface font-semibold">Party Balance</h3>
+<div class="flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Current Net Balance</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface">—</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Payment Received</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface">—</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Net Balance After</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface">—</span>
+</div>
+</div>
+</div>
+<div class="h-px w-full bg-surface-container"></div>
+<!-- Section B: Receiving Account -->
+<div class="flex flex-col gap-3">
+<h3 class="font-title-md text-title-md text-on-surface font-semibold">Receiving Account</h3>
+<div class="flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Current Account Balance</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface">—</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Money In</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface">—</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Account Balance After</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface">—</span>
+</div>
+</div>
+</div>
+<div class="h-px w-full bg-surface-container"></div>
+<!-- Section C: Payment Summary -->
+<div class="flex flex-col gap-2 bg-surface-container-low p-4 rounded-xl">
+<div class="flex items-center justify-between">
+<span class="font-title-md text-title-md text-on-surface font-semibold">Amount Received</span>
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg text-on-surface tracking-tight font-bold">—</span>
+</div>
+</div>
+</aside>
+</div>
+</div></main>
+</body></html>

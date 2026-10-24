@@ -1,0 +1,343 @@
+<!DOCTYPE html><html class="" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=1440, initial-scale=1.0" name="viewport">
+<title>Coal Trading ERP — Unified Party Ledger</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #F8FAFC;
+      color: #111827;
+      -webkit-font-smoothing: antialiased;
+    }
+    .neumorphic-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 4px 20px -2px rgba(17, 24, 39, 0.05), 0 2px 6px -1px rgba(17, 24, 39, 0.02);
+    }
+    .neumorphic-inset {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      box-shadow: inset 0 2px 4px 0 rgba(17, 24, 39, 0.04);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="w-[1440px] h-[900px] overflow-hidden flex bg-[#F8FAFC] text-[#111827]">
+<!-- FIXED LEFT NAVIGATION SIDEBAR (240px, Charcoal Black #111827) -->
+<aside class="w-[240px] h-full bg-[#111827] text-white flex flex-col justify-between shrink-0 select-none border-r border-[#1F2937]">
+<!-- Top Brand & Navigation -->
+<div class="flex flex-col">
+<!-- App Branding -->
+<div class="px-6 pt-7 pb-6 border-b border-[#1F2937]/70">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-[#1F2937] border border-[#374151] flex items-center justify-center text-[#F59E0B] shadow-inner">
+<!-- Coal / Mountain Geometric Mark -->
+<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+<path d="M3 18l6-10 4 6 3-4 5 8H3z"></path>
+</svg>
+</div>
+<div class="flex flex-col">
+<span class="text-[17px] font-semibold text-white tracking-tight leading-tight">Coal Trading ERP</span>
+<span class="text-[10px] font-semibold tracking-wider text-[#9CA3AF] uppercase mt-0.5">BUSINESS MANAGEMENT</span>
+</div>
+</div>
+</div>
+<!-- Navigation Items (EXACT 9 items in EXACT order) -->
+<nav class="px-3 py-5 space-y-1.5">
+<!-- 1. Dashboard -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="7" width="7" x="3" y="3"></rect><rect height="7" width="7" x="14" y="3"></rect><rect height="7" width="7" x="14" y="14"></rect><rect height="7" width="7" x="3" y="14"></rect></svg>
+<span>Dashboard</span>
+</a>
+<!-- 2. Coal Deals -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" x2="8" y1="13" y2="13"></line><line x1="16" x2="8" y1="17" y2="17"></line></svg>
+<span>Coal Deals</span>
+</a>
+<!-- 3. Pending Sales -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+<span>Pending Sales</span>
+</a>
+<!-- 4. Dispatches -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="13" width="15" x="1" y="3"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+<span>Dispatches</span>
+</a>
+<!-- 5. Parties & Ledgers (ACTIVE in Amber #F59E0B) -->
+<a class="flex items-center justify-between px-3.5 h-[42px] rounded-lg text-[13.5px] font-semibold text-white bg-[#1F2937] border-l-4 border-[#F59E0B] shadow-sm" href="#">
+<div class="flex items-center gap-3">
+<svg class="w-[18px] h-[18px] text-[#F59E0B]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+<span class="text-white">Parties &amp; Ledgers</span>
+</div>
+<span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]"></span>
+</a>
+<!-- 6. Bank & Cash -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="12" rx="2" width="20" x="2" y="6"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
+<span>Bank &amp; Cash</span>
+</a>
+<!-- 7. Expenses -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><line x1="12" x2="12" y1="1" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+<span>Expenses</span>
+</a>
+<!-- 8. Reports -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
+<span>Reports</span>
+</a>
+<!-- 9. Settings -->
+<a class="flex items-center gap-3 px-3.5 h-[42px] rounded-lg text-[13.5px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]/60 transition-colors" href="#">
+<svg class="w-[18px] h-[18px] text-[#9CA3AF]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Sidebar Footer (Dealer User) -->
+<div class="p-4 border-t border-[#1F2937]">
+<div class="flex items-center gap-3 px-2 py-1.5 rounded-lg bg-[#1F2937]/50">
+<div class="w-8 h-8 rounded-full bg-[#374151] flex items-center justify-center text-[#E5E7EB]">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+</div>
+<div class="flex flex-col">
+<span class="text-[13px] font-semibold text-white leading-tight">Dealer</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- RIGHT WORKSPACE (Remaining 1200px, 24px padding) -->
+<main class="flex-1 h-full overflow-y-auto custom-scrollbar p-6 flex flex-col gap-5">
+<!-- PAGE HEADER -->
+<div class="flex items-start justify-between">
+<!-- Left: Breadcrumb, Title, Subtitle, Party Badge -->
+<div class="flex flex-col">
+<div class="text-[12.5px] font-medium text-[#64748B] flex items-center gap-1.5">
+<span>Parties &amp; Ledgers</span>
+<span>/</span>
+<span class="text-[#111827] font-semibold">Unified Ledger</span>
+</div>
+<h1 class="text-[26px] font-bold text-[#111827] tracking-tight mt-1 mb-0.5">Unified Party Ledger</h1>
+<p class="text-[13.5px] text-[#334155] leading-normal">View purchases, sales, payments, and running balances.</p>
+<!-- Party Identification -->
+<div class="mt-3 flex items-center gap-2">
+<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-[#E2E8F0] shadow-sm">
+<svg class="w-4 h-4 text-[#F59E0B]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18"></path><path d="M5 21V7l8-4v18"></path><path d="M19 21V11l-6-4"></path></svg>
+<span class="text-[14px] font-semibold text-[#111827]">Example Party</span>
+</div>
+</div>
+</div>
+<!-- Right: Action Buttons -->
+<div class="flex items-center gap-3 pt-1">
+<!-- Back to Parties -->
+<button class="h-[44px] px-4 rounded-[10px] bg-white border border-[#CBD5E1] text-[#111827] text-[14px] font-semibold flex items-center gap-2 hover:bg-[#F8FAFC] hover:border-[#94A3B8] transition-colors shadow-sm">
+<svg class="w-4 h-4 text-[#334155]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
+<span>Back to Parties</span>
+</button>
+<!-- Make Payment -->
+<button class="h-[44px] px-4 rounded-[10px] bg-white border border-[#CBD5E1] text-[#111827] text-[14px] font-semibold flex items-center gap-2 hover:bg-[#F8FAFC] hover:border-[#94A3B8] transition-colors shadow-sm">
+<svg class="w-4 h-4 text-[#334155]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24"><line x1="7" x2="17" y1="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+<span>Make Payment</span>
+</button>
+<!-- Receive Payment (Solid Amber #F59E0B) -->
+<button class="h-[44px] px-5 rounded-[10px] bg-[#F59E0B] text-[#111827] text-[14px] font-bold flex items-center gap-2 hover:bg-[#D97706] transition-colors shadow-sm">
+<svg class="w-4 h-4 text-[#111827]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewBox="0 0 24 24"><line x1="17" x2="7" y1="7" y2="17"></line><polyline points="17 17 7 17 7 7"></polyline></svg>
+<span>Receive Payment</span>
+</button>
+</div>
+</div>
+<!-- MAIN FINANCIAL CARD: ONE LARGE DYNAMIC NET BALANCE CARD (Height ~160px, Radius 16px) -->
+<div class="neumorphic-card rounded-[16px] p-7 flex items-center justify-between relative overflow-hidden">
+<!-- Soft Emerald glow accent bar on left -->
+<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-[#059669]"></div>
+<!-- Left: Net Balance Content -->
+<div class="flex items-center gap-5 pl-2">
+<!-- Elevated Status Icon Container -->
+<div class="w-16 h-16 rounded-[14px] bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-center text-[#059669] shadow-sm shrink-0">
+<svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="16" rx="2" width="20" x="2" y="4"></rect><path d="M16 12h.01"></path><path d="M2 10h20"></path></svg>
+</div>
+<div class="flex flex-col">
+<span class="text-[16px] font-semibold text-[#059669] tracking-wide">Total Receivable</span>
+<div class="text-[40px] font-bold text-[#059669] tracking-tight leading-none my-1 font-mono">Rs 70,000</div>
+<span class="text-[13.5px] font-medium text-[#334155]">Party owes you</span>
+</div>
+</div>
+<!-- Right: Opening Balance -->
+<div class="pr-6 flex flex-col items-end border-l border-[#E2E8F0] pl-10">
+<span class="text-[12.5px] font-medium text-[#64748B] uppercase tracking-wider">Opening Balance</span>
+<span class="text-[20px] font-semibold text-[#111827] mt-1 font-mono">Rs 0</span>
+</div>
+</div>
+<!-- FILTER TOOLBAR (One white container, ~44px inputs) -->
+<div class="neumorphic-card rounded-[14px] px-5 py-3.5 flex items-center justify-between gap-4">
+<div class="flex items-center gap-3.5 flex-1">
+<!-- Search field (approx 360px) -->
+<div class="relative w-[360px]">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#64748B]">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line></svg>
+</div>
+<input class="w-full h-[44px] pl-10 pr-3 rounded-[10px] bg-white border border-[#CBD5E1] text-[13.5px] text-[#111827] placeholder-[#94A3B8] focus:outline-none focus:border-[#F59E0B] focus:ring-2 focus:ring-[#F59E0B]/20 transition-all" placeholder="Search ledger entries..." type="text">
+</div>
+<!-- Transaction Type Filter -->
+<div class="relative w-[200px]">
+<button class="w-full h-[44px] px-3.5 rounded-[10px] bg-white border border-[#CBD5E1] text-[13.5px] font-medium text-[#111827] flex items-center justify-between hover:bg-[#F8FAFC] transition-colors">
+<span>All Transactions</span>
+<svg class="w-4 h-4 text-[#64748B]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+</button>
+</div>
+<!-- Date Filter -->
+<div class="relative w-[170px]">
+<button class="w-full h-[44px] px-3.5 rounded-[10px] bg-white border border-[#CBD5E1] text-[13.5px] font-medium text-[#111827] flex items-center justify-between hover:bg-[#F8FAFC] transition-colors">
+<div class="flex items-center gap-2">
+<svg class="w-4 h-4 text-[#64748B]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="18" rx="2" ry="2" width="18" x="3" y="4"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
+<span>All Dates</span>
+</div>
+<svg class="w-4 h-4 text-[#64748B]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+</button>
+</div>
+</div>
+<!-- Reset Filters -->
+<div>
+<button class="h-[44px] px-4 rounded-[10px] text-[13.5px] font-semibold text-[#334155] hover:text-[#111827] hover:bg-[#F1F5F9] transition-colors flex items-center gap-2">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+<span>Reset Filters</span>
+</button>
+</div>
+</div>
+<!-- MAIN LEDGER TABLE CONTAINER -->
+<div class="neumorphic-card rounded-[16px] p-6 flex flex-col justify-between">
+<!-- Table Header & Counter -->
+<div class="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
+<div>
+<h2 class="text-[17px] font-bold text-[#111827]">Ledger Transactions</h2>
+<p class="text-[13px] text-[#334155] mt-0.5">Chronological financial activity for this party.</p>
+</div>
+<div class="px-3 py-1 rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[12px] font-semibold text-[#334155]">
+          3 Entries
+        </div>
+</div>
+<!-- Structured Table (7 Columns in EXACT order) -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="h-[44px] text-[12.5px] font-semibold text-[#64748B] border-b border-[#E2E8F0] uppercase tracking-wider">
+<th class="w-[130px] font-semibold pl-2">Date</th>
+<th class="w-[150px] font-semibold">Type</th>
+<th class="w-[100px] font-semibold">Reference</th>
+<th class="w-[180px] font-semibold">Description</th>
+<th class="w-[170px] font-semibold text-right">Balance Change</th>
+<th class="w-[190px] font-semibold text-right">Running Balance</th>
+<th class="w-[110px] font-semibold text-right pr-2">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-[#E2E8F0] text-[14px]">
+<!-- ROW 1: 15 Oct 2026 | Sale | — | Coal sale | + Rs 300,000 | Rs 300,000 Receivable | View Entry -->
+<tr class="h-[64px] hover:bg-[#F8FAFC] transition-colors">
+<td class="pl-2 font-medium text-[#111827]">15 Oct 2026</td>
+<td>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[13px] font-medium bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" x2="7.01" y1="7" y2="7"></line></svg>
+                  Sale
+                </span>
+</td>
+<td class="text-[#64748B] font-mono">—</td>
+<td class="text-[#334155] font-medium">Coal sale</td>
+<td class="text-right font-semibold text-[#059669] font-mono">+ Rs 300,000</td>
+<td class="text-right font-mono">
+<span class="font-semibold text-[#111827]">Rs 300,000</span>
+<span class="ml-1.5 text-[11px] font-semibold text-[#059669] bg-[#ECFDF5] px-1.5 py-0.5 rounded">Receivable</span>
+</td>
+<td class="text-right pr-2">
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-[13px] font-medium text-[#334155] hover:text-[#111827] hover:border-[#94A3B8] hover:bg-white transition-all shadow-sm">
+<svg class="w-3.5 h-3.5 text-[#64748B]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+<span>View Entry</span>
+</button>
+</td>
+</tr>
+<!-- ROW 2: 16 Oct 2026 | Purchase | — | Coal purchase | − Rs 180,000 | Rs 120,000 Receivable | View Entry -->
+<tr class="h-[64px] hover:bg-[#F8FAFC] transition-colors">
+<td class="pl-2 font-medium text-[#111827]">16 Oct 2026</td>
+<td>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[13px] font-medium bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="13" width="15" x="1" y="3"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                  Purchase
+                </span>
+</td>
+<td class="text-[#64748B] font-mono">—</td>
+<td class="text-[#334155] font-medium">Coal purchase</td>
+<td class="text-right font-semibold text-[#334155] font-mono">− Rs 180,000</td>
+<td class="text-right font-mono">
+<span class="font-semibold text-[#111827]">Rs 120,000</span>
+<span class="ml-1.5 text-[11px] font-semibold text-[#059669] bg-[#ECFDF5] px-1.5 py-0.5 rounded">Receivable</span>
+</td>
+<td class="text-right pr-2">
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-[13px] font-medium text-[#334155] hover:text-[#111827] hover:border-[#94A3B8] hover:bg-white transition-all shadow-sm">
+<svg class="w-3.5 h-3.5 text-[#64748B]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+<span>View Entry</span>
+</button>
+</td>
+</tr>
+<!-- ROW 3: 17 Oct 2026 | Payment Received | — | Payment received | − Rs 50,000 | Rs 70,000 Receivable | View Entry -->
+<tr class="h-[64px] hover:bg-[#F8FAFC] transition-colors">
+<td class="pl-2 font-medium text-[#111827]">17 Oct 2026</td>
+<td>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[13px] font-medium bg-[#F1F5F9] text-[#334155] border border-[#CBD5E1]">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="12" rx="2" width="20" x="2" y="6"></rect><circle cx="12" cy="12" r="2"></circle></svg>
+                  Payment Received
+                </span>
+</td>
+<td class="text-[#64748B] font-mono">—</td>
+<td class="text-[#334155] font-medium">Payment received</td>
+<td class="text-right font-semibold text-[#334155] font-mono">− Rs 50,000</td>
+<td class="text-right font-mono">
+<span class="font-semibold text-[#059669]">Rs 70,000</span>
+<span class="ml-1.5 text-[11px] font-semibold text-[#059669] bg-[#ECFDF5] px-1.5 py-0.5 rounded">Receivable</span>
+</td>
+<td class="text-right pr-2">
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-[13px] font-medium text-[#334155] hover:text-[#111827] hover:border-[#94A3B8] hover:bg-white transition-all shadow-sm">
+<svg class="w-3.5 h-3.5 text-[#64748B]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+<span>View Entry</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- TABLE PAGINATION FOOTER -->
+<div class="pt-4 mt-2 border-t border-[#E2E8F0] flex items-center justify-between text-[13px] text-[#64748B]">
+<span>Showing 1–3 of 3 entries</span>
+<div class="flex items-center gap-1">
+<!-- Prev (Disabled) -->
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-[#CBD5E1] cursor-not-allowed" disabled="">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+</button>
+<!-- Current Page: 1 -->
+<span class="w-8 h-8 rounded-lg bg-[#111827] text-white font-semibold flex items-center justify-center text-[12.5px] shadow-sm">1</span>
+<!-- Next (Disabled) -->
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-[#CBD5E1] cursor-not-allowed" disabled="">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+</button>
+</div>
+</div>
+</div>
+</main>
+</body></html>

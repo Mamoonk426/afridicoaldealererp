@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "error-container": "#ffdad6",
+          "tertiary-fixed-dim": "#68dba9",
+          "surface-container-highest": "#d5e3fd",
+          "secondary-container": "#fea619",
+          "surface": "#f8f9ff",
+          "on-error": "#ffffff",
+          "on-background": "#0d1c2f",
+          "on-primary": "#ffffff",
+          "background": "#f8f9ff",
+          "on-secondary-container": "#684000",
+          "surface-container-lowest": "#ffffff",
+          "surface-container-low": "#eff4ff",
+          "on-secondary": "#ffffff",
+          "secondary": "#855300",
+          "tertiary": "#000000",
+          "surface-dim": "#ccdbf4",
+          "inverse-surface": "#233144",
+          "primary": "#000000",
+          "surface-bright": "#f8f9ff",
+          "on-tertiary-fixed-variant": "#005137",
+          "on-surface-variant": "#45464c",
+          "inverse-primary": "#c0c6db",
+          "tertiary-container": "#002114",
+          "surface-container-high": "#dde9ff",
+          "on-surface": "#0d1c2f",
+          "surface-variant": "#d5e3fd",
+          "surface-tint": "#575e70",
+          "on-primary-fixed": "#141b2b",
+          "primary-fixed-dim": "#c0c6db",
+          "on-tertiary-fixed": "#002114",
+          "on-tertiary-container": "#069669",
+          "secondary-fixed": "#ffddb8",
+          "on-secondary-fixed-variant": "#653e00",
+          "on-primary-fixed-variant": "#404758",
+          "outline": "#76777d",
+          "secondary-fixed-dim": "#ffb95f",
+          "on-tertiary": "#ffffff",
+          "primary-fixed": "#dce2f7",
+          "on-primary-container": "#7d8497",
+          "tertiary-fixed": "#85f8c4",
+          "surface-container": "#e6eeff",
+          "inverse-on-surface": "#ebf1ff",
+          "primary-container": "#141b2b",
+          "outline-variant": "#c6c6cd",
+          "on-error-container": "#93000a",
+          "on-secondary-fixed": "#2a1700",
+          "error": "#ba1a1a"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "margin-compact": "1rem",
+          "space-xl": "1.5rem",
+          "space-md": "0.75rem",
+          "gutter-compact": "0.5rem",
+          "space-lg": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "1rem",
+          "margin": "1.5rem",
+          "space-sm": "0.5rem"
+        },
+        "fontFamily": {
+          "headline-sm": [
+            "Inter"
+          ],
+          "label-lg": [
+            "Inter"
+          ],
+          "tabular-numeric-md": [
+            "Inter"
+          ],
+          "title-md": [
+            "Inter"
+          ],
+          "tabular-numeric-lg": [
+            "Inter"
+          ],
+          "body-sm": [
+            "Inter"
+          ],
+          "tabular-numeric-sm": [
+            "Inter"
+          ],
+          "label-md": [
+            "Inter"
+          ],
+          "headline-md": [
+            "Inter"
+          ],
+          "headline-lg": [
+            "Inter"
+          ],
+          "label-sm": [
+            "Inter"
+          ],
+          "body-md": [
+            "Inter"
+          ],
+          "headline-xl": [
+            "Inter"
+          ],
+          "body-lg": [
+            "Inter"
+          ]
+        },
+        "fontSize": {
+          "headline-sm": [
+            "1.125rem",
+            {
+              "lineHeight": "1.5rem",
+              "fontWeight": "600"
+            }
+          ],
+          "label-lg": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "fontWeight": "500"
+            }
+          ],
+          "tabular-numeric-md": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "fontWeight": "600"
+            }
+          ],
+          "title-md": [
+            "1rem",
+            {
+              "lineHeight": "1.5rem",
+              "fontWeight": "600"
+            }
+          ],
+          "tabular-numeric-lg": [
+            "1.5rem",
+            {
+              "lineHeight": "1.75rem",
+              "fontWeight": "700"
+            }
+          ],
+          "body-sm": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "fontWeight": "400"
+            }
+          ],
+          "tabular-numeric-sm": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "fontWeight": "500"
+            }
+          ],
+          "label-md": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0.025em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-md": [
+            "1.25rem",
+            {
+              "lineHeight": "1.75rem",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-lg": [
+            "1.5rem",
+            {
+              "lineHeight": "2rem",
+              "letterSpacing": "-0.015em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-sm": [
+            "0.6875rem",
+            {
+              "lineHeight": "0.875rem",
+              "letterSpacing": "0.05em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-md": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "fontWeight": "400"
+            }
+          ],
+          "headline-xl": [
+            "2rem",
+            {
+              "lineHeight": "2.5rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "body-lg": [
+            "1rem",
+            {
+              "lineHeight": "1.5rem",
+              "fontWeight": "400"
+            }
+          ]
+        }
+      }
+    }
+  }</script></head><body class="bg-background font-body-md text-body-md text-on-surface"><aside class="fixed left-0 top-0 h-full w-[240px] bg-primary-container z-50 flex flex-col justify-between py-space-lg px-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col gap-space-lg"><div class="flex items-center gap-space-md px-space-xs py-space-xs"><div class="w-9 h-9 rounded-lg bg-secondary-container flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-primary text-[22px]">terrain</span></div><div class="flex flex-col min-w-0"><span class="font-title-md text-title-md text-on-primary truncate tracking-tight">Coal Trading ERP</span><span class="font-label-sm text-label-sm text-on-primary-container tracking-wider uppercase font-semibold">BUSINESS MANAGEMENT</span></div></div><nav class="flex flex-col gap-space-xs" data-active-classes="bg-secondary-container/20 text-on-primary border-l-4 border-secondary-container font-semibold"><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="dashboard" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-secondary-container group-hover:text-secondary-container">dashboard</span><span class="font-label-lg text-label-lg">Dashboard</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="coal-deals" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">handshake</span><span class="font-label-lg text-label-lg">Coal Deals</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="pending-sales" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">pending_actions</span><span class="font-label-lg text-label-lg">Pending Sales</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="dispatches" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">local_shipping</span><span class="font-label-lg text-label-lg">Dispatches</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="parties-and-ledgers" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">menu_book</span><span class="font-label-lg text-label-lg">Parties &amp; Ledgers</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="bank-and-cash" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">account_balance</span><span class="font-label-lg text-label-lg">Bank &amp; Cash</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="expenses" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">receipt_long</span><span class="font-label-lg text-label-lg">Expenses</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="reports" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">monitoring</span><span class="font-label-lg text-label-lg">Reports</span></a><a class="flex items-center h-[44px] px-space-md rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 hover:text-on-primary transition-colors group" data-path="settings" href="#"><span class="material-symbols-outlined mr-space-md text-[20px] text-on-primary-container group-hover:text-on-primary">settings</span><span class="font-label-lg text-label-lg">Settings</span></a></nav></div><div class="pt-space-md mt-auto border-t border-outline-variant/10"><div class="flex items-center gap-space-md px-space-sm py-space-xs rounded-[10px] text-on-primary-container hover:bg-surface-container-high/10 transition-colors"><span class="material-symbols-outlined text-[20px] text-on-primary-container">person</span><span class="font-label-lg text-label-lg text-on-primary">Dealer</span></div></div></aside><div class="pl-[240px]"><header class="fixed top-0 left-[240px] right-0 h-16 bg-surface-container-lowest/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-xl"><div class="flex items-center gap-space-sm"><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Terminal</span><span class="text-outline-variant">/</span><span class="font-label-md text-label-md text-on-surface">Desk 01</span></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs text-on-surface-variant mr-space-sm"><span class="material-symbols-outlined text-[18px] text-on-tertiary-container">check_circle</span><span class="font-label-sm text-label-sm text-on-surface-variant">Ledger Synced</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative w-full pt-16 bg-background min-h-screen px-space-xl py-space-lg"><div class="flex flex-col w-full">
+<!-- Desktop 1440x900 Split Workspace Grid -->
+<div class="grid grid-cols-12 gap-space-lg items-start pb-space-xl">
+<!-- LEFT TRANSACTION ENTRY COLUMN (Approx 68-70% / 8 columns) -->
+<div class="col-span-12 xl:col-span-8 flex flex-col gap-space-lg min-w-0">
+<!-- Page Header Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs text-outline font-label-sm text-label-sm uppercase tracking-wider">
+<span>Coal Deals</span>
+<span class="text-outline-variant">/</span>
+<span class="text-secondary font-semibold">New Deal</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">New Coal Deal</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Record a coal purchase and its linked sale when available.</p>
+</div>
+<button class="inline-flex items-center justify-center gap-space-xs h-[40px] px-space-md bg-surface-container-low hover:bg-surface-container text-on-surface rounded-[10px] font-label-md text-label-md transition-colors self-start md:self-center shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Back to Coal Deals</span>
+</button>
+</div>
+<!-- Transaction Mode Selection -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Transaction Mode</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Choose how you want to record this deal.</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md" id="transactionModeGroup">
+<!-- Active Mode -->
+<div class="cursor-pointer bg-secondary-container/10 p-space-md rounded-xl flex items-center justify-between shadow-sm transition-all" id="modePurchaseSale">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-[10px] bg-secondary-container flex items-center justify-center text-primary shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[20px]">swap_horiz</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">Purchase + Sale</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-secondary text-[22px]">check_circle</span>
+</div>
+<!-- Secondary Mode -->
+<div class="cursor-pointer bg-surface-container-lowest hover:bg-surface-container-low p-space-md rounded-xl flex items-center justify-between shadow-sm transition-all" id="modePurchaseOnly">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-[10px] bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[20px]">south_east</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">Purchase Only</span>
+</div>
+</div>
+<div class="w-5 h-5 rounded-full bg-surface-container"></div>
+</div>
+</div>
+</div>
+<!-- Purchase Details Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-2.5 h-2.5 rounded-full bg-secondary-container"></div>
+<span class="font-title-md text-title-md text-on-surface font-semibold">Purchase Details</span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Purchase Date -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Purchase Date</label>
+<div class="relative flex items-center">
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-body-md text-body-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Select date" type="text"/>
+<span class="material-symbols-outlined absolute right-space-md text-outline pointer-events-none text-[20px]">calendar_today</span>
+</div>
+</div>
+<!-- Supplier -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Supplier</label>
+<div class="relative flex items-center">
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-body-md text-body-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Select supplier" type="text"/>
+<span class="material-symbols-outlined absolute right-space-md text-outline pointer-events-none text-[20px]">expand_more</span>
+</div>
+</div>
+<!-- Coal Grade -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Coal Grade</label>
+<div class="relative flex items-center">
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-body-md text-body-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Select coal grade" type="text"/>
+<span class="material-symbols-outlined absolute right-space-md text-outline pointer-events-none text-[20px]">expand_more</span>
+</div>
+</div>
+<!-- Purchased Weight (MT) -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-center">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Purchased Weight (MT)</label>
+<span class="font-label-sm text-label-sm text-outline">MT</span>
+</div>
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-tabular-numeric-md text-tabular-numeric-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Enter weight" type="text"/>
+</div>
+<!-- Purchase Rate (Rs/MT) -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-center">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Purchase Rate (Rs/MT)</label>
+<span class="font-label-sm text-label-sm text-outline">Rs/MT</span>
+</div>
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-tabular-numeric-md text-tabular-numeric-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Enter purchase rate" type="text"/>
+</div>
+<!-- Purchase Amount (Read-only) -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-center">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Purchase Amount</label>
+<span class="font-label-sm text-label-sm text-outline">Rs</span>
+</div>
+<div class="w-full h-[44px] px-space-md bg-surface-container rounded-[10px] flex items-center justify-between select-none">
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface-variant font-semibold">—</span>
+<span class="material-symbols-outlined text-[18px] text-outline">lock</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Truck & Transportation Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-2.5 h-2.5 rounded-full bg-secondary-container"></div>
+<span class="font-title-md text-title-md text-on-surface font-semibold">Truck &amp; Transportation</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Truck Number -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Truck Number</label>
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-body-md text-body-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Enter truck number" type="text"/>
+</div>
+<!-- Driver Name -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Driver Name</label>
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-body-md text-body-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Enter driver name" type="text"/>
+</div>
+<!-- Driver Phone -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Driver Phone</label>
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-body-md text-body-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Enter phone number" type="text"/>
+</div>
+<!-- Transport Status -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Transport Status</label>
+<div class="relative flex items-center">
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-body-md text-body-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Select status" type="text"/>
+<span class="material-symbols-outlined absolute right-space-md text-outline pointer-events-none text-[20px]">expand_more</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Sale Details Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-2.5 h-2.5 rounded-full bg-secondary-container"></div>
+<span class="font-title-md text-title-md text-on-surface font-semibold">Sale Details</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Customer -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Customer</label>
+<div class="relative flex items-center">
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-body-md text-body-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Select customer" type="text"/>
+<span class="material-symbols-outlined absolute right-space-md text-outline pointer-events-none text-[20px]">expand_more</span>
+</div>
+</div>
+<!-- Sale Date -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Sale Date</label>
+<div class="relative flex items-center">
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-body-md text-body-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Select date" type="text"/>
+<span class="material-symbols-outlined absolute right-space-md text-outline pointer-events-none text-[20px]">calendar_today</span>
+</div>
+</div>
+<!-- Selling Rate (Rs/MT) -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-center">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Selling Rate (Rs/MT)</label>
+<span class="font-label-sm text-label-sm text-outline">Rs/MT</span>
+</div>
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-tabular-numeric-md text-tabular-numeric-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Enter selling rate" type="text"/>
+</div>
+<!-- Final Sale Weight (MT) -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-center">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Final Sale Weight (MT)</label>
+<span class="font-label-sm text-label-sm text-outline">MT</span>
+</div>
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-tabular-numeric-md text-tabular-numeric-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Enter final weight" type="text"/>
+</div>
+<!-- Sale Amount (Read-only) -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-center">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Sale Amount</label>
+<span class="font-label-sm text-label-sm text-outline">Rs</span>
+</div>
+<div class="w-full h-[44px] px-space-md bg-surface-container rounded-[10px] flex items-center justify-between select-none">
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface-variant font-semibold">—</span>
+<span class="material-symbols-outlined text-[18px] text-outline">lock</span>
+</div>
+</div>
+<!-- Weight Difference (MT) (Read-only) -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-center">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Weight Difference (MT)</label>
+<span class="font-label-sm text-label-sm text-outline">MT</span>
+</div>
+<div class="w-full h-[44px] px-space-md bg-surface-container rounded-[10px] flex items-center justify-between select-none">
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface-variant font-semibold">—</span>
+<span class="material-symbols-outlined text-[18px] text-outline">lock</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Direct Expenses Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-lg">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-sm">
+<div class="w-2.5 h-2.5 rounded-full bg-secondary-container"></div>
+<span class="font-title-md text-title-md text-on-surface font-semibold">Direct Expenses</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Record expenses directly associated with this coal deal.</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+<!-- Freight -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-center">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Freight</label>
+<span class="font-label-sm text-label-sm text-outline">Rs</span>
+</div>
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-tabular-numeric-md text-tabular-numeric-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Enter amount" type="text"/>
+</div>
+<!-- Loading & Unloading -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-center">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Loading &amp; Unloading</label>
+<span class="font-label-sm text-label-sm text-outline">Rs</span>
+</div>
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-tabular-numeric-md text-tabular-numeric-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Enter amount" type="text"/>
+</div>
+<!-- Other Direct Expenses -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-center">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Other Direct Expenses</label>
+<span class="font-label-sm text-label-sm text-outline">Rs</span>
+</div>
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-tabular-numeric-md text-tabular-numeric-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Enter amount" type="text"/>
+</div>
+</div>
+<!-- Expense Notes -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Expense Notes</label>
+<input class="w-full h-[44px] px-space-md bg-surface-container-low text-on-surface placeholder:text-outline rounded-[10px] font-body-md text-body-md shadow-inner focus:outline-none focus:bg-surface-container-lowest focus:shadow-md transition-all" placeholder="Add expense notes" type="text"/>
+</div>
+</div>
+<!-- Action Bar -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col sm:flex-row items-center justify-between gap-space-md">
+<button class="w-full sm:w-auto h-[44px] px-space-xl bg-surface-container-low hover:bg-surface-container text-on-surface rounded-[10px] font-label-lg text-label-lg font-semibold transition-colors" type="button">
+          Cancel
+        </button>
+<div class="flex items-center gap-space-md w-full sm:w-auto">
+<button class="w-full sm:w-auto h-[44px] px-space-xl bg-surface-container-high hover:bg-surface-variant text-on-surface rounded-[10px] font-label-lg text-label-lg font-semibold transition-colors" type="button">
+            Save Draft
+          </button>
+<button class="w-full sm:w-auto h-[44px] px-space-xl bg-secondary-container hover:bg-secondary text-primary hover:text-on-secondary rounded-[10px] font-label-lg text-label-lg font-bold shadow-md transition-all" type="button">
+            Save Deal
+          </button>
+</div>
+</div>
+</div>
+<!-- RIGHT FINANCIAL SUMMARY COLUMN (Approx 30-32% / 4 columns) -->
+<div class="col-span-12 xl:col-span-4 sticky top-20 flex flex-col gap-space-lg">
+<!-- Neumorphic Financial Summary Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-xl shadow-md flex flex-col gap-space-lg">
+<!-- Header -->
+<div class="flex items-center justify-between pb-space-sm border-b-0">
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface font-bold">Financial Summary</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Live deal calculations</span>
+</div>
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">calculate</span>
+</div>
+</div>
+<!-- Sale Status Pill -->
+<div class="flex items-center justify-between bg-surface-container-low p-space-md rounded-[10px]">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Sale Status</span>
+<span class="px-space-sm py-space-xs bg-surface-variant text-on-surface-variant rounded-full font-label-sm text-label-sm font-semibold tracking-wide uppercase">
+            Not Finalized
+          </span>
+</div>
+<!-- Line Item Breakdowns -->
+<div class="flex flex-col gap-space-sm">
+<!-- Purchase Amount -->
+<div class="flex items-center justify-between py-space-xs px-space-sm rounded-lg hover:bg-surface-container-low/50 transition-colors">
+<span class="font-body-md text-body-md text-on-surface-variant">Purchase Amount</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface font-semibold">—</span>
+</div>
+<!-- Direct Expenses -->
+<div class="flex items-center justify-between py-space-xs px-space-sm rounded-lg hover:bg-surface-container-low/50 transition-colors">
+<span class="font-body-md text-body-md text-on-surface-variant">Direct Expenses</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface font-semibold">—</span>
+</div>
+<!-- Sale Amount -->
+<div class="flex items-center justify-between py-space-xs px-space-sm rounded-lg hover:bg-surface-container-low/50 transition-colors">
+<span class="font-body-md text-body-md text-on-surface-variant">Sale Amount</span>
+<span class="font-tabular-numeric-md text-tabular-numeric-md text-on-surface font-semibold">—</span>
+</div>
+</div>
+<!-- Total Deal Cost Block -->
+<div class="bg-surface-container-low p-space-md rounded-[10px] flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Total Deal Cost</span>
+<span class="font-label-sm text-label-sm text-outline">Rs</span>
+</div>
+<span class="font-tabular-numeric-lg text-tabular-numeric-lg text-on-surface font-bold">—</span>
+</div>
+<!-- Prominent Estimated Trading Profit Block -->
+<div class="relative overflow-hidden bg-primary-container p-space-lg rounded-xl text-on-primary flex flex-col gap-space-xs shadow-md">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-primary-container uppercase tracking-wider font-semibold">Estimated Trading Profit</span>
+<span class="font-label-sm text-label-sm text-on-primary-container">Rs</span>
+</div>
+<div class="flex items-baseline justify-between mt-space-xs">
+<span class="font-headline-xl text-headline-xl text-on-primary font-bold tracking-tight">—</span>
+<span class="w-8 h-8 rounded-full bg-secondary-container/20 flex items-center justify-center text-secondary-container">
+<span class="material-symbols-outlined text-[20px]">trending_up</span>
+</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div></main></div></body></html>
