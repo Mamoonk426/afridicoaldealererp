@@ -19,7 +19,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 ///   hash, the PIN is valid.
 class PinStorageService {
   PinStorageService({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+      : _storage = storage ??
+            const FlutterSecureStorage(
+              mOptions: MacOsOptions(
+                accessibility: KeychainAccessibility.first_unlock,
+              ),
+            );
 
   final FlutterSecureStorage _storage;
 

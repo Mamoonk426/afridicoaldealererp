@@ -144,48 +144,56 @@ class _PinEntry extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: const TextStyle(color: ErpColors.charcoal, fontSize: 14, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
-        SizedBox(
-          height: 56,
-          child: Stack(
-            children: [
-              Row(
-                children: List.generate(6, (index) {
-                  final active = index == value.length;
-                  return Expanded(
-                    child: Container(
-                      margin: EdgeInsets.only(right: index == 5 ? 0 : 8),
-                      decoration: BoxDecoration(
-                        color: index < value.length ? ErpColors.surfaceLow : ErpColors.canvas,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: active ? ErpColors.amber : ErpColors.borderStrong, width: active ? 2 : 1),
+        InkWell(
+          onTap: () => focusNode.requestFocus(),
+          borderRadius: BorderRadius.circular(8),
+          child: SizedBox(
+            height: 56,
+            child: Stack(
+              children: [
+                Row(
+                  children: List.generate(6, (index) {
+                    final active = index == value.length && focusNode.hasFocus;
+                    return Expanded(
+                      child: Container(
+                        margin: EdgeInsets.only(right: index == 5 ? 0 : 8),
+                        decoration: BoxDecoration(
+                          color: index < value.length ? ErpColors.surfaceLow : ErpColors.canvas,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: active ? ErpColors.amber : ErpColors.borderStrong, width: active ? 2 : 1),
+                        ),
+                        child: Center(child: index < value.length ? const Text('•', style: TextStyle(color: ErpColors.charcoal, fontSize: 28, height: .8)) : null),
                       ),
-                      child: Center(child: index < value.length ? const Text('•', style: TextStyle(color: ErpColors.charcoal, fontSize: 28, height: .8)) : null),
-                    ),
-                  );
-                }),
-              ),
-              TextField(
-                controller: controller,
-                focusNode: focusNode,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                showCursor: false,
-                maxLength: 6,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                onChanged: onChanged,
-                cursorColor: Colors.transparent,
-                style: const TextStyle(color: Colors.transparent),
-                decoration: const InputDecoration(
-                  filled: false,
-                  fillColor: Colors.transparent,
-                  counterText: '',
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: EdgeInsets.zero,
+                    );
+                  }),
                 ),
-              ),
-            ],
+                Positioned.fill(
+                  child: Opacity(
+                    opacity: 0.0,
+                    child: TextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      keyboardType: TextInputType.number,
+                      obscureText: true,
+                      showCursor: false,
+                      autofocus: label == 'Create PIN',
+                      maxLength: 6,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      onChanged: onChanged,
+                      decoration: const InputDecoration(
+                        filled: false,
+                        fillColor: Colors.transparent,
+                        counterText: '',
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ]);
