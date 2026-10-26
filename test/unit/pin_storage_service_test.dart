@@ -70,6 +70,27 @@ void main() {
       // Even correct PIN is now locked out
       final lockedResult = await pinService.verifyPin('842109');
       expect(lockedResult, equals(PinVerificationResult.lockedOut));
+
+      // Lockout duration is active (less than or equal to 10 minutes)
+      final remaining = await pinService.getRemainingLockout();
+      expect(remaining.inMinutes, inInclusiveRange(9, 10));
+    });
+
+    test('lockout automatically clears after 10-minute window expires', () async {
+      await pinService.savePin('842109');
+
+      // Set lockout to 1 second in the past
+      final expired = DateTime.now().subtract(const Duration(seconds: 1)).toIso8601String();
+      inMemoryStorage['local_pin_lockout_until'] = expired;
+      inMemoryStorage['local_pin_failed_attempts'] = '5';
+
+      // Remaining lockout should be 0
+      expect(await pinService.getRemainingLockout(), equals(Duration.zero));
+
+      // Entering the correct PIN now succeeds and resets attempts
+      final result = await pinService.verifyPin('842109');
+      expect(result, equals(PinVerificationResult.success));
+      expect(await pinService.getFailedAttempts(), equals(0));
     });
 
     test('clearPin deletes all stored PIN credentials', () async {

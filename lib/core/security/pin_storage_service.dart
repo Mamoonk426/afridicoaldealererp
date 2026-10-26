@@ -26,7 +26,9 @@ class PinStorageService {
   static const String _keyPinSalt = 'local_pin_salt';
   static const String _keyPinHash = 'local_pin_hash';
   static const String _keyFailedAttempts = 'local_pin_failed_attempts';
+  static const String _keyLockoutUntil = 'local_pin_lockout_until';
   static const int maxFailedAttempts = 5;
+  static const Duration lockoutDuration = Duration(minutes: 10);
 
   /// Checks if a PIN has been enrolled on this device.
   Future<bool> hasEnrolledPin() async {
@@ -51,10 +53,11 @@ class PinStorageService {
     // 2. Compute SHA-256(salt + pin)
     final pinHashHex = _hashPinWithSalt(pin: pin, saltHex: saltHex);
 
-    // 3. Persist salt, hash, and reset failed attempts counter
+    // 3. Persist salt, hash, and reset failed attempts counter and lockout
     await _storage.write(key: _keyPinSalt, value: saltHex);
     await _storage.write(key: _keyPinHash, value: pinHashHex);
     await _storage.write(key: _keyFailedAttempts, value: '0');
+    await _storage.delete(key: _keyLockoutUntil);
   }
 
   /// Verifies the entered PIN against the stored hash.
@@ -67,25 +70,49 @@ class PinStorageService {
       return PinVerificationResult.notEnrolled;
     }
 
+    // Check if device is in active 10-minute lockout window
+    final remainingLockout = await getRemainingLockout();
+    if (remainingLockout > Duration.zero) {
+      return PinVerificationResult.lockedOut;
+    }
+
+    // If lockout window expired, automatically reset the failed attempts
     final attempts = await getFailedAttempts();
     if (attempts >= maxFailedAttempts) {
-      return PinVerificationResult.lockedOut;
+      await _storage.write(key: _keyFailedAttempts, value: '0');
+      await _storage.delete(key: _keyLockoutUntil);
     }
 
     final computedHash = _hashPinWithSalt(pin: enteredPin, saltHex: saltHex);
 
     if (computedHash == storedHash) {
-      // Reset failed attempts on success
+      // Reset failed attempts and lockout on success
       await _storage.write(key: _keyFailedAttempts, value: '0');
+      await _storage.delete(key: _keyLockoutUntil);
       return PinVerificationResult.success;
     } else {
-      final newAttempts = attempts + 1;
+      final currentAttempts = await getFailedAttempts();
+      final newAttempts = currentAttempts + 1;
       await _storage.write(key: _keyFailedAttempts, value: newAttempts.toString());
       if (newAttempts >= maxFailedAttempts) {
+        final lockoutUntil = DateTime.now().add(lockoutDuration).toIso8601String();
+        await _storage.write(key: _keyLockoutUntil, value: lockoutUntil);
         return PinVerificationResult.lockedOut;
       }
       return PinVerificationResult.incorrect;
     }
+  }
+
+  /// Gets the remaining duration of the active lockout window, or Duration.zero if not locked out.
+  Future<Duration> getRemainingLockout() async {
+    final rawUntil = await _storage.read(key: _keyLockoutUntil);
+    if (rawUntil == null) return Duration.zero;
+
+    final until = DateTime.tryParse(rawUntil);
+    if (until == null) return Duration.zero;
+
+    final remaining = until.difference(DateTime.now());
+    return remaining.isNegative ? Duration.zero : remaining;
   }
 
   /// Gets current count of consecutive failed unlock attempts.
@@ -99,6 +126,7 @@ class PinStorageService {
     await _storage.delete(key: _keyPinSalt);
     await _storage.delete(key: _keyPinHash);
     await _storage.delete(key: _keyFailedAttempts);
+    await _storage.delete(key: _keyLockoutUntil);
   }
 
   /// Hashes PIN with salt using SHA-256.
