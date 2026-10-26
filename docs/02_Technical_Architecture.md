@@ -21,6 +21,8 @@ Source basis: Coal Trading ERP Requirements & Architecture v5 (23 Oct 2026), Arc
 | **Cloud database**               | SOURCE BASELINE | Supabase PostgreSQL.                                                                                         |
 | **Local data stack**             | PROPOSED        | Drift ORM + SQLite on Windows and Android, schema migrations and transactions.                               |
 | **Flutter app state**            | ADOPTED         | Riverpod providers/notifiers; feature services contain business and data operations.                        |
+| **Icon system**                  | ADOPTED         | Lucide Icons for consistent navigation, actions, status and feature UI iconography.                         |
+| **Typography**                   | ADOPTED         | Inter is the application font for headings, labels, body copy and financial values.                          |
 | **Deal identity**                | CONFIRMED       | UUID primary key; unique permanent per-device-prefix document number.                                        |
 | **Financial sync**               | SOURCE BASELINE | Append-only operations, idempotent merge; no sync of absolute net balances.                                  |
 | **Metadata conflict resolution** | PROPOSED        | Field-level revision/LWW only for non-posted, non-financial fields; resolve using trusted revision ordering. |
@@ -39,6 +41,10 @@ services → providers → ui
 - **UI:** Flutter screens and widgets that render provider state and dispatch actions through providers. UI must not directly write to databases, ledgers or Supabase.
 
 Cross-feature infrastructure remains in `core/`: database, accounting, sync, security, errors, utilities and reusable widgets. Reporting reads locally rebuilt projections; uploaded events remain the sync authority, never client-submitted absolute balances.
+
+The application uses **Lucide Icons** as its standard icon library. New screens and reusable widgets should use Lucide icons rather than mixing unrelated icon families. Icons must communicate the action or status clearly, preserve consistent stroke weight and follow the shared theme color tokens.
+
+The application uses **Inter** as its standard font family. New widgets should inherit typography from `AppTheme` and should not introduce a different font family. Financial amounts, weights and rates should use Inter with tabular numeric alignment where supported.
 
 No screen directly mutates ledger totals. Each financial action must pass through a feature service, which validates the operation and commits the required journal, local state and sync outbox entry atomically.
 

@@ -1,0 +1,84 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:afridicoaldealererp/core/security/pin_storage_service.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('PinStorageService', () {
+    late FlutterSecureStorage mockStorage;
+    late PinStorageService pinService;
+    final inMemoryStorage = <String, String>{};
+
+    setUp(() {
+      inMemoryStorage.clear();
+      // Configure FlutterSecureStorage to read and write to in-memory map for testing
+      FlutterSecureStorage.setMockInitialValues(inMemoryStorage);
+      mockStorage = const FlutterSecureStorage();
+      pinService = PinStorageService(storage: mockStorage);
+    });
+
+    test('hasEnrolledPin returns false when no PIN is saved', () async {
+      expect(await pinService.hasEnrolledPin(), isFalse);
+    });
+
+    test('savePin saves salt and hash, not plaintext PIN', () async {
+      await pinService.savePin('123456');
+
+      expect(await pinService.hasEnrolledPin(), isTrue);
+
+      final salt = inMemoryStorage['local_pin_salt'];
+      final hash = inMemoryStorage['local_pin_hash'];
+
+      expect(salt, isNotNull);
+      expect(hash, isNotNull);
+      expect(salt, isNot(contains('123456')));
+      expect(hash, isNot(contains('123456')));
+      expect(inMemoryStorage.values, isNot(contains('123456')));
+    });
+
+    test('verifyPin validates correct PIN', () async {
+      await pinService.savePin('842109');
+
+      final result = await pinService.verifyPin('842109');
+      expect(result, equals(PinVerificationResult.success));
+      expect(await pinService.getFailedAttempts(), equals(0));
+    });
+
+    test('verifyPin rejects incorrect PIN and increments failed attempts', () async {
+      await pinService.savePin('842109');
+
+      final result = await pinService.verifyPin('111111');
+      expect(result, equals(PinVerificationResult.incorrect));
+      expect(await pinService.getFailedAttempts(), equals(1));
+    });
+
+    test('verifyPin locks out after 5 consecutive failed attempts', () async {
+      await pinService.savePin('842109');
+
+      for (var i = 1; i <= 4; i++) {
+        final result = await pinService.verifyPin('000000');
+        expect(result, equals(PinVerificationResult.incorrect));
+        expect(await pinService.getFailedAttempts(), equals(i));
+      }
+
+      // 5th attempt locks out
+      final fifthResult = await pinService.verifyPin('000000');
+      expect(fifthResult, equals(PinVerificationResult.lockedOut));
+      expect(await pinService.getFailedAttempts(), equals(5));
+
+      // Even correct PIN is now locked out
+      final lockedResult = await pinService.verifyPin('842109');
+      expect(lockedResult, equals(PinVerificationResult.lockedOut));
+    });
+
+    test('clearPin deletes all stored PIN credentials', () async {
+      await pinService.savePin('123456');
+      expect(await pinService.hasEnrolledPin(), isTrue);
+
+      await pinService.clearPin();
+      expect(await pinService.hasEnrolledPin(), isFalse);
+      expect(await pinService.getFailedAttempts(), equals(0));
+    });
+  });
+}

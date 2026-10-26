@@ -26,6 +26,14 @@ Source basis: Coal Trading ERP Requirements & Architecture v5 (23 Oct 2026), Arc
 
 # 2. Design tokens — current approved Stitch baseline
 
+## 2.1 Typography
+
+Inter is the required font family throughout the application. Use it for headings, labels, form controls, table content, buttons and financial values. New screens should inherit the centralized `AppTheme` typography instead of setting a different font family locally. Numeric financial values should use tabular alignment where supported.
+
+## 2.2 Iconography
+
+Lucide Icons are the standard icon system for the project. Use Lucide icons for navigation, buttons, form affordances, empty states, status indicators and feature actions. Keep icon sizing, stroke weight and color aligned with the surrounding text and the shared theme tokens. Do not introduce a second icon library for new UI without an explicit design decision.
+
 | **Token**             | **Desktop value / rule**                                                                                                    |
 |-----------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | **Sidebar**           | Fixed 240 px, \#111827 charcoal, nine navigation items, Amber active state.                                                 |

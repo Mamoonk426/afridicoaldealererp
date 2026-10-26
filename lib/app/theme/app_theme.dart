@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 abstract final class ErpColors {
   static const canvas = Color(0xfff8faff);
@@ -55,7 +56,7 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: ErpColors.canvas,
-      fontFamily: 'Inter',
+      fontFamily: GoogleFonts.inter().fontFamily,
       textTheme: const TextTheme(
         displayLarge: TextStyle(fontFamily: 'Inter', fontSize: 32, fontWeight: FontWeight.w700, color: ErpColors.charcoal, letterSpacing: -0.64),
         headlineLarge: TextStyle(fontFamily: 'Inter', fontSize: 24, fontWeight: FontWeight.w700, color: ErpColors.charcoal, letterSpacing: -0.36),
