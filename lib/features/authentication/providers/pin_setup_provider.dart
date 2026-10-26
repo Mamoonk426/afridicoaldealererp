@@ -1,3 +1,4 @@
+import 'dart:developer' as developer;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/security/pin_storage_service.dart';
 
@@ -46,16 +47,34 @@ class PinSetupNotifier extends Notifier<PinSetupState> {
       state = state.copyWith(confirmPin: value, clearError: true);
 
   Future<bool> savePin() async {
-    if (!state.isValid) return false;
+    developer.log(
+      'Attempting savePin: createPin="${state.createPin}", confirmPin="${state.confirmPin}", isValid=${state.isValid}',
+      name: 'PinSetup',
+    );
+    if (!state.isValid) {
+      developer.log(
+        'PIN is invalid (length or mismatch). createPin="${state.createPin}", confirmPin="${state.confirmPin}"',
+        name: 'PinSetup',
+        error: 'Validation failed',
+      );
+      return false;
+    }
     state = state.copyWith(isSaving: true, clearError: true);
     try {
       await ref.read(pinStorageServiceProvider).savePin(state.createPin);
+      developer.log('PIN saved successfully in secure storage.', name: 'PinSetup');
       state = state.copyWith(isSaving: false);
       return true;
-    } catch (e) {
+    } catch (e, stackTrace) {
+      developer.log(
+        'Error saving PIN to secure storage: $e',
+        name: 'PinSetup',
+        error: e,
+        stackTrace: stackTrace,
+      );
       state = state.copyWith(
         isSaving: false,
-        errorMessage: 'Unable to save PIN securely. Please try again.',
+        errorMessage: 'Unable to save PIN securely ($e). Please try again.',
       );
       return false;
     }

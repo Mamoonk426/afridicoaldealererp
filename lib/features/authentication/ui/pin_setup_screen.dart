@@ -1,3 +1,4 @@
+import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,11 +33,22 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
   }
 
   Future<void> _save() async {
-    final success = await ref.read(pinSetupProvider.notifier).savePin();
-    if (!mounted || !success) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const PinUnlockScreen()),
-    );
+    developer.log('Save PIN button clicked', name: 'PinSetupScreen');
+    try {
+      final success = await ref.read(pinSetupProvider.notifier).savePin();
+      developer.log('savePin result: $success', name: 'PinSetupScreen');
+      if (!mounted || !success) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const PinUnlockScreen()),
+      );
+    } catch (e, stackTrace) {
+      developer.log(
+        'Unhandled exception in _save: $e',
+        name: 'PinSetupScreen',
+        error: e,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   @override
