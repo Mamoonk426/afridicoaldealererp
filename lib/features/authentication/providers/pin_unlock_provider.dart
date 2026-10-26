@@ -1,18 +1,142 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/security/pin_storage_service.dart';
+import 'pin_setup_provider.dart';
 
-class PinUnlockNotifier extends Notifier<String> {
+class PinUnlockState {
+  const PinUnlockState({
+    this.enteredPin = '',
+    this.lockoutRemaining = Duration.zero,
+    this.failedAttempts = 0,
+    this.errorMessage,
+    this.isVerifying = false,
+  });
+
+  final String enteredPin;
+  final Duration lockoutRemaining;
+  final int failedAttempts;
+  final String? errorMessage;
+  final bool isVerifying;
+
+  bool get isLockedOut => lockoutRemaining > Duration.zero;
+
+  PinUnlockState copyWith({
+    String? enteredPin,
+    Duration? lockoutRemaining,
+    int? failedAttempts,
+    String? errorMessage,
+    bool? isVerifying,
+    bool clearError = false,
+  }) =>
+      PinUnlockState(
+        enteredPin: enteredPin ?? this.enteredPin,
+        lockoutRemaining: lockoutRemaining ?? this.lockoutRemaining,
+        failedAttempts: failedAttempts ?? this.failedAttempts,
+        errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+        isVerifying: isVerifying ?? this.isVerifying,
+      );
+}
+
+class PinUnlockNotifier extends Notifier<PinUnlockState> {
+  Timer? _countdownTimer;
+
   @override
-  String build() => '';
+  PinUnlockState build() {
+    ref.onDispose(() {
+      _countdownTimer?.cancel();
+    });
+    // Check initial lockout state
+    Future.microtask(_initStatus);
+    return const PinUnlockState();
+  }
+
+  Future<void> _initStatus() async {
+    final service = ref.read(pinStorageServiceProvider);
+    final remaining = await service.getRemainingLockout();
+    final attempts = await service.getFailedAttempts();
+    if (remaining > Duration.zero) {
+      _startCountdown(remaining);
+    } else {
+      state = state.copyWith(failedAttempts: attempts, lockoutRemaining: Duration.zero);
+    }
+  }
 
   void addDigit(String digit) {
-    if (state.length < 6) state = '$state$digit';
+    if (state.isLockedOut || state.enteredPin.length >= 6) return;
+    state = state.copyWith(enteredPin: '${state.enteredPin}$digit', clearError: true);
   }
 
   void removeDigit() {
-    if (state.isNotEmpty) state = state.substring(0, state.length - 1);
+    if (state.isLockedOut || state.enteredPin.isEmpty) return;
+    state = state.copyWith(
+      enteredPin: state.enteredPin.substring(0, state.enteredPin.length - 1),
+      clearError: true,
+    );
   }
 
-  void clear() => state = '';
+  void clear() {
+    state = state.copyWith(enteredPin: '', clearError: true);
+  }
+
+  Future<PinVerificationResult> verify() async {
+    if (state.isLockedOut || state.enteredPin.length != 6) {
+      return PinVerificationResult.incorrect;
+    }
+    state = state.copyWith(isVerifying: true, clearError: true);
+    final service = ref.read(pinStorageServiceProvider);
+    final result = await service.verifyPin(state.enteredPin);
+    final attempts = await service.getFailedAttempts();
+
+    if (result == PinVerificationResult.success) {
+      _countdownTimer?.cancel();
+      state = state.copyWith(
+        isVerifying: false,
+        enteredPin: '',
+        failedAttempts: 0,
+        lockoutRemaining: Duration.zero,
+      );
+      return PinVerificationResult.success;
+    } else if (result == PinVerificationResult.lockedOut) {
+      final remaining = await service.getRemainingLockout();
+      _startCountdown(remaining);
+      state = state.copyWith(
+        isVerifying: false,
+        enteredPin: '',
+        failedAttempts: 5,
+        errorMessage: 'Locked out after 5 incorrect attempts.',
+      );
+      return PinVerificationResult.lockedOut;
+    } else {
+      final remainingAttempts = 5 - attempts;
+      state = state.copyWith(
+        isVerifying: false,
+        enteredPin: '',
+        failedAttempts: attempts,
+        errorMessage: 'Incorrect PIN. $remainingAttempts attempts remaining.',
+      );
+      return PinVerificationResult.incorrect;
+    }
+  }
+
+  void _startCountdown(Duration initialRemaining) {
+    _countdownTimer?.cancel();
+    state = state.copyWith(lockoutRemaining: initialRemaining, enteredPin: '');
+
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final next = state.lockoutRemaining - const Duration(seconds: 1);
+      if (next <= Duration.zero) {
+        timer.cancel();
+        state = state.copyWith(
+          lockoutRemaining: Duration.zero,
+          failedAttempts: 0,
+          clearError: true,
+        );
+      } else {
+        state = state.copyWith(lockoutRemaining: next);
+      }
+    });
+  }
 }
 
-final pinUnlockProvider = NotifierProvider<PinUnlockNotifier, String>(PinUnlockNotifier.new);
+final pinUnlockProvider =
+    NotifierProvider<PinUnlockNotifier, PinUnlockState>(PinUnlockNotifier.new);

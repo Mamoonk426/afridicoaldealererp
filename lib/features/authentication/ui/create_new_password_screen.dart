@@ -31,7 +31,13 @@ class _CreateNewPasswordScreenState extends ConsumerState<CreateNewPasswordScree
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final updated = await ref.read(newPasswordProvider.notifier).submit();
     if (!mounted || !updated) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password update will be connected next.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Password updated successfully. Please sign in.')),
+    );
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
   }
 
   @override

@@ -31,9 +31,12 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
     super.dispose();
   }
 
-  void _save() {
-    if (!ref.read(pinSetupProvider).isValid) return;
-    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const PinUnlockScreen()));
+  Future<void> _save() async {
+    final success = await ref.read(pinSetupProvider.notifier).savePin();
+    if (!mounted || !success) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const PinUnlockScreen()),
+    );
   }
 
   @override
@@ -91,6 +94,19 @@ class _PinFormPanel extends ConsumerWidget {
                   const Text('Secure Your Device', style: TextStyle(color: ErpColors.charcoal, fontSize: 24, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 5),
                   const Text('Create a 6-digit PIN for quick access to your app.', style: TextStyle(color: ErpColors.slate, fontSize: 14)),
+                  if (state.errorMessage != null) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: ErpColors.errorSurface,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: ErpColors.error.withValues(alpha: 0.3)),
+                      ),
+                      child: Text(state.errorMessage!, style: const TextStyle(color: ErpColors.error, fontSize: 13)),
+                    ),
+                  ],
                   const SizedBox(height: 26),
                   _PinEntry(label: 'Create PIN', value: state.createPin, controller: createController, focusNode: createFocus, onChanged: ref.read(pinSetupProvider.notifier).setCreatePin),
                   const SizedBox(height: 22),
@@ -98,7 +114,14 @@ class _PinFormPanel extends ConsumerWidget {
                   const SizedBox(height: 18),
                   const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(LucideIcons.info, color: ErpColors.slate, size: 16), SizedBox(width: 7), Flexible(child: Text('This PIN is used to unlock this device.', style: TextStyle(color: ErpColors.slate, fontSize: 12)))]),
                   const SizedBox(height: 22),
-                  SizedBox(width: double.infinity, height: 52, child: ElevatedButton(onPressed: state.isValid ? onSave : null, child: const Text('Save PIN'))),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: state.isValid && !state.isSaving ? onSave : null,
+                      child: Text(state.isSaving ? 'Saving PIN...' : 'Save PIN'),
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   TextButton.icon(onPressed: () => Navigator.of(context).pop(), icon: const Icon(LucideIcons.arrowLeft, size: 16), label: const Text('Back to Sign In')),
                 ]),

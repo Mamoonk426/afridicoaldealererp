@@ -9,6 +9,7 @@ import 'auth_brand_panel.dart';
 import 'auth_window_bar.dart';
 import 'forgot_password_screen.dart';
 import 'pin_setup_screen.dart';
+import 'pin_unlock_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -326,7 +327,9 @@ class _LoginPanel extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
             TextButton.icon(
-              onPressed: () {},
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const PinUnlockScreen()),
+              ),
               icon: const Icon(LucideIcons.keyRound, size: 20),
               label: const Text('Unlock with PIN'),
               style: TextButton.styleFrom(
