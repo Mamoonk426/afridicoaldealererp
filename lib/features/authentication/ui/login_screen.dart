@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/app_shell.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
 import '../providers/login_provider.dart';
+import '../providers/pin_setup_provider.dart';
 import 'auth_brand_panel.dart';
 import 'auth_window_bar.dart';
 import 'forgot_password_screen.dart';
@@ -34,8 +36,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final success = await ref.read(loginFormProvider.notifier).submit();
     if (!mounted || !success) return;
-    await Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const PinSetupScreen()));
+
+    final hasPin = await ref.read(pinStorageServiceProvider).hasEnrolledPin();
+    if (!mounted) return;
+    if (hasPin) {
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const AppShell()),
+      );
+    } else {
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const PinSetupScreen()),
+      );
+    }
   }
 
   @override
@@ -325,20 +337,30 @@ class _LoginPanel extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 14),
-            TextButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const PinUnlockScreen()),
-              ),
-              icon: const Icon(LucideIcons.keyRound, size: 20),
-              label: const Text('Unlock with PIN'),
-              style: TextButton.styleFrom(
-                foregroundColor: ErpColors.slate,
-                textStyle: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+            ref.watch(pinEnrollmentProvider).maybeWhen(
+              data: (hasEnrolledPin) {
+                if (!hasEnrolledPin) return const SizedBox.shrink();
+                return Column(
+                  children: [
+                    const SizedBox(height: 14),
+                    TextButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const PinUnlockScreen()),
+                      ),
+                      icon: const Icon(LucideIcons.keyRound, size: 20),
+                      label: const Text('Unlock with PIN'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: ErpColors.slate,
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+              orElse: () => const SizedBox.shrink(),
             ),
           ],
         ),

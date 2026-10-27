@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'package:afridicoaldealererp/core/security/pin_storage_service.dart';
 import 'package:afridicoaldealererp/features/authentication/ui/login_screen.dart';
+import 'package:afridicoaldealererp/features/authentication/providers/pin_setup_provider.dart';
 import 'package:afridicoaldealererp/features/authentication/ui/pin_setup_screen.dart';
 import 'package:afridicoaldealererp/features/authentication/ui/pin_unlock_screen.dart';
 import 'package:afridicoaldealererp/features/authentication/ui/forgot_password_screen.dart';
@@ -15,13 +18,19 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: LoginScreen())));
+    final pinService = PinStorageService(storage: const FlutterSecureStorage());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [pinStorageServiceProvider.overrideWithValue(pinService)],
+        child: const MaterialApp(home: LoginScreen()),
+      ),
+    );
 
     expect(find.text('Welcome Back'), findsOneWidget);
     expect(find.text('Sign in to access your business workspace.'), findsOneWidget);
     expect(find.textContaining('Every Trade. Every Transaction.'), findsOneWidget);
     expect(find.text('Sign In'), findsOneWidget);
-    expect(find.text('Unlock with PIN'), findsOneWidget);
+    expect(find.text('Unlock with PIN'), findsNothing);
     expect(find.byType(TextFormField), findsNWidgets(2));
   });
 

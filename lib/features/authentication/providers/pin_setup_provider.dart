@@ -6,6 +6,10 @@ final pinStorageServiceProvider = Provider<PinStorageService>((ref) {
   return PinStorageService();
 });
 
+final pinEnrollmentProvider = FutureProvider<bool>((ref) {
+  return ref.read(pinStorageServiceProvider).hasEnrolledPin();
+});
+
 class PinSetupState {
   const PinSetupState({
     this.createPin = '',
@@ -68,6 +72,7 @@ class PinSetupNotifier extends Notifier<PinSetupState> {
     try {
       await ref.read(pinStorageServiceProvider).savePin(state.createPin);
       developer.log('PIN saved successfully in secure storage.', name: 'PinSetup');
+      ref.invalidate(pinEnrollmentProvider);
       state = state.copyWith(isSaving: false);
       return true;
     } catch (e, stackTrace) {

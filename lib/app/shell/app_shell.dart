@@ -1,0 +1,102 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../features/banking/ui/banking_screen.dart';
+import '../../features/dashboard/ui/dashboard_screen.dart';
+import '../../features/deals/ui/deals_screen.dart';
+import '../../features/deals/ui/pending_sales_screen.dart';
+import '../../features/dispatches/ui/dispatches_screen.dart';
+import '../../features/expenses/ui/expenses_screen.dart';
+import '../../features/parties/ui/parties_screen.dart';
+import '../../features/reports/ui/reports_screen.dart';
+import '../../features/settings/ui/settings_screen.dart';
+import '../theme/app_theme.dart';
+import 'navigation_provider.dart';
+import 'widgets/app_header.dart';
+import 'widgets/desktop_sidebar.dart';
+
+class AppShell extends ConsumerStatefulWidget {
+  const AppShell({super.key});
+
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  Widget _buildBody(AppNavDestination destination) {
+    switch (destination) {
+      case AppNavDestination.dashboard:
+        return const DashboardScreen();
+      case AppNavDestination.coalDeals:
+        return const DealsScreen();
+      case AppNavDestination.pendingSales:
+        return const PendingSalesScreen();
+      case AppNavDestination.dispatches:
+        return const DispatchesScreen();
+      case AppNavDestination.parties:
+        return const PartiesScreen();
+      case AppNavDestination.bankAndCash:
+        return const BankingScreen();
+      case AppNavDestination.expenses:
+        return const ExpensesScreen();
+      case AppNavDestination.reports:
+        return const ReportsScreen();
+      case AppNavDestination.settings:
+        return const SettingsScreen();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = ref.watch(navigationProvider);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 980;
+
+        if (isCompact) {
+          return Scaffold(
+            key: _scaffoldKey,
+            backgroundColor: ErpColors.canvas,
+            appBar: AppHeader(
+              isCompact: true,
+              onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
+            ),
+            drawer: Drawer(
+              child: DesktopSidebar(
+                onDestinationSelected: (_) => Navigator.of(context).pop(),
+              ),
+            ),
+            body: SafeArea(
+              child: _buildBody(active),
+            ),
+          );
+        }
+
+        // Standard desktop layout: 1440x900 and 1366x768
+        return Scaffold(
+          backgroundColor: ErpColors.canvas,
+          body: SafeArea(
+            child: Row(
+              children: [
+                const DesktopSidebar(),
+                Expanded(
+                  child: Column(
+                    children: [
+                      const AppHeader(isCompact: false),
+                      Expanded(
+                        child: _buildBody(active),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
