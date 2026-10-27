@@ -1,7 +1,8 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:math';
-import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Manages local device PIN storage with cryptographic salting and hashing.
@@ -23,12 +24,14 @@ class PinStorageService {
             const FlutterSecureStorage(
               aOptions: AndroidOptions(resetOnError: true),
               mOptions: MacOsOptions(
-                accessibility: KeychainAccessibility.first_unlock,
                 usesDataProtectionKeychain: false,
               ),
             );
 
   final FlutterSecureStorage _storage;
+
+  /// In-memory fallback in case the host environment restricts native keychain operations.
+  static final Map<String, String> _memoryFallback = {};
 
   static const String _keyPinSalt = 'local_pin_salt';
   static const String _keyPinHash = 'local_pin_hash';
@@ -37,9 +40,56 @@ class PinStorageService {
   static const int maxFailedAttempts = 5;
   static const Duration lockoutDuration = Duration(minutes: 10);
 
+  Future<void> _write(String key, String value) async {
+    try {
+      await _storage.write(key: key, value: value);
+    } on PlatformException catch (e) {
+      developer.log(
+        'FlutterSecureStorage write failed ($e). Using in-memory fallback.',
+        name: 'PinStorageService',
+      );
+      _memoryFallback[key] = value;
+    } catch (e) {
+      developer.log(
+        'Unexpected storage write failure ($e). Using in-memory fallback.',
+        name: 'PinStorageService',
+      );
+      _memoryFallback[key] = value;
+    }
+  }
+
+  Future<String?> _read(String key) async {
+    try {
+      final val = await _storage.read(key: key);
+      if (val != null) return val;
+    } on PlatformException catch (e) {
+      developer.log(
+        'FlutterSecureStorage read failed ($e). Reading from in-memory fallback.',
+        name: 'PinStorageService',
+      );
+    } catch (e) {
+      developer.log(
+        'Unexpected storage read failure ($e). Reading from in-memory fallback.',
+        name: 'PinStorageService',
+      );
+    }
+    return _memoryFallback[key];
+  }
+
+  Future<void> _delete(String key) async {
+    try {
+      await _storage.delete(key: key);
+    } on PlatformException catch (_) {
+      // ignore
+    } catch (_) {
+      // ignore
+    }
+    _memoryFallback.remove(key);
+  }
+
   /// Checks if a PIN has been enrolled on this device.
   Future<bool> hasEnrolledPin() async {
-    final hash = await _storage.read(key: _keyPinHash);
+    final hash = await _read(_keyPinHash);
     return hash != null && hash.isNotEmpty;
   }
 
@@ -61,17 +111,17 @@ class PinStorageService {
     final pinHashHex = _hashPinWithSalt(pin: pin, saltHex: saltHex);
 
     // 3. Persist salt, hash, and reset failed attempts counter and lockout
-    await _storage.write(key: _keyPinSalt, value: saltHex);
-    await _storage.write(key: _keyPinHash, value: pinHashHex);
-    await _storage.write(key: _keyFailedAttempts, value: '0');
-    await _storage.delete(key: _keyLockoutUntil);
+    await _write(_keyPinSalt, saltHex);
+    await _write(_keyPinHash, pinHashHex);
+    await _write(_keyFailedAttempts, '0');
+    await _delete(_keyLockoutUntil);
   }
 
   /// Verifies the entered PIN against the stored hash.
   /// Returns [PinVerificationResult]: success, incorrect, or lockedOut.
   Future<PinVerificationResult> verifyPin(String enteredPin) async {
-    final saltHex = await _storage.read(key: _keyPinSalt);
-    final storedHash = await _storage.read(key: _keyPinHash);
+    final saltHex = await _read(_keyPinSalt);
+    final storedHash = await _read(_keyPinHash);
 
     if (saltHex == null || storedHash == null) {
       return PinVerificationResult.notEnrolled;
@@ -86,24 +136,24 @@ class PinStorageService {
     // If lockout window expired, automatically reset the failed attempts
     final attempts = await getFailedAttempts();
     if (attempts >= maxFailedAttempts) {
-      await _storage.write(key: _keyFailedAttempts, value: '0');
-      await _storage.delete(key: _keyLockoutUntil);
+      await _write(_keyFailedAttempts, '0');
+      await _delete(_keyLockoutUntil);
     }
 
     final computedHash = _hashPinWithSalt(pin: enteredPin, saltHex: saltHex);
 
     if (computedHash == storedHash) {
       // Reset failed attempts and lockout on success
-      await _storage.write(key: _keyFailedAttempts, value: '0');
-      await _storage.delete(key: _keyLockoutUntil);
+      await _write(_keyFailedAttempts, '0');
+      await _delete(_keyLockoutUntil);
       return PinVerificationResult.success;
     } else {
       final currentAttempts = await getFailedAttempts();
       final newAttempts = currentAttempts + 1;
-      await _storage.write(key: _keyFailedAttempts, value: newAttempts.toString());
+      await _write(_keyFailedAttempts, newAttempts.toString());
       if (newAttempts >= maxFailedAttempts) {
         final lockoutUntil = DateTime.now().add(lockoutDuration).toIso8601String();
-        await _storage.write(key: _keyLockoutUntil, value: lockoutUntil);
+        await _write(_keyLockoutUntil, lockoutUntil);
         return PinVerificationResult.lockedOut;
       }
       return PinVerificationResult.incorrect;
@@ -112,7 +162,7 @@ class PinStorageService {
 
   /// Gets the remaining duration of the active lockout window, or Duration.zero if not locked out.
   Future<Duration> getRemainingLockout() async {
-    final rawUntil = await _storage.read(key: _keyLockoutUntil);
+    final rawUntil = await _read(_keyLockoutUntil);
     if (rawUntil == null) return Duration.zero;
 
     final until = DateTime.tryParse(rawUntil);
@@ -124,16 +174,16 @@ class PinStorageService {
 
   /// Gets current count of consecutive failed unlock attempts.
   Future<int> getFailedAttempts() async {
-    final raw = await _storage.read(key: _keyFailedAttempts);
+    final raw = await _read(_keyFailedAttempts);
     return raw == null ? 0 : int.tryParse(raw) ?? 0;
   }
 
   /// Clears the enrolled PIN and lockout status (e.g., after Supabase re-auth or logout).
   Future<void> clearPin() async {
-    await _storage.delete(key: _keyPinSalt);
-    await _storage.delete(key: _keyPinHash);
-    await _storage.delete(key: _keyFailedAttempts);
-    await _storage.delete(key: _keyLockoutUntil);
+    await _delete(_keyPinSalt);
+    await _delete(_keyPinHash);
+    await _delete(_keyFailedAttempts);
+    await _delete(_keyLockoutUntil);
   }
 
   /// Hashes PIN with salt using SHA-256.

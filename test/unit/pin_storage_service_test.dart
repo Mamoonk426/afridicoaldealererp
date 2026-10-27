@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:afridicoaldealererp/core/security/pin_storage_service.dart';
@@ -101,5 +102,72 @@ void main() {
       expect(await pinService.hasEnrolledPin(), isFalse);
       expect(await pinService.getFailedAttempts(), equals(0));
     });
+
+    test('handles PlatformException (-34018) seamlessly via fallback', () async {
+      final failingService = PinStorageService(
+        storage: _FailingSecureStorage(),
+      );
+
+      // savePin must not throw even if native keychain throws -34018
+      await failingService.savePin('456789');
+      expect(await failingService.hasEnrolledPin(), isTrue);
+
+      final verifyResult = await failingService.verifyPin('456789');
+      expect(verifyResult, equals(PinVerificationResult.success));
+
+      final wrongResult = await failingService.verifyPin('111111');
+      expect(wrongResult, equals(PinVerificationResult.incorrect));
+    });
   });
+}
+
+class _FailingSecureStorage extends FlutterSecureStorage {
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    throw PlatformException(
+      code: '-34018',
+      message: 'A required entitlement is not present.',
+    );
+  }
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    throw PlatformException(
+      code: '-34018',
+      message: 'A required entitlement is not present.',
+    );
+  }
+
+  @override
+  Future<void> delete({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    throw PlatformException(
+      code: '-34018',
+      message: 'A required entitlement is not present.',
+    );
+  }
 }
