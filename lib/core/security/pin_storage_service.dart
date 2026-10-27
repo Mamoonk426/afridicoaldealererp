@@ -21,8 +21,10 @@ class PinStorageService {
   PinStorageService({FlutterSecureStorage? storage})
       : _storage = storage ??
             const FlutterSecureStorage(
+              aOptions: AndroidOptions(resetOnError: true),
               mOptions: MacOsOptions(
                 accessibility: KeychainAccessibility.first_unlock,
+                usesDataProtectionKeychain: false,
               ),
             );
 

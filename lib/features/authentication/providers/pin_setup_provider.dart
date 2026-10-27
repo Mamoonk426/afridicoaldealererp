@@ -46,6 +46,11 @@ class PinSetupNotifier extends Notifier<PinSetupState> {
   void setConfirmPin(String value) =>
       state = state.copyWith(confirmPin: value, clearError: true);
 
+  void setErrorMessage(String message) =>
+      state = state.copyWith(errorMessage: message);
+
+  void reset() => state = const PinSetupState();
+
   Future<bool> savePin() async {
     developer.log(
       'Attempting savePin: createPin="${state.createPin}", confirmPin="${state.confirmPin}", isValid=${state.isValid}',

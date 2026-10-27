@@ -34,10 +34,35 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
 
   Future<void> _save() async {
     developer.log('Save PIN button clicked', name: 'PinSetupScreen');
+    final state = ref.read(pinSetupProvider);
+    if (state.createPin.length < 6) {
+      ref.read(pinSetupProvider.notifier).setErrorMessage('Please enter a 6-digit PIN.');
+      _createFocus.requestFocus();
+      return;
+    }
+    if (state.confirmPin.length < 6) {
+      ref.read(pinSetupProvider.notifier).setErrorMessage('Please confirm your 6-digit PIN.');
+      _confirmFocus.requestFocus();
+      return;
+    }
+    if (state.createPin != state.confirmPin) {
+      ref.read(pinSetupProvider.notifier).setErrorMessage('PINs do not match. Please re-enter.');
+      _confirmController.clear();
+      ref.read(pinSetupProvider.notifier).setConfirmPin('');
+      _confirmFocus.requestFocus();
+      return;
+    }
+
     try {
       final success = await ref.read(pinSetupProvider.notifier).savePin();
       developer.log('savePin result: $success', name: 'PinSetupScreen');
       if (!mounted || !success) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('PIN successfully configured! Device secured.'),
+          backgroundColor: ErpColors.success,
+        ),
+      );
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const PinUnlockScreen()),
       );
@@ -120,22 +145,51 @@ class _PinFormPanel extends ConsumerWidget {
                     ),
                   ],
                   const SizedBox(height: 26),
-                  _PinEntry(label: 'Create PIN', value: state.createPin, controller: createController, focusNode: createFocus, onChanged: ref.read(pinSetupProvider.notifier).setCreatePin),
+                  _PinEntry(
+                    label: 'Create PIN',
+                    value: state.createPin,
+                    controller: createController,
+                    focusNode: createFocus,
+                    nextFocus: confirmFocus,
+                    onChanged: ref.read(pinSetupProvider.notifier).setCreatePin,
+                  ),
                   const SizedBox(height: 22),
-                  _PinEntry(label: 'Confirm PIN', value: state.confirmPin, controller: confirmController, focusNode: confirmFocus, onChanged: ref.read(pinSetupProvider.notifier).setConfirmPin),
+                  _PinEntry(
+                    label: 'Confirm PIN',
+                    value: state.confirmPin,
+                    controller: confirmController,
+                    focusNode: confirmFocus,
+                    onChanged: ref.read(pinSetupProvider.notifier).setConfirmPin,
+                  ),
                   const SizedBox(height: 18),
-                  const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(LucideIcons.info, color: ErpColors.slate, size: 16), SizedBox(width: 7), Flexible(child: Text('This PIN is used to unlock this device.', style: TextStyle(color: ErpColors.slate, fontSize: 12)))]),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(LucideIcons.info, color: ErpColors.slate, size: 16),
+                      SizedBox(width: 7),
+                      Flexible(
+                        child: Text(
+                          'This PIN is used to unlock this device.',
+                          style: TextStyle(color: ErpColors.slate, fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 22),
                   SizedBox(
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: state.isValid && !state.isSaving ? onSave : null,
+                      onPressed: state.isSaving ? null : onSave,
                       child: Text(state.isSaving ? 'Saving PIN...' : 'Save PIN'),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  TextButton.icon(onPressed: () => Navigator.of(context).pop(), icon: const Icon(LucideIcons.arrowLeft, size: 16), label: const Text('Back to Sign In')),
+                  TextButton.icon(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(LucideIcons.arrowLeft, size: 16),
+                    label: const Text('Back to Sign In'),
+                  ),
                 ]),
               ),
             ),
@@ -145,68 +199,115 @@ class _PinFormPanel extends ConsumerWidget {
 }
 
 class _PinEntry extends StatelessWidget {
-  const _PinEntry({required this.label, required this.value, required this.controller, required this.focusNode, required this.onChanged});
+  const _PinEntry({
+    required this.label,
+    required this.value,
+    required this.controller,
+    required this.focusNode,
+    required this.onChanged,
+    this.nextFocus,
+  });
+
   final String label;
   final String value;
   final TextEditingController controller;
   final FocusNode focusNode;
+  final FocusNode? nextFocus;
   final ValueChanged<String> onChanged;
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(color: ErpColors.charcoal, fontSize: 14, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 8),
-        InkWell(
-          onTap: () => focusNode.requestFocus(),
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(
-            height: 56,
-            child: Stack(
-              children: [
-                Row(
-                  children: List.generate(6, (index) {
-                    final active = index == value.length && focusNode.hasFocus;
-                    return Expanded(
-                      child: Container(
-                        margin: EdgeInsets.only(right: index == 5 ? 0 : 8),
-                        decoration: BoxDecoration(
-                          color: index < value.length ? ErpColors.surfaceLow : ErpColors.canvas,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: active ? ErpColors.amber : ErpColors.borderStrong, width: active ? 2 : 1),
-                        ),
-                        child: Center(child: index < value.length ? const Text('•', style: TextStyle(color: ErpColors.charcoal, fontSize: 28, height: .8)) : null),
-                      ),
-                    );
-                  }),
-                ),
-                Positioned.fill(
-                  child: Opacity(
-                    opacity: 0.0,
-                    child: TextField(
-                      controller: controller,
-                      focusNode: focusNode,
-                      keyboardType: TextInputType.number,
-                      obscureText: true,
-                      showCursor: false,
-                      autofocus: label == 'Create PIN',
-                      maxLength: 6,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      onChanged: onChanged,
-                      decoration: const InputDecoration(
-                        filled: false,
-                        fillColor: Colors.transparent,
-                        counterText: '',
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: ErpColors.charcoal,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
             ),
           ),
-        ),
-      ]);
+          const SizedBox(height: 8),
+          ListenableBuilder(
+            listenable: focusNode,
+            builder: (context, _) => InkWell(
+              onTap: () => focusNode.requestFocus(),
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                height: 56,
+                child: Stack(
+                  children: [
+                    Row(
+                      children: List.generate(6, (index) {
+                        final active = index == value.length && focusNode.hasFocus;
+                        return Expanded(
+                          child: Container(
+                            margin: EdgeInsets.only(right: index == 5 ? 0 : 8),
+                            decoration: BoxDecoration(
+                              color: index < value.length
+                                  ? ErpColors.surfaceLow
+                                  : ErpColors.canvas,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: active
+                                    ? ErpColors.amber
+                                    : ErpColors.borderStrong,
+                                width: active ? 2 : 1,
+                              ),
+                            ),
+                            child: Center(
+                              child: index < value.length
+                                  ? const Text(
+                                      '•',
+                                      style: TextStyle(
+                                        color: ErpColors.charcoal,
+                                        fontSize: 28,
+                                        height: .8,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                    Positioned.fill(
+                      child: Opacity(
+                        opacity: 0.0,
+                        child: TextField(
+                          controller: controller,
+                          focusNode: focusNode,
+                          keyboardType: TextInputType.number,
+                          obscureText: true,
+                          showCursor: false,
+                          autofocus: label == 'Create PIN',
+                          maxLength: 6,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          onChanged: (val) {
+                            onChanged(val);
+                            if (val.length == 6 && nextFocus != null) {
+                              nextFocus!.requestFocus();
+                            }
+                          },
+                          decoration: const InputDecoration(
+                            filled: false,
+                            fillColor: Colors.transparent,
+                            counterText: '',
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
 }
