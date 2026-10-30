@@ -393,5 +393,30 @@ void main() {
       final parties = await db.select(db.parties).get();
       expect(parties.first.name, equals('Original Local Supplier'));
     });
+
+    test('ACCEPTANCE: Safety backup failure aborts restore and leaves local state intact (CT-087)', () async {
+      final package = createTestPackage(partyName: 'Incoming Restored Supplier', dealCount: 2);
+
+      // Pass an invalid / unwritable directory to force safety backup write failure
+      final invalidDir = Directory('/non_existent_root_dir_12345/safety');
+
+      expect(
+        () => restoreService.executeRestore(
+          package: package,
+          currentDealerId: testDealerId,
+          userConfirmed: true,
+          safetyBackupDir: invalidDir,
+        ),
+        throwsA(isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          contains('Failed to create pre-restore safety snapshot'),
+        )),
+      );
+
+      // Verify local database was NOT altered
+      final parties = await db.select(db.parties).get();
+      expect(parties.first.name, equals('Original Local Supplier'));
+    });
   });
 }

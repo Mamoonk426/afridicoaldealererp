@@ -56,11 +56,64 @@ class RestoreReconciliationService {
       }
     }
 
+    // 4. Capture financial records & vouchers linked to unpushed operations (CT-088)
+    final opIds = unpushed.map((e) => e.operationId.toLowerCase()).toSet();
+    final unpushedJournals = <JournalEntry>[];
+    final unpushedLines = <JournalLine>[];
+    final unpushedPayments = <PaymentVoucher>[];
+    final unpushedExpenses = <ExpenseVoucher>[];
+    final unpushedExpLines = <ExpenseLine>[];
+    final unpushedDrawings = <OwnerDrawing>[];
+
+    if (opIds.isNotEmpty) {
+      final allJournals = await (database.select(database.journalEntries)
+            ..where((t) => t.operationId.isIn(opIds)))
+          .get();
+      unpushedJournals.addAll(allJournals);
+
+      final entryIds = allJournals.map((j) => j.id).toSet();
+      if (entryIds.isNotEmpty) {
+        final lines = await (database.select(database.journalLines)
+              ..where((t) => t.entryId.isIn(entryIds)))
+            .get();
+        unpushedLines.addAll(lines);
+      }
+
+      final payments = await (database.select(database.paymentVouchers)
+            ..where((t) => t.operationId.isIn(opIds)))
+          .get();
+      unpushedPayments.addAll(payments);
+
+      final expenses = await (database.select(database.expenseVouchers)
+            ..where((t) => t.operationId.isIn(opIds)))
+          .get();
+      unpushedExpenses.addAll(expenses);
+
+      final expIds = expenses.map((e) => e.id).toSet();
+      if (expIds.isNotEmpty) {
+        final expLines = await (database.select(database.expenseLines)
+              ..where((t) => t.expenseVoucherId.isIn(expIds)))
+            .get();
+        unpushedExpLines.addAll(expLines);
+      }
+
+      final drawings = await (database.select(database.ownerDrawings)
+            ..where((t) => t.operationId.isIn(opIds)))
+          .get();
+      unpushedDrawings.addAll(drawings);
+    }
+
     return PreRestoreSyncState(
       unpushedOutboxEvents: unpushed,
       currentPullWatermark: pullWatermark,
       maxDeviceSequences: maxSequences,
       capturedAt: DateTime.now().toUtc(),
+      unpushedJournalEntries: unpushedJournals,
+      unpushedJournalLines: unpushedLines,
+      unpushedPaymentVouchers: unpushedPayments,
+      unpushedExpenseVouchers: unpushedExpenses,
+      unpushedExpenseLines: unpushedExpLines,
+      unpushedOwnerDrawings: unpushedDrawings,
     );
   }
 
@@ -274,6 +327,117 @@ class RestoreReconciliationService {
                 schemaVersion: drift.Value(op.schemaVersion),
               ),
             );
+
+        // Rebuild missing local financial effects (CT-088)
+        // 1. Rebuild Journal Entry and Lines
+        final matchingJournals = preState.unpushedJournalEntries
+            .where((j) => j.operationId.toLowerCase() == opId);
+        for (final mj in matchingJournals) {
+          await database.into(database.journalEntries).insertOnConflictUpdate(
+                JournalEntriesCompanion.insert(
+                  id: mj.id,
+                  operationId: mj.operationId,
+                  accountingDate: mj.accountingDate,
+                  memo: drift.Value(mj.memo),
+                  reversalOfEntryId: drift.Value(mj.reversalOfEntryId),
+                  isReversed: drift.Value(mj.isReversed),
+                  createdAt: mj.createdAt,
+                ),
+              );
+          final matchingLines = preState.unpushedJournalLines
+              .where((l) => l.entryId == mj.id);
+          for (final ml in matchingLines) {
+            await database.into(database.journalLines).insertOnConflictUpdate(
+                  JournalLinesCompanion.insert(
+                    id: ml.id,
+                    entryId: ml.entryId,
+                    accountId: drift.Value(ml.accountId),
+                    partyId: drift.Value(ml.partyId),
+                    accountType: ml.accountType,
+                    debitPaisa: drift.Value(ml.debitPaisa),
+                    creditPaisa: drift.Value(ml.creditPaisa),
+                    memo: drift.Value(ml.memo),
+                  ),
+                );
+          }
+        }
+
+        // 2. Rebuild Payment Vouchers
+        final matchingPayments = preState.unpushedPaymentVouchers
+            .where((p) => p.operationId.toLowerCase() == opId);
+        for (final mp in matchingPayments) {
+          await database.into(database.paymentVouchers).insertOnConflictUpdate(
+                PaymentVouchersCompanion.insert(
+                  id: mp.id,
+                  operationId: mp.operationId,
+                  dealerId: mp.dealerId,
+                  voucherType: mp.voucherType,
+                  accountId: mp.accountId,
+                  destinationAccountId: drift.Value(mp.destinationAccountId),
+                  partyId: drift.Value(mp.partyId),
+                  dealId: drift.Value(mp.dealId),
+                  amountPaisa: mp.amountPaisa,
+                  paymentDate: mp.paymentDate,
+                  notes: drift.Value(mp.notes),
+                  isReversed: drift.Value(mp.isReversed),
+                  reversalOfId: drift.Value(mp.reversalOfId),
+                  createdAt: mp.createdAt,
+                ),
+              );
+        }
+
+        // 3. Rebuild Expense Vouchers & Lines
+        final matchingExpenses = preState.unpushedExpenseVouchers
+            .where((e) => e.operationId.toLowerCase() == opId);
+        for (final me in matchingExpenses) {
+          await database.into(database.expenseVouchers).insertOnConflictUpdate(
+                ExpenseVouchersCompanion.insert(
+                  id: me.id,
+                  operationId: me.operationId,
+                  dealerId: me.dealerId,
+                  accountId: me.accountId,
+                  totalAmountPaisa: me.totalAmountPaisa,
+                  expenseDate: me.expenseDate,
+                  description: drift.Value(me.description),
+                  isReversed: drift.Value(me.isReversed),
+                  createdAt: me.createdAt,
+                ),
+              );
+          final matchingExpLines = preState.unpushedExpenseLines
+              .where((el) => el.expenseVoucherId == me.id);
+          for (final mel in matchingExpLines) {
+            await database.into(database.expenseLines).insertOnConflictUpdate(
+                  ExpenseLinesCompanion.insert(
+                    id: mel.id,
+                    expenseVoucherId: mel.expenseVoucherId,
+                    category: mel.category,
+                    dealId: drift.Value(mel.dealId),
+                    amountPaisa: mel.amountPaisa,
+                    notes: drift.Value(mel.notes),
+                  ),
+                );
+          }
+        }
+
+        // 4. Rebuild Owner Drawings
+        final matchingDrawings = preState.unpushedOwnerDrawings
+            .where((od) => od.operationId.toLowerCase() == opId);
+        for (final mod in matchingDrawings) {
+          await database.into(database.ownerDrawings).insertOnConflictUpdate(
+                OwnerDrawingsCompanion.insert(
+                  id: mod.id,
+                  operationId: mod.operationId,
+                  dealerId: mod.dealerId,
+                  accountId: mod.accountId,
+                  amountPaisa: mod.amountPaisa,
+                  drawingDate: mod.drawingDate,
+                  notes: drift.Value(mod.notes),
+                  isReversed: drift.Value(mod.isReversed),
+                  createdAt: mod.createdAt,
+                ),
+              );
+        }
+
         requeued++;
         details.add(
           ReconciledOperationDetail(

@@ -379,6 +379,57 @@ void main() {
         currentPullWatermark: null,
         maxDeviceSequences: {'DSK1': 10},
         capturedAt: DateTime.utc(2026, 1, 15),
+        unpushedJournalEntries: [
+          JournalEntry(
+            id: 'journal_compatible_1',
+            operationId: 'op_compatible',
+            accountingDate: '2026-01-15',
+            memo: 'Compatible payment voucher',
+            reversalOfEntryId: null,
+            isReversed: false,
+            createdAt: DateTime.utc(2026, 1, 15),
+          ),
+        ],
+        unpushedJournalLines: [
+          JournalLine(
+            id: 'line_compatible_1',
+            entryId: 'journal_compatible_1',
+            accountId: null,
+            partyId: 'party_quetta_1',
+            accountType: 'asset',
+            debitPaisa: 500000,
+            creditPaisa: 0,
+            memo: null,
+          ),
+          JournalLine(
+            id: 'line_compatible_2',
+            entryId: 'journal_compatible_1',
+            accountId: 'bank_meezan_1',
+            partyId: null,
+            accountType: 'asset',
+            debitPaisa: 0,
+            creditPaisa: 500000,
+            memo: null,
+          ),
+        ],
+        unpushedPaymentVouchers: [
+          PaymentVoucher(
+            id: 'pv_compatible_1',
+            operationId: 'op_compatible',
+            dealerId: testDealerId,
+            voucherType: 'party_payment_made',
+            accountId: 'bank_meezan_1',
+            destinationAccountId: null,
+            partyId: 'party_quetta_1',
+            dealId: null,
+            amountPaisa: 500000,
+            paymentDate: '2026-01-15',
+            notes: 'Test payment',
+            isReversed: false,
+            reversalOfId: null,
+            createdAt: DateTime.utc(2026, 1, 15),
+          ),
+        ],
       );
 
       final report = await reconService.reconcileUnpushedOperations(
@@ -399,6 +450,16 @@ void main() {
       expect(outboxItems.length, equals(1));
       expect(outboxItems.first.operationId, equals('op_compatible'));
       expect(outboxItems.first.status, equals('pending'));
+
+      // Verify missing local financial effects were restored into SQLite (CT-088)
+      final restoredVouchers = await db.select(db.paymentVouchers).get();
+      expect(restoredVouchers.any((v) => v.operationId == 'op_compatible'), isTrue);
+
+      final restoredJournals = await db.select(db.journalEntries).get();
+      expect(restoredJournals.any((j) => j.operationId == 'op_compatible'), isTrue);
+
+      final restoredLines = await db.select(db.journalLines).get();
+      expect(restoredLines.any((l) => l.entryId == 'journal_compatible_1'), isTrue);
 
       // Verify broken operation was preserved in sync_conflicts (zero silent loss)
       final conflicts = await db.select(db.syncConflicts).get();

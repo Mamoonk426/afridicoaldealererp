@@ -140,6 +140,7 @@ class DatabaseRestoreService {
     required String currentDealerId,
     required bool userConfirmed,
     Directory? safetyBackupDir,
+    bool allowSafetyBackupFailure = false,
   }) async {
     // 1. Strict deliberate confirmation gate (CT-087 Acceptance)
     if (!userConfirmed) {
@@ -161,7 +162,7 @@ class DatabaseRestoreService {
     final now = DateTime.now().toUtc();
     String? safetyBackupPath;
 
-    // 3. Pre-restore safety snapshot (Architecture §11)
+    // 3. Pre-restore safety snapshot (Architecture §11 / CT-087)
     try {
       final safetyJson = await exportService.exportToJsonString();
       Directory? targetDir = safetyBackupDir ?? safetyBackupDirectory;
@@ -180,8 +181,18 @@ class DatabaseRestoreService {
       );
       safetyFile.writeAsStringSync(safetyJson);
       safetyBackupPath = safetyFile.path;
-    } catch (_) {
-      // If disk safety export cannot be written to documents, proceed if directory is read-only in sandbox tests
+    } catch (e) {
+      if (!allowSafetyBackupFailure) {
+        throw StateError(
+          'Failed to create pre-restore safety snapshot ($e). Restoration aborted to prevent permanent data loss.',
+        );
+      }
+    }
+
+    if (safetyBackupPath == null && !allowSafetyBackupFailure) {
+      throw StateError(
+        'Pre-restore safety snapshot was not created. Restoration aborted to protect local state.',
+      );
     }
 
     final payload = package.payload;

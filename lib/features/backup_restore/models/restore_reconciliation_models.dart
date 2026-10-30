@@ -37,7 +37,7 @@ class ReconciledOperationDetail {
   final String? reason;
 }
 
-/// Pre-restore snapshot capturing the local device's sync state before restore (CT-088).
+/// Pre-restore snapshot capturing the local device's sync state and unpushed financial records (CT-088).
 @immutable
 class PreRestoreSyncState {
   const PreRestoreSyncState({
@@ -45,6 +45,12 @@ class PreRestoreSyncState {
     required this.currentPullWatermark,
     required this.maxDeviceSequences,
     required this.capturedAt,
+    this.unpushedJournalEntries = const [],
+    this.unpushedJournalLines = const [],
+    this.unpushedPaymentVouchers = const [],
+    this.unpushedExpenseVouchers = const [],
+    this.unpushedExpenseLines = const [],
+    this.unpushedOwnerDrawings = const [],
   });
 
   /// Unpushed operations sitting in sync_outbox (status 'pending' or 'failed').
@@ -58,6 +64,24 @@ class PreRestoreSyncState {
 
   /// UTC timestamp when pre-restore state was captured.
   final DateTime capturedAt;
+
+  /// Preserved journal entries linked to unpushed operations.
+  final List<JournalEntry> unpushedJournalEntries;
+
+  /// Preserved journal lines linked to unpushed operations.
+  final List<JournalLine> unpushedJournalLines;
+
+  /// Preserved payment vouchers linked to unpushed operations.
+  final List<PaymentVoucher> unpushedPaymentVouchers;
+
+  /// Preserved expense vouchers linked to unpushed operations.
+  final List<ExpenseVoucher> unpushedExpenseVouchers;
+
+  /// Preserved expense lines linked to unpushed operations.
+  final List<ExpenseLine> unpushedExpenseLines;
+
+  /// Preserved owner drawings linked to unpushed operations.
+  final List<OwnerDrawing> unpushedOwnerDrawings;
 }
 
 /// Comprehensive report of the post-restore reconciliation process (CT-088).
