@@ -45,6 +45,31 @@ class SupabaseAuthService {
     await _client.auth.signOut();
   }
 
+  /// Sends a password reset email to [email] via Supabase Auth (CT-017).
+  Future<void> resetPasswordForEmail({
+    required String email,
+    String? redirectTo,
+  }) async {
+    await _client.auth.resetPasswordForEmail(
+      email.trim(),
+      redirectTo: redirectTo,
+    );
+  }
+
+  /// Updates the current authenticated user's password in Supabase Auth (CT-017).
+  Future<User> updatePassword({
+    required String newPassword,
+  }) async {
+    final response = await _client.auth.updateUser(
+      UserAttributes(password: newPassword),
+    );
+    final user = response.user;
+    if (user == null) {
+      throw const AuthException('Failed to update password on Supabase Auth.');
+    }
+    return user;
+  }
+
   /// Refreshes the active session token if possible.
   Future<Session?> refreshSession() async {
     final response = await _client.auth.refreshSession();

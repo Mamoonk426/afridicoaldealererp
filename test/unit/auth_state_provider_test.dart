@@ -53,6 +53,17 @@ class FakeAuthenticationService implements AuthenticationService {
     return session;
   }
 
+  @override
+  Future<void> sendPasswordResetEmail({
+    required String email,
+    String? redirectTo,
+  }) async {}
+
+  @override
+  Future<User> updatePassword({required String newPassword}) async {
+    return user!;
+  }
+
   void emitAuthChange(AuthChangeEvent event, Session? session) {
     this.session = session;
     user = session?.user;

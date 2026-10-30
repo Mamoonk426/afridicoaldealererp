@@ -30,14 +30,24 @@ class _CreateNewPasswordScreenState extends ConsumerState<CreateNewPasswordScree
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final updated = await ref.read(newPasswordProvider.notifier).submit();
-    if (!mounted || !updated) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Password updated successfully. Please sign in.')),
-    );
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (route) => false,
-    );
+    if (!mounted) return;
+    if (updated) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Password updated successfully. Please sign in.')),
+      );
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
+      );
+    } else {
+      final error = ref.read(newPasswordProvider).errorMessage ?? 'Failed to update password.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error),
+          backgroundColor: ErpColors.error,
+        ),
+      );
+    }
   }
 
   @override

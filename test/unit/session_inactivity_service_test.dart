@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:afridicoaldealererp/features/authentication/services/session_inactivity_service.dart';
@@ -34,6 +35,16 @@ void main() {
 
       currentTime = currentTime.add(const Duration(minutes: 4));
       service.recordActivity();
+      expect(service.lastActivityTime, equals(currentTime));
+    });
+
+    test('hardware keyboard events record user activity and reset timer', () async {
+      final service = SessionInactivityService(clock: clock);
+      addTearDown(service.dispose);
+      service.start();
+
+      currentTime = currentTime.add(const Duration(minutes: 7));
+      await simulateKeyDownEvent(LogicalKeyboardKey.keyA);
       expect(service.lastActivityTime, equals(currentTime));
     });
 

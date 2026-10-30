@@ -5,6 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'security_log_sanitizer.dart';
+
 /// Manages local device PIN storage with cryptographic salting and hashing.
 /// 
 /// How the salt works:
@@ -45,13 +47,13 @@ class PinStorageService {
       await _storage.write(key: key, value: value);
     } on PlatformException catch (e) {
       developer.log(
-        'FlutterSecureStorage write failed ($e). Using in-memory fallback.',
+        SecurityLogSanitizer.sanitize('FlutterSecureStorage write failed ($e). Using in-memory fallback.'),
         name: 'PinStorageService',
       );
       _memoryFallback[key] = value;
     } catch (e) {
       developer.log(
-        'Unexpected storage write failure ($e). Using in-memory fallback.',
+        SecurityLogSanitizer.sanitize('Unexpected storage write failure ($e). Using in-memory fallback.'),
         name: 'PinStorageService',
       );
       _memoryFallback[key] = value;
@@ -64,12 +66,12 @@ class PinStorageService {
       if (val != null) return val;
     } on PlatformException catch (e) {
       developer.log(
-        'FlutterSecureStorage read failed ($e). Reading from in-memory fallback.',
+        SecurityLogSanitizer.sanitize('FlutterSecureStorage read failed ($e). Reading from in-memory fallback.'),
         name: 'PinStorageService',
       );
     } catch (e) {
       developer.log(
-        'Unexpected storage read failure ($e). Reading from in-memory fallback.',
+        SecurityLogSanitizer.sanitize('Unexpected storage read failure ($e). Reading from in-memory fallback.'),
         name: 'PinStorageService',
       );
     }
@@ -191,6 +193,12 @@ class PinStorageService {
     await _delete(_keyPinSalt);
     await _delete(_keyPinHash);
     await _delete(_keyFailedAttempts);
+    await _delete(_keyLockoutUntil);
+  }
+
+  /// Resets lockout status and failed attempts count (e.g., after successful online re-authentication) (CT-016).
+  Future<void> resetLockout() async {
+    await _write(_keyFailedAttempts, '0');
     await _delete(_keyLockoutUntil);
   }
 

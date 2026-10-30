@@ -25,6 +25,16 @@ class AuthenticationService {
     return _authService.signOut();
   }
 
+  /// Sends a password reset email via Supabase Auth (CT-017).
+  Future<void> sendPasswordResetEmail({required String email, String? redirectTo}) {
+    return _authService.resetPasswordForEmail(email: email, redirectTo: redirectTo);
+  }
+
+  /// Updates the user's password in Supabase Auth (CT-017).
+  Future<User> updatePassword({required String newPassword}) {
+    return _authService.updatePassword(newPassword: newPassword);
+  }
+
   Future<Session?> refreshSession() {
     return _authService.refreshSession();
   }

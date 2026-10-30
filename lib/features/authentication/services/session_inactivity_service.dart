@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// Service enforcing the confirmed 10-minute session inactivity auto-lock policy (CT-016 / Requirements v5 §4.2).
@@ -46,7 +47,16 @@ class SessionInactivityService with WidgetsBindingObserver {
     _isStarted = true;
     _lastActivityTime = _clock();
     _binding?.addObserver(this);
+    try {
+      HardwareKeyboard.instance.addHandler(_handleKeyEvent);
+    } catch (_) {}
     _resetTimer();
+  }
+
+  /// Global keyboard event handler resetting inactivity countdown (CT-016).
+  bool _handleKeyEvent(KeyEvent event) {
+    recordActivity();
+    return false;
   }
 
   /// Records fresh user interaction (pointer tap/drag, keyboard stroke, route switch).
@@ -103,5 +113,8 @@ class SessionInactivityService with WidgetsBindingObserver {
     _timer?.cancel();
     _timer = null;
     _binding?.removeObserver(this);
+    try {
+      HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
+    } catch (_) {}
   }
 }

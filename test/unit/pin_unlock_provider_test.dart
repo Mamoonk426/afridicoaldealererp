@@ -1,22 +1,71 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:afridicoaldealererp/core/security/pin_storage_service.dart';
+import 'package:afridicoaldealererp/features/authentication/providers/auth_state_provider.dart';
+import 'package:afridicoaldealererp/features/authentication/providers/login_provider.dart';
 import 'package:afridicoaldealererp/features/authentication/providers/pin_setup_provider.dart';
 import 'package:afridicoaldealererp/features/authentication/providers/pin_unlock_provider.dart';
+import 'package:afridicoaldealererp/features/authentication/services/authentication_service.dart';
+
+class MockAuthServiceForRecovery implements AuthenticationService {
+  MockAuthServiceForRecovery({this.shouldFail = false});
+  final bool shouldFail;
+
+  @override
+  Future<User> signIn({required String email, required String password}) async {
+    if (shouldFail) {
+      throw const AuthException('Invalid login credentials');
+    }
+    return const User(
+      id: 'mock-user-id',
+      appMetadata: {},
+      userMetadata: {},
+      aud: 'authenticated',
+      createdAt: '2026-01-01',
+    );
+  }
+
+  @override
+  Stream<AuthState> get onAuthStateChange => const Stream.empty();
+  @override
+  User? get currentUser => null;
+  @override
+  Session? get currentSession => null;
+  @override
+  bool get isAuthenticated => false;
+  @override
+  Future<void> signOut() async {}
+  @override
+  Future<Session?> refreshSession() async => null;
+  @override
+  Future<void> sendPasswordResetEmail({required String email, String? redirectTo}) async {}
+  @override
+  Future<User> updatePassword({required String newPassword}) async => const User(
+    id: 'mock-user-id',
+    appMetadata: {},
+    userMetadata: {},
+    aud: 'authenticated',
+    createdAt: '2026-01-01',
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('PinUnlockProvider', () {
     late ProviderContainer container;
+    late PinStorageService pinService;
     final inMemoryStorage = <String, String>{};
+    late MockAuthServiceForRecovery mockAuth;
 
     setUp(() async {
       inMemoryStorage.clear();
       FlutterSecureStorage.setMockInitialValues(inMemoryStorage);
       final mockStorage = const FlutterSecureStorage();
-      final pinService = PinStorageService(storage: mockStorage);
+      pinService = PinStorageService(storage: mockStorage);
+      mockAuth = MockAuthServiceForRecovery();
 
       // Enroll initial PIN
       await pinService.savePin('654321');
@@ -24,6 +73,7 @@ void main() {
       container = ProviderContainer(
         overrides: [
           pinStorageServiceProvider.overrideWithValue(pinService),
+          authenticationServiceProvider.overrideWithValue(mockAuth),
         ],
       );
     });
@@ -78,6 +128,53 @@ void main() {
         container.read(pinUnlockProvider).errorMessage,
         contains('4 attempts remaining'),
       );
+    });
+
+    test('recoverWithOnlineCredentials resets lockout and clears PIN on success', () async {
+      final notifier = container.read(pinUnlockProvider.notifier);
+
+      // Lockout by failing 5 times
+      for (var i = 0; i < 5; i++) {
+        for (final ch in '000000'.split('')) {
+          notifier.addDigit(ch);
+        }
+        await notifier.verify();
+      }
+      expect(container.read(pinUnlockProvider).isLockedOut, isTrue);
+
+      final recovered = await notifier.recoverWithOnlineCredentials(
+        email: 'owner@afridicoal.com',
+        password: 'correct-password',
+      );
+
+      expect(recovered, isTrue);
+      expect(container.read(pinUnlockProvider).isLockedOut, isFalse);
+      expect(container.read(pinUnlockProvider).failedAttempts, equals(0));
+      expect(container.read(pinUnlockProvider).errorMessage, isNull);
+
+      // Verify PIN was cleared in storage so user can enroll a fresh one
+      expect(await pinService.hasEnrolledPin(), isFalse);
+    });
+
+    test('recoverWithOnlineCredentials sets error message on auth failure', () async {
+      final failContainer = ProviderContainer(
+        overrides: [
+          pinStorageServiceProvider.overrideWithValue(pinService),
+          authenticationServiceProvider.overrideWithValue(
+            MockAuthServiceForRecovery(shouldFail: true),
+          ),
+        ],
+      );
+      addTearDown(failContainer.dispose);
+
+      final notifier = failContainer.read(pinUnlockProvider.notifier);
+      final recovered = await notifier.recoverWithOnlineCredentials(
+        email: 'owner@afridicoal.com',
+        password: 'wrong-password',
+      );
+
+      expect(recovered, isFalse);
+      expect(failContainer.read(pinUnlockProvider).errorMessage, contains('Invalid login credentials'));
     });
   });
 }

@@ -50,6 +50,15 @@ class MockAuthServiceWithExpiredTokens implements AuthenticationService {
 
   @override
   Future<Session?> refreshSession() async => session;
+
+  @override
+  Future<void> sendPasswordResetEmail({
+    required String email,
+    String? redirectTo,
+  }) async {}
+
+  @override
+  Future<User> updatePassword({required String newPassword}) async => user!;
 }
 
 /// Exhaustive Security and RLS Integration Test Suite (CT-091 / Requirements §2, §4, §6 / CT-018, CT-019).

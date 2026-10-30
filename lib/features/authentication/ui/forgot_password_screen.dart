@@ -30,8 +30,18 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final sent = await ref.read(forgotPasswordProvider.notifier).submit();
-    if (!mounted || !sent) return;
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CheckEmailScreen()));
+    if (!mounted) return;
+    if (sent) {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CheckEmailScreen()));
+    } else {
+      final error = ref.read(forgotPasswordProvider).errorMessage ?? 'Failed to send reset link.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error),
+          backgroundColor: ErpColors.error,
+        ),
+      );
+    }
   }
 
   @override

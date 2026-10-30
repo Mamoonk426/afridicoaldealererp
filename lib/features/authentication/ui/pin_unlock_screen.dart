@@ -10,6 +10,7 @@ import '../providers/pin_unlock_provider.dart';
 import 'auth_brand_panel.dart';
 import 'auth_window_bar.dart';
 import 'login_screen.dart';
+import 'pin_setup_screen.dart';
 
 class PinUnlockScreen extends ConsumerWidget {
   const PinUnlockScreen({super.key});
@@ -240,13 +241,41 @@ class _UnlockPanel extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  TextButton.icon(
-                    onPressed: () => Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  const SizedBox(height: 12),
+                  if (state.isLockedOut) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      height: 46,
+                      child: OutlinedButton.icon(
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => const PinRecoveryDialog(),
+                        ),
+                        icon: const Icon(LucideIcons.shieldAlert, size: 16, color: ErpColors.amber),
+                        label: const Text('Recover PIN via Account Password'),
+                      ),
                     ),
-                    icon: const Icon(LucideIcons.pencil, size: 16),
-                    label: const Text('Sign In with Password'),
+                    const SizedBox(height: 8),
+                  ],
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      TextButton.icon(
+                        onPressed: () => Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(builder: (_) => const LoginScreen()),
+                        ),
+                        icon: const Icon(LucideIcons.logIn, size: 14),
+                        label: const Text('Sign In Screen'),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => const PinRecoveryDialog(),
+                        ),
+                        icon: const Icon(LucideIcons.keyRound, size: 14),
+                        label: const Text('Forgot / Reset PIN'),
+                      ),
+                    ],
                   ),
                 ]),
               ),
@@ -254,6 +283,161 @@ class _UnlockPanel extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Dialog enabling online account re-authentication to recover and reset PIN (CT-016 / Requirements v5 §4.2).
+class PinRecoveryDialog extends ConsumerStatefulWidget {
+  const PinRecoveryDialog({super.key});
+
+  @override
+  ConsumerState<PinRecoveryDialog> createState() => _PinRecoveryDialogState();
+}
+
+class _PinRecoveryDialogState extends ConsumerState<PinRecoveryDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _isSubmitting = false;
+  bool _obscurePassword = true;
+  String? _errorMessage;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submitRecovery() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    final success = await ref.read(pinUnlockProvider.notifier).recoverWithOnlineCredentials(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+        );
+
+    if (!mounted) return;
+    setState(() {
+      _isSubmitting = false;
+    });
+
+    if (success) {
+      Navigator.of(context).pop(); // Close dialog
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Online re-authentication verified! Please set up a new 6-digit PIN.'),
+          backgroundColor: ErpColors.success,
+        ),
+      );
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const PinSetupScreen()),
+      );
+    } else {
+      final error = ref.read(pinUnlockProvider).errorMessage ?? 'Online re-authentication failed.';
+      setState(() {
+        _errorMessage = error;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Row(
+        children: const [
+          Icon(LucideIcons.shieldCheck, color: ErpColors.amber, size: 22),
+          SizedBox(width: 10),
+          Text('Reset PIN via Password', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        ],
+      ),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Enter your dealer account credentials to verify ownership and unlock this device to configure a new PIN.',
+                style: TextStyle(fontSize: 13, color: ErpColors.slate, height: 1.4),
+              ),
+              const SizedBox(height: 18),
+              if (_errorMessage != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: ErpColors.error.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: ErpColors.error),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(LucideIcons.alertTriangle, size: 16, color: ErpColors.error),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(fontSize: 12, color: ErpColors.error),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+              TextFormField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Account Email',
+                  prefixIcon: Icon(LucideIcons.mail, size: 18),
+                ),
+                validator: (val) {
+                  if (val == null || val.trim().isEmpty) return 'Please enter account email';
+                  if (!val.contains('@')) return 'Invalid email address';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _passwordController,
+                obscureText: _obscurePassword,
+                decoration: InputDecoration(
+                  labelText: 'Account Password',
+                  prefixIcon: const Icon(LucideIcons.lock, size: 18),
+                  suffixIcon: IconButton(
+                    icon: Icon(_obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye, size: 18),
+                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                ),
+                validator: (val) {
+                  if (val == null || val.isEmpty) return 'Please enter account password';
+                  return null;
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _isSubmitting ? null : _submitRecovery,
+          child: _isSubmitting
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: ErpColors.charcoal))
+              : const Text('Verify & Reset PIN'),
+        ),
+      ],
+    );
+  }
 }
 
 class _Keypad extends StatelessWidget {

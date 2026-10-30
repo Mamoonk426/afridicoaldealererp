@@ -1,6 +1,10 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../core/security/pin_storage_service.dart';
+import 'auth_state_provider.dart';
+import 'login_provider.dart';
 import 'pin_setup_provider.dart';
 
 class PinUnlockState {
@@ -115,6 +119,43 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
         errorMessage: 'Incorrect PIN. $remainingAttempts attempts remaining.',
       );
       return PinVerificationResult.incorrect;
+    }
+  }
+
+  /// Recovers device from lockout via online Supabase password authentication (CT-016).
+  /// On successful authentication:
+  /// - Resets failed attempts and lockout in secure storage.
+  /// - Clears local PIN so user can enroll a fresh PIN.
+  /// - Cancels lockout countdown.
+  Future<bool> recoverWithOnlineCredentials({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final authService = ref.read(authenticationServiceProvider);
+      await authService.signIn(email: email, password: password);
+
+      final pinService = ref.read(pinStorageServiceProvider);
+      await pinService.resetLockout();
+      await pinService.clearPin();
+
+      _countdownTimer?.cancel();
+      state = state.copyWith(
+        enteredPin: '',
+        failedAttempts: 0,
+        lockoutRemaining: Duration.zero,
+        clearError: true,
+      );
+
+      final authNotifier = ref.read(appAuthStateProvider.notifier);
+      authNotifier.setPinEnrolled(enrolled: false);
+      return true;
+    } on AuthException catch (e) {
+      state = state.copyWith(errorMessage: e.message);
+      return false;
+    } catch (e) {
+      state = state.copyWith(errorMessage: 'Authentication failed: $e');
+      return false;
     }
   }
 
