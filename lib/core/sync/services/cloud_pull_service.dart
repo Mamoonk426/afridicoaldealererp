@@ -89,6 +89,7 @@ class CloudPullService {
   Future<CloudPullResult> pullAndReplay({
     required String dealerId,
     int limit = 100,
+    int maxPages = 50,
   }) async {
     // 1. Connectivity check
     if (!_connectivity.isOnline) {
@@ -98,144 +99,152 @@ class CloudPullService {
     try {
       // 2. Fetch current pull watermark cursor
       final watermark = await getPullWatermark();
-      final currentCursor = watermark?.lastCursor;
+      String? latestCursor = watermark?.lastCursor;
 
-      // 3. Pull events from remote stream
-      final events = await pullClient.pullEvents(
-        dealerId: dealerId,
-        afterCursor: currentCursor,
-        limit: limit,
-      );
+      int totalPulled = 0;
+      int totalApplied = 0;
+      int totalDuplicates = 0;
+      int totalConflicts = 0;
+      int totalRequeued = 0;
 
-      if (events.isEmpty) {
-        return CloudPullResult(
-          eventsPulled: 0,
-          eventsApplied: 0,
-          eventsSkippedDuplicate: 0,
-          lastCursor: currentCursor,
+      bool hasMore = true;
+      int pageCount = 0;
+
+      while (hasMore && pageCount < maxPages) {
+        pageCount++;
+
+        // 3. Pull events from remote stream
+        final events = await pullClient.pullEvents(
+          dealerId: dealerId,
+          afterCursor: latestCursor,
+          limit: limit,
         );
-      }
 
-      int appliedCount = 0;
-      int duplicateCount = 0;
-      int conflictCount = 0;
-      int requeuedCount = 0;
-      String? latestCursor = currentCursor;
-
-      // 4. Process events in chronological causal order
-      for (final event in events) {
-        final opId = event.operationId.toLowerCase();
-
-        // Check local inbox_dedup
-        final existing = await (db.select(
-          db.inboxDedup,
-        )..where((tbl) => tbl.operationId.equals(opId))).getSingleOrNull();
-
-        if (existing != null) {
-          // Event already applied or authored locally
-          duplicateCount++;
-          latestCursor = event.cursor;
-          // Advance cursor watermark to avoid re-fetching
-          await _updatePullWatermark(opId, event.cursor);
-          continue;
+        if (events.isEmpty) {
+          break;
         }
 
-        // 1. Conflict Evaluation: No Financial Last-Write-Wins (CT-081 / SEC-FIN-04)
-        final conflictEval = await _conflictPolicy.evaluateFinancialMutation(
-          event,
-        );
-        if (conflictEval.hasConflict) {
-          conflictCount++;
-          latestCursor = event.cursor;
-          // Advance watermark so sync does not stall, but do NOT apply the divergent financial mutation
-          await _updatePullWatermark(opId, event.cursor);
-          continue;
-        }
+        totalPulled += events.length;
 
-        // 2. Dependency Check: Requeue missing parents (CT-081)
-        final depCheck = await _dependencyService.checkDependencies(event);
-        if (!depCheck.isSatisfied) {
-          requeuedCount++;
-          await _dependencyService.requeueEvent(
+        // 4. Process events in chronological causal order
+        for (final event in events) {
+          final opId = event.operationId.toLowerCase();
+
+          // Check local inbox_dedup
+          final existing = await (db.select(
+            db.inboxDedup,
+          )..where((tbl) => tbl.operationId.equals(opId))).getSingleOrNull();
+
+          if (existing != null) {
+            // Event already applied or authored locally
+            totalDuplicates++;
+            latestCursor = event.cursor;
+            // Advance cursor watermark to avoid re-fetching
+            await _updatePullWatermark(opId, event.cursor);
+            continue;
+          }
+
+          // 1. Conflict Evaluation: No Financial Last-Write-Wins (CT-081 / SEC-FIN-04)
+          final conflictEval = await _conflictPolicy.evaluateFinancialMutation(
             event,
-            missingType: depCheck.missingAggregateType!,
-            missingId: depCheck.missingAggregateId!,
           );
-          latestCursor = event.cursor;
-          await _updatePullWatermark(opId, event.cursor);
-          continue;
-        }
+          if (conflictEval.hasConflict) {
+            totalConflicts++;
+            latestCursor = event.cursor;
+            // Advance watermark so sync does not stall, but do NOT apply the divergent financial mutation
+            await _updatePullWatermark(opId, event.cursor);
+            continue;
+          }
 
-        // Apply new event atomically in local transaction
-        await db.transaction(() async {
-          // A. Insert Double-Entry Journal Entry & Lines (if present)
-          final je = event.journalEntry;
-          if (je != null) {
+          // 2. Dependency Check: Requeue missing parents (CT-081)
+          final depCheck = await _dependencyService.checkDependencies(event);
+          if (!depCheck.isSatisfied) {
+            totalRequeued++;
+            await _dependencyService.requeueEvent(
+              event,
+              missingType: depCheck.missingAggregateType!,
+              missingId: depCheck.missingAggregateId!,
+            );
+            latestCursor = event.cursor;
+            await _updatePullWatermark(opId, event.cursor);
+            continue;
+          }
+
+          // Apply new event atomically in local transaction
+          await db.transaction(() async {
+            // A. Insert Double-Entry Journal Entry & Lines (if present)
+            final je = event.journalEntry;
+            if (je != null) {
+              await db
+                  .into(db.journalEntries)
+                  .insert(
+                    JournalEntriesCompanion.insert(
+                      id: je.id,
+                      operationId: opId,
+                      accountingDate: je.accountingDate,
+                      memo: Value(je.memo),
+                      reversalOfEntryId: Value(je.reversalOfEntryId),
+                      isReversed: Value(je.isReversed),
+                      createdAt: event.createdAt,
+                    ),
+                  );
+
+              for (final line in je.lines) {
+                await db
+                    .into(db.journalLines)
+                    .insert(
+                      JournalLinesCompanion.insert(
+                        id: line.id,
+                        entryId: je.id,
+                        accountId: Value(line.accountId),
+                        partyId: Value(line.partyId),
+                        accountType: line.accountType,
+                        debitPaisa: Value(line.debitPaisa),
+                        creditPaisa: Value(line.creditPaisa),
+                        memo: Value(line.memo),
+                      ),
+                    );
+              }
+            }
+
+            // B. Idempotently update domain entities from payload (if applicable)
+            await _applyDomainPayload(event);
+
+            // C. Record in local inbox_dedup
             await db
-                .into(db.journalEntries)
+                .into(db.inboxDedup)
                 .insert(
-                  JournalEntriesCompanion.insert(
-                    id: je.id,
+                  InboxDedupCompanion.insert(
                     operationId: opId,
-                    accountingDate: je.accountingDate,
-                    memo: Value(je.memo),
-                    reversalOfEntryId: Value(je.reversalOfEntryId),
-                    isReversed: Value(je.isReversed),
-                    createdAt: event.createdAt,
+                    processedAt: DateTime.now(),
                   ),
                 );
 
-            for (final line in je.lines) {
-              await db
-                  .into(db.journalLines)
-                  .insert(
-                    JournalLinesCompanion.insert(
-                      id: line.id,
-                      entryId: je.id,
-                      accountId: Value(line.accountId),
-                      partyId: Value(line.partyId),
-                      accountType: line.accountType,
-                      debitPaisa: Value(line.debitPaisa),
-                      creditPaisa: Value(line.creditPaisa),
-                      memo: Value(line.memo),
-                    ),
-                  );
-            }
-          }
+            // D. Record pull watermark
+            await _updatePullWatermark(opId, event.cursor);
+          });
 
-          // B. Idempotently update domain entities from payload (if applicable)
-          await _applyDomainPayload(event);
+          // 3. Process any child events that were waiting for this parent aggregate
+          await _processResolvedDependencies(
+            event.aggregateType,
+            event.aggregateId,
+          );
 
-          // C. Record in local inbox_dedup
-          await db
-              .into(db.inboxDedup)
-              .insert(
-                InboxDedupCompanion.insert(
-                  operationId: opId,
-                  processedAt: DateTime.now(),
-                ),
-              );
+          latestCursor = event.cursor;
+          totalApplied++;
+        }
 
-          // D. Record pull watermark
-          await _updatePullWatermark(opId, event.cursor);
-        });
-
-        // 3. Process any child events that were waiting for this parent aggregate
-        await _processResolvedDependencies(
-          event.aggregateType,
-          event.aggregateId,
-        );
-
-        latestCursor = event.cursor;
-        appliedCount++;
+        if (events.length < limit) {
+          hasMore = false;
+        }
       }
 
       return CloudPullResult(
-        eventsPulled: events.length,
-        eventsApplied: appliedCount,
-        eventsSkippedDuplicate: duplicateCount,
-        eventsConflictFlagged: conflictCount,
-        eventsRequeued: requeuedCount,
+        eventsPulled: totalPulled,
+        eventsApplied: totalApplied,
+        eventsSkippedDuplicate: totalDuplicates,
+        eventsConflictFlagged: totalConflicts,
+        eventsRequeued: totalRequeued,
         lastCursor: latestCursor,
       );
     } catch (e) {

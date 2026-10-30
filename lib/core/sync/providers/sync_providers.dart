@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../features/authentication/providers/auth_state_provider.dart';
 import '../../database/app_database.dart';
 import '../../supabase_client/providers/supabase_providers.dart';
+import '../services/cloud_pull_service.dart';
 import '../services/network_connectivity_service.dart';
 import '../services/outbox_dispatcher.dart';
 import '../services/outbox_retry_policy.dart';
@@ -9,7 +13,7 @@ import '../services/outbox_retry_worker.dart';
 
 /// Provider for network connectivity detection (CT-078).
 final connectivityServiceProvider = Provider<NetworkConnectivityService>((ref) {
-  final service = ControllableNetworkConnectivityService(initialOnline: true);
+  final service = ProductionNetworkConnectivityService();
   ref.onDispose(() => service.dispose());
   return service;
 });
@@ -34,7 +38,8 @@ extension _StreamConcat<T> on Stream<T> {
 /// Provider for remote outbox dispatcher (CT-078 / CT-079).
 final outboxDispatcherProvider = Provider<OutboxDispatcher>((ref) {
   final rpcService = ref.watch(financialOperationRpcServiceProvider);
-  return SupabaseOutboxDispatcher(rpcService: rpcService);
+  final db = ref.watch(appDatabaseProvider);
+  return SupabaseOutboxDispatcher(rpcService: rpcService, db: db);
 });
 
 /// Provider for configurable bounded exponential backoff policy (CT-078).
@@ -73,4 +78,25 @@ final outboxEventsStreamProvider = StreamProvider<List<SyncOutboxData>>((ref) {
 final outboxPendingCountProvider = FutureProvider<int>((ref) async {
   final worker = ref.watch(outboxRetryWorkerProvider);
   return worker.getPendingCount();
+});
+
+/// Auto-activates periodic sync and initial pull whenever authenticated (CT-078 / CT-080).
+final syncAutoStartProvider = Provider<void>((ref) {
+  final authState = ref.watch(appAuthStateProvider);
+  if (authState.isAuthenticated) {
+    try {
+      final worker = ref.watch(outboxRetryWorkerProvider);
+      worker.startPeriodicSync();
+      final user = authState.user;
+      if (user != null) {
+        unawaited(
+          ref.read(cloudPullServiceProvider).pullAndReplay(dealerId: user.id),
+        );
+      }
+    } catch (_) {}
+  } else {
+    try {
+      ref.read(outboxRetryWorkerProvider).stopPeriodicSync();
+    } catch (_) {}
+  }
 });

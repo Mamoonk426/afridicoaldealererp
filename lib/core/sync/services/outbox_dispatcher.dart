@@ -2,10 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../../accounting/journal_draft.dart';
 import '../../database/app_database.dart';
 import '../../identity/identifiers.dart';
 import '../../supabase_client/database/financial_operation_rpc_service.dart';
 import '../../types/business_date.dart';
+import '../../types/pkr_amount.dart';
 
 /// Result returned from dispatching a single outbox record to the remote store (CT-078 / CT-079).
 @immutable
@@ -47,9 +49,10 @@ abstract class OutboxDispatcher {
 
 /// Default implementation dispatching events to Supabase PostgreSQL RPC (CT-078 / CT-079).
 class SupabaseOutboxDispatcher implements OutboxDispatcher {
-  const SupabaseOutboxDispatcher({this.rpcService});
+  const SupabaseOutboxDispatcher({this.rpcService, this.db});
 
   final FinancialOperationRpcService? rpcService;
+  final AppDatabase? db;
 
   @override
   Future<OutboxDispatchResult> dispatch(SyncOutboxData record) async {
@@ -74,6 +77,54 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
             )
           : <String, dynamic>{};
 
+      // Retrieve local double-entry journal records if created for this operation (CT-078 / CT-079 journal transmission)
+      JournalEntryDraft? journalEntry;
+      String? journalMemo;
+      JournalEntryId? reversalOfEntryId;
+
+      if (db != null) {
+        final je =
+            await (db!.select(db!.journalEntries)..where(
+                  (tbl) =>
+                      tbl.operationId.equals(record.operationId.toLowerCase()),
+                ))
+                .getSingleOrNull();
+
+        if (je != null) {
+          journalMemo = je.memo;
+          if (je.reversalOfEntryId != null) {
+            reversalOfEntryId = JournalEntryId(je.reversalOfEntryId!);
+          }
+          final lines = await (db!.select(
+            db!.journalLines,
+          )..where((tbl) => tbl.entryId.equals(je.id))).get();
+
+          if (lines.isNotEmpty) {
+            journalEntry = JournalEntryDraft(
+              memo: je.memo ?? '',
+              reversalOfEntryId: reversalOfEntryId,
+              lines: lines
+                  .map(
+                    (l) => JournalLineDraft(
+                      accountId: l.accountId != null
+                          ? AccountId(l.accountId!)
+                          : null,
+                      partyId: l.partyId != null ? PartyId(l.partyId!) : null,
+                      accountType: AccountType.values.firstWhere(
+                        (t) => t.name == l.accountType,
+                        orElse: () => AccountType.asset,
+                      ),
+                      debit: PkrAmount.fromPaisa(l.debitPaisa),
+                      credit: PkrAmount.fromPaisa(l.creditPaisa),
+                      memo: l.memo,
+                    ),
+                  )
+                  .toList(),
+            );
+          }
+        }
+      }
+
       final result = await service.commitOperation(
         operationId: opId,
         aggregateType: record.aggregateType,
@@ -81,6 +132,9 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
         eventType: record.eventType,
         accountingDate: BusinessDate.fromDateTime(record.createdAt),
         payload: payload,
+        journalMemo: journalMemo,
+        reversalOfEntryId: reversalOfEntryId,
+        journalEntry: journalEntry,
       );
 
       if (result.isApplied) {

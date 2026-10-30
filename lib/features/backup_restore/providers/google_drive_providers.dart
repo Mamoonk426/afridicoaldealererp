@@ -59,6 +59,36 @@ class GoogleDriveConnectionNotifier
     }
   }
 
+  /// Authorizes Google Drive direct cloud REST API credentials (CT-085).
+  Future<bool> connectOAuth({
+    required String accessToken,
+    String? refreshToken,
+    DateTime? expiry,
+    String? clientId,
+    String? clientSecret,
+  }) async {
+    state = const AsyncLoading();
+    try {
+      final service = ref.read(googleDriveBackupServiceProvider);
+      final success = await service.authorizeOAuth(
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+        expiry: expiry,
+        clientId: clientId,
+        clientSecret: clientSecret,
+      );
+      final status = success
+          ? GoogleDriveConnectionStatus.connected
+          : GoogleDriveConnectionStatus.error;
+      state = AsyncData(status);
+      ref.invalidate(googleDriveBackupsListProvider);
+      return success;
+    } catch (e, st) {
+      state = AsyncError(e, st);
+      return false;
+    }
+  }
+
   /// Disconnects and revokes authorization.
   Future<void> disconnect() async {
     state = const AsyncLoading();

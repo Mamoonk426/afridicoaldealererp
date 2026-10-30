@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/sync/providers/sync_providers.dart';
 import '../../features/authentication/providers/session_inactivity_provider.dart';
 import '../../features/banking/ui/banking_screen.dart';
 import '../../features/dashboard/ui/dashboard_screen.dart';
@@ -51,6 +52,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(syncAutoStartProvider);
     final active = ref.watch(navigationProvider);
     final inactivityService = ref.watch(sessionInactivityServiceProvider);
 

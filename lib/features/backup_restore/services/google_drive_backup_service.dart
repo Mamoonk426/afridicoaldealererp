@@ -22,32 +22,24 @@ abstract class KeyValueStorage {
 class SecureKeyValueStorage implements KeyValueStorage {
   const SecureKeyValueStorage([this._storage = const FlutterSecureStorage()]);
   final FlutterSecureStorage _storage;
-  static final Map<String, String> _fallback = {};
 
   @override
   Future<String?> read(String key) async {
     try {
-      final val = await _storage.read(key: key);
-      if (val != null) return val;
-    } catch (_) {}
-    return _fallback[key];
-  }
-
-  @override
-  Future<void> write(String key, String value) async {
-    try {
-      await _storage.write(key: key, value: value);
+      return await _storage.read(key: key);
     } catch (_) {
-      _fallback[key] = value;
+      return null;
     }
   }
 
   @override
+  Future<void> write(String key, String value) async {
+    await _storage.write(key: key, value: value);
+  }
+
+  @override
   Future<void> delete(String key) async {
-    try {
-      await _storage.delete(key: key);
-    } catch (_) {}
-    _fallback.remove(key);
+    await _storage.delete(key: key);
   }
 }
 
@@ -109,6 +101,14 @@ class GoogleDriveBackupService {
         final saved = await _storage.read(_keyFolderPath);
         if (saved != null && saved.isNotEmpty) {
           folderAdapter.setFolderPath(saved);
+        } else {
+          // Check if OAuth tokens exist instead
+          final oauthToken = await _storage.read(
+            GoogleDriveRestAdapter.keyAccessToken,
+          );
+          if (oauthToken != null && oauthToken.isNotEmpty) {
+            _adapter = GoogleDriveRestAdapter(storage: _storage);
+          }
         }
       }
     }
@@ -117,6 +117,29 @@ class GoogleDriveBackupService {
     return isAuthorized
         ? GoogleDriveConnectionStatus.connected
         : GoogleDriveConnectionStatus.disconnected;
+  }
+
+  /// Authorizes Google Drive direct cloud REST API credentials (CT-085).
+  Future<bool> authorizeOAuth({
+    required String accessToken,
+    String? refreshToken,
+    DateTime? expiry,
+    String? clientId,
+    String? clientSecret,
+  }) async {
+    final restAdapter = GoogleDriveRestAdapter(storage: _storage);
+    await restAdapter.setOAuthTokens(
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+      expiry: expiry,
+      clientId: clientId,
+      clientSecret: clientSecret,
+    );
+    final isValid = await restAdapter.verifyAuthorization();
+    if (isValid) {
+      _adapter = restAdapter;
+    }
+    return isValid;
   }
 
   /// Authorizes a local Google Drive for Desktop directory path.

@@ -301,15 +301,18 @@ class _UnlockPanel extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                 ],
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
                     TextButton.icon(
                       onPressed: () => Navigator.of(context).pushReplacement(
                         MaterialPageRoute(builder: (_) => const LoginScreen()),
                       ),
                       icon: const Icon(LucideIcons.logIn, size: 14),
-                      label: const Text('Sign In Screen'),
+                      label: const Text('Sign In with Password'),
                     ),
                     TextButton.icon(
                       onPressed: () => showDialog<void>(

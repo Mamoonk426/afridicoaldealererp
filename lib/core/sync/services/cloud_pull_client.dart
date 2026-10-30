@@ -53,25 +53,27 @@ class SupabaseCloudPullClient implements CloudPullClient {
 
       if (response.isEmpty) return [];
 
-      final events = <CloudSyncEvent>[];
+      // Collect all operation IDs in this batch to query corresponding journal entries in a single round-trip
+      final opIds = response
+          .map((r) => (r as Map)['operation_id']?.toString())
+          .where((id) => id != null && id.isNotEmpty)
+          .cast<String>()
+          .toSet()
+          .toList();
 
-      for (final row in response) {
-        final rowMap = Map<String, dynamic>.from(row as Map);
-        final opId = rowMap['operation_id']?.toString() ?? '';
-
-        // Query corresponding journal entry if any
-        CloudJournalEntryDto? journalDto;
+      final journalMap = <String, CloudJournalEntryDto>{};
+      if (opIds.isNotEmpty) {
         try {
-          final journalRes = await supabase
+          final journalResList = await supabase
               .from('journal_entries')
               .select(
                 'id, operation_id, accounting_date, memo, reversal_of_entry_id, is_reversed, journal_lines(id, account_id, party_id, account_type, debit_paisa, credit_paisa, memo)',
               )
-              .eq('operation_id', opId)
-              .maybeSingle();
+              .inFilter('operation_id', opIds);
 
-          if (journalRes != null) {
-            final jMap = Map<String, dynamic>.from(journalRes);
+          for (final jRes in journalResList) {
+            final jMap = Map<String, dynamic>.from(jRes as Map);
+            final opId = jMap['operation_id']?.toString() ?? '';
             final lines =
                 (jMap['journal_lines'] as List?)
                     ?.map(
@@ -81,7 +83,7 @@ class SupabaseCloudPullClient implements CloudPullClient {
                     )
                     .toList() ??
                 [];
-            journalDto = CloudJournalEntryDto(
+            journalMap[opId] = CloudJournalEntryDto(
               id: jMap['id']?.toString() ?? '',
               operationId: opId,
               accountingDate: jMap['accounting_date']?.toString() ?? '',
@@ -92,8 +94,16 @@ class SupabaseCloudPullClient implements CloudPullClient {
             );
           }
         } catch (_) {
-          // If no journal exists or query fails, leave null
+          // If journal query fails or table empty, proceed with empty map
         }
+      }
+
+      final events = <CloudSyncEvent>[];
+
+      for (final row in response) {
+        final rowMap = Map<String, dynamic>.from(row as Map);
+        final opId = rowMap['operation_id']?.toString() ?? '';
+        final journalDto = journalMap[opId];
 
         events.add(
           CloudSyncEvent(
