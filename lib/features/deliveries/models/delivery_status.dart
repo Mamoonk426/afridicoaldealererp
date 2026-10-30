@@ -2,6 +2,7 @@
 enum DeliveryStatus {
   confirmed('confirmed', 'Confirmed Delivered'),
   deliveredWithShortage('delivered_with_shortage', 'Delivered with Shortage'),
+  shortageApproved('shortage_approved', 'Shortage Approved & Posted'),
   partial('partial', 'Partial Delivery'),
   rejected('rejected', 'Delivery Rejected');
 
@@ -18,6 +19,9 @@ enum DeliveryStatus {
       case 'delivered_with_shortage':
       case 'shortage':
         return DeliveryStatus.deliveredWithShortage;
+      case 'shortage_approved':
+      case 'shortageapproved':
+        return DeliveryStatus.shortageApproved;
       case 'partial':
         return DeliveryStatus.partial;
       case 'rejected':

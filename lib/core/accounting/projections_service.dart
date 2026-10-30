@@ -684,7 +684,28 @@ class ProjectionsService {
             ..where((tbl) => tbl.dealId.equals(sale.dealId)))
           .getSingleOrNull();
       if (purchase != null) {
-        coalPurchaseCogsPaisa += purchase.totalAmountPaisa;
+        var baseCogsPaisa = purchase.totalAmountPaisa;
+        final deal = await (_db.select(_db.deals)
+              ..where((tbl) => tbl.id.equals(sale.dealId)))
+            .getSingleOrNull();
+        final dealNumber = deal?.dealNumber ?? '';
+
+        // Check if shortage was recognized and reclassified out of COGS on this deal (OP-05)
+        final reclassedCogsRows = await (_db.select(_db.journalLines).join([
+          innerJoin(_db.journalEntries, _db.journalEntries.id.equalsExp(_db.journalLines.entryId)),
+        ])..where(
+          _db.journalEntries.isReversed.equals(false) &
+          _db.journalLines.accountType.equals('expense') &
+          _db.journalLines.creditPaisa.isBiggerThanValue(0) &
+          (_db.journalEntries.memo.like('%shortage%') | _db.journalEntries.memo.like('%Shortage%'))
+        )).get();
+        for (final r in reclassedCogsRows) {
+          final memo = r.readTable(_db.journalEntries).memo ?? '';
+          if (memo.contains(sale.dealId) || (dealNumber.isNotEmpty && memo.contains(dealNumber))) {
+            baseCogsPaisa -= r.readTable(_db.journalLines).creditPaisa;
+          }
+        }
+        coalPurchaseCogsPaisa += baseCogsPaisa;
       }
 
       // Find direct expenses allocated to this deal
@@ -723,8 +744,29 @@ class ProjectionsService {
       genExpensesPaisa += row.readTable(_db.expenseLines).amountPaisa;
     }
 
-    // 3. Recognized Shortage Loss (attributable physical losses)
-    final recognizedShortageLossPaisa = 0;
+    // 3. Recognized Shortage Loss (attributable physical losses) (CT-059, CT-064)
+    var shortageLossQuery = _db.select(_db.journalLines).join([
+      innerJoin(_db.journalEntries, _db.journalEntries.id.equalsExp(_db.journalLines.entryId)),
+    ])..where(
+      _db.journalEntries.isReversed.equals(false) &
+      _db.journalLines.accountType.equals('expense') &
+      _db.journalLines.debitPaisa.isBiggerThanValue(0) &
+      (_db.journalEntries.memo.like('%Shortage%') |
+       _db.journalEntries.memo.like('%shortage%') |
+       _db.journalLines.memo.like('%Shortage%') |
+       _db.journalLines.memo.like('%shortage%'))
+    );
+    if (fromDateStr != null) {
+      shortageLossQuery = shortageLossQuery..where(_db.journalEntries.accountingDate.isBiggerOrEqualValue(fromDateStr));
+    }
+    if (toDateStr != null) {
+      shortageLossQuery = shortageLossQuery..where(_db.journalEntries.accountingDate.isSmallerOrEqualValue(toDateStr));
+    }
+    final shortageLossRows = await shortageLossQuery.get();
+    var recognizedShortageLossPaisa = 0;
+    for (final row in shortageLossRows) {
+      recognizedShortageLossPaisa += row.readTable(_db.journalLines).debitPaisa;
+    }
 
     // 4. Net Operating Profit
     final netOperatingProfitPaisa = grossProfitPaisa - genExpensesPaisa - recognizedShortageLossPaisa;

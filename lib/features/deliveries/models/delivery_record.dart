@@ -67,6 +67,12 @@ class DeliveryRecord {
   /// True if destination delivered weight was less than expected origin loading weight.
   bool get hasShortage => shortage.inKg > 0;
 
+  /// True if the shortage event has been approved and its accounting voucher posted (CT-063/CT-064).
+  bool get isShortageApproved => status == DeliveryStatus.shortageApproved;
+
+  /// True if a shortage occurred and still requires commercial review and approval by dealer.
+  bool get requiresShortageReview => hasShortage && status != DeliveryStatus.shortageApproved;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

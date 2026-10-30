@@ -48,6 +48,14 @@ class MockDeliveryService implements DeliveryService {
 
   @override
   Future<DeliveryRecord?> getDeliveryForDeal(DealId dealId) async => null;
+
+  @override
+  Future<void> approveShortage({
+    required DeliveryId deliveryId,
+    required BusinessDate reviewDate,
+    String? notes,
+    OperationId? operationId,
+  }) async {}
 }
 
 void main() {

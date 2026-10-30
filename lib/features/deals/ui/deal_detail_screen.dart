@@ -8,6 +8,7 @@ import '../../../core/identity/identifiers.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../../deliveries/providers/delivery_providers.dart';
 import '../../deliveries/ui/confirm_delivery_dialog.dart';
+import '../../deliveries/ui/shortage_review_dialog.dart';
 import '../../expenses/providers/expense_providers.dart';
 import '../../expenses/ui/add_direct_expense_dialog.dart';
 import '../../expenses/ui/pay_freight_dialog.dart';
@@ -1131,20 +1132,67 @@ class _OperationsTab extends ConsumerWidget {
                         isBold: true,
                       ),
                       const SizedBox(height: 8),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.amber.shade50,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: Colors.amber.shade300),
+                      if (delivery.isShortageApproved)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: ErpColors.success.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: ErpColors.success),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(LucideIcons.checkCheck, size: 16, color: ErpColors.success),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Shortage review approved (CT-063). Accounting voucher posted at purchase cost basis (CT-064).',
+                                  style: TextStyle(fontSize: 11.5, color: ErpColors.navy, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.shade50,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: Colors.amber.shade300),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Notice (OP-04): Shortage is logged as an operational variance borne by dealer. '
+                                'Financial ledgers are unchanged pending commercial review (CT-063).',
+                                style: TextStyle(fontSize: 11, color: ErpColors.navy),
+                              ),
+                              const SizedBox(height: 8),
+                              ElevatedButton.icon(
+                                icon: const Icon(LucideIcons.scale, size: 14),
+                                label: const Text('Review & Approve Shortage (CT-063)', style: TextStyle(fontSize: 11.5)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.amber.shade800,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: () {
+                                  ShortageReviewDialog.show(
+                                    context,
+                                    dealId: aggregate.deal.id,
+                                    delivery: delivery,
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
                         ),
-                        child: const Text(
-                          'Notice (OP-04): Shortage is logged as an operational variance borne by dealer. '
-                          'Financial ledgers are unchanged pending commercial review (CT-063).',
-                          style: TextStyle(fontSize: 11, color: ErpColors.navy),
-                        ),
-                      ),
                     ],
                     const Divider(height: 20),
                     _DetailRow(

@@ -1,10 +1,13 @@
 import 'package:drift/drift.dart';
 
+import '../../../core/accounting/journal_draft.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/unit_of_work.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
 import '../../../core/identity/uuid_service.dart';
+import '../../../core/types/business_date.dart';
+import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/weight_mt.dart';
 import '../models/delivery_draft.dart';
 import '../models/delivery_record.dart';
@@ -135,6 +138,150 @@ class DeliveryService {
       notes: draft.notes?.trim(),
       confirmedAt: now,
       createdAt: now,
+    );
+  }
+
+  /// Reviews and approves a delivery shortage, posting the double-entry accounting voucher (CT-063 / CT-064).
+  ///
+  /// Invariants (PRD-OPS-03, OP-04, OP-05, CT-063, CT-064):
+  /// - Dealer bears physical shortage loss: party balances (supplier & customer) remain strictly unchanged.
+  /// - Loss is valued at attributable purchase cost per MT: `shortageKg * purchase.ratePerMtPaisa / 1000`.
+  /// - If sale was finalized, reclassifies attributable cost from COGS to Shortage Loss to prevent duplicate expense.
+  /// - If sale is pending, reduces Virtual Inventory asset leg.
+  /// - Updates delivery status to [DeliveryStatus.shortageApproved].
+  /// - All state mutations and outbox event commit atomically via [UnitOfWork].
+  Future<void> approveShortage({
+    required DeliveryId deliveryId,
+    required BusinessDate reviewDate,
+    String? notes,
+    OperationId? operationId,
+  }) async {
+    // 1. Fetch delivery record
+    final delivery = await (_db.select(_db.deliveries)
+          ..where((tbl) => tbl.id.equals(deliveryId.value.toLowerCase())))
+        .getSingleOrNull();
+
+    if (delivery == null) {
+      throw ValidationFailure(
+        fieldName: 'deliveryId',
+        message: 'Delivery record with ID "$deliveryId" not found.',
+      );
+    }
+
+    if (delivery.shortageKg <= 0) {
+      throw const ValidationFailure(
+        fieldName: 'shortageKg',
+        message: 'Cannot approve shortage on a delivery with zero variance.',
+      );
+    }
+
+    if (delivery.status == DeliveryStatus.shortageApproved.dbValue) {
+      throw const ValidationFailure(
+        fieldName: 'status',
+        message: 'Shortage for this delivery has already been approved and posted.',
+      );
+    }
+
+    // 2. Fetch associated deal & purchase for cost basis
+    final deal = await (_db.select(_db.deals)
+          ..where((tbl) => tbl.id.equals(delivery.dealId.toLowerCase())))
+        .getSingleOrNull();
+
+    if (deal == null) {
+      throw ValidationFailure(
+        fieldName: 'dealId',
+        message: 'Deal with ID "${delivery.dealId}" not found.',
+      );
+    }
+
+    final purchase = await (_db.select(_db.purchases)
+          ..where((tbl) => tbl.dealId.equals(delivery.dealId.toLowerCase())))
+        .getSingleOrNull();
+
+    if (purchase == null) {
+      throw const ValidationFailure(
+        fieldName: 'purchase',
+        message: 'Purchase record not found for deal. Cannot determine shortage cost basis.',
+      );
+    }
+
+    // 3. Compute attributable purchase cost basis (PRD-OPS-03 / CT-064)
+    final shortageKg = delivery.shortageKg;
+    final shortageMt = shortageKg / 1000.0;
+    final purchaseRatePerMtPaisa = purchase.ratePaisaPerMt;
+    final shortageCostPaisa = (shortageKg * purchaseRatePerMtPaisa / 1000).round();
+
+    // 4. Check if sale is finalized on this deal (determines Credit leg: COGS reclass vs Virtual Inventory)
+    final sale = await (_db.select(_db.sales)
+          ..where((tbl) => tbl.dealId.equals(delivery.dealId.toLowerCase()) & tbl.status.equals('finalized')))
+        .getSingleOrNull();
+    final isSaleFinalized = sale != null;
+
+    // 5. Construct double-entry journal lines
+    final journalLines = <JournalLineDraft>[
+      // Debit: Operational Expense / Loss on Transit Shortage
+      JournalLineDraft.debit(
+        accountType: AccountType.expense,
+        amount: PkrAmount.fromPaisa(shortageCostPaisa),
+        memo: 'Recognized transit shortage loss: ${deal.dealNumber} (${shortageMt.toStringAsFixed(3)} MT)',
+      ),
+      // Credit: Reclassify from COGS if sold (OP-05), or reduce Virtual Inventory if unsold
+      if (isSaleFinalized)
+        JournalLineDraft.credit(
+          accountType: AccountType.expense,
+          amount: PkrAmount.fromPaisa(shortageCostPaisa),
+          memo: 'Reclassify COGS for transit shortage: ${deal.dealNumber}',
+        )
+      else
+        JournalLineDraft.credit(
+          accountType: AccountType.asset,
+          amount: PkrAmount.fromPaisa(shortageCostPaisa),
+          memo: 'Reduce virtual inventory for transit shortage: ${deal.dealNumber}',
+        ),
+    ];
+
+    final journalEntry = JournalEntryDraft(
+      memo: 'Shortage recognition voucher: ${deal.dealNumber} [${deal.id}] (${shortageMt.toStringAsFixed(3)} MT @ ${PkrAmount.fromPaisa(purchaseRatePerMtPaisa).format()}/MT)',
+      lines: journalLines,
+    );
+
+    final opId = operationId ?? OperationId(_uuidService.generate());
+    final now = DateTime.now();
+
+    // 6. Commit atomically via UnitOfWork
+    await _unitOfWork.executeCommand(
+      operationId: opId,
+      aggregateType: 'deal',
+      aggregateId: delivery.dealId.toLowerCase(),
+      eventType: 'deal.shortage_approved',
+      accountingDate: reviewDate,
+      journalEntry: journalEntry,
+      payload: {
+        'deliveryId': delivery.id,
+        'dealId': delivery.dealId,
+        'dealNumber': deal.dealNumber,
+        'shortageKg': shortageKg,
+        'shortageMt': shortageMt,
+        'purchaseRatePerMtPaisa': purchaseRatePerMtPaisa,
+        'shortageCostPaisa': shortageCostPaisa,
+        'isSaleFinalized': isSaleFinalized,
+        'reviewDate': reviewDate.formatIso(),
+        'approvedAt': now.toIso8601String(),
+        'notes': notes?.trim(),
+      },
+      action: (context) async {
+        // Update delivery status in SQLite
+        await (context.db.update(context.db.deliveries)
+              ..where((tbl) => tbl.id.equals(delivery.id)))
+            .write(
+          DeliveriesCompanion(
+            status: Value(DeliveryStatus.shortageApproved.dbValue),
+            notes: notes != null && notes.trim().isNotEmpty
+                ? Value('${delivery.notes ?? ""}\n[Shortage Review Approved ${reviewDate.formatIso()}]: ${notes.trim()}'.trim())
+                : const Value.absent(),
+          ),
+        );
+      },
     );
   }
 

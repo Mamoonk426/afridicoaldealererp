@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:afridicoaldealererp/core/security/pin_storage_service.dart';
-import 'package:afridicoaldealererp/features/authentication/providers/auth_state_provider.dart';
 import 'package:afridicoaldealererp/features/authentication/providers/login_provider.dart';
 import 'package:afridicoaldealererp/features/authentication/providers/pin_setup_provider.dart';
 import 'package:afridicoaldealererp/features/authentication/providers/pin_unlock_provider.dart';
