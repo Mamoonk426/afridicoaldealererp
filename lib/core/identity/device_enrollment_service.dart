@@ -163,11 +163,45 @@ class DeviceEnrollmentService {
     final newDeviceId = uuidService.generateDeviceId();
     final newDeviceUuid = uuidService.generate();
 
-    final existingPrefixes = await _fetchExistingPrefixes(dealerId);
-    final allocatedPrefix = allocateNextPrefix(
-      platform: platform,
-      existingPrefixes: existingPrefixes,
-    );
+    String allocatedPrefix;
+    // Attempt remote atomic prefix provisioning (CT-020 / CT-030) if connected to Supabase
+    if (_supabase != null && dealerId != null) {
+      try {
+        final res = await _supabase.rpc(
+          'provision_device_prefix',
+          params: {
+            'p_device_uuid': newDeviceUuid,
+            'p_platform': platform.name.toUpperCase(),
+          },
+        );
+        final remotePrefix = res is Map ? res['device_prefix'] as String? : null;
+        if (remotePrefix != null && remotePrefix.isNotEmpty) {
+          allocatedPrefix = remotePrefix;
+        } else {
+          final existingPrefixes = await _fetchExistingPrefixes(dealerId);
+          allocatedPrefix = allocateNextPrefix(
+            platform: platform,
+            existingPrefixes: existingPrefixes,
+          );
+        }
+      } catch (e) {
+        developer.log(
+          'Remote atomic prefix provisioning failed ($e), falling back to local allocation.',
+          name: 'DeviceEnrollmentService',
+        );
+        final existingPrefixes = await _fetchExistingPrefixes(dealerId);
+        allocatedPrefix = allocateNextPrefix(
+          platform: platform,
+          existingPrefixes: existingPrefixes,
+        );
+      }
+    } else {
+      final existingPrefixes = await _fetchExistingPrefixes(dealerId);
+      allocatedPrefix = allocateNextPrefix(
+        platform: platform,
+        existingPrefixes: existingPrefixes,
+      );
+    }
 
     final now = DateTime.now();
     final newInstallation = DeviceInstallation(

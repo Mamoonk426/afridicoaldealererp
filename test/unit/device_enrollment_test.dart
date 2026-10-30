@@ -194,5 +194,23 @@ void main() {
       final rows = await db1.select(db1.devices).get();
       expect(rows.first.nextDealSeq, equals(4));
     });
+
+    test('remote prefix fetcher fallback seamlessly handles offline provisioning', () async {
+      final storage = const FlutterSecureStorage();
+      final service = DeviceEnrollmentService(
+        database: db1,
+        uuidService: uuidService,
+        secureStorage: storage,
+        remotePrefixFetcher: (dealerId) async => {'DSK', 'DSK2'},
+      );
+
+      final device = await service.getOrEnrollDevice(
+        targetPlatform: DevicePlatform.desktop,
+        dealerId: 'dealer-123',
+      );
+
+      // Allocates next available prefix: DSK3
+      expect(device.devicePrefix, equals('DSK3'));
+    });
   });
 }

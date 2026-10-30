@@ -91,6 +91,17 @@ void main() {
       expect(sql, contains('INSERT INTO public.journal_lines'));
       expect(sql, contains('INSERT INTO public.sync_events'));
       expect(sql, contains("'status', 'applied'"));
+
+      // CT-009 server validation invariants (funds and ownership)
+      expect(sql, contains('ReferenceOwnershipException: Bank account'));
+      expect(sql, contains('ReferenceOwnershipException: Party'));
+      expect(sql, contains('InsufficientFundsException: Bank account'));
+      expect(sql, contains('v_current_balance < v_line_credit'));
+
+      // CT-020 / CT-030 atomic prefix provisioning RPC
+      expect(sql, contains('CREATE OR REPLACE FUNCTION public.provision_device_prefix'));
+      expect(sql, contains('pg_advisory_xact_lock'));
+      expect(sql, contains("'device_prefix', v_allocated_prefix"));
     });
   });
 }
