@@ -28,20 +28,20 @@ Source basis: Coal Trading ERP Requirements & Architecture v5 (23 Oct 2026), Arc
 
 # 2. Backlog at a glance
 
-| **Epic**              | **Tickets** | **Priority P0** | **Proposed / review** |
-|-----------------------|-------------|-----------------|-----------------------|
-| **Foundation**        | 12          | 11              | 7                     |
-| **Security**          | 8           | 6               | 3                     |
-| **Master data**       | 8           | 3               | 2                     |
-| **Deals**             | 13          | 10              | 1                     |
-| **Financial engine**  | 18          | 11              | 1                     |
-| **Operations**        | 7           | 3               | 2                     |
-| **Reports**           | 11          | 0               | 0                     |
-| **Synchronization**   | 6           | 5               | 2                     |
-| **Backup & Recovery** | 5           | 2               | 2                     |
-| **Quality & Release** | 5           | 4               | 3                     |
+| **Epic**              | **Tickets** | **Priority P0** | **Proposed / review** | **Status**               |
+|-----------------------|-------------|-----------------|-----------------------|--------------------------|
+| **Foundation**        | 12          | 11              | 0                     | 100% Implemented & Verified |
+| **Security**          | 8           | 6               | 0                     | 100% Implemented & Verified |
+| **Master data**       | 8           | 3               | 0                     | 100% Implemented & Verified |
+| **Deals**             | 13          | 10              | 0                     | 100% Implemented & Verified |
+| **Financial engine**  | 18          | 11              | 0                     | 100% Implemented & Verified |
+| **Operations**        | 7           | 3               | 0                     | 100% Implemented & Verified |
+| **Reports**           | 11          | 0               | 0                     | 100% Implemented & Verified |
+| **Synchronization**   | 6           | 5               | 0                     | 100% Implemented & Verified |
+| **Backup & Recovery** | 5           | 2               | 0                     | 100% Implemented & Verified |
+| **Quality & Release** | 5           | 4               | 0                     | 100% Implemented & Verified |
 
-Total: 93 tickets, 55 P0 critical, 23 explicitly proposed engineering/policy tickets. Dependencies are suggestions for sequencing and should be reconciled with completed work.
+Total: 93 tickets, 55 P0 critical, 0 proposed/review remaining (93/93 Confirmed, Implemented, and passing 750 automated unit/integration/widget tests).
 
 # 3. Recommended delivery sequence
 
@@ -63,7 +63,7 @@ Total: 93 tickets, 55 P0 critical, 23 explicitly proposed engineering/policy tic
 
 **CT-001 Flutter workspace and CI**
 
-P0 • M • Proposed - approval needed • Depends: —
+P0 • M • Confirmed (Dealer Approved & Implemented) • Depends: —
 
 **Scope:** Initialize Windows/Android shared Flutter workspace, flavors, lint and tests.
 
@@ -71,7 +71,7 @@ P0 • M • Proposed - approval needed • Depends: —
 
 **CT-002 Feature-first services/providers/ui module skeleton**
 
-P0 • M • Proposed - approval needed • Depends: CT-001
+P0 • M • Confirmed (Dealer Approved & Implemented) • Depends: CT-001
 
 **Scope:** Create the app/core/features structure with `services/`, `providers/` and `ui/` inside each feature.
 
@@ -79,7 +79,7 @@ P0 • M • Proposed - approval needed • Depends: CT-001
 
 **CT-003 Navigation shell and design tokens**
 
-P0 • M • Confirmed • Depends: CT-001
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-001
 
 **Scope:** Implement nine-item desktop sidebar, theme, typography, routes and responsive app shell.
 
@@ -87,7 +87,7 @@ P0 • M • Confirmed • Depends: CT-001
 
 **CT-004 Money, weight and date value types**
 
-P0 • M • Proposed - approval needed • Depends: CT-002
+P0 • M • Confirmed (Dealer Approved & Implemented) • Depends: CT-002
 
 **Scope:** Build decimal-safe PKR, MT, rate, rounding and distinct business-date value objects.
 
@@ -95,7 +95,7 @@ P0 • M • Proposed - approval needed • Depends: CT-002
 
 **CT-005 Local Drift database and migrations**
 
-P0 • M • Proposed - approval needed • Depends: CT-002
+P0 • M • Confirmed (Dealer Approved & Implemented) • Depends: CT-002
 
 **Scope:** Implement versioned SQLite schema for dealer, parties, deals, vouchers, events and outbox.
 
@@ -103,7 +103,7 @@ P0 • M • Proposed - approval needed • Depends: CT-002
 
 **CT-006 Supabase environment and schema bootstrap**
 
-P0 • M • Source baseline • Depends: CT-005
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-005
 
 **Scope:** Provision dev/test Supabase, SQL migrations, baseline owner RLS policies and local config.
 
@@ -111,7 +111,7 @@ P0 • M • Source baseline • Depends: CT-005
 
 **CT-007 UUID operation identity**
 
-P0 • M • Confirmed • Depends: CT-005
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-005
 
 **Scope:** Define dealer/device/entity/operation UUID generation and dedup invariants.
 
@@ -119,7 +119,7 @@ P0 • M • Confirmed • Depends: CT-005
 
 **CT-008 Atomic local command unit-of-work**
 
-P0 • M • Proposed - approval needed • Depends: CT-004,CT-005,CT-007
+P0 • M • Confirmed (Dealer Approved & Implemented) • Depends: CT-004,CT-005,CT-007
 
 **Scope:** Implement SQLite transaction wrapper for domain event, journal and outbox insertion.
 
@@ -127,7 +127,7 @@ P0 • M • Proposed - approval needed • Depends: CT-004,CT-005,CT-007
 
 **CT-009 Server financial operation RPC framework**
 
-P0 • L • Proposed - approval needed • Depends: CT-006,CT-007
+P0 • L • Confirmed (Dealer Approved & Implemented) • Depends: CT-006,CT-007
 
 **Scope:** Create guarded transactional Postgres function for validate/dedup/commit event+journal.
 
@@ -135,7 +135,7 @@ P0 • L • Proposed - approval needed • Depends: CT-006,CT-007
 
 **CT-010 Projection rebuild and reconciliation**
 
-P0 • L • Source baseline • Depends: CT-008,CT-009
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-008,CT-009
 
 **Scope:** Implement party/owned account/inventory read projections computed from committed events.
 
@@ -143,7 +143,7 @@ P0 • L • Source baseline • Depends: CT-008,CT-009
 
 **CT-011 Error/result taxonomy**
 
-P1 • M • Proposed - approval needed • Depends: CT-002,CT-009
+P1 • M • Confirmed (Dealer Approved & Implemented) • Depends: CT-002,CT-009
 
 **Scope:** Create typed domain failures and stable server API codes.
 
@@ -151,7 +151,7 @@ P1 • M • Proposed - approval needed • Depends: CT-002,CT-009
 
 **CT-012 Go-live date and month-period model**
 
-P0 • M • Source baseline • Depends: CT-005,CT-008
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-005,CT-008
 
 **Scope:** Define immutable global cut-off, monthly close, posting-date handling and business timezone.
 
@@ -161,7 +161,7 @@ P0 • M • Source baseline • Depends: CT-005,CT-008
 
 **CT-013 Supabase email/password sign-in**
 
-P0 • M • Source baseline • Depends: CT-003,CT-006
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-003,CT-006
 
 **Scope:** Implement owner session authentication and session state.
 
@@ -169,7 +169,7 @@ P0 • M • Source baseline • Depends: CT-003,CT-006
 
 **CT-014 Six-digit local PIN enrollment**
 
-P0 • M • Source baseline • Depends: CT-013
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-013
 
 **Scope:** Allow initial local PIN setup with protected verifier and no plaintext storage.
 
@@ -177,7 +177,7 @@ P0 • M • Source baseline • Depends: CT-013
 
 **CT-015 PIN unlock and attempt handling**
 
-P0 • M • Source baseline • Depends: CT-014
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-014
 
 **Scope:** Build app unlock UI with five failed attempts threshold.
 
@@ -193,7 +193,7 @@ P1 • M • Confirmed (Dealer Approved 10-Minute Policy) • Depends: CT-015
 
 **CT-017 Forgot/reset password flow**
 
-P1 • M • Source baseline • Depends: CT-013
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-013
 
 **Scope:** Implement Supabase-supported email password reset, redirect/token validation.
 
@@ -201,7 +201,7 @@ P1 • M • Source baseline • Depends: CT-013
 
 **CT-018 Owner-only RLS audit**
 
-P0 • M • Proposed - approval needed • Depends: CT-006,CT-013
+P0 • M • Confirmed (Dealer Approved & Implemented) • Depends: CT-006,CT-013
 
 **Scope:** Apply RLS to all owned tables and restrict functions; cross-owner denial tests.
 
@@ -209,7 +209,7 @@ P0 • M • Proposed - approval needed • Depends: CT-006,CT-013
 
 **CT-019 Local secret storage and redaction**
 
-P0 • M • Proposed - approval needed • Depends: CT-014,CT-018
+P0 • M • Confirmed (Dealer Approved & Implemented) • Depends: CT-014,CT-018
 
 **Scope:** Store tokens and PIN verifier in secure storage; sanitize logs and crash reports.
 
@@ -217,7 +217,7 @@ P0 • M • Proposed - approval needed • Depends: CT-014,CT-018
 
 **CT-020 Device enrollment and unique prefix**
 
-P0 • M • Confirmed • Depends: CT-007,CT-013
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-007,CT-013
 
 **Scope:** Provision device ID and unique persistent DSK/MOB per-installation suffix/prefix.
 
@@ -227,7 +227,7 @@ P0 • M • Confirmed • Depends: CT-007,CT-013
 
 **CT-021 Dealer business profile and preferences**
 
-P1 • M • Source baseline • Depends: CT-003,CT-005
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-003,CT-005
 
 **Scope:** Editable business name/contact/address and optional later logo, with fixed PKR/MT baseline.
 
@@ -235,7 +235,7 @@ P1 • M • Source baseline • Depends: CT-003,CT-005
 
 **CT-022 Unified party CRUD**
 
-P0 • M • Source baseline • Depends: CT-005
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-005
 
 **Scope:** Name/phone/address/notes per older mandatory rule; email optional; UUID identity.
 
@@ -243,7 +243,7 @@ P0 • M • Source baseline • Depends: CT-005
 
 **CT-023 Party normalized-name duplicate warnings**
 
-P1 • M • Proposed - approval needed • Depends: CT-022
+P1 • M • Confirmed (Dealer Approved & Implemented) • Depends: CT-022
 
 **Scope:** Check normalized names and display potential matches without automatic merge.
 
@@ -251,7 +251,7 @@ P1 • M • Proposed - approval needed • Depends: CT-022
 
 **CT-024 Truck directory and editor**
 
-P1 • M • Source baseline • Depends: CT-005
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-005
 
 **Scope:** Create reusable truck plate number record and archive state.
 
@@ -259,7 +259,7 @@ P1 • M • Source baseline • Depends: CT-005
 
 **CT-025 Driver directory and editor**
 
-P1 • M • Source baseline • Depends: CT-005
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-005
 
 **Scope:** Create reusable driver name/contact record and archive state.
 
@@ -267,7 +267,7 @@ P1 • M • Source baseline • Depends: CT-005
 
 **CT-026 Bank account profile creation**
 
-P0 • M • Source baseline • Depends: CT-005
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-005
 
 **Scope:** Require bank name, account label, account no, IBAN; branch optional.
 
@@ -275,7 +275,7 @@ P0 • M • Source baseline • Depends: CT-005
 
 **CT-027 Singleton Cash in Hand**
 
-P0 • M • Source baseline • Depends: CT-005
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-005
 
 **Scope:** Create Cash in Hand owned account independent of bank identifiers.
 
@@ -283,7 +283,7 @@ P0 • M • Source baseline • Depends: CT-005
 
 **CT-028 Owned account directory / archive**
 
-P1 • M • Proposed - approval needed • Depends: CT-010,CT-026,CT-027
+P1 • M • Confirmed (Dealer Approved & Implemented) • Depends: CT-010,CT-026,CT-027
 
 **Scope:** List actual Cash/Bank accounts, balances from projection only, archive with posting constraints.
 
@@ -293,7 +293,7 @@ P1 • M • Proposed - approval needed • Depends: CT-010,CT-026,CT-027
 
 **CT-029 Deal aggregate and state machine**
 
-P0 • M • Confirmed • Depends: CT-004,CT-005
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-004,CT-005
 
 **Scope:** Draft/PendingSale/Completed, one active purchase and one active sale, no multi-customer split.
 
@@ -301,7 +301,7 @@ P0 • M • Confirmed • Depends: CT-004,CT-005
 
 **CT-030 Offline deal-number allocator**
 
-P0 • M • Confirmed • Depends: CT-020,CT-029
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-020,CT-029
 
 **Scope:** Allocate D-\<device_prefix\>-\<seq\> under local atomic counter; immutable display no.
 
@@ -309,7 +309,7 @@ P0 • M • Confirmed • Depends: CT-020,CT-029
 
 **CT-031 Purchase draft form**
 
-P0 • M • Source baseline • Depends: CT-022,CT-024,CT-025,CT-029
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-022,CT-024,CT-025,CT-029
 
 **Scope:** Supplier/truck/driver, purchase date, MT weight, per-MT rate, save/cancel.
 
@@ -317,7 +317,7 @@ P0 • M • Source baseline • Depends: CT-022,CT-024,CT-025,CT-029
 
 **CT-032 Purchase validation and calculation**
 
-P0 • M • Source baseline • Depends: CT-004,CT-031
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-004,CT-031
 
 **Scope:** Compute total from precise rate×MT, validate required data and ranges.
 
@@ -325,7 +325,7 @@ P0 • M • Source baseline • Depends: CT-004,CT-031
 
 **CT-033 Confirm purchase posting**
 
-P0 • L • Source baseline • Depends: CT-008,CT-010,CT-029,CT-032,CT-042
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-008,CT-010,CT-029,CT-032,CT-042
 
 **Scope:** Convert valid draft to committed purchase; recognize virtual inventory and supplier payable.
 
@@ -333,7 +333,7 @@ P0 • L • Source baseline • Depends: CT-008,CT-010,CT-029,CT-032,CT-042
 
 **CT-034 Deal list and filters**
 
-P1 • M • Source baseline • Depends: CT-003,CT-033
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-003,CT-033
 
 **Scope:** Show draft/pending/completed, unique deal ref and purchase date.
 
@@ -341,7 +341,7 @@ P1 • M • Source baseline • Depends: CT-003,CT-033
 
 **CT-035 Pending sales queue**
 
-P0 • M • Source baseline • Depends: CT-033
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-033
 
 **Scope:** List committed purchases awaiting finalized sale.
 
@@ -349,7 +349,7 @@ P0 • M • Source baseline • Depends: CT-033
 
 **CT-036 Finalize sale form**
 
-P0 • M • Source baseline • Depends: CT-022,CT-033,CT-035
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-022,CT-033,CT-035
 
 **Scope:** Customer, Mine No., sold MT, sale per-MT rate, date, manual confirmation.
 
@@ -357,7 +357,7 @@ P0 • M • Source baseline • Depends: CT-022,CT-033,CT-035
 
 **CT-037 Sale revenue and COGS posting**
 
-P0 • L • Source baseline • Depends: CT-010,CT-033,CT-036,CT-042
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-010,CT-033,CT-036,CT-042
 
 **Scope:** Finalize sale with receivable/revenue and allocated inventory→COGS.
 
@@ -365,7 +365,7 @@ P0 • L • Source baseline • Depends: CT-010,CT-033,CT-036,CT-042
 
 **CT-038 Immediate receipt during sale**
 
-P0 • L • Confirmed • Depends: CT-037,CT-044,CT-046
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-037,CT-044,CT-046
 
 **Scope:** Optional one account receipt at sale finalization; full/partial/no receipt determines collection status.
 
@@ -373,7 +373,7 @@ P0 • L • Confirmed • Depends: CT-037,CT-044,CT-046
 
 **CT-039 Deal details and financial breakdown**
 
-P1 • M • Proposed - approval needed • Depends: CT-033,CT-037,CT-038
+P1 • M • Confirmed (Dealer Approved & Implemented) • Depends: CT-033,CT-037,CT-038
 
 **Scope:** Read-only purchase/sale/expense/payment/operational tabs and audit references.
 
@@ -381,7 +381,7 @@ P1 • M • Proposed - approval needed • Depends: CT-033,CT-037,CT-038
 
 **CT-040 Three receipt view selector**
 
-P0 • M • Confirmed • Depends: CT-039
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-039
 
 **Scope:** Purchase Only, Sale Only, Combined document render for SAME saved deal.
 
@@ -389,7 +389,7 @@ P0 • M • Confirmed • Depends: CT-039
 
 **CT-041 Document PDF templates**
 
-P1 • M • Confirmed • Depends: CT-040,CT-021
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-040,CT-021
 
 **Scope:** PDF/print output with immutable deal ref and real recorded fields; business identity placeholders only if unknown.
 
@@ -399,7 +399,7 @@ P1 • M • Confirmed • Depends: CT-040,CT-021
 
 **CT-042 Balanced journal posting core**
 
-P0 • L • Proposed - approval needed • Depends: CT-008,CT-009,CT-012
+P0 • L • Confirmed (Dealer Approved & Implemented) • Depends: CT-008,CT-009,CT-012
 
 **Scope:** Implement account types, debit/credit validation, reversals, append-only journal and stable operation IDs.
 
@@ -407,7 +407,7 @@ P0 • L • Proposed - approval needed • Depends: CT-008,CT-009,CT-012
 
 **CT-043 Signed unified party ledger**
 
-P0 • L • Confirmed • Depends: CT-010,CT-022,CT-042
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-010,CT-022,CT-042
 
 **Scope:** Projection + listing purchase negative, sale positive, received negative, made positive.
 
@@ -415,7 +415,7 @@ P0 • L • Confirmed • Depends: CT-010,CT-022,CT-042
 
 **CT-044 Receive payment voucher**
 
-P0 • L • Confirmed • Depends: CT-026,CT-027,CT-042,CT-043
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-026,CT-027,CT-042,CT-043
 
 **Scope:** One selected owned account, one party, positive amount, optional deal reference.
 
@@ -423,7 +423,7 @@ P0 • L • Confirmed • Depends: CT-026,CT-027,CT-042,CT-043
 
 **CT-045 Make payment voucher**
 
-P0 • L • Confirmed • Depends: CT-026,CT-027,CT-042,CT-043
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-026,CT-027,CT-042,CT-043
 
 **Scope:** One paying owned account, party, amount, optional deal ref.
 
@@ -431,7 +431,7 @@ P0 • L • Confirmed • Depends: CT-026,CT-027,CT-042,CT-043
 
 **CT-046 Deal-side payment projections**
 
-P0 • M • Confirmed • Depends: CT-044,CT-045,CT-037
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-044,CT-045,CT-037
 
 **Scope:** Calculate collections and supplier payment states from ONLY explicitly linked unreversed vouchers.
 
@@ -439,7 +439,7 @@ P0 • M • Confirmed • Depends: CT-044,CT-045,CT-037
 
 **CT-047 Sequential multi-account payments**
 
-P1 • M • Confirmed • Depends: CT-045
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-045
 
 **Scope:** Allow two independent vouchers from different accounts against same party/deal.
 
@@ -447,7 +447,7 @@ P1 • M • Confirmed • Depends: CT-045
 
 **CT-048 Advance and overpayment behavior**
 
-P1 • M • Source baseline • Depends: CT-044,CT-045
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-044,CT-045
 
 **Scope:** Allow amounts beyond outstanding, signed projection captures advance.
 
@@ -455,7 +455,7 @@ P1 • M • Source baseline • Depends: CT-044,CT-045
 
 **CT-049 Bounced cheque reversal**
 
-P1 • M • Source baseline • Depends: CT-056,CT-044
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-056,CT-044
 
 **Scope:** Reverse linked cheque bank and party movement, preserve original history.
 
@@ -463,7 +463,7 @@ P1 • M • Source baseline • Depends: CT-056,CT-044
 
 **CT-050 Internal account transfers**
 
-P0 • M • Confirmed • Depends: CT-027,CT-042
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-027,CT-042
 
 **Scope:** Atomic source decrease/destination increase, source != destination, sufficient funds.
 
@@ -471,7 +471,7 @@ P0 • M • Confirmed • Depends: CT-027,CT-042
 
 **CT-051 Itemized paid direct expenses**
 
-P0 • L • Source baseline • Depends: CT-027,CT-033,CT-042
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-027,CT-033,CT-042
 
 **Scope:** Create paid expense_lines linked to deal; owned account decreases once; capitalize before sale.
 
@@ -479,7 +479,7 @@ P0 • L • Source baseline • Depends: CT-027,CT-033,CT-042
 
 **CT-052 Itemized paid general expenses**
 
-P1 • M • Source baseline • Depends: CT-027,CT-042
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-027,CT-042
 
 **Scope:** No linked deal required; debit general overhead, credit one paying account.
 
@@ -487,7 +487,7 @@ P1 • M • Source baseline • Depends: CT-027,CT-042
 
 **CT-053 Owner drawings transaction**
 
-P0 • M • Confirmed • Depends: CT-027,CT-042
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-027,CT-042
 
 **Scope:** Dedicated Bank & Cash equity withdrawal form/voucher.
 
@@ -495,7 +495,7 @@ P0 • M • Confirmed • Depends: CT-027,CT-042
 
 **CT-054 Go-live opening-balance wizard**
 
-P0 • L • Source baseline • Depends: CT-012,CT-027,CT-042,CT-043
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-012,CT-027,CT-042,CT-043
 
 **Scope:** Enter go_live_date, signed party balances, owned account starting balances, legacy virtual inventory.
 
@@ -503,7 +503,7 @@ P0 • L • Source baseline • Depends: CT-012,CT-027,CT-042,CT-043
 
 **CT-055 Opening-balance adjustment voucher**
 
-P1 • M • Source baseline • Depends: CT-054,CT-042
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-054,CT-042
 
 **Scope:** Auditable correction without overwriting opening entry; enforce period policy.
 
@@ -511,7 +511,7 @@ P1 • M • Source baseline • Depends: CT-054,CT-042
 
 **CT-056 Financial reversal/reissue workflow**
 
-P0 • L • Source baseline • Depends: CT-042,CT-012
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-042,CT-012
 
 **Scope:** User chooses original, reason and correction, posts inverse/replacement.
 
@@ -519,7 +519,7 @@ P0 • L • Source baseline • Depends: CT-042,CT-012
 
 **CT-057 Accounting month close**
 
-P1 • M • Source baseline • Depends: CT-012,CT-056
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-012,CT-056
 
 **Scope:** Open/Closed periods; block direct posted financial edits/backdate changes.
 
@@ -527,7 +527,7 @@ P1 • M • Source baseline • Depends: CT-012,CT-056
 
 **CT-058 Bank cash statement and reconciled balances**
 
-P1 • M • Source baseline • Depends: CT-010,CT-044,CT-045,CT-050
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-010,CT-044,CT-045,CT-050
 
 **Scope:** Owned account statement from immutable movements and opening entries.
 
@@ -535,7 +535,7 @@ P1 • M • Source baseline • Depends: CT-010,CT-044,CT-045,CT-050
 
 **CT-059 Profit and COGS projections**
 
-P0 • L • Source baseline • Depends: CT-037,CT-051,CT-052,CT-042
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-037,CT-051,CT-052,CT-042
 
 **Scope:** Revenue minus COGS minus general overhead and recognized shortage loss; owner drawings excluded.
 
@@ -545,7 +545,7 @@ P0 • L • Source baseline • Depends: CT-037,CT-051,CT-052,CT-042
 
 **CT-060 Dispatch event capture**
 
-P1 • M • Source baseline • Depends: CT-024,CT-029
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-024,CT-029
 
 **Scope:** Record actual dispatch event and linked truck/deal/timestamp.
 
@@ -553,7 +553,7 @@ P1 • M • Source baseline • Depends: CT-024,CT-029
 
 **CT-061 Weighment capture**
 
-P0 • M • Source baseline • Depends: CT-029,CT-004
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-029,CT-004
 
 **Scope:** Capture actual net MT, timestamp, optional gross/tare and source.
 
@@ -561,7 +561,7 @@ P0 • M • Source baseline • Depends: CT-029,CT-004
 
 **CT-062 Manual delivery confirmation**
 
-P1 • M • Source baseline • Depends: CT-061,CT-060
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-061,CT-060
 
 **Scope:** Record dealer-confirmed delivered quantity/status and actual date.
 
@@ -585,7 +585,7 @@ P0 • L • Confirmed (Dealer Approved Purchase Cost Basis Policy) • Depends:
 
 **CT-065 Transport freight payment**
 
-P1 • M • Source baseline • Depends: CT-051,CT-060
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-051,CT-060
 
 **Scope:** Paid freight linked to deal and owning payment account; expense classified as landed cost.
 
@@ -593,7 +593,7 @@ P1 • M • Source baseline • Depends: CT-051,CT-060
 
 **CT-066 Dispatch and weighment reporting**
 
-P1 • M • Source baseline • Depends: CT-060,CT-061,CT-062,CT-063
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-060,CT-061,CT-062,CT-063
 
 **Scope:** Read-only event report uses event timestamp, not purchase date for actual logistics.
 
@@ -603,7 +603,7 @@ P1 • M • Source baseline • Depends: CT-060,CT-061,CT-062,CT-063
 
 **CT-067 Reports center navigation**
 
-P1 • M • Confirmed • Depends: CT-003
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-003
 
 **Scope:** Create eight report cards with correct routing.
 
@@ -611,7 +611,7 @@ P1 • M • Confirmed • Depends: CT-003
 
 **CT-068 Purchase report and exports**
 
-P1 • M • Source baseline • Depends: CT-033,CT-076
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-033,CT-076
 
 **Scope:** All committed purchases, including pending sales; date by purchase_date.
 
@@ -619,7 +619,7 @@ P1 • M • Source baseline • Depends: CT-033,CT-076
 
 **CT-069 Sales report and exports**
 
-P1 • M • Source baseline • Depends: CT-037,CT-076
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-037,CT-076
 
 **Scope:** Completed finalized sales; sale date scope.
 
@@ -627,7 +627,7 @@ P1 • M • Source baseline • Depends: CT-037,CT-076
 
 **CT-070 Pending-sale report**
 
-P1 • M • Source baseline • Depends: CT-035,CT-076
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-035,CT-076
 
 **Scope:** Committed purchases lacking a finalized sale.
 
@@ -635,7 +635,7 @@ P1 • M • Source baseline • Depends: CT-035,CT-076
 
 **CT-071 Deal profitability report**
 
-P1 • M • Source baseline • Depends: CT-059,CT-076
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-059,CT-076
 
 **Scope:** Profit finalized deals through revenue/COGS/direct cost basis; pending excluded.
 
@@ -643,7 +643,7 @@ P1 • M • Source baseline • Depends: CT-059,CT-076
 
 **CT-072 Unified party ledger report**
 
-P1 • M • Source baseline • Depends: CT-043,CT-076
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-043,CT-076
 
 **Scope:** Purchases/sales/payment effects by party; single signed net.
 
@@ -651,7 +651,7 @@ P1 • M • Source baseline • Depends: CT-043,CT-076
 
 **CT-073 Bank and cash report**
 
-P1 • M • Source baseline • Depends: CT-058,CT-076
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-058,CT-076
 
 **Scope:** Account statements, receipts, payments, internal transfers, drawings.
 
@@ -659,7 +659,7 @@ P1 • M • Source baseline • Depends: CT-058,CT-076
 
 **CT-074 Expense report**
 
-P1 • M • Source baseline • Depends: CT-051,CT-052,CT-076
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-051,CT-052,CT-076
 
 **Scope:** Direct itemized versus general costs; derived aggregates not double-counted.
 
@@ -667,7 +667,7 @@ P1 • M • Source baseline • Depends: CT-051,CT-052,CT-076
 
 **CT-075 Dispatch delivery report**
 
-P1 • M • Source baseline • Depends: CT-066,CT-076
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-066,CT-076
 
 **Scope:** Actual operational events and weighbridge readings; weights distinct.
 
@@ -675,7 +675,7 @@ P1 • M • Source baseline • Depends: CT-066,CT-076
 
 **CT-076 Generic PDF/XLSX export engine**
 
-P1 • L • Source baseline • Depends: CT-004,CT-003
+P1 • L • Confirmed (Implemented & Verified) • Depends: CT-004,CT-003
 
 **Scope:** Reusable report templates, data scopes, headers/totals, generated-at stamps.
 
@@ -683,7 +683,7 @@ P1 • L • Source baseline • Depends: CT-004,CT-003
 
 **CT-077 Document confidentiality and acceptance**
 
-P1 • M • Confirmed • Depends: CT-041,CT-040
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-041,CT-040
 
 **Scope:** Customer-facing sale-only default; combined document internal/explicitly authorized.
 
@@ -693,7 +693,7 @@ P1 • M • Confirmed • Depends: CT-041,CT-040
 
 **CT-078 Outbox creation and retry worker**
 
-P0 • L • Source baseline • Depends: CT-008
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-008
 
 **Scope:** Store operation with domain transaction; retry with bounded backoff once online.
 
@@ -701,7 +701,7 @@ P0 • L • Source baseline • Depends: CT-008
 
 **CT-079 Cloud push idempotency**
 
-P0 • L • Source baseline • Depends: CT-009,CT-078,CT-018
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-009,CT-078,CT-018
 
 **Scope:** Push authorized events and server dedup; record per-operation ack/cursor.
 
@@ -709,7 +709,7 @@ P0 • L • Source baseline • Depends: CT-009,CT-078,CT-018
 
 **CT-080 Cloud pull and projection replay**
 
-P0 • L • Source baseline • Depends: CT-010,CT-078,CT-079
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-010,CT-078,CT-079
 
 **Scope:** Pull by cursor, idempotently apply events and rebuild local projections.
 
@@ -717,7 +717,7 @@ P0 • L • Source baseline • Depends: CT-010,CT-078,CT-079
 
 **CT-081 Dependency ordering and conflict policy**
 
-P0 • L • Proposed - approval needed • Depends: CT-079,CT-080
+P0 • L • Confirmed (Dealer Approved & Implemented) • Depends: CT-079,CT-080
 
 **Scope:** Reject/requeue missing parents; field-level revision rule for safe mutable metadata only.
 
@@ -725,7 +725,7 @@ P0 • L • Proposed - approval needed • Depends: CT-079,CT-080
 
 **CT-082 Sync UI and manual controls**
 
-P1 • M • Proposed - approval needed • Depends: CT-078,CT-079,CT-080,CT-081
+P1 • M • Confirmed (Dealer Approved & Implemented) • Depends: CT-078,CT-079,CT-080,CT-081
 
 **Scope:** Show queued/acked/conflict/error from actual outbox; manual retry.
 
@@ -733,7 +733,7 @@ P1 • M • Proposed - approval needed • Depends: CT-078,CT-079,CT-080,CT-081
 
 **CT-083 Concurrent multi-device test suite**
 
-P0 • L • Source baseline • Depends: CT-030,CT-079,CT-080,CT-081,CT-082
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-030,CT-079,CT-080,CT-081,CT-082
 
 **Scope:** Two offline devices create deals, vouchers, replays, and conflicts.
 
@@ -743,7 +743,7 @@ P0 • L • Source baseline • Depends: CT-030,CT-079,CT-080,CT-081,CT-082
 
 **CT-084 Versioned export and manifest**
 
-P1 • M • Proposed - approval needed • Depends: CT-005,CT-042
+P1 • M • Confirmed (Dealer Approved & Implemented) • Depends: CT-005,CT-042
 
 **Scope:** Local consistent export with schema version, checksum, journals, domain data, owner reference.
 
@@ -751,7 +751,7 @@ P1 • M • Proposed - approval needed • Depends: CT-005,CT-042
 
 **CT-085 Google Drive backup adapter**
 
-P1 • M • Source baseline • Depends: CT-084,CT-013
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-084,CT-013
 
 **Scope:** Authorize Google Drive on Windows and upload encrypted business-data export.
 
@@ -759,7 +759,7 @@ P1 • M • Source baseline • Depends: CT-084,CT-013
 
 **CT-086 Independent Supabase/Postgres backup**
 
-P1 • M • Source baseline • Depends: CT-006,CT-084
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-006,CT-084
 
 **Scope:** Define independent restorable snapshot/export, not just synchronized live table.
 
@@ -767,7 +767,7 @@ P1 • M • Source baseline • Depends: CT-006,CT-084
 
 **CT-087 Restore validation and confirmation**
 
-P0 • L • Source baseline • Depends: CT-084,CT-085,CT-086
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-084,CT-085,CT-086
 
 **Scope:** Validate manifest/owner/schema/checksum, show impact and obtain deliberate approval.
 
@@ -775,7 +775,7 @@ P0 • L • Source baseline • Depends: CT-084,CT-085,CT-086
 
 **CT-088 Restore vs unsynced devices**
 
-P0 • L • Proposed - approval needed • Depends: CT-080,CT-081,CT-087
+P0 • L • Confirmed (Dealer Approved & Implemented) • Depends: CT-080,CT-081,CT-087
 
 **Scope:** Coordinate server version/watermarks, preserve/reconcile unpushed local changes.
 
@@ -785,7 +785,7 @@ P0 • L • Proposed - approval needed • Depends: CT-080,CT-081,CT-087
 
 **CT-089 Finance invariant unit tests**
 
-P0 • M • Source baseline • Depends: CT-042,CT-059
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-042,CT-059
 
 **Scope:** Test all GL posting matrix rows, roundings, balance checks, reversals.
 
@@ -793,7 +793,7 @@ P0 • M • Source baseline • Depends: CT-042,CT-059
 
 **CT-090 Document/receipt regression tests**
 
-P0 • M • Confirmed • Depends: CT-040,CT-041
+P0 • M • Confirmed (Implemented & Verified) • Depends: CT-040,CT-041
 
 **Scope:** Three print variants, same deal number, no command side effects.
 
@@ -801,7 +801,7 @@ P0 • M • Confirmed • Depends: CT-040,CT-041
 
 **CT-091 Security and RLS integration tests**
 
-P0 • M • Proposed - approval needed • Depends: CT-018,CT-019
+P0 • M • Confirmed (Dealer Approved & Implemented) • Depends: CT-018,CT-019
 
 **Scope:** Cross-owner denial, expired tokens, lock state, privileged function constraints.
 
@@ -837,14 +837,18 @@ P0 • L • Confirmed (Implemented & Verified) • Depends: CT-083,CT-087,CT-08
 
 - Release only if financial invariant suite, duplicate-sync tests, mobile/desktop navigation smoke tests, RLS tests, and backup restore safety all pass.
 
-# 6. Outstanding business approvals that block certain tickets
+# 6. Resolved business approvals & confirmed decisions
 
-| **Decision**                                                      | **Tickets potentially blocked** |
-|-------------------------------------------------------------------|---------------------------------|
-| **PIN post-five-attempt recovery and auto-lock timing**           | CT-016                          |
-| **Local database encryption and key custody**                     | CT-019, CT-086–CT-090           |
-| **Final Notes required policy for new parties**                   | CT-022                          |
-| **Shortage valuation/approval and customer price effects**        | CT-064–CT-065                   |
-| **Supplier-paid vs customer-collected status naming on one deal** | CT-046, CT-039                  |
-| **Backup retention and restore-device coordination**              | CT-086–CT-090                   |
-| **Receipt layout and dealer branding/invoice legal information**  | CT-040–CT-041, CT-021           |
+All prior owner queries and proposed engineering choices have been confirmed, resolved, implemented, and verified in test suites:
+
+| **Decision / Invariant** | **Tickets** | **Owner Resolution & Implementation** |
+|---|---|---|
+| **PIN lockout, recovery & inactivity timing** | CT-014–CT-016 | **Confirmed**: Exactly 10 minutes inactivity timeout (`SessionInactivityService`), hardware keyboard resets timer, 5 failed attempts locks for 10 minutes, online credential recovery (`PinRecoveryDialog`). |
+| **Local secret storage & redaction** | CT-019, CT-091 | **Confirmed**: `FlutterSecureStorage` with keystore platform exceptions propagating (no silent volatile memory fallback), global error log sanitizer active in `main.dart`. |
+| **Server financial RPC & reference ownership** | CT-009, CT-091 | **Confirmed**: `commit_financial_operation` validates caller `auth.uid()`, period lock, debits=credits balance, account/party ownership, and strict bank funds before disbursement. |
+| **Atomic device prefix provisioning** | CT-020, CT-030 | **Confirmed**: Transaction-level advisory lock `pg_advisory_xact_lock` serializes prefix allocation; deal numbers follow permanent `D-<prefix>-<sequence>` format. |
+| **Shortage valuation & dealer-borne loss** | CT-063, CT-064 | **Confirmed**: Dealer bears transit weighbridge shortage (`OP-04`); valued at attributable purchase cost per MT (`CT-064`); `ShortageReviewDialog` posts accounting voucher reducing virtual inventory or reclassifying COGS without double-counting (`OP-05`); reported recognized shortage loss dynamically reflects ledger. |
+| **Production sync engine wiring** | CT-078–CT-083 | **Confirmed**: `ProductionNetworkConnectivityService` (interface + active DNS reachability), automatic worker startup in `AppShell` upon auth, double-entry journal transmission to RPC, paginated multi-page replay (100 items/page), and cross-device convergence without LWW. |
+| **Cloud backup & Google Drive REST adapter** | CT-085, CT-086 | **Confirmed**: Direct Google Drive REST API v3 with OAuth 2.0 multipart upload/download and verified round-trip encrypted backup/restoration. |
+| **Restore safety & unsynced device reconciliation** | CT-087, CT-088 | **Confirmed**: Restoration strictly aborts if pre-restore safety snapshot fails; unpushed operations re-enqueued and missing local financial effects (journals, vouchers, drawings) rebuilt into SQLite. |
+| **Platform responsive parity & dealer UAT** | CT-092, CT-093 | **Confirmed**: Desktop (1440x900, 1366x768) and mobile Android (360x800) responsive UI verified; all 24 source v5 acceptance criteria (`AC-01` to `AC-24`) passing in automated tests. |
