@@ -28,6 +28,8 @@ import 'package:afridicoaldealererp/features/expenses/models/expense_category.da
 import 'package:afridicoaldealererp/features/expenses/models/expense_line_draft.dart';
 import 'package:afridicoaldealererp/features/expenses/models/expense_voucher_draft.dart';
 import 'package:afridicoaldealererp/features/expenses/services/expense_service.dart';
+import 'package:afridicoaldealererp/core/security/pin_storage_service.dart';
+import 'package:afridicoaldealererp/features/authentication/services/session_inactivity_service.dart';
 import 'package:afridicoaldealererp/features/opening_balances/models/opening_balance_models.dart';
 import 'package:afridicoaldealererp/features/opening_balances/services/opening_balance_service.dart';
 import 'package:afridicoaldealererp/features/parties/models/party.dart';
@@ -72,6 +74,7 @@ import 'package:afridicoaldealererp/features/trucks_drivers/models/truck.dart';
 /// - AC-23: Partial payment at sale -> Partial; later referenced payment -> Paid; unreferenced receipt does not update deal.
 /// - AC-24: Print purchase receipt when no sale exists: prints successfully, sale/combined disabled, zero records created.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   drift.driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   group('CT-093: User Acceptance and Release Checklist Test Suite', () {
@@ -1315,6 +1318,30 @@ SUPABASE_SERVICE_ROLE_KEY=secret_service_role_key
           signedBalance(sales: 1000, purchases: 800, receipts: 600, paymentsMade: 500),
           equals(100),
         );
+      });
+
+      test('PIN Security & Inactivity Invariant: 10-minute auto-lock timeout and 5 failed attempts lockout', () {
+        expect(SessionInactivityService.defaultTimeout, equals(const Duration(minutes: 10)));
+        expect(PinStorageService.maxFailedAttempts, equals(5));
+        expect(PinStorageService.lockoutDuration, equals(const Duration(minutes: 10)));
+
+        var locked = false;
+        var now = DateTime.utc(2026, 10, 30, 10, 0, 0);
+        final service = SessionInactivityService(
+          clock: () => now,
+          onTimeout: () => locked = true,
+        );
+        service.start();
+
+        now = now.add(const Duration(minutes: 9, seconds: 59));
+        expect(service.checkIsTimedOut(), isFalse);
+        expect(locked, isFalse);
+
+        now = now.add(const Duration(seconds: 1));
+        expect(service.checkIsTimedOut(), isTrue);
+        expect(locked, isTrue);
+
+        service.dispose();
       });
 
       test('General Accounting Invariant: Ledger is balanced after all operations', () async {

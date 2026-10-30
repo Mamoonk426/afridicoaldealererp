@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/authentication/providers/session_inactivity_provider.dart';
 import '../../features/banking/ui/banking_screen.dart';
 import '../../features/dashboard/ui/dashboard_screen.dart';
 import '../../features/deals/ui/deals_screen.dart';
@@ -51,8 +52,17 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final active = ref.watch(navigationProvider);
+    final inactivityService = ref.watch(sessionInactivityServiceProvider);
 
-    return LayoutBuilder(
+    if (!inactivityService.isStarted) {
+      inactivityService.start();
+    }
+
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => inactivityService.recordActivity(),
+      onPointerMove: (_) => inactivityService.recordActivity(),
+      child: LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 980;
 
@@ -97,6 +107,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
         );
       },
+    ),
     );
   }
 }

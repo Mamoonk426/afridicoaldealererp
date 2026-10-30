@@ -5,7 +5,7 @@ import 'app/theme/app_theme.dart';
 import 'core/supabase_client/client/supabase_environment.dart';
 import 'core/supabase_client/providers/supabase_providers.dart';
 import 'core/supabase_client/services/supabase_service.dart';
-import 'features/authentication/ui/login_screen.dart';
+import 'features/authentication/ui/auth_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,7 +29,7 @@ class MyApp extends StatelessWidget {
       title: 'Coal Trading ERP',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: const LoginScreen(),
+      home: const AuthGate(),
     );
   }
 }

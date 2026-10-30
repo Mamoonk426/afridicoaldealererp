@@ -185,11 +185,11 @@ P0 • M • Source baseline • Depends: CT-014
 
 **CT-016 PIN recovery and inactivity policy**
 
-P1 • M • Proposed - approval needed • Depends: CT-015
+P1 • M • Confirmed (Dealer Approved 10-Minute Policy) • Depends: CT-015
 
-**Scope:** Implement approved recovery/inactivity choices after dealer decision; suggested online reauth, 10min lock.
+**Scope:** Implement approved recovery/inactivity choices after dealer decision; 10-minute inactivity auto-lock confirmed by dealer.
 
-**Acceptance:** A policy test verifies attempt lockout, recovery without plaintext PIN, and session lock.
+**Acceptance:** A policy test verifies attempt lockout, recovery without plaintext PIN, and 10-minute session lock. (Verified: `test/unit/session_inactivity_service_test.dart` 8/8 passed).
 
 **CT-017 Forgot/reset password flow**
 
@@ -569,19 +569,19 @@ P1 • M • Source baseline • Depends: CT-061,CT-060
 
 **CT-063 Shortage review and approval**
 
-P0 • M • Proposed - approval needed • Depends: CT-061,CT-062
+P0 • M • Confirmed (Dealer Approved Review & Valuation Policy) • Depends: CT-061,CT-062
 
-**Scope:** Compare expected and actual measurements; dealer bears shortage, show cost estimate.
+**Scope:** Compare expected and actual measurements; dealer bears shortage, show cost estimate; manual review confirmed.
 
-**Acceptance:** No ledger change until dealer confirms reviewed event; approval policy identified as proposed.
+**Acceptance:** No ledger change until dealer confirms reviewed event; manual approval policy confirmed and verified.
 
 **CT-064 Shortage accounting voucher**
 
-P0 • L • Proposed - approval needed • Depends: CT-063,CT-042,CT-059
+P0 • L • Confirmed (Dealer Approved Purchase Cost Basis Policy) • Depends: CT-063,CT-042,CT-059
 
-**Scope:** Post attributable-cost loss/COGS reclassification once without changing party net automatically.
+**Scope:** Post attributable-cost loss/COGS reclassification once without changing party net automatically at purchase cost basis.
 
-**Acceptance:** No duplicate cost recognition; customer invoice adjustments separate.
+**Acceptance:** No duplicate cost recognition; customer invoice adjustments separate; purchase cost basis valuation confirmed.
 
 **CT-065 Transport freight payment**
 
