@@ -1,0 +1,182 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:afridicoaldealererp/app/theme/app_theme.dart';
+import 'package:afridicoaldealererp/core/identity/identifiers.dart';
+import 'package:afridicoaldealererp/core/types/business_date.dart';
+import 'package:afridicoaldealererp/core/types/weight_mt.dart';
+import 'package:afridicoaldealererp/features/deals/providers/deal_providers.dart';
+import 'package:afridicoaldealererp/features/deliveries/providers/delivery_providers.dart';
+import 'package:afridicoaldealererp/features/dispatches/ui/dispatches_screen.dart';
+import 'package:afridicoaldealererp/features/weighbridge/providers/weighbridge_providers.dart';
+import 'package:afridicoaldealererp/features/weighbridge/ui/record_weighment_dialog.dart';
+
+void main() {
+  group('DispatchesScreen Widget Tests (CT-060 / CT-061 / CT-062)', () {
+    final dealId1 = DealId('11111111-1111-4111-8111-111111111111');
+    final dealId2 = DealId('22222222-2222-4222-8222-222222222222');
+
+    final testDeal1 = Deal(
+      id: dealId1,
+      dealerId: 'dealer-1',
+      dealNumber: 'D-DSK-000001',
+      devicePrefix: 'DSK',
+      localSequence: 1,
+      status: DealStatus.pendingSale,
+      isReversed: false,
+      createdAt: DateTime(2026, 10, 25),
+      updatedAt: DateTime(2026, 10, 25),
+    );
+
+    final weighment1 = WeighmentRecord(
+      id: WeighmentId('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+      dealId: dealId1,
+      dealNumber: 'D-DSK-000001',
+      grossWeight: WeightMt.fromMt(42.500),
+      tareWeight: WeightMt.fromMt(14.000),
+      netWeight: WeightMt.fromMt(28.500),
+      shortage: WeightMt.zero(),
+      weighmentDate: const BusinessDate(2026, 10, 26),
+      scaleName: 'Quetta Central Scale',
+      slipNumber: 'WB-1001',
+      createdAt: DateTime(2026, 10, 26, 10, 0),
+    );
+
+    final weighment2 = WeighmentRecord(
+      id: WeighmentId('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
+      dealId: dealId2,
+      dealNumber: 'D-DSK-000002',
+      grossWeight: WeightMt.fromMt(43.000),
+      tareWeight: WeightMt.fromMt(15.000),
+      netWeight: WeightMt.fromMt(28.000),
+      shortage: WeightMt.fromMt(0.500), // 500 kg shortage
+      weighmentDate: const BusinessDate(2026, 10, 27),
+      scaleName: 'Chamalang Station',
+      slipNumber: 'WB-1002',
+      createdAt: DateTime(2026, 10, 27, 14, 0),
+    );
+
+    final delivery1 = DeliveryRecord(
+      id: DeliveryId('cccccccc-cccc-4ccc-8ccc-cccccccccccc'),
+      dealId: dealId1,
+      dealNumber: 'D-DSK-000001',
+      deliveredWeight: WeightMt.fromMt(28.200),
+      shortage: WeightMt.fromMt(0.300),
+      deliveryDate: const BusinessDate(2026, 10, 28),
+      status: DeliveryStatus.deliveredWithShortage,
+      destinationLocation: 'Lucky Cement Plant No. 2, Pezu',
+      receiverName: 'Tariq Mehmood',
+      receivingSlipNumber: 'GRN-8844',
+      confirmedAt: DateTime(2026, 10, 28, 16, 0),
+      createdAt: DateTime(2026, 10, 28, 16, 0),
+    );
+
+    Widget createSubject({
+      List<WeighmentRecord> weighments = const [],
+      List<DeliveryRecord> deliveries = const [],
+    }) {
+      return ProviderScope(
+        overrides: [
+          allWeighmentsProvider.overrideWith((ref) => Stream.value(weighments)),
+          allDeliveriesStreamProvider.overrideWith((ref) => Stream.value(deliveries)),
+          dealsStreamProvider.overrideWith((ref) => Stream.value([testDeal1])),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(
+            body: DispatchesScreen(),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('renders empty state illustration and CTA when zero weighments or deliveries exist', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      await tester.pumpWidget(createSubject(weighments: [], deliveries: []));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dispatches & Weighbridge Receipts'), findsOneWidget);
+      expect(find.text('No weighbridge slips or deliveries recorded yet'), findsOneWidget);
+      expect(find.text('Record First Weighment Slip'), findsOneWidget);
+    });
+
+    testWidgets('renders list of weighbridge slips, KPI totals, and shortage badges', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      await tester.pumpWidget(createSubject(
+        weighments: [weighment1, weighment2],
+        deliveries: [delivery1],
+      ));
+      await tester.pumpAndSettle();
+
+      // Header and KPI summaries
+      expect(find.text('Weighbridge Slips'), findsWidgets);
+      expect(find.text('Destination Deliveries'), findsWidgets);
+      expect(find.text('Total Verified / Delivered Coal'), findsOneWidget);
+      expect(find.text('Total Transit Shortage'), findsOneWidget);
+
+      // Weighment 1 details in Tab 0
+      expect(find.text('D-DSK-000001'), findsWidgets);
+      expect(find.text('Slip #WB-1001'), findsOneWidget);
+      expect(find.text('Quetta Central Scale'), findsOneWidget);
+      expect(find.text('Net: 28.500 MT (28500 kg)'), findsOneWidget);
+      expect(find.text('No Transit Shortage'), findsOneWidget);
+
+      // Weighment 2 details
+      expect(find.text('D-DSK-000002'), findsOneWidget);
+      expect(find.text('Slip #WB-1002'), findsOneWidget);
+      expect(find.text('Chamalang Station'), findsOneWidget);
+      expect(find.text('Net: 28.000 MT (28000 kg)'), findsOneWidget);
+      expect(find.text('Shortage: -0.500 MT'), findsOneWidget);
+    });
+
+    testWidgets('switches to Destination Deliveries segment and shows delivery confirmations (CT-062)', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      await tester.pumpWidget(createSubject(
+        weighments: [weighment1],
+        deliveries: [delivery1],
+      ));
+      await tester.pumpAndSettle();
+
+      // Switch to Destination Deliveries
+      await tester.tap(find.text('Destination Deliveries (1)'));
+      await tester.pumpAndSettle();
+
+      // Verify Destination Deliveries content
+      expect(find.text('Destination Delivery Confirmations (1)'), findsOneWidget);
+      expect(find.text('GRN #GRN-8844'), findsOneWidget);
+      expect(find.text('Lucky Cement Plant No. 2, Pezu'), findsOneWidget);
+      expect(find.text('Receiver: Tariq Mehmood'), findsOneWidget);
+      expect(find.text('Delivered: 28.200 MT (28200 kg)'), findsOneWidget);
+      expect(find.text('Shortage: -0.300 MT'), findsOneWidget);
+    });
+
+    testWidgets('filters weighment records by search query', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      await tester.pumpWidget(createSubject(weighments: [weighment1, weighment2]));
+      await tester.pumpAndSettle();
+
+      expect(find.text('D-DSK-000001'), findsOneWidget);
+      expect(find.text('D-DSK-000002'), findsOneWidget);
+
+      // Search for "Chamalang"
+      await tester.enterText(find.byType(TextField), 'Chamalang');
+      await tester.pumpAndSettle();
+
+      expect(find.text('D-DSK-000001'), findsNothing);
+      expect(find.text('D-DSK-000002'), findsOneWidget);
+    });
+
+    testWidgets('tapping Record Weighment Slip opens RecordWeighmentDialog', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      await tester.pumpWidget(createSubject(weighments: [], deliveries: []));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Record First Weighment Slip'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RecordWeighmentDialog), findsOneWidget);
+      expect(find.text('Save Weighbridge Slip'), findsOneWidget);
+    });
+  });
+}

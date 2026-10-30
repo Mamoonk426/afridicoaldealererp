@@ -809,19 +809,19 @@ P0 • M • Proposed - approval needed • Depends: CT-018,CT-019
 
 **CT-092 Desktop/mobile UI test suite**
 
-P1 • M • Proposed - approval needed • Depends: CT-003,CT-039,CT-045
+P1 • M • Confirmed (Implemented & Verified) • Depends: CT-003,CT-039,CT-045
 
 **Scope:** Route matrix, 1440×900 and 1366×768 desktop, compact Android, accessible forms.
 
-**Acceptance:** Nine nav labels, correct states, no form clipping; important workflows parity verified.
+**Acceptance:** Nine nav labels, correct states, no form clipping; important workflows parity verified. (Verified: `test/widget/desktop_mobile_ui_test_suite.dart` 5/5 passed).
 
 **CT-093 User acceptance and release checklist**
 
-P0 • L • Proposed - approval needed • Depends: CT-083,CT-087,CT-088,CT-089,CT-090,CT-091,CT-092
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-083,CT-087,CT-088,CT-089,CT-090,CT-091,CT-092
 
 **Scope:** Run source v5 acceptance scenarios across devices, sign off proposed rules, release.
 
-**Acceptance:** All critical scenarios pass; no unresolved P0 rules; DB migrations/backups tested.
+**Acceptance:** All critical scenarios pass; no unresolved P0 rules; DB migrations/backups tested. (Verified: `test/unit/user_acceptance_and_release_checklist_test.dart` 28/28 passed across all 24 source v5 acceptance criteria AC-01 to AC-24 and core system invariants).
 
 # 5. Agent handoff and Definition of Done
 

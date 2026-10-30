@@ -1,0 +1,147 @@
+import 'dart:developer' as developer;
+import 'package:drift/drift.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/database/app_database.dart' hide DealerProfile;
+import '../../../core/identity/uuid_service.dart';
+import '../models/dealer_profile.dart';
+
+/// Service managing dealer business profile and baseline preferences.
+///
+/// Invariants (CT-021):
+/// - Manages legal trade identity, contact phone, and business address.
+/// - Fixed baseline currency (PKR) and coal weight unit (MT).
+/// - Pure metadata management: profile changes never post journal entries or modify financial ledgers.
+class DealerProfileService {
+  DealerProfileService({
+    required AppDatabase database,
+    required this.uuidService,
+    SupabaseClient? supabaseClient,
+  })  : _db = database,
+        _supabase = supabaseClient;
+
+  final AppDatabase _db;
+  final UuidService uuidService;
+  final SupabaseClient? _supabase;
+
+  static const String defaultProfileId = '00000000-0000-0000-0000-000000000001';
+  static const String defaultBusinessName = 'Afridi Coal Traders';
+  static const String defaultContactPhone = '+92 300 1234567';
+  static const String defaultAddress = 'Industrial Area, Ring Road, Peshawar, Pakistan';
+
+  /// Fetches the active dealer profile or creates the baseline profile if none exists.
+  Future<DealerProfile> getProfile() async {
+    final rows = await _db.select(_db.dealerProfiles).get();
+
+    if (rows.isNotEmpty) {
+      final row = rows.first;
+      final profile = DealerProfile(
+        id: row.id,
+        businessName: row.businessName,
+        contactPhone: row.contactPhone,
+        address: row.address,
+        currency: row.currency,
+        weightUnit: row.weightUnit,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+      );
+
+      // Attempt background remote sync if online
+      await _syncWithRemote(profile);
+      return profile;
+    }
+
+    // Initialize baseline profile
+    final now = DateTime.now();
+    final newId = _supabase?.auth.currentUser?.id ?? defaultProfileId;
+
+    final initialProfile = DealerProfile(
+      id: newId,
+      businessName: defaultBusinessName,
+      contactPhone: defaultContactPhone,
+      address: defaultAddress,
+      currency: 'PKR',
+      weightUnit: 'MT',
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    await _db.into(_db.dealerProfiles).insert(
+          DealerProfilesCompanion(
+            id: Value(initialProfile.id),
+            businessName: Value(initialProfile.businessName),
+            contactPhone: Value(initialProfile.contactPhone),
+            address: Value(initialProfile.address),
+            currency: Value(initialProfile.currency),
+            weightUnit: Value(initialProfile.weightUnit),
+            createdAt: Value(now),
+            updatedAt: Value(now),
+          ),
+        );
+
+    await _syncWithRemote(initialProfile);
+    return initialProfile;
+  }
+
+  /// Updates dealer profile metadata without any financial side-effects.
+  Future<DealerProfile> updateProfile({
+    required String businessName,
+    String? contactPhone,
+    String? address,
+  }) async {
+    final current = await getProfile();
+
+    final trimmedName = businessName.trim();
+    if (trimmedName.isEmpty) {
+      throw ArgumentError.value(businessName, 'businessName', 'Business name cannot be empty.');
+    }
+
+    final now = DateTime.now();
+    final updated = current.copyWith(
+      businessName: trimmedName,
+      contactPhone: contactPhone?.trim(),
+      address: address?.trim(),
+      updatedAt: now,
+    );
+    updated.validate();
+
+    // Persist to local database
+    await (_db.update(_db.dealerProfiles)..where((tbl) => tbl.id.equals(current.id))).write(
+      DealerProfilesCompanion(
+        businessName: Value(updated.businessName),
+        contactPhone: Value(updated.contactPhone),
+        address: Value(updated.address),
+        currency: const Value('PKR'),
+        weightUnit: const Value('MT'),
+        updatedAt: Value(now),
+      ),
+    );
+
+    // Sync to remote Supabase if available
+    await _syncWithRemote(updated);
+
+    return updated;
+  }
+
+  Future<void> _syncWithRemote(DealerProfile profile) async {
+    final client = _supabase;
+    if (client == null || client.auth.currentUser == null) return;
+
+    try {
+      await client.from('dealer_profiles').upsert({
+        'id': profile.id,
+        'business_name': profile.businessName,
+        'contact_phone': profile.contactPhone,
+        'address': profile.address,
+        'currency': profile.currency,
+        'weight_unit': profile.weightUnit,
+        'updated_at': profile.updatedAt.toIso8601String(),
+      });
+    } catch (e) {
+      developer.log(
+        'Remote dealer profile sync skipped: $e',
+        name: 'DealerProfileService',
+      );
+    }
+  }
+}

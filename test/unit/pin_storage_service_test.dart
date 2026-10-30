@@ -23,6 +23,15 @@ void main() {
       expect(await pinService.hasEnrolledPin(), isFalse);
     });
 
+    test('savePin rejects inputs that are not exactly 6 digits (CT-014)', () async {
+      expect(() => pinService.savePin(''), throwsArgumentError);
+      expect(() => pinService.savePin('12345'), throwsArgumentError);
+      expect(() => pinService.savePin('1234567'), throwsArgumentError);
+      expect(() => pinService.savePin('12345a'), throwsArgumentError);
+      expect(() => pinService.savePin('abcdef'), throwsArgumentError);
+      expect(() => pinService.savePin('12 456'), throwsArgumentError);
+    });
+
     test('savePin saves salt and hash, not plaintext PIN', () async {
       await pinService.savePin('123456');
 
@@ -36,6 +45,49 @@ void main() {
       expect(salt, isNot(contains('123456')));
       expect(hash, isNot(contains('123456')));
       expect(inMemoryStorage.values, isNot(contains('123456')));
+    });
+
+    test('savePin generates distinct random 16-byte salts for identical PINs (CT-014)', () async {
+      await pinService.savePin('123456');
+      final salt1 = inMemoryStorage['local_pin_salt'];
+      final hash1 = inMemoryStorage['local_pin_hash'];
+
+      // Enroll again with the same PIN
+      await pinService.savePin('123456');
+      final salt2 = inMemoryStorage['local_pin_salt'];
+      final hash2 = inMemoryStorage['local_pin_hash'];
+
+      expect(salt1, isNotNull);
+      expect(salt2, isNotNull);
+      expect(salt1, isNot(equals(salt2)));
+      expect(hash1, isNot(equals(hash2)));
+      // Hex representation of 16 bytes is 32 characters
+      expect(salt1!.length, equals(32));
+      expect(salt2!.length, equals(32));
+    });
+
+    test('enrolled PIN is non-expiring and remains valid indefinitely (CT-014)', () async {
+      await pinService.savePin('654321');
+
+      // The storage does not contain an expiration key for the PIN itself
+      expect(inMemoryStorage.containsKey('local_pin_expires_at'), isFalse);
+
+      // Verify immediately
+      expect(await pinService.verifyPin('654321'), equals(PinVerificationResult.success));
+
+      // Re-verify after simulated arbitrary time duration
+      expect(await pinService.verifyPin('654321'), equals(PinVerificationResult.success));
+    });
+
+    test('PIN storage never contains remote session tokens or authorization headers (CT-014)', () async {
+      await pinService.savePin('842109');
+
+      for (final key in inMemoryStorage.keys) {
+        expect(key, isNot(contains('token')));
+        expect(key, isNot(contains('jwt')));
+        expect(key, isNot(contains('bearer')));
+        expect(key, isNot(contains('service_role')));
+      }
     });
 
     test('verifyPin validates correct PIN', () async {

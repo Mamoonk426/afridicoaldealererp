@@ -130,6 +130,12 @@ class PkrAmount implements Comparable<PkrAmount> {
     return buffer.toString();
   }
 
+  /// Alias for [format] with default settings.
+  String formatPkr() => format();
+
+  /// Subtracts [other] amount, returning the difference.
+  PkrAmount subtract(PkrAmount other) => this - other;
+
   @override
   String toString() => format();
 }

@@ -61,6 +61,9 @@ class BusinessDate implements Comparable<BusinessDate> {
     return '$y-$m-$d';
   }
 
+  /// Alias for [toIsoDate].
+  String formatIso() => toIsoDate();
+
   /// Formats date for human presentation: e.g. "27 Oct 2026".
   String formatHuman() {
     const months = [
@@ -74,6 +77,9 @@ class BusinessDate implements Comparable<BusinessDate> {
 
   /// Converts to standard Dart [DateTime] at UTC midnight.
   DateTime toDateTimeUtc() => DateTime.utc(year, month, day);
+
+  /// Converts to standard Dart [DateTime] at local midnight.
+  DateTime toDateTime() => DateTime(year, month, day);
 
   @override
   int compareTo(BusinessDate other) {

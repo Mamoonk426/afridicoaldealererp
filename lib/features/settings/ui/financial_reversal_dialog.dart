@@ -1,0 +1,704 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../app/theme/app_theme.dart';
+import '../../../core/accounting/financial_reversal_providers.dart';
+import '../../../core/accounting/journal_draft.dart';
+import '../../../core/database/app_database.dart';
+import '../../../core/errors/app_failure.dart';
+import '../../../core/identity/identifiers.dart';
+import '../../../core/types/business_date.dart';
+import '../../../core/types/pkr_amount.dart';
+
+enum ReversalMode {
+  pureReversal,
+  reissueCorrection,
+}
+
+/// Financial Reversal & Reissue Workflow Dialog (CT-056 / INV-04).
+///
+/// Invariants:
+/// - Immutable original: Posted journals are NEVER edited or deleted in-place.
+/// - Posts compensating inverse legs and optional corrected replacement legs.
+/// - Closed periods are never altered; reversals for closed periods post in the current open period.
+/// - Requires mandatory audit reason, tracking actor and device.
+class FinancialReversalDialog extends ConsumerStatefulWidget {
+  const FinancialReversalDialog({
+    super.key,
+    this.initialEntryId,
+  });
+
+  final JournalEntryId? initialEntryId;
+
+  static Future<bool?> show(
+    BuildContext context, {
+    JournalEntryId? initialEntryId,
+  }) {
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => FinancialReversalDialog(initialEntryId: initialEntryId),
+    );
+  }
+
+  @override
+  ConsumerState<FinancialReversalDialog> createState() =>
+      _FinancialReversalDialogState();
+}
+
+class _FinancialReversalDialogState
+    extends ConsumerState<FinancialReversalDialog> {
+  final _formKey = GlobalKey<FormState>();
+
+  JournalEntry? _selectedEntry;
+  bool _isOriginalPeriodClosed = false;
+
+  ReversalMode _mode = ReversalMode.pureReversal;
+
+  // Replacement inputs (for reissueCorrection mode)
+  final TextEditingController _replacementAmountController =
+      TextEditingController();
+  AccountType _debitType = AccountType.expense;
+  AccountType _creditType = AccountType.asset;
+
+  // Audit inputs
+  final TextEditingController _reasonController = TextEditingController();
+  BusinessDate _postingDate = BusinessDate.today();
+
+  bool _isSubmitting = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _replacementAmountController.dispose();
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onEntrySelected(JournalEntry? entry) async {
+    if (entry == null) {
+      setState(() {
+        _selectedEntry = null;
+        _isOriginalPeriodClosed = false;
+      });
+      return;
+    }
+
+    final service = ref.read(financialReversalServiceProvider);
+    final isClosed = await service.isEntryPeriodClosed(entry);
+    final origDate = BusinessDate.parse(entry.accountingDate);
+
+    setState(() {
+      _selectedEntry = entry;
+      _isOriginalPeriodClosed = isClosed;
+      // If period is closed, must post in today's open period; otherwise default to original date
+      _postingDate = isClosed ? BusinessDate.today() : origDate;
+      _errorMessage = null;
+    });
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (_selectedEntry == null) {
+      setState(() => _errorMessage = 'Please select a posted journal entry to reverse.');
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final service = ref.read(financialReversalServiceProvider);
+
+      JournalEntryDraft? replacement;
+      if (_mode == ReversalMode.reissueCorrection) {
+        final amountNum = double.tryParse(_replacementAmountController.text.trim()) ?? 0.0;
+        final pkrAmount = PkrAmount.fromRupees(amountNum);
+
+        replacement = JournalEntryDraft(
+          memo: 'Corrected replacement: ${_reasonController.text.trim()}',
+          lines: [
+            JournalLineDraft.debit(
+              accountType: _debitType,
+              amount: pkrAmount,
+              memo: 'Replacement debit (${_debitType.name})',
+            ),
+            JournalLineDraft.credit(
+              accountType: _creditType,
+              amount: pkrAmount,
+              memo: 'Replacement credit (${_creditType.name})',
+            ),
+          ],
+        );
+      }
+
+      final request = FinancialReversalRequest(
+        originalEntryId: JournalEntryId(_selectedEntry!.id),
+        reason: _reasonController.text.trim(),
+        replacement: replacement,
+        postingDate: _postingDate,
+      );
+
+      final result = await service.reverseAndReissue(request);
+
+      if (mounted) {
+        Navigator.of(context).pop(true);
+        final adjustmentNote = result.isClosedPeriodAdjustment
+            ? ' (posted in open period ${result.postingDate.formatIso()} per closed-month policy)'
+            : '';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Financial ${result.hasReplacement ? 'reversal and reissue' : 'reversal'} posted successfully$adjustmentNote.',
+            ),
+            backgroundColor: ErpColors.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+          if (e is AppFailure) {
+            _errorMessage = e.message;
+          } else if (e is ArgumentError) {
+            _errorMessage = e.message.toString();
+          } else {
+            _errorMessage = 'Failed to post financial reversal: $e';
+          }
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reversibleEntriesAsync = ref.watch(reversibleJournalEntriesStreamProvider);
+
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(LucideIcons.rotateCcw, color: ErpColors.navy, size: 24),
+                        SizedBox(width: 8),
+                        Text(
+                          'Financial Reversal / Reissue',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: ErpColors.charcoal,
+                          ),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      icon: const Icon(LucideIcons.x, size: 20),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Post an append-only compensating reversal without modifying historical records. Enforces closed-period lock (CT-056 / INV-04).',
+                  style: TextStyle(fontSize: 13, color: ErpColors.muted),
+                ),
+                const Divider(height: 24),
+
+                if (_errorMessage != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: ErpColors.error.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: ErpColors.error.withValues(alpha: 0.3)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(LucideIcons.alertTriangle,
+                            color: ErpColors.error, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _errorMessage!,
+                            style: const TextStyle(
+                              color: ErpColors.error,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
+                // 1. Original Journal Entry Selector
+                reversibleEntriesAsync.when(
+                  data: (entries) {
+                    if (entries.isEmpty) {
+                      return Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: ErpColors.surfaceLow,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: ErpColors.border),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(LucideIcons.info, color: ErpColors.info, size: 20),
+                            SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'No reversible posted journal entries found. Either all entries have already been reversed or no entries have been posted.',
+                                style: TextStyle(fontSize: 13, color: ErpColors.charcoal),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    // Auto-select initial if provided
+                    if (_selectedEntry == null && widget.initialEntryId != null) {
+                      final match = entries.where((e) => e.id == widget.initialEntryId!.value).firstOrNull;
+                      if (match != null) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _onEntrySelected(match);
+                        });
+                      }
+                    }
+
+                    return DropdownButtonFormField<JournalEntry>(
+                      initialValue: _selectedEntry,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Select Posted Journal Entry to Reverse *',
+                        prefixIcon: Icon(LucideIcons.fileSpreadsheet, size: 18),
+                        border: OutlineInputBorder(),
+                      ),
+                      items: entries.map((e) {
+                        final desc = e.memo != null && e.memo!.isNotEmpty
+                            ? e.memo!
+                            : 'Op: ${e.operationId.substring(0, 8)}...';
+                        return DropdownMenuItem<JournalEntry>(
+                          value: e,
+                          child: Text(
+                            '${e.accountingDate} • $desc',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: _isSubmitting ? null : _onEntrySelected,
+                      validator: (val) =>
+                          val == null ? 'Please select a posted journal entry.' : null,
+                    );
+                  },
+                  loading: () => const LinearProgressIndicator(),
+                  error: (e, _) => Text('Error loading journal entries: $e'),
+                ),
+                const SizedBox(height: 16),
+
+                // 2. Original Entry Detail & Period Status
+                if (_selectedEntry != null) ...[
+                  _buildOriginalEntryDetails(_selectedEntry!),
+                  const SizedBox(height: 16),
+                ],
+
+                // 3. Workflow Mode Selector
+                const Text(
+                  'Reversal Workflow Mode',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                SegmentedButton<ReversalMode>(
+                  segments: const [
+                    ButtonSegment(
+                      value: ReversalMode.pureReversal,
+                      label: Text('Full Cancellation (Inverse Only)'),
+                      icon: Icon(LucideIcons.undo2, size: 16),
+                    ),
+                    ButtonSegment(
+                      value: ReversalMode.reissueCorrection,
+                      label: Text('Reissue Correction (Inverse + Replacement)'),
+                      icon: Icon(LucideIcons.refreshCw, size: 16),
+                    ),
+                  ],
+                  selected: {_mode},
+                  onSelectionChanged: _isSubmitting
+                      ? null
+                      : (newSet) => setState(() => _mode = newSet.first),
+                ),
+                const SizedBox(height: 16),
+
+                // 4. Replacement Fields (if Reissue mode)
+                if (_mode == ReversalMode.reissueCorrection) ...[
+                  _buildReplacementSection(),
+                  const SizedBox(height: 16),
+                ],
+
+                // 5. Mandatory Audit Reason
+                TextFormField(
+                  controller: _reasonController,
+                  decoration: const InputDecoration(
+                    labelText: 'Reversal Reason / Audit Note *',
+                    hintText: 'e.g. Check returned unpaid; Bounced cheque reversal with customer notice',
+                    prefixIcon: Icon(LucideIcons.messageSquare, size: 18),
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 2,
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) {
+                      return 'Reversal reason is strictly mandatory for financial audit trails.';
+                    }
+                    if (val.trim().length < 5) {
+                      return 'Please provide a clear reason (at least 5 characters).';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                // 6. Posting Date with Closed Period Warning
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Correction Accounting Date',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _postingDate.formatHuman(),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: ErpColors.charcoal,
+                          ),
+                        ),
+                      ],
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _isSubmitting ? null : _selectDate,
+                      icon: const Icon(LucideIcons.calendar, size: 16),
+                      label: const Text('Change Date'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // Actions Footer
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton(
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      child: const Text('Cancel'),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: _isSubmitting ? null : _submit,
+                      icon: _isSubmitting
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(LucideIcons.checkCheck, size: 16),
+                      label: Text(_isSubmitting
+                          ? 'Posting...'
+                          : _mode == ReversalMode.pureReversal
+                              ? 'Post Reversal Voucher'
+                              : 'Post Reversal & Reissue'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ErpColors.navy,
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOriginalEntryDetails(JournalEntry entry) {
+    final linesAsync = ref.watch(journalLinesStreamProvider(JournalEntryId(entry.id)));
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: ErpColors.surfaceLow,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: ErpColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Closed Period Banner
+          if (_isOriginalPeriodClosed) ...[
+            Container(
+              padding: const EdgeInsets.all(10),
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                color: ErpColors.amberSurface,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: ErpColors.amber.withValues(alpha: 0.4)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(LucideIcons.lock, color: ErpColors.amberDark, size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Original month (${entry.accountingDate.substring(0, 7)}) is CLOSED. '
+                      'Reversal will post in current open period (${_postingDate.formatIso()}) without mutating closed reports (CT-056 / FN-05).',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ErpColors.amberDark,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ] else ...[
+            Container(
+              padding: const EdgeInsets.all(10),
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                color: ErpColors.successSurface,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: ErpColors.success.withValues(alpha: 0.4)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(LucideIcons.calendarCheck, color: ErpColors.success, size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Original month (${entry.accountingDate.substring(0, 7)}) is OPEN. Reversal can post with original date.',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ErpColors.success,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          Text(
+            'Original Entry: ${entry.memo ?? 'General Transaction'}',
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: ErpColors.charcoal),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Posted Lines to be Inversed:',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.muted),
+          ),
+          const SizedBox(height: 6),
+
+          linesAsync.when(
+            data: (lines) {
+              if (lines.isEmpty) {
+                return const Text('No posted lines found for this entry.');
+              }
+              return Column(
+                children: lines.map((line) {
+                  final isDebit = line.debitPaisa > 0;
+                  final amount = isDebit
+                      ? PkrAmount.fromPaisa(line.debitPaisa)
+                      : PkrAmount.fromPaisa(line.creditPaisa);
+
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${isDebit ? 'DR' : 'CR'} • ${line.accountType.toUpperCase()} ${line.memo != null ? '(${line.memo})' : ''}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isDebit ? ErpColors.navy : ErpColors.slate,
+                          ),
+                        ),
+                        Text(
+                          amount.formatPkr(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: ErpColors.charcoal,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+            loading: () => const LinearProgressIndicator(),
+            error: (e, _) => Text('Error loading lines: $e'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReplacementSection() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: ErpColors.surfaceLow,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: ErpColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(LucideIcons.pencilLine, size: 16, color: ErpColors.navy),
+              SizedBox(width: 6),
+              Text(
+                'Corrected Replacement Details',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: ErpColors.charcoal,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _replacementAmountController,
+            decoration: const InputDecoration(
+              labelText: 'Corrected Amount (PKR) *',
+              hintText: 'e.g. 5000',
+              prefixText: 'PKR ',
+              prefixIcon: Icon(LucideIcons.banknote, size: 18),
+              border: OutlineInputBorder(),
+            ),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+            ],
+            validator: (val) {
+              if (_mode != ReversalMode.reissueCorrection) return null;
+              if (val == null || val.trim().isEmpty) {
+                return 'Please enter the corrected replacement amount.';
+              }
+              final num = double.tryParse(val.trim());
+              if (num == null || num <= 0) {
+                return 'Please enter a valid positive number.';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<AccountType>(
+                  initialValue: _debitType,
+                  decoration: const InputDecoration(
+                    labelText: 'Replacement Debit *',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: AccountType.values.map((type) {
+                    return DropdownMenuItem(
+                      value: type,
+                      child: Text(type.name.toUpperCase()),
+                    );
+                  }).toList(),
+                  onChanged: _isSubmitting ? null : (val) => setState(() => _debitType = val!),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: DropdownButtonFormField<AccountType>(
+                  initialValue: _creditType,
+                  decoration: const InputDecoration(
+                    labelText: 'Replacement Credit *',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: AccountType.values.map((type) {
+                    return DropdownMenuItem(
+                      value: type,
+                      child: Text(type.name.toUpperCase()),
+                    );
+                  }).toList(),
+                  onChanged: _isSubmitting ? null : (val) => setState(() => _creditType = val!),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _selectDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _postingDate.toDateTime(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+
+    if (picked != null) {
+      setState(() {
+        _postingDate = BusinessDate.fromDateTime(picked);
+      });
+    }
+  }
+}

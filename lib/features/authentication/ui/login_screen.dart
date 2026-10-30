@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/shell/app_shell.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
+import '../providers/auth_state_provider.dart';
 import '../providers/login_provider.dart';
 import '../providers/pin_setup_provider.dart';
 import 'auth_brand_panel.dart';
@@ -36,6 +37,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final success = await ref.read(loginFormProvider.notifier).submit();
     if (!mounted || !success) return;
+
+    ref.read(appAuthStateProvider.notifier).markUnlocked();
 
     final hasPin = await ref.read(pinStorageServiceProvider).hasEnrolledPin();
     if (!mounted) return;

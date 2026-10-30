@@ -95,9 +95,17 @@ class PinStorageService {
 
   /// Sets up a new 6-digit PIN.
   /// Generates a random salt and stores SHA-256(salt + pin) into secure storage.
+  ///
+  /// Invariants (CT-014 / SEC-AUTH-02):
+  /// - PIN must be exactly 6 numeric digits (0-9).
+  /// - Stored verifier is protected using SHA-256 with a 16-byte cryptographically secure salt.
+  /// - Plaintext PIN is never stored or logged.
+  /// - PIN is non-expiring (remains valid indefinitely until explicitly changed or cleared).
+  /// - PIN alone cannot authorize remote requests (no remote tokens or credentials issued).
   Future<void> savePin(String pin) async {
-    if (pin.length != 6) {
-      throw ArgumentError('PIN must be exactly 6 digits.');
+    final isSixDigits = RegExp(r'^\d{6}$').hasMatch(pin);
+    if (!isSixDigits) {
+      throw ArgumentError('PIN must be exactly 6 numeric digits (0-9).');
     }
 
     // 1. Generate a new cryptographically secure 16-byte salt

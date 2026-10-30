@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/shell/app_shell.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/security/pin_storage_service.dart';
+import '../providers/auth_state_provider.dart';
 import '../providers/pin_unlock_provider.dart';
 import 'auth_brand_panel.dart';
 import 'auth_window_bar.dart';
@@ -18,6 +19,7 @@ class PinUnlockScreen extends ConsumerWidget {
     if (!context.mounted) return;
 
     if (result == PinVerificationResult.success) {
+      ref.read(appAuthStateProvider.notifier).markUnlocked();
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const AppShell()),
       );

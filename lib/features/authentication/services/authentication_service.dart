@@ -1,14 +1,31 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/supabase_client/auth/supabase_auth_service.dart';
+
+/// Application authentication service coordinating Supabase session and owner authentication.
 class AuthenticationService {
-  const AuthenticationService(this._client);
+  AuthenticationService(SupabaseClient client) : _authService = SupabaseAuthService(client);
+  AuthenticationService.withAuthService(this._authService);
 
-  final SupabaseClient _client;
+  final SupabaseAuthService _authService;
 
-  Future<User> signIn({required String email, required String password}) async {
-    final response = await _client.auth.signInWithPassword(email: email.trim(), password: password);
-    final user = response.user;
-    if (user == null) throw const AuthException('Unable to sign in with these credentials.');
-    return user;
+  Stream<AuthState> get onAuthStateChange => _authService.authStateChanges;
+
+  User? get currentUser => _authService.currentUser;
+
+  Session? get currentSession => _authService.currentSession;
+
+  bool get isAuthenticated => _authService.hasValidSession;
+
+  Future<User> signIn({required String email, required String password}) {
+    return _authService.signInWithPassword(email: email, password: password);
+  }
+
+  Future<void> signOut() {
+    return _authService.signOut();
+  }
+
+  Future<Session?> refreshSession() {
+    return _authService.refreshSession();
   }
 }

@@ -1,0 +1,396 @@
+import 'package:afridicoaldealererp/core/accounting/projections_service.dart';
+import 'package:afridicoaldealererp/core/database/app_database.dart';
+import 'package:afridicoaldealererp/core/identity/uuid_service.dart';
+import 'package:afridicoaldealererp/core/sync/models/cloud_sync_event.dart';
+import 'package:afridicoaldealererp/core/sync/services/cloud_pull_client.dart';
+import 'package:afridicoaldealererp/core/sync/services/cloud_pull_service.dart';
+import 'package:afridicoaldealererp/core/sync/services/network_connectivity_service.dart';
+import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Test client simulating the cloud events stream published by other devices.
+class MockCloudPullClient implements CloudPullClient {
+  final List<CloudSyncEvent> cloudStream = [];
+
+  @override
+  Future<List<CloudSyncEvent>> pullEvents({
+    required String dealerId,
+    String? afterCursor,
+    int limit = 100,
+  }) async {
+    var filtered = cloudStream.where((e) => e.dealerId == dealerId).toList();
+
+    if (afterCursor != null && afterCursor.isNotEmpty) {
+      final afterIdx = filtered.indexWhere((e) => e.cursor == afterCursor);
+      if (afterIdx != -1) {
+        filtered = filtered.sublist(afterIdx + 1);
+      }
+    }
+
+    return filtered.take(limit).toList();
+  }
+}
+
+void main() {
+  setUpAll(() {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  });
+
+  group('CT-080 Cloud Pull and Projection Replay Tests', () {
+    late AppDatabase dbDevice1;
+    late AppDatabase dbDevice2;
+    late MockCloudPullClient mockCloud;
+    late ControllableNetworkConnectivityService connectivity2;
+    late CloudPullService pullServiceDevice2;
+    late ProjectionsService projectionsDevice1;
+    late ProjectionsService projectionsDevice2;
+    const uuidService = UuidService();
+
+    final supplierPartyId = uuidService.generatePartyId();
+    final customerPartyId = uuidService.generatePartyId();
+    final bankAccountId = uuidService.generateAccountId();
+    const dealerId = 'dealer-quetta-01';
+
+    setUp(() async {
+      dbDevice1 = AppDatabase.forTesting(NativeDatabase.memory());
+      dbDevice2 = AppDatabase.forTesting(NativeDatabase.memory());
+      mockCloud = MockCloudPullClient();
+      connectivity2 = ControllableNetworkConnectivityService(initialOnline: true);
+      projectionsDevice1 = ProjectionsService(dbDevice1);
+      projectionsDevice2 = ProjectionsService(dbDevice2);
+
+      pullServiceDevice2 = CloudPullService(
+        db: dbDevice2,
+        pullClient: mockCloud,
+        projectionsService: projectionsDevice2,
+        connectivityService: connectivity2,
+      );
+
+      // Pre-seed Master Data in both devices
+      for (final db in [dbDevice1, dbDevice2]) {
+        await db.into(db.parties).insert(
+              PartiesCompanion.insert(
+                id: supplierPartyId.value,
+                dealerId: dealerId,
+                name: 'Bolan Coal Mines',
+                normalizedName: 'bolan coal mines',
+                isSupplier: const Value(true),
+                createdAt: DateTime.now(),
+                updatedAt: DateTime.now(),
+              ),
+            );
+
+        await db.into(db.parties).insert(
+              PartiesCompanion.insert(
+                id: customerPartyId.value,
+                dealerId: dealerId,
+                name: 'Pioneer Cement Works',
+                normalizedName: 'pioneer cement works',
+                isCustomer: const Value(true),
+                createdAt: DateTime.now(),
+                updatedAt: DateTime.now(),
+              ),
+            );
+
+        await db.into(db.bankAccounts).insert(
+              BankAccountsCompanion.insert(
+                id: bankAccountId.value,
+                dealerId: dealerId,
+                accountType: 'BANK',
+                accountLabel: 'Meezan Bank Quetta',
+                createdAt: DateTime.now(),
+              ),
+            );
+      }
+    });
+
+    tearDown(() async {
+      await dbDevice1.close();
+      await dbDevice2.close();
+    });
+
+    test('Cross-device convergence: pulling cloud stream converges projections without overwriting balances (ACCEPTANCE)', () async {
+      // -----------------------------------------------------------------------
+      // Step 1: Device 1 posts a Purchase of Rs. 1,400,000 from Supplier
+      // -----------------------------------------------------------------------
+      final purchaseOpId = uuidService.generateOperationId();
+      final purchaseJeId = uuidService.generate();
+
+      await dbDevice1.into(dbDevice1.journalEntries).insert(
+            JournalEntriesCompanion.insert(
+              id: purchaseJeId,
+              operationId: purchaseOpId.value.toLowerCase(),
+              accountingDate: '2026-10-29',
+              memo: const Value('Purchase coal 40 MT from Bolan Mines'),
+              createdAt: DateTime(2026, 10, 29, 10, 0),
+            ),
+          );
+
+      // Debit Virtual Coal Inventory Rs. 1,400,000
+      await dbDevice1.into(dbDevice1.journalLines).insert(
+            JournalLinesCompanion.insert(
+              id: uuidService.generate(),
+              entryId: purchaseJeId,
+              accountType: 'asset',
+              debitPaisa: const Value(140000000),
+              creditPaisa: const Value(0),
+              memo: const Value('Virtual Inventory Lot'),
+            ),
+          );
+
+      // Credit Supplier Payable Rs. 1,400,000
+      await dbDevice1.into(dbDevice1.journalLines).insert(
+            JournalLinesCompanion.insert(
+              id: uuidService.generate(),
+              entryId: purchaseJeId,
+              partyId: Value(supplierPartyId.value.toLowerCase()),
+              accountType: 'liability',
+              debitPaisa: const Value(0),
+              creditPaisa: const Value(140000000),
+              memo: const Value('Supplier Payable'),
+            ),
+          );
+
+      // -----------------------------------------------------------------------
+      // Step 2: Device 1 posts a Payment to Supplier of Rs. 500,000
+      // -----------------------------------------------------------------------
+      final paymentOpId = uuidService.generateOperationId();
+      final paymentJeId = uuidService.generate();
+
+      await dbDevice1.into(dbDevice1.journalEntries).insert(
+            JournalEntriesCompanion.insert(
+              id: paymentJeId,
+              operationId: paymentOpId.value.toLowerCase(),
+              accountingDate: '2026-10-29',
+              memo: const Value('Bank payment to Bolan Mines'),
+              createdAt: DateTime(2026, 10, 29, 11, 0),
+            ),
+          );
+
+      // Debit Supplier Payable Rs. 500,000
+      await dbDevice1.into(dbDevice1.journalLines).insert(
+            JournalLinesCompanion.insert(
+              id: uuidService.generate(),
+              entryId: paymentJeId,
+              partyId: Value(supplierPartyId.value.toLowerCase()),
+              accountType: 'liability',
+              debitPaisa: const Value(50000000),
+              creditPaisa: const Value(0),
+              memo: const Value('Supplier Payment Reduction'),
+            ),
+          );
+
+      // Credit Bank Account Rs. 500,000
+      await dbDevice1.into(dbDevice1.journalLines).insert(
+            JournalLinesCompanion.insert(
+              id: uuidService.generate(),
+              entryId: paymentJeId,
+              accountId: Value(bankAccountId.value.toLowerCase()),
+              accountType: 'asset',
+              debitPaisa: const Value(0),
+              creditPaisa: const Value(50000000),
+              memo: const Value('Meezan Bank Outflow'),
+            ),
+          );
+
+      // Verify Device 1 Projection for Supplier: -Rs. 900,000 (Dealer owes 900k)
+      final dev1SupplierBal = await projectionsDevice1.getPartyBalance(supplierPartyId);
+      expect(dev1SupplierBal.signedNetBalance, equals(PkrAmount.fromRupees(-900000)));
+
+      // -----------------------------------------------------------------------
+      // Step 3: Cloud receives published sync events from Device 1
+      // -----------------------------------------------------------------------
+      mockCloud.cloudStream.add(
+        CloudSyncEvent(
+          id: 'cloud-evt-1',
+          operationId: purchaseOpId.value.toLowerCase(),
+          dealerId: dealerId,
+          aggregateType: 'DEAL',
+          aggregateId: 'deal-001',
+          eventType: 'DEAL_PURCHASE_CONFIRMED',
+          payload: {'deal_id': 'deal-001', 'supplier_id': supplierPartyId.value},
+          createdAt: DateTime(2026, 10, 29, 10, 0),
+          cursor: 'cursor-001',
+          journalEntry: CloudJournalEntryDto(
+            id: purchaseJeId,
+            operationId: purchaseOpId.value.toLowerCase(),
+            accountingDate: '2026-10-29',
+            memo: 'Purchase coal 40 MT from Bolan Mines',
+            lines: [
+              CloudJournalLineDto(
+                id: 'jl-101',
+                accountType: 'asset',
+                debitPaisa: 140000000,
+                creditPaisa: 0,
+                memo: 'Virtual Inventory Lot',
+              ),
+              CloudJournalLineDto(
+                id: 'jl-102',
+                partyId: supplierPartyId.value.toLowerCase(),
+                accountType: 'liability',
+                debitPaisa: 0,
+                creditPaisa: 140000000,
+                memo: 'Supplier Payable',
+              ),
+            ],
+          ),
+        ),
+      );
+
+      mockCloud.cloudStream.add(
+        CloudSyncEvent(
+          id: 'cloud-evt-2',
+          operationId: paymentOpId.value.toLowerCase(),
+          dealerId: dealerId,
+          aggregateType: 'PAYMENT_VOUCHER',
+          aggregateId: 'pv-001',
+          eventType: 'PAYMENT_MADE',
+          payload: {
+            'voucher_id': 'pv-001',
+            'account_id': bankAccountId.value,
+            'party_id': supplierPartyId.value,
+            'amount_paisa': 50000000,
+          },
+          createdAt: DateTime(2026, 10, 29, 11, 0),
+          cursor: 'cursor-002',
+          journalEntry: CloudJournalEntryDto(
+            id: paymentJeId,
+            operationId: paymentOpId.value.toLowerCase(),
+            accountingDate: '2026-10-29',
+            memo: 'Bank payment to Bolan Mines',
+            lines: [
+              CloudJournalLineDto(
+                id: 'jl-201',
+                partyId: supplierPartyId.value.toLowerCase(),
+                accountType: 'liability',
+                debitPaisa: 50000000,
+                creditPaisa: 0,
+                memo: 'Supplier Payment Reduction',
+              ),
+              CloudJournalLineDto(
+                id: 'jl-202',
+                accountId: bankAccountId.value.toLowerCase(),
+                accountType: 'asset',
+                debitPaisa: 0,
+                creditPaisa: 50000000,
+                memo: 'Meezan Bank Outflow',
+              ),
+            ],
+          ),
+        ),
+      );
+
+      // -----------------------------------------------------------------------
+      // Step 4: Device 2 has an independent local transaction for Customer Q
+      // -----------------------------------------------------------------------
+      // Customer Q has an advance receipt of Rs. 300,000 on Device 2
+      final dev2LocalOpId = uuidService.generateOperationId();
+      final dev2LocalJeId = uuidService.generate();
+      await dbDevice2.into(dbDevice2.journalEntries).insert(
+            JournalEntriesCompanion.insert(
+              id: dev2LocalJeId,
+              operationId: dev2LocalOpId.value.toLowerCase(),
+              accountingDate: '2026-10-29',
+              memo: const Value('Customer advance receipt'),
+              createdAt: DateTime(2026, 10, 29, 9, 30),
+            ),
+          );
+      await dbDevice2.into(dbDevice2.journalLines).insert(
+            JournalLinesCompanion.insert(
+              id: uuidService.generate(),
+              entryId: dev2LocalJeId,
+              partyId: Value(customerPartyId.value.toLowerCase()),
+              accountType: 'liability',
+              debitPaisa: const Value(0),
+              creditPaisa: const Value(30000000), // Customer advance credit
+            ),
+          );
+
+      // Prior to pull on Device 2:
+      // Supplier P balance is 0
+      // Customer Q balance is -Rs. 300,000
+      final preSupplierBalDev2 = await projectionsDevice2.getPartyBalance(supplierPartyId);
+      expect(preSupplierBalDev2.signedNetBalance, equals(const PkrAmount.zero()));
+
+      final preCustomerBalDev2 = await projectionsDevice2.getPartyBalance(customerPartyId);
+      expect(preCustomerBalDev2.signedNetBalance, equals(PkrAmount.fromRupees(-300000)));
+
+      // -----------------------------------------------------------------------
+      // Step 5: Device 2 pulls events from cloud via CloudPullService
+      // -----------------------------------------------------------------------
+      final pullResult = await pullServiceDevice2.pullAndReplay(dealerId: dealerId);
+
+      expect(pullResult.isSuccess, isTrue);
+      expect(pullResult.eventsPulled, equals(2));
+      expect(pullResult.eventsApplied, equals(2));
+      expect(pullResult.eventsSkippedDuplicate, equals(0));
+      expect(pullResult.lastCursor, equals('cursor-002'));
+
+      // -----------------------------------------------------------------------
+      // VERIFY ACCEPTANCE CRITERION:
+      // 1. Cross-Device Convergence: Supplier P's projection on Device 2 converges exactly to Device 1 (-Rs. 900,000)
+      // -----------------------------------------------------------------------
+      final postSupplierBalDev2 = await projectionsDevice2.getPartyBalance(supplierPartyId);
+      expect(postSupplierBalDev2.signedNetBalance, equals(PkrAmount.fromRupees(-900000)));
+      expect(postSupplierBalDev2.signedNetBalance, equals(dev1SupplierBal.signedNetBalance));
+
+      // 2. NO ABSOLUTE BALANCES OVERWRITTEN:
+      // Customer Q's local balance on Device 2 is completely unmolested at -Rs. 300,000
+      final postCustomerBalDev2 = await projectionsDevice2.getPartyBalance(customerPartyId);
+      expect(postCustomerBalDev2.signedNetBalance, equals(PkrAmount.fromRupees(-300000)));
+
+      // 3. Meezan Bank Account balance on Device 2 derived from credit lines:
+      final bankBalDev2 = await projectionsDevice2.getAccountBalance(bankAccountId);
+      expect(bankBalDev2.currentBalance, equals(PkrAmount.fromRupees(-500000)));
+
+      // 4. Watermark tracking updated on Device 2
+      final watermarkDev2 = await pullServiceDevice2.getPullWatermark();
+      expect(watermarkDev2, isNotNull);
+      expect(watermarkDev2!.streamName, equals('cloud_pull'));
+      expect(watermarkDev2.lastCursor, equals('cursor-002'));
+      expect(watermarkDev2.lastAckOperationId, equals(paymentOpId.value.toLowerCase()));
+
+      // -----------------------------------------------------------------------
+      // Step 6: Subsequent pull without new events reports 0 applied
+      // -----------------------------------------------------------------------
+      final secondPull = await pullServiceDevice2.pullAndReplay(dealerId: dealerId);
+      expect(secondPull.eventsPulled, equals(0));
+      expect(secondPull.eventsApplied, equals(0));
+
+      // -----------------------------------------------------------------------
+      // Step 7: Idempotent replay: if pull stream is replayed from the beginning,
+      // local inbox_dedup prevents duplicate postings and balance remains identical
+      // -----------------------------------------------------------------------
+      // Force pull client to return all events regardless of cursor
+      final replayEvents = await mockCloud.pullEvents(dealerId: dealerId, afterCursor: null);
+      expect(replayEvents.length, equals(2));
+
+      // Reset watermark cursor to null to force re-evaluation of stream
+      await (dbDevice2.update(dbDevice2.syncWatermarks)
+            ..where((tbl) => tbl.streamName.equals('cloud_pull')))
+          .write(const SyncWatermarksCompanion(lastCursor: Value(null)));
+
+      final replayResult = await pullServiceDevice2.pullAndReplay(dealerId: dealerId);
+      expect(replayResult.eventsPulled, equals(2));
+      expect(replayResult.eventsApplied, equals(0)); // 0 applied!
+      expect(replayResult.eventsSkippedDuplicate, equals(2)); // Both skipped as duplicates!
+
+      // Supplier P balance remains strictly -Rs. 900,000 without double-counting!
+      final replaySupplierBal = await projectionsDevice2.getPartyBalance(supplierPartyId);
+      expect(replaySupplierBal.signedNetBalance, equals(PkrAmount.fromRupees(-900000)));
+    });
+
+    test('offline pull returns offline status without mutating watermark', () async {
+      connectivity2.setOnline(false);
+
+      final result = await pullServiceDevice2.pullAndReplay(dealerId: dealerId);
+      expect(result.isSuccess, isFalse);
+      expect(result.errorMessage, contains('offline'));
+
+      final watermark = await pullServiceDevice2.getPullWatermark();
+      expect(watermark, isNull);
+    });
+  });
+}

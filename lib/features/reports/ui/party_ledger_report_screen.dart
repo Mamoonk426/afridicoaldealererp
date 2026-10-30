@@ -1,0 +1,876 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:printing/printing.dart';
+
+import '../../../app/theme/app_theme.dart';
+import '../../../core/identity/identifiers.dart';
+import '../../../core/types/business_date.dart';
+import '../../parties/providers/party_providers.dart';
+import '../../payments/ui/make_payment_dialog.dart';
+import '../../payments/ui/receive_payment_dialog.dart';
+import '../../settings/providers/settings_providers.dart';
+import '../providers/party_ledger_report_providers.dart';
+
+/// Screen 35: Unified Party Ledger Report (/reports/parties) (CT-072).
+///
+/// Invariants (CT-043 / CT-072 Acceptance, FN-01, AGENTS.md):
+/// - Unified signed party balance: Sale (+), Purchase (-), Receipt (-), Payment made (+).
+/// - Positive (+) = Receivable, Negative (-) = Payable, Zero (0) = Settled.
+/// - No balances guessed from incomplete payment history: deterministic journal calculation.
+/// - Pure read-only presentation with zero financial mutations or side effects.
+class PartyLedgerReportScreen extends ConsumerStatefulWidget {
+  const PartyLedgerReportScreen({
+    super.key,
+    this.initialPartyId,
+  });
+
+  final PartyId? initialPartyId;
+
+  /// Shows the party ledger report modally in a constrained dialog.
+  static Future<void> show(BuildContext context, {PartyId? initialPartyId}) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: 1150,
+            maxHeight: 840,
+            minWidth: 700,
+          ),
+          child: PartyLedgerReportScreen(initialPartyId: initialPartyId),
+        ),
+      ),
+    );
+  }
+
+  @override
+  ConsumerState<PartyLedgerReportScreen> createState() => _PartyLedgerReportScreenState();
+}
+
+enum _DatePreset { allTime, thisMonth, last30Days, custom }
+
+class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScreen> {
+  _DatePreset _preset = _DatePreset.allTime;
+  BusinessDate? _fromDate;
+  BusinessDate? _toDate;
+
+  PartyId? _selectedPartyId;
+  String _roleFilter = 'all'; // 'all', 'customer', 'supplier'
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedPartyId = widget.initialPartyId;
+    _searchController.addListener(() {
+      setState(() {
+        _searchQuery = _searchController.text.trim();
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _applyPreset(_DatePreset preset) {
+    final today = BusinessDate.today();
+    setState(() {
+      _preset = preset;
+      switch (preset) {
+        case _DatePreset.allTime:
+          _fromDate = null;
+          _toDate = null;
+          break;
+        case _DatePreset.thisMonth:
+          final lastDay = DateTime(today.year, today.month + 1, 0).day;
+          _fromDate = BusinessDate(today.year, today.month, 1);
+          _toDate = BusinessDate(today.year, today.month, lastDay);
+          break;
+        case _DatePreset.last30Days:
+          final start = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 30));
+          _fromDate = BusinessDate(start.year, start.month, start.day);
+          _toDate = today;
+          break;
+        case _DatePreset.custom:
+          break;
+      }
+    });
+  }
+
+  Future<void> _pickCustomDateRange() async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year + 2),
+      initialDateRange: _fromDate != null && _toDate != null
+          ? DateTimeRange(
+              start: DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day),
+              end: DateTime(_toDate!.year, _toDate!.month, _toDate!.day),
+            )
+          : null,
+    );
+
+    if (picked != null) {
+      setState(() {
+        _preset = _DatePreset.custom;
+        _fromDate = BusinessDate(picked.start.year, picked.start.month, picked.start.day);
+        _toDate = BusinessDate(picked.end.year, picked.end.month, picked.end.day);
+      });
+    }
+  }
+
+  void _exportCsvDetailed(PartyDetailedLedgerStatement statement) {
+    final service = ref.read(partyLedgerReportServiceProvider);
+    final csv = service.generateDetailedCsvReport(statement);
+
+    Clipboard.setData(ClipboardData(text: csv));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Exported ${statement.partyName} ledger statement (${statement.entries.length} movements) to CSV (copied to clipboard). Pure read.',
+        ),
+        backgroundColor: ErpColors.navy,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _exportCsvDirectory(
+    List<PartyBalanceSummaryItem> items,
+    DealershipPartyLedgerSummary summary,
+  ) {
+    final service = ref.read(partyLedgerReportServiceProvider);
+    final csv = service.generateAllPartiesCsvReport(items: items, summary: summary);
+
+    Clipboard.setData(ClipboardData(text: csv));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Exported directory of ${items.length} party balances to CSV (copied to clipboard). Pure read.',
+        ),
+        backgroundColor: ErpColors.navy,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _exportPdfDetailed(PartyDetailedLedgerStatement statement) async {
+    final service = ref.read(partyLedgerReportServiceProvider);
+    final profile = await ref.read(dealerProfileServiceProvider).getProfile();
+
+    final pdfBytes = await service.generateDetailedPdfReport(
+      statement: statement,
+      profile: profile,
+    );
+
+    await Printing.layoutPdf(
+      onLayout: (_) async => pdfBytes,
+      name: 'Party_Ledger_${statement.partyName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final allPartiesAsync = ref.watch(partiesStreamProvider);
+
+    return Scaffold(
+      backgroundColor: ErpColors.surface,
+      appBar: AppBar(
+        title: Text(
+          _selectedPartyId != null ? 'Party Statement (CT-072)' : 'Unified Party Ledger (CT-072)',
+        ),
+        backgroundColor: ErpColors.surface,
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(LucideIcons.x),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(ErpSpacing.page),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Guidance Banner
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: ErpColors.navy.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: ErpColors.navy.withValues(alpha: 0.15)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(LucideIcons.info, size: 16, color: ErpColors.navy),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'FN-01 & CT-072 Invariants: Unified signed party balance: Sale (+), Purchase (-), Receipt (-), Payment (+). '
+                      'Positive (+) = Receivable from Party, Negative (-) = Payable to Party, Zero (0) = Settled. '
+                      'Deterministic running balance with zero guessed balances from incomplete history.',
+                      style: TextStyle(fontSize: 12, color: ErpColors.navy, fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Controls Bar (Party Picker & Date Range Presets)
+            _buildControlsBar(allPartiesAsync.value ?? const []),
+            const SizedBox(height: 20),
+
+            // Main Content: Detailed Statement view vs All Parties Directory view
+            if (_selectedPartyId != null)
+              _buildDetailedStatementView(_selectedPartyId!)
+            else
+              _buildAllPartiesDirectoryView(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildControlsBar(List<Party> parties) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: const BorderSide(color: ErpColors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                // Party Selector Dropdown
+                DropdownButton<PartyId?>(
+                  value: _selectedPartyId,
+                  hint: const Text('All Parties (Directory)', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    const DropdownMenuItem<PartyId?>(
+                      value: null,
+                      child: Text('All Parties (Directory)', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                    ),
+                    ...parties.map(
+                      (p) => DropdownMenuItem<PartyId?>(
+                        value: p.id,
+                        child: Text('${p.name} (${p.isCustomer ? "Cust" : ""}${p.isCustomer && p.isSupplier ? "/" : ""}${p.isSupplier ? "Supp" : ""})', style: const TextStyle(fontSize: 13)),
+                      ),
+                    ),
+                  ],
+                  onChanged: (val) {
+                    setState(() {
+                      _selectedPartyId = val;
+                    });
+                  },
+                ),
+
+                const SizedBox(width: 8),
+
+                // Date Presets
+                ChoiceChip(
+                  label: const Text('All Time'),
+                  selected: _preset == _DatePreset.allTime,
+                  onSelected: (_) => _applyPreset(_DatePreset.allTime),
+                ),
+                ChoiceChip(
+                  label: const Text('This Month'),
+                  selected: _preset == _DatePreset.thisMonth,
+                  onSelected: (_) => _applyPreset(_DatePreset.thisMonth),
+                ),
+                ChoiceChip(
+                  label: const Text('Last 30 Days'),
+                  selected: _preset == _DatePreset.last30Days,
+                  onSelected: (_) => _applyPreset(_DatePreset.last30Days),
+                ),
+                ActionChip(
+                  avatar: const Icon(LucideIcons.calendar, size: 14),
+                  label: Text(
+                    _preset == _DatePreset.custom && _fromDate != null && _toDate != null
+                        ? '${_fromDate!.formatIso()} - ${_toDate!.formatIso()}'
+                        : 'Custom Range',
+                  ),
+                  onPressed: _pickCustomDateRange,
+                ),
+
+                if (_selectedPartyId == null) ...[
+                  const SizedBox(width: 8),
+                  DropdownButton<String>(
+                    value: _roleFilter,
+                    underline: const SizedBox.shrink(),
+                    items: const [
+                      DropdownMenuItem(value: 'all', child: Text('All Roles', style: TextStyle(fontSize: 13))),
+                      DropdownMenuItem(value: 'customer', child: Text('Customers Only', style: TextStyle(fontSize: 13))),
+                      DropdownMenuItem(value: 'supplier', child: Text('Suppliers Only', style: TextStyle(fontSize: 13))),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) setState(() => _roleFilter = val);
+                    },
+                  ),
+                ],
+
+                if (_preset != _DatePreset.allTime || _selectedPartyId != null || _searchQuery.isNotEmpty)
+                  TextButton.icon(
+                    icon: const Icon(LucideIcons.rotateCcw, size: 14),
+                    label: const Text('Reset', style: TextStyle(fontSize: 12)),
+                    onPressed: () {
+                      setState(() {
+                        _selectedPartyId = null;
+                        _preset = _DatePreset.allTime;
+                        _fromDate = null;
+                        _toDate = null;
+                        _roleFilter = 'all';
+                        _searchController.clear();
+                        _searchQuery = '';
+                      });
+                    },
+                  ),
+              ],
+            ),
+
+            if (_selectedPartyId == null) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(LucideIcons.search, size: 16),
+                  hintText: 'Search party directory by name or phone...',
+                  isDense: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(color: ErpColors.border),
+                  ),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(LucideIcons.x, size: 16),
+                          onPressed: () => _searchController.clear(),
+                        )
+                      : null,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetailedStatementView(PartyId partyId) {
+    final statementAsync = ref.watch(
+      partyDetailedLedgerStreamProvider((
+        partyId: partyId,
+        fromDate: _fromDate,
+        toDate: _toDate,
+      )),
+    );
+
+    return statementAsync.when(
+      loading: () => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(40),
+          child: CircularProgressIndicator(),
+        ),
+      ),
+      error: (err, _) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Text('Error loading party statement: $err', style: const TextStyle(color: ErpColors.error)),
+        ),
+      ),
+      data: (statement) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header Row with Actions
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  OutlinedButton.icon(
+                    icon: const Icon(LucideIcons.arrowLeft, size: 14),
+                    label: const Text('All Parties Directory', style: TextStyle(fontSize: 12)),
+                    onPressed: () => setState(() => _selectedPartyId = null),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    statement.partyName,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: ErpColors.surface,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: ErpColors.border),
+                    ),
+                    child: Text(
+                      statement.roleLabel,
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ErpColors.slate),
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (statement.isCustomer)
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ErpColors.success,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      ),
+                      icon: const Icon(LucideIcons.arrowDownLeft, size: 14),
+                      label: const Text('Receive Payment', style: TextStyle(fontSize: 11)),
+                      onPressed: () {
+                        ReceivePaymentDialog.show(context, preselectedPartyId: partyId);
+                      },
+                    ),
+                  if (statement.isCustomer && statement.isSupplier) const SizedBox(width: 8),
+                  if (statement.isSupplier)
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ErpColors.navy,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      ),
+                      icon: const Icon(LucideIcons.arrowUpRight, size: 14),
+                      label: const Text('Make Payment', style: TextStyle(fontSize: 11)),
+                      onPressed: () {
+                        MakePaymentDialog.show(context, preselectedPartyId: partyId);
+                      },
+                    ),
+                  const SizedBox(width: 10),
+                  IconButton(
+                    icon: const Icon(LucideIcons.fileSpreadsheet),
+                    tooltip: 'Export CSV (Pure Read)',
+                    onPressed: () => _exportCsvDetailed(statement),
+                  ),
+                  IconButton(
+                    icon: const Icon(LucideIcons.printer),
+                    tooltip: 'Print / Export PDF (Pure Read)',
+                    onPressed: () => _exportPdfDetailed(statement),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Statement KPI Summary Cards
+          _buildStatementSummaryCards(statement),
+          const SizedBox(height: 20),
+
+          // Detailed Running Transactions Table
+          _buildStatementTransactionsTable(statement),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatementSummaryCards(PartyDetailedLedgerStatement statement) {
+    Color balanceColor;
+    String balanceSubtitle;
+    if (statement.isReceivable) {
+      balanceColor = ErpColors.success;
+      balanceSubtitle = 'Receivable from Party';
+    } else if (statement.isPayable) {
+      balanceColor = ErpColors.error;
+      balanceSubtitle = 'Payable to Party';
+    } else {
+      balanceColor = ErpColors.muted;
+      balanceSubtitle = 'Fully Settled';
+    }
+
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        _buildKpiCard(
+          title: 'OPENING POSITION',
+          value: statement.openingSignedBalance.format(),
+          subtitle: 'Prior to statement period',
+          icon: LucideIcons.history,
+        ),
+        _buildKpiCard(
+          title: 'TOTAL DEBITS (+)',
+          value: statement.periodDebits.format(),
+          subtitle: 'Sales & Supplier Payments',
+          icon: LucideIcons.plusCircle,
+          accentColor: ErpColors.navy,
+        ),
+        _buildKpiCard(
+          title: 'TOTAL CREDITS (-)',
+          value: statement.periodCredits.format(),
+          subtitle: 'Purchases & Customer Receipts',
+          icon: LucideIcons.minusCircle,
+          accentColor: ErpColors.slate,
+        ),
+        _buildKpiCard(
+          title: 'NET CLOSING POSITION',
+          value: statement.closingSignedBalance.format(),
+          subtitle: balanceSubtitle,
+          icon: LucideIcons.scale,
+          accentColor: balanceColor,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatementTransactionsTable(PartyDetailedLedgerStatement statement) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: const BorderSide(color: ErpColors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Chronological Statement (${statement.entries.length} movements)',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                ),
+                Text(
+                  statement.fromDate != null || statement.toDate != null
+                      ? 'Period: ${statement.fromDate?.formatIso() ?? "Earliest"} to ${statement.toDate?.formatIso() ?? "Latest"}'
+                      : 'All-Time Movement History',
+                  style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 880),
+                child: DataTable(
+                  headingRowColor: WidgetStateProperty.all(ErpColors.surface),
+                  horizontalMargin: 12,
+                  columnSpacing: 16,
+                  columns: const [
+                    DataColumn(label: Text('Date', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                    DataColumn(label: Text('Description / Reference', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                    DataColumn(label: Text('Deal #', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                    DataColumn(label: Text('Debit (+) (PKR)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
+                    DataColumn(label: Text('Credit (-) (PKR)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
+                    DataColumn(label: Text('Signed Effect', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
+                    DataColumn(label: Text('Running Balance', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
+                  ],
+                  rows: [
+                    // Opening Balance Row
+                    DataRow(
+                      color: WidgetStateProperty.all(ErpColors.surface.withValues(alpha: 0.5)),
+                      cells: [
+                        DataCell(Text(statement.fromDate?.formatIso() ?? '—', style: const TextStyle(fontSize: 11, color: ErpColors.muted))),
+                        const DataCell(Text('Opening Balance (Prior to period window)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontStyle: FontStyle.italic))),
+                        const DataCell(Text('—', style: TextStyle(fontSize: 11, color: ErpColors.muted))),
+                        const DataCell(Text('—', style: TextStyle(fontSize: 11, color: ErpColors.muted))),
+                        const DataCell(Text('—', style: TextStyle(fontSize: 11, color: ErpColors.muted))),
+                        const DataCell(Text('—', style: TextStyle(fontSize: 11, color: ErpColors.muted))),
+                        DataCell(Text(statement.openingSignedBalance.format(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.navy))),
+                      ],
+                    ),
+                    ...statement.entries.map((e) {
+                      final effectColor = e.signedEffect.isPositive
+                          ? ErpColors.success
+                          : e.signedEffect.isNegative
+                              ? ErpColors.error
+                              : ErpColors.charcoal;
+
+                      return DataRow(
+                        cells: [
+                          DataCell(Text(e.accountingDate, style: const TextStyle(fontSize: 12))),
+                          DataCell(Text(e.description, style: const TextStyle(fontSize: 12))),
+                          DataCell(Text(e.dealNumber ?? '—', style: const TextStyle(fontSize: 11, color: ErpColors.muted))),
+                          DataCell(Text(e.debit.isZero ? '—' : e.debit.format(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500))),
+                          DataCell(Text(e.credit.isZero ? '—' : e.credit.format(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500))),
+                          DataCell(Text(e.signedEffect.format(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: effectColor))),
+                          DataCell(Text(e.runningSignedBalance.format(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.navy))),
+                        ],
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAllPartiesDirectoryView() {
+    final filter = PartyLedgerReportFilter(
+      fromDate: _fromDate,
+      toDate: _toDate,
+      roleFilter: _roleFilter,
+      searchQuery: _searchQuery.isNotEmpty ? _searchQuery : null,
+    );
+
+    final directoryAsync = ref.watch(allPartiesSummaryStreamProvider(filter));
+
+    return directoryAsync.when(
+      loading: () => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(40),
+          child: CircularProgressIndicator(),
+        ),
+      ),
+      error: (err, _) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Text('Error loading party balances: $err', style: const TextStyle(color: ErpColors.error)),
+        ),
+      ),
+      data: (data) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Dealership-wide KPI Cards
+          _buildDealershipSummaryCards(data.summary),
+          const SizedBox(height: 20),
+
+          // Parties Directory Table
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: const BorderSide(color: ErpColors.border),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Party Balances Directory (${data.items.length} parties)',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                      ),
+                      IconButton(
+                        icon: const Icon(LucideIcons.fileSpreadsheet),
+                        tooltip: 'Export Directory CSV (Pure Read)',
+                        onPressed: () => _exportCsvDirectory(data.items, data.summary),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  if (data.items.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(32),
+                      alignment: Alignment.center,
+                      child: const Text('No parties found matching criteria.', style: TextStyle(color: ErpColors.muted)),
+                    )
+                  else
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 800),
+                        child: DataTable(
+                          headingRowColor: WidgetStateProperty.all(ErpColors.surface),
+                          horizontalMargin: 12,
+                          columnSpacing: 16,
+                          columns: const [
+                            DataColumn(label: Text('Party Name', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                            DataColumn(label: Text('Role', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                            DataColumn(label: Text('Phone', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                            DataColumn(label: Text('Total Debits (+)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
+                            DataColumn(label: Text('Total Credits (-)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
+                            DataColumn(label: Text('Net Signed Balance', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
+                            DataColumn(label: Text('Position', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                            DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                          ],
+                          rows: data.items.map((item) {
+                            Color badgeColor;
+                            String badgeLabel;
+                            if (item.isReceivable) {
+                              badgeColor = ErpColors.success;
+                              badgeLabel = 'Receivable';
+                            } else if (item.isPayable) {
+                              badgeColor = ErpColors.error;
+                              badgeLabel = 'Payable';
+                            } else {
+                              badgeColor = ErpColors.muted;
+                              badgeLabel = 'Settled';
+                            }
+
+                            return DataRow(
+                              cells: [
+                                DataCell(
+                                  Text(item.partyName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                  onTap: () => setState(() => _selectedPartyId = item.partyId),
+                                ),
+                                DataCell(Text(item.roleLabel, style: const TextStyle(fontSize: 11, color: ErpColors.slate))),
+                                DataCell(Text(item.phone ?? '—', style: const TextStyle(fontSize: 11, color: ErpColors.muted))),
+                                DataCell(Text(item.totalDebits.format(), style: const TextStyle(fontSize: 12))),
+                                DataCell(Text(item.totalCredits.format(), style: const TextStyle(fontSize: 12))),
+                                DataCell(Text(item.signedBalance.format(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
+                                DataCell(
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: badgeColor.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      badgeLabel,
+                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: badgeColor),
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  TextButton.icon(
+                                    icon: const Icon(LucideIcons.fileText, size: 12),
+                                    label: const Text('Statement', style: TextStyle(fontSize: 11)),
+                                    onPressed: () => setState(() => _selectedPartyId = item.partyId),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDealershipSummaryCards(DealershipPartyLedgerSummary summary) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth = (constraints.maxWidth - 36) / 4;
+
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            _buildKpiCard(
+              title: 'TOTAL PARTIES',
+              value: '${summary.totalPartiesCount}',
+              subtitle: '${summary.receivablePartiesCount} Recv | ${summary.payablePartiesCount} Pay | ${summary.settledPartiesCount} Settled',
+              icon: LucideIcons.users,
+              width: cardWidth.clamp(200.0, 320.0),
+            ),
+            _buildKpiCard(
+              title: 'TOTAL RECEIVABLES',
+              value: summary.totalReceivables.format(),
+              subtitle: 'Owed by customers (+ balances)',
+              icon: LucideIcons.arrowDownLeft,
+              accentColor: ErpColors.success,
+              width: cardWidth.clamp(200.0, 320.0),
+            ),
+            _buildKpiCard(
+              title: 'TOTAL PAYABLES',
+              value: summary.totalPayables.format(),
+              subtitle: 'Owed to suppliers (- balances)',
+              icon: LucideIcons.arrowUpRight,
+              accentColor: ErpColors.error,
+              width: cardWidth.clamp(200.0, 320.0),
+            ),
+            _buildKpiCard(
+              title: 'NET DEALERSHIP POSITION',
+              value: summary.netDealershipPosition.format(),
+              subtitle: summary.netDealershipPosition.isPositive
+                  ? 'Net Receivable (+)'
+                  : summary.netDealershipPosition.isNegative
+                      ? 'Net Payable (-)'
+                      : 'Balanced position',
+              icon: LucideIcons.scale,
+              accentColor: summary.netDealershipPosition.isPositive
+                  ? ErpColors.success
+                  : summary.netDealershipPosition.isNegative
+                      ? ErpColors.error
+                      : ErpColors.navy,
+              width: cardWidth.clamp(200.0, 320.0),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildKpiCard({
+    required String title,
+    required String value,
+    required String subtitle,
+    required IconData icon,
+    Color? accentColor,
+    double? width,
+  }) {
+    final effectiveColor = accentColor ?? ErpColors.navy;
+
+    return Container(
+      width: width,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: ErpColors.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: ErpColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 16, color: effectiveColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  textAlign: TextAlign.right,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ErpColors.muted, letterSpacing: 0.5),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: effectiveColor,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}

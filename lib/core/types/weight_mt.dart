@@ -122,6 +122,9 @@ class WeightMt implements Comparable<WeightMt> {
     return buffer.toString();
   }
 
+  /// Alias for [format].
+  String formatMt({bool includeUnit = true}) => format(includeUnit: includeUnit);
+
   @override
   String toString() => format();
 }

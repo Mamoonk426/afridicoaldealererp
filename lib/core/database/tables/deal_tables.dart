@@ -74,6 +74,25 @@ class Weighments extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Physical destination delivery confirmation events (CT-062).
+class Deliveries extends Table {
+  TextColumn get id => text()();
+  TextColumn get dealId => text().references(Deals, #id)();
+  IntColumn get deliveredWeightKg => integer()();
+  IntColumn get shortageKg => integer().withDefault(const Constant(0))();
+  TextColumn get deliveryDate => text()(); // YYYY-MM-DD
+  TextColumn get status => text()(); // 'confirmed', 'delivered_with_shortage', 'partial', 'rejected'
+  TextColumn get receiverName => text().nullable()();
+  TextColumn get destinationLocation => text().nullable()();
+  TextColumn get receivingSlipNumber => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get confirmedAt => dateTime()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Virtual coal inventory lot tracked per truckload.
 class VirtualInventoryLots extends Table {
   TextColumn get id => text()();

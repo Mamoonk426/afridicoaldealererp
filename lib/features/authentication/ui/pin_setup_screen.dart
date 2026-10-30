@@ -46,9 +46,9 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
       return;
     }
     if (state.createPin != state.confirmPin) {
-      ref.read(pinSetupProvider.notifier).setErrorMessage('PINs do not match. Please re-enter.');
       _confirmController.clear();
       ref.read(pinSetupProvider.notifier).setConfirmPin('');
+      ref.read(pinSetupProvider.notifier).setErrorMessage('PINs do not match. Please re-enter.');
       _confirmFocus.requestFocus();
       return;
     }

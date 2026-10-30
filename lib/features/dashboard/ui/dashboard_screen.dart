@@ -8,68 +8,118 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCompact = MediaQuery.sizeOf(context).width < 768;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(ErpSpacing.page),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Operational Dashboard',
-                      style: Theme.of(context).textTheme.headlineLarge,
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Real-time inventory, working capital, and active trade positions.',
-                      style: TextStyle(color: ErpColors.muted, fontSize: 14),
-                    ),
-                  ],
+          if (isCompact) ...[
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Operational Dashboard',
+                  style: Theme.of(context).textTheme.headlineLarge,
                 ),
-              ),
-              const SizedBox(width: 16),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: ErpColors.amberSurface,
-                  borderRadius: BorderRadius.circular(ErpRadii.control),
-                  border: Border.all(color: ErpColors.amber.withValues(alpha: 0.3)),
+                const SizedBox(height: 4),
+                const Text(
+                  'Real-time inventory, working capital, and active trade positions.',
+                  style: TextStyle(color: ErpColors.muted, fontSize: 14),
                 ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(LucideIcons.calendar, size: 14, color: ErpColors.amberDark),
-                    SizedBox(width: 6),
-                    Text(
-                      'PKR Baseline • Metric Ton (MT)',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: ErpColors.amberDark,
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: ErpColors.amberSurface,
+                    borderRadius: BorderRadius.circular(ErpRadii.control),
+                    border: Border.all(color: ErpColors.amber.withValues(alpha: 0.3)),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.calendar, size: 14, color: ErpColors.amberDark),
+                      SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'PKR Baseline • Metric Ton (MT)',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: ErpColors.amberDark,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ] else ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Operational Dashboard',
+                        style: Theme.of(context).textTheme.headlineLarge,
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Real-time inventory, working capital, and active trade positions.',
+                        style: TextStyle(color: ErpColors.muted, fontSize: 14),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: ErpColors.amberSurface,
+                    borderRadius: BorderRadius.circular(ErpRadii.control),
+                    border: Border.all(color: ErpColors.amber.withValues(alpha: 0.3)),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.calendar, size: 14, color: ErpColors.amberDark),
+                      SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'PKR Baseline • Metric Ton (MT)',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: ErpColors.amberDark,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 24),
           // 4 Core KPI Summary Cards
           LayoutBuilder(
             builder: (context, constraints) {
               final isWide = constraints.maxWidth >= 900;
+              final isCompact = constraints.maxWidth < 600;
               return GridView.count(
-                crossAxisCount: isWide ? 4 : 2,
+                crossAxisCount: isWide ? 4 : (isCompact ? 1 : 2),
                 crossAxisSpacing: 16,
                 mainAxisSpacing: 16,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                childAspectRatio: isWide ? 1.7 : 1.3,
+                childAspectRatio: isWide ? 1.7 : (isCompact ? 2.5 : 1.3),
                 children: const [
                   _KpiCard(
                     title: 'Virtual Inventory',
@@ -122,12 +172,15 @@ class DashboardScreen extends StatelessWidget {
                         child: const Icon(LucideIcons.activity, color: ErpColors.amber, size: 20),
                       ),
                       const SizedBox(width: 12),
-                      const Text(
-                        'Recent Trade Position',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: ErpColors.charcoal,
+                      const Expanded(
+                        child: Text(
+                          'Recent Trade Position',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: ErpColors.charcoal,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -191,7 +244,7 @@ class _KpiCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:afridicoaldealererp/core/security/pin_storage_service.dart';
+import 'package:afridicoaldealererp/features/authentication/providers/auth_state_provider.dart';
 import 'package:afridicoaldealererp/features/authentication/providers/pin_setup_provider.dart';
 
 void main() {
@@ -48,6 +49,12 @@ void main() {
       notifier.setConfirmPin('654321');
       expect(container.read(pinSetupProvider).isValid, isFalse);
 
+      // Non-digit input is invalid
+      notifier.setCreatePin('12345a');
+      notifier.setConfirmPin('12345a');
+      expect(container.read(pinSetupProvider).isValid, isFalse);
+
+      notifier.setCreatePin('123456');
       notifier.setConfirmPin('123456');
       expect(container.read(pinSetupProvider).isValid, isTrue);
     });
@@ -64,6 +71,9 @@ void main() {
 
       final service = container.read(pinStorageServiceProvider);
       expect(await service.hasEnrolledPin(), isTrue);
+
+      final authState = container.read(appAuthStateProvider);
+      expect(authState.hasEnrolledPin, isTrue);
     });
 
     test('savePin returns false when state is invalid', () async {

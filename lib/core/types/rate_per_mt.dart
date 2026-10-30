@@ -28,8 +28,9 @@ class RatePerMt implements Comparable<RatePerMt> {
     var cleaned = raw
         .replaceAll('Rs', '')
         .replaceAll('PKR', '')
-        .replaceAll('/MT', '')
-        .replaceAll('/mt', '')
+        .replaceAll('MT', '')
+        .replaceAll('mt', '')
+        .replaceAll('/', '')
         .replaceAll(',', '')
         .replaceAll(' ', '')
         .trim();

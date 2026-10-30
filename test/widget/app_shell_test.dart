@@ -4,10 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:afridicoaldealererp/app/shell/app_shell.dart';
 import 'package:afridicoaldealererp/app/shell/widgets/desktop_sidebar.dart';
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
+import 'package:afridicoaldealererp/features/deals/providers/deal_providers.dart';
 
 void main() {
   Widget createTestWidget({Size size = const Size(1440, 900)}) {
     return ProviderScope(
+      overrides: [
+        dealsStreamProvider.overrideWith((ref) => Stream.value([])),
+      ],
       child: MaterialApp(
         theme: AppTheme.light,
         home: MediaQuery(

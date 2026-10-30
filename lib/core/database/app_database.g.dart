@@ -6863,6 +6863,753 @@ class WeighmentsCompanion extends UpdateCompanion<Weighment> {
   }
 }
 
+class $DeliveriesTable extends Deliveries
+    with TableInfo<$DeliveriesTable, Delivery> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DeliveriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dealIdMeta = const VerificationMeta('dealId');
+  @override
+  late final GeneratedColumn<String> dealId = GeneratedColumn<String>(
+    'deal_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES deals (id)',
+    ),
+  );
+  static const VerificationMeta _deliveredWeightKgMeta = const VerificationMeta(
+    'deliveredWeightKg',
+  );
+  @override
+  late final GeneratedColumn<int> deliveredWeightKg = GeneratedColumn<int>(
+    'delivered_weight_kg',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _shortageKgMeta = const VerificationMeta(
+    'shortageKg',
+  );
+  @override
+  late final GeneratedColumn<int> shortageKg = GeneratedColumn<int>(
+    'shortage_kg',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deliveryDateMeta = const VerificationMeta(
+    'deliveryDate',
+  );
+  @override
+  late final GeneratedColumn<String> deliveryDate = GeneratedColumn<String>(
+    'delivery_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _receiverNameMeta = const VerificationMeta(
+    'receiverName',
+  );
+  @override
+  late final GeneratedColumn<String> receiverName = GeneratedColumn<String>(
+    'receiver_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _destinationLocationMeta =
+      const VerificationMeta('destinationLocation');
+  @override
+  late final GeneratedColumn<String> destinationLocation =
+      GeneratedColumn<String>(
+        'destination_location',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _receivingSlipNumberMeta =
+      const VerificationMeta('receivingSlipNumber');
+  @override
+  late final GeneratedColumn<String> receivingSlipNumber =
+      GeneratedColumn<String>(
+        'receiving_slip_number',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _confirmedAtMeta = const VerificationMeta(
+    'confirmedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> confirmedAt = GeneratedColumn<DateTime>(
+    'confirmed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    dealId,
+    deliveredWeightKg,
+    shortageKg,
+    deliveryDate,
+    status,
+    receiverName,
+    destinationLocation,
+    receivingSlipNumber,
+    notes,
+    confirmedAt,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'deliveries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Delivery> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deal_id')) {
+      context.handle(
+        _dealIdMeta,
+        dealId.isAcceptableOrUnknown(data['deal_id']!, _dealIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dealIdMeta);
+    }
+    if (data.containsKey('delivered_weight_kg')) {
+      context.handle(
+        _deliveredWeightKgMeta,
+        deliveredWeightKg.isAcceptableOrUnknown(
+          data['delivered_weight_kg']!,
+          _deliveredWeightKgMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_deliveredWeightKgMeta);
+    }
+    if (data.containsKey('shortage_kg')) {
+      context.handle(
+        _shortageKgMeta,
+        shortageKg.isAcceptableOrUnknown(data['shortage_kg']!, _shortageKgMeta),
+      );
+    }
+    if (data.containsKey('delivery_date')) {
+      context.handle(
+        _deliveryDateMeta,
+        deliveryDate.isAcceptableOrUnknown(
+          data['delivery_date']!,
+          _deliveryDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_deliveryDateMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('receiver_name')) {
+      context.handle(
+        _receiverNameMeta,
+        receiverName.isAcceptableOrUnknown(
+          data['receiver_name']!,
+          _receiverNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('destination_location')) {
+      context.handle(
+        _destinationLocationMeta,
+        destinationLocation.isAcceptableOrUnknown(
+          data['destination_location']!,
+          _destinationLocationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('receiving_slip_number')) {
+      context.handle(
+        _receivingSlipNumberMeta,
+        receivingSlipNumber.isAcceptableOrUnknown(
+          data['receiving_slip_number']!,
+          _receivingSlipNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('confirmed_at')) {
+      context.handle(
+        _confirmedAtMeta,
+        confirmedAt.isAcceptableOrUnknown(
+          data['confirmed_at']!,
+          _confirmedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_confirmedAtMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Delivery map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Delivery(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      dealId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deal_id'],
+      )!,
+      deliveredWeightKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}delivered_weight_kg'],
+      )!,
+      shortageKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}shortage_kg'],
+      )!,
+      deliveryDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}delivery_date'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      receiverName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}receiver_name'],
+      ),
+      destinationLocation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}destination_location'],
+      ),
+      receivingSlipNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}receiving_slip_number'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      confirmedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}confirmed_at'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DeliveriesTable createAlias(String alias) {
+    return $DeliveriesTable(attachedDatabase, alias);
+  }
+}
+
+class Delivery extends DataClass implements Insertable<Delivery> {
+  final String id;
+  final String dealId;
+  final int deliveredWeightKg;
+  final int shortageKg;
+  final String deliveryDate;
+  final String status;
+  final String? receiverName;
+  final String? destinationLocation;
+  final String? receivingSlipNumber;
+  final String? notes;
+  final DateTime confirmedAt;
+  final DateTime createdAt;
+  const Delivery({
+    required this.id,
+    required this.dealId,
+    required this.deliveredWeightKg,
+    required this.shortageKg,
+    required this.deliveryDate,
+    required this.status,
+    this.receiverName,
+    this.destinationLocation,
+    this.receivingSlipNumber,
+    this.notes,
+    required this.confirmedAt,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deal_id'] = Variable<String>(dealId);
+    map['delivered_weight_kg'] = Variable<int>(deliveredWeightKg);
+    map['shortage_kg'] = Variable<int>(shortageKg);
+    map['delivery_date'] = Variable<String>(deliveryDate);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || receiverName != null) {
+      map['receiver_name'] = Variable<String>(receiverName);
+    }
+    if (!nullToAbsent || destinationLocation != null) {
+      map['destination_location'] = Variable<String>(destinationLocation);
+    }
+    if (!nullToAbsent || receivingSlipNumber != null) {
+      map['receiving_slip_number'] = Variable<String>(receivingSlipNumber);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['confirmed_at'] = Variable<DateTime>(confirmedAt);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  DeliveriesCompanion toCompanion(bool nullToAbsent) {
+    return DeliveriesCompanion(
+      id: Value(id),
+      dealId: Value(dealId),
+      deliveredWeightKg: Value(deliveredWeightKg),
+      shortageKg: Value(shortageKg),
+      deliveryDate: Value(deliveryDate),
+      status: Value(status),
+      receiverName: receiverName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(receiverName),
+      destinationLocation: destinationLocation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(destinationLocation),
+      receivingSlipNumber: receivingSlipNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(receivingSlipNumber),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      confirmedAt: Value(confirmedAt),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory Delivery.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Delivery(
+      id: serializer.fromJson<String>(json['id']),
+      dealId: serializer.fromJson<String>(json['dealId']),
+      deliveredWeightKg: serializer.fromJson<int>(json['deliveredWeightKg']),
+      shortageKg: serializer.fromJson<int>(json['shortageKg']),
+      deliveryDate: serializer.fromJson<String>(json['deliveryDate']),
+      status: serializer.fromJson<String>(json['status']),
+      receiverName: serializer.fromJson<String?>(json['receiverName']),
+      destinationLocation: serializer.fromJson<String?>(
+        json['destinationLocation'],
+      ),
+      receivingSlipNumber: serializer.fromJson<String?>(
+        json['receivingSlipNumber'],
+      ),
+      notes: serializer.fromJson<String?>(json['notes']),
+      confirmedAt: serializer.fromJson<DateTime>(json['confirmedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'dealId': serializer.toJson<String>(dealId),
+      'deliveredWeightKg': serializer.toJson<int>(deliveredWeightKg),
+      'shortageKg': serializer.toJson<int>(shortageKg),
+      'deliveryDate': serializer.toJson<String>(deliveryDate),
+      'status': serializer.toJson<String>(status),
+      'receiverName': serializer.toJson<String?>(receiverName),
+      'destinationLocation': serializer.toJson<String?>(destinationLocation),
+      'receivingSlipNumber': serializer.toJson<String?>(receivingSlipNumber),
+      'notes': serializer.toJson<String?>(notes),
+      'confirmedAt': serializer.toJson<DateTime>(confirmedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  Delivery copyWith({
+    String? id,
+    String? dealId,
+    int? deliveredWeightKg,
+    int? shortageKg,
+    String? deliveryDate,
+    String? status,
+    Value<String?> receiverName = const Value.absent(),
+    Value<String?> destinationLocation = const Value.absent(),
+    Value<String?> receivingSlipNumber = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    DateTime? confirmedAt,
+    DateTime? createdAt,
+  }) => Delivery(
+    id: id ?? this.id,
+    dealId: dealId ?? this.dealId,
+    deliveredWeightKg: deliveredWeightKg ?? this.deliveredWeightKg,
+    shortageKg: shortageKg ?? this.shortageKg,
+    deliveryDate: deliveryDate ?? this.deliveryDate,
+    status: status ?? this.status,
+    receiverName: receiverName.present ? receiverName.value : this.receiverName,
+    destinationLocation: destinationLocation.present
+        ? destinationLocation.value
+        : this.destinationLocation,
+    receivingSlipNumber: receivingSlipNumber.present
+        ? receivingSlipNumber.value
+        : this.receivingSlipNumber,
+    notes: notes.present ? notes.value : this.notes,
+    confirmedAt: confirmedAt ?? this.confirmedAt,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  Delivery copyWithCompanion(DeliveriesCompanion data) {
+    return Delivery(
+      id: data.id.present ? data.id.value : this.id,
+      dealId: data.dealId.present ? data.dealId.value : this.dealId,
+      deliveredWeightKg: data.deliveredWeightKg.present
+          ? data.deliveredWeightKg.value
+          : this.deliveredWeightKg,
+      shortageKg: data.shortageKg.present
+          ? data.shortageKg.value
+          : this.shortageKg,
+      deliveryDate: data.deliveryDate.present
+          ? data.deliveryDate.value
+          : this.deliveryDate,
+      status: data.status.present ? data.status.value : this.status,
+      receiverName: data.receiverName.present
+          ? data.receiverName.value
+          : this.receiverName,
+      destinationLocation: data.destinationLocation.present
+          ? data.destinationLocation.value
+          : this.destinationLocation,
+      receivingSlipNumber: data.receivingSlipNumber.present
+          ? data.receivingSlipNumber.value
+          : this.receivingSlipNumber,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      confirmedAt: data.confirmedAt.present
+          ? data.confirmedAt.value
+          : this.confirmedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Delivery(')
+          ..write('id: $id, ')
+          ..write('dealId: $dealId, ')
+          ..write('deliveredWeightKg: $deliveredWeightKg, ')
+          ..write('shortageKg: $shortageKg, ')
+          ..write('deliveryDate: $deliveryDate, ')
+          ..write('status: $status, ')
+          ..write('receiverName: $receiverName, ')
+          ..write('destinationLocation: $destinationLocation, ')
+          ..write('receivingSlipNumber: $receivingSlipNumber, ')
+          ..write('notes: $notes, ')
+          ..write('confirmedAt: $confirmedAt, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    dealId,
+    deliveredWeightKg,
+    shortageKg,
+    deliveryDate,
+    status,
+    receiverName,
+    destinationLocation,
+    receivingSlipNumber,
+    notes,
+    confirmedAt,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Delivery &&
+          other.id == this.id &&
+          other.dealId == this.dealId &&
+          other.deliveredWeightKg == this.deliveredWeightKg &&
+          other.shortageKg == this.shortageKg &&
+          other.deliveryDate == this.deliveryDate &&
+          other.status == this.status &&
+          other.receiverName == this.receiverName &&
+          other.destinationLocation == this.destinationLocation &&
+          other.receivingSlipNumber == this.receivingSlipNumber &&
+          other.notes == this.notes &&
+          other.confirmedAt == this.confirmedAt &&
+          other.createdAt == this.createdAt);
+}
+
+class DeliveriesCompanion extends UpdateCompanion<Delivery> {
+  final Value<String> id;
+  final Value<String> dealId;
+  final Value<int> deliveredWeightKg;
+  final Value<int> shortageKg;
+  final Value<String> deliveryDate;
+  final Value<String> status;
+  final Value<String?> receiverName;
+  final Value<String?> destinationLocation;
+  final Value<String?> receivingSlipNumber;
+  final Value<String?> notes;
+  final Value<DateTime> confirmedAt;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const DeliveriesCompanion({
+    this.id = const Value.absent(),
+    this.dealId = const Value.absent(),
+    this.deliveredWeightKg = const Value.absent(),
+    this.shortageKg = const Value.absent(),
+    this.deliveryDate = const Value.absent(),
+    this.status = const Value.absent(),
+    this.receiverName = const Value.absent(),
+    this.destinationLocation = const Value.absent(),
+    this.receivingSlipNumber = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.confirmedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DeliveriesCompanion.insert({
+    required String id,
+    required String dealId,
+    required int deliveredWeightKg,
+    this.shortageKg = const Value.absent(),
+    required String deliveryDate,
+    required String status,
+    this.receiverName = const Value.absent(),
+    this.destinationLocation = const Value.absent(),
+    this.receivingSlipNumber = const Value.absent(),
+    this.notes = const Value.absent(),
+    required DateTime confirmedAt,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       dealId = Value(dealId),
+       deliveredWeightKg = Value(deliveredWeightKg),
+       deliveryDate = Value(deliveryDate),
+       status = Value(status),
+       confirmedAt = Value(confirmedAt),
+       createdAt = Value(createdAt);
+  static Insertable<Delivery> custom({
+    Expression<String>? id,
+    Expression<String>? dealId,
+    Expression<int>? deliveredWeightKg,
+    Expression<int>? shortageKg,
+    Expression<String>? deliveryDate,
+    Expression<String>? status,
+    Expression<String>? receiverName,
+    Expression<String>? destinationLocation,
+    Expression<String>? receivingSlipNumber,
+    Expression<String>? notes,
+    Expression<DateTime>? confirmedAt,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dealId != null) 'deal_id': dealId,
+      if (deliveredWeightKg != null) 'delivered_weight_kg': deliveredWeightKg,
+      if (shortageKg != null) 'shortage_kg': shortageKg,
+      if (deliveryDate != null) 'delivery_date': deliveryDate,
+      if (status != null) 'status': status,
+      if (receiverName != null) 'receiver_name': receiverName,
+      if (destinationLocation != null)
+        'destination_location': destinationLocation,
+      if (receivingSlipNumber != null)
+        'receiving_slip_number': receivingSlipNumber,
+      if (notes != null) 'notes': notes,
+      if (confirmedAt != null) 'confirmed_at': confirmedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DeliveriesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? dealId,
+    Value<int>? deliveredWeightKg,
+    Value<int>? shortageKg,
+    Value<String>? deliveryDate,
+    Value<String>? status,
+    Value<String?>? receiverName,
+    Value<String?>? destinationLocation,
+    Value<String?>? receivingSlipNumber,
+    Value<String?>? notes,
+    Value<DateTime>? confirmedAt,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return DeliveriesCompanion(
+      id: id ?? this.id,
+      dealId: dealId ?? this.dealId,
+      deliveredWeightKg: deliveredWeightKg ?? this.deliveredWeightKg,
+      shortageKg: shortageKg ?? this.shortageKg,
+      deliveryDate: deliveryDate ?? this.deliveryDate,
+      status: status ?? this.status,
+      receiverName: receiverName ?? this.receiverName,
+      destinationLocation: destinationLocation ?? this.destinationLocation,
+      receivingSlipNumber: receivingSlipNumber ?? this.receivingSlipNumber,
+      notes: notes ?? this.notes,
+      confirmedAt: confirmedAt ?? this.confirmedAt,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (dealId.present) {
+      map['deal_id'] = Variable<String>(dealId.value);
+    }
+    if (deliveredWeightKg.present) {
+      map['delivered_weight_kg'] = Variable<int>(deliveredWeightKg.value);
+    }
+    if (shortageKg.present) {
+      map['shortage_kg'] = Variable<int>(shortageKg.value);
+    }
+    if (deliveryDate.present) {
+      map['delivery_date'] = Variable<String>(deliveryDate.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (receiverName.present) {
+      map['receiver_name'] = Variable<String>(receiverName.value);
+    }
+    if (destinationLocation.present) {
+      map['destination_location'] = Variable<String>(destinationLocation.value);
+    }
+    if (receivingSlipNumber.present) {
+      map['receiving_slip_number'] = Variable<String>(
+        receivingSlipNumber.value,
+      );
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (confirmedAt.present) {
+      map['confirmed_at'] = Variable<DateTime>(confirmedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeliveriesCompanion(')
+          ..write('id: $id, ')
+          ..write('dealId: $dealId, ')
+          ..write('deliveredWeightKg: $deliveredWeightKg, ')
+          ..write('shortageKg: $shortageKg, ')
+          ..write('deliveryDate: $deliveryDate, ')
+          ..write('status: $status, ')
+          ..write('receiverName: $receiverName, ')
+          ..write('destinationLocation: $destinationLocation, ')
+          ..write('receivingSlipNumber: $receivingSlipNumber, ')
+          ..write('notes: $notes, ')
+          ..write('confirmedAt: $confirmedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $VirtualInventoryLotsTable extends VirtualInventoryLots
     with TableInfo<$VirtualInventoryLotsTable, VirtualInventoryLot> {
   @override
@@ -10929,6 +11676,18 @@ class $SyncOutboxTable extends SyncOutbox
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _payloadHashMeta = const VerificationMeta(
+    'payloadHash',
+  );
+  @override
+  late final GeneratedColumn<String> payloadHash = GeneratedColumn<String>(
+    'payload_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
@@ -10962,6 +11721,51 @@ class $SyncOutboxTable extends SyncOutbox
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _nextRetryAtMeta = const VerificationMeta(
+    'nextRetryAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> nextRetryAt = GeneratedColumn<DateTime>(
+    'next_retry_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dealerIdMeta = const VerificationMeta(
+    'dealerId',
+  );
+  @override
+  late final GeneratedColumn<String> dealerId = GeneratedColumn<String>(
+    'dealer_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deviceIdMeta = const VerificationMeta(
+    'deviceId',
+  );
+  @override
+  late final GeneratedColumn<String> deviceId = GeneratedColumn<String>(
+    'device_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _schemaVersionMeta = const VerificationMeta(
+    'schemaVersion',
+  );
+  @override
+  late final GeneratedColumn<int> schemaVersion = GeneratedColumn<int>(
+    'schema_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -10984,6 +11788,28 @@ class $SyncOutboxTable extends SyncOutbox
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _remoteCommitIdMeta = const VerificationMeta(
+    'remoteCommitId',
+  );
+  @override
+  late final GeneratedColumn<String> remoteCommitId = GeneratedColumn<String>(
+    'remote_commit_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _remoteAckJsonMeta = const VerificationMeta(
+    'remoteAckJson',
+  );
+  @override
+  late final GeneratedColumn<String> remoteAckJson = GeneratedColumn<String>(
+    'remote_ack_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -10992,11 +11818,18 @@ class $SyncOutboxTable extends SyncOutbox
     aggregateId,
     eventType,
     payloadJson,
+    payloadHash,
     status,
     retryCount,
     lastError,
+    nextRetryAt,
+    dealerId,
+    deviceId,
+    schemaVersion,
     createdAt,
     syncedAt,
+    remoteCommitId,
+    remoteAckJson,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -11067,6 +11900,15 @@ class $SyncOutboxTable extends SyncOutbox
     } else if (isInserting) {
       context.missing(_payloadJsonMeta);
     }
+    if (data.containsKey('payload_hash')) {
+      context.handle(
+        _payloadHashMeta,
+        payloadHash.isAcceptableOrUnknown(
+          data['payload_hash']!,
+          _payloadHashMeta,
+        ),
+      );
+    }
     if (data.containsKey('status')) {
       context.handle(
         _statusMeta,
@@ -11085,6 +11927,36 @@ class $SyncOutboxTable extends SyncOutbox
         lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
       );
     }
+    if (data.containsKey('next_retry_at')) {
+      context.handle(
+        _nextRetryAtMeta,
+        nextRetryAt.isAcceptableOrUnknown(
+          data['next_retry_at']!,
+          _nextRetryAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('dealer_id')) {
+      context.handle(
+        _dealerIdMeta,
+        dealerId.isAcceptableOrUnknown(data['dealer_id']!, _dealerIdMeta),
+      );
+    }
+    if (data.containsKey('device_id')) {
+      context.handle(
+        _deviceIdMeta,
+        deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta),
+      );
+    }
+    if (data.containsKey('schema_version')) {
+      context.handle(
+        _schemaVersionMeta,
+        schemaVersion.isAcceptableOrUnknown(
+          data['schema_version']!,
+          _schemaVersionMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -11097,6 +11969,24 @@ class $SyncOutboxTable extends SyncOutbox
       context.handle(
         _syncedAtMeta,
         syncedAt.isAcceptableOrUnknown(data['synced_at']!, _syncedAtMeta),
+      );
+    }
+    if (data.containsKey('remote_commit_id')) {
+      context.handle(
+        _remoteCommitIdMeta,
+        remoteCommitId.isAcceptableOrUnknown(
+          data['remote_commit_id']!,
+          _remoteCommitIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('remote_ack_json')) {
+      context.handle(
+        _remoteAckJsonMeta,
+        remoteAckJson.isAcceptableOrUnknown(
+          data['remote_ack_json']!,
+          _remoteAckJsonMeta,
+        ),
       );
     }
     return context;
@@ -11132,6 +12022,10 @@ class $SyncOutboxTable extends SyncOutbox
         DriftSqlType.string,
         data['${effectivePrefix}payload_json'],
       )!,
+      payloadHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_hash'],
+      )!,
       status: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}status'],
@@ -11144,6 +12038,22 @@ class $SyncOutboxTable extends SyncOutbox
         DriftSqlType.string,
         data['${effectivePrefix}last_error'],
       ),
+      nextRetryAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}next_retry_at'],
+      ),
+      dealerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dealer_id'],
+      ),
+      deviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_id'],
+      ),
+      schemaVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}schema_version'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -11151,6 +12061,14 @@ class $SyncOutboxTable extends SyncOutbox
       syncedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}synced_at'],
+      ),
+      remoteCommitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_commit_id'],
+      ),
+      remoteAckJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_ack_json'],
       ),
     );
   }
@@ -11168,11 +12086,18 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
   final String aggregateId;
   final String eventType;
   final String payloadJson;
+  final String payloadHash;
   final String status;
   final int retryCount;
   final String? lastError;
+  final DateTime? nextRetryAt;
+  final String? dealerId;
+  final String? deviceId;
+  final int schemaVersion;
   final DateTime createdAt;
   final DateTime? syncedAt;
+  final String? remoteCommitId;
+  final String? remoteAckJson;
   const SyncOutboxData({
     required this.id,
     required this.operationId,
@@ -11180,11 +12105,18 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
     required this.aggregateId,
     required this.eventType,
     required this.payloadJson,
+    required this.payloadHash,
     required this.status,
     required this.retryCount,
     this.lastError,
+    this.nextRetryAt,
+    this.dealerId,
+    this.deviceId,
+    required this.schemaVersion,
     required this.createdAt,
     this.syncedAt,
+    this.remoteCommitId,
+    this.remoteAckJson,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -11195,14 +12127,31 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
     map['aggregate_id'] = Variable<String>(aggregateId);
     map['event_type'] = Variable<String>(eventType);
     map['payload_json'] = Variable<String>(payloadJson);
+    map['payload_hash'] = Variable<String>(payloadHash);
     map['status'] = Variable<String>(status);
     map['retry_count'] = Variable<int>(retryCount);
     if (!nullToAbsent || lastError != null) {
       map['last_error'] = Variable<String>(lastError);
     }
+    if (!nullToAbsent || nextRetryAt != null) {
+      map['next_retry_at'] = Variable<DateTime>(nextRetryAt);
+    }
+    if (!nullToAbsent || dealerId != null) {
+      map['dealer_id'] = Variable<String>(dealerId);
+    }
+    if (!nullToAbsent || deviceId != null) {
+      map['device_id'] = Variable<String>(deviceId);
+    }
+    map['schema_version'] = Variable<int>(schemaVersion);
     map['created_at'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || syncedAt != null) {
       map['synced_at'] = Variable<DateTime>(syncedAt);
+    }
+    if (!nullToAbsent || remoteCommitId != null) {
+      map['remote_commit_id'] = Variable<String>(remoteCommitId);
+    }
+    if (!nullToAbsent || remoteAckJson != null) {
+      map['remote_ack_json'] = Variable<String>(remoteAckJson);
     }
     return map;
   }
@@ -11215,15 +12164,32 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
       aggregateId: Value(aggregateId),
       eventType: Value(eventType),
       payloadJson: Value(payloadJson),
+      payloadHash: Value(payloadHash),
       status: Value(status),
       retryCount: Value(retryCount),
       lastError: lastError == null && nullToAbsent
           ? const Value.absent()
           : Value(lastError),
+      nextRetryAt: nextRetryAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextRetryAt),
+      dealerId: dealerId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dealerId),
+      deviceId: deviceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deviceId),
+      schemaVersion: Value(schemaVersion),
       createdAt: Value(createdAt),
       syncedAt: syncedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(syncedAt),
+      remoteCommitId: remoteCommitId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteCommitId),
+      remoteAckJson: remoteAckJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteAckJson),
     );
   }
 
@@ -11239,11 +12205,18 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
       aggregateId: serializer.fromJson<String>(json['aggregateId']),
       eventType: serializer.fromJson<String>(json['eventType']),
       payloadJson: serializer.fromJson<String>(json['payloadJson']),
+      payloadHash: serializer.fromJson<String>(json['payloadHash']),
       status: serializer.fromJson<String>(json['status']),
       retryCount: serializer.fromJson<int>(json['retryCount']),
       lastError: serializer.fromJson<String?>(json['lastError']),
+      nextRetryAt: serializer.fromJson<DateTime?>(json['nextRetryAt']),
+      dealerId: serializer.fromJson<String?>(json['dealerId']),
+      deviceId: serializer.fromJson<String?>(json['deviceId']),
+      schemaVersion: serializer.fromJson<int>(json['schemaVersion']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       syncedAt: serializer.fromJson<DateTime?>(json['syncedAt']),
+      remoteCommitId: serializer.fromJson<String?>(json['remoteCommitId']),
+      remoteAckJson: serializer.fromJson<String?>(json['remoteAckJson']),
     );
   }
   @override
@@ -11256,11 +12229,18 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
       'aggregateId': serializer.toJson<String>(aggregateId),
       'eventType': serializer.toJson<String>(eventType),
       'payloadJson': serializer.toJson<String>(payloadJson),
+      'payloadHash': serializer.toJson<String>(payloadHash),
       'status': serializer.toJson<String>(status),
       'retryCount': serializer.toJson<int>(retryCount),
       'lastError': serializer.toJson<String?>(lastError),
+      'nextRetryAt': serializer.toJson<DateTime?>(nextRetryAt),
+      'dealerId': serializer.toJson<String?>(dealerId),
+      'deviceId': serializer.toJson<String?>(deviceId),
+      'schemaVersion': serializer.toJson<int>(schemaVersion),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'syncedAt': serializer.toJson<DateTime?>(syncedAt),
+      'remoteCommitId': serializer.toJson<String?>(remoteCommitId),
+      'remoteAckJson': serializer.toJson<String?>(remoteAckJson),
     };
   }
 
@@ -11271,11 +12251,18 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
     String? aggregateId,
     String? eventType,
     String? payloadJson,
+    String? payloadHash,
     String? status,
     int? retryCount,
     Value<String?> lastError = const Value.absent(),
+    Value<DateTime?> nextRetryAt = const Value.absent(),
+    Value<String?> dealerId = const Value.absent(),
+    Value<String?> deviceId = const Value.absent(),
+    int? schemaVersion,
     DateTime? createdAt,
     Value<DateTime?> syncedAt = const Value.absent(),
+    Value<String?> remoteCommitId = const Value.absent(),
+    Value<String?> remoteAckJson = const Value.absent(),
   }) => SyncOutboxData(
     id: id ?? this.id,
     operationId: operationId ?? this.operationId,
@@ -11283,11 +12270,22 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
     aggregateId: aggregateId ?? this.aggregateId,
     eventType: eventType ?? this.eventType,
     payloadJson: payloadJson ?? this.payloadJson,
+    payloadHash: payloadHash ?? this.payloadHash,
     status: status ?? this.status,
     retryCount: retryCount ?? this.retryCount,
     lastError: lastError.present ? lastError.value : this.lastError,
+    nextRetryAt: nextRetryAt.present ? nextRetryAt.value : this.nextRetryAt,
+    dealerId: dealerId.present ? dealerId.value : this.dealerId,
+    deviceId: deviceId.present ? deviceId.value : this.deviceId,
+    schemaVersion: schemaVersion ?? this.schemaVersion,
     createdAt: createdAt ?? this.createdAt,
     syncedAt: syncedAt.present ? syncedAt.value : this.syncedAt,
+    remoteCommitId: remoteCommitId.present
+        ? remoteCommitId.value
+        : this.remoteCommitId,
+    remoteAckJson: remoteAckJson.present
+        ? remoteAckJson.value
+        : this.remoteAckJson,
   );
   SyncOutboxData copyWithCompanion(SyncOutboxCompanion data) {
     return SyncOutboxData(
@@ -11305,13 +12303,30 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
       payloadJson: data.payloadJson.present
           ? data.payloadJson.value
           : this.payloadJson,
+      payloadHash: data.payloadHash.present
+          ? data.payloadHash.value
+          : this.payloadHash,
       status: data.status.present ? data.status.value : this.status,
       retryCount: data.retryCount.present
           ? data.retryCount.value
           : this.retryCount,
       lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      nextRetryAt: data.nextRetryAt.present
+          ? data.nextRetryAt.value
+          : this.nextRetryAt,
+      dealerId: data.dealerId.present ? data.dealerId.value : this.dealerId,
+      deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
+      schemaVersion: data.schemaVersion.present
+          ? data.schemaVersion.value
+          : this.schemaVersion,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
+      remoteCommitId: data.remoteCommitId.present
+          ? data.remoteCommitId.value
+          : this.remoteCommitId,
+      remoteAckJson: data.remoteAckJson.present
+          ? data.remoteAckJson.value
+          : this.remoteAckJson,
     );
   }
 
@@ -11324,11 +12339,18 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
           ..write('aggregateId: $aggregateId, ')
           ..write('eventType: $eventType, ')
           ..write('payloadJson: $payloadJson, ')
+          ..write('payloadHash: $payloadHash, ')
           ..write('status: $status, ')
           ..write('retryCount: $retryCount, ')
           ..write('lastError: $lastError, ')
+          ..write('nextRetryAt: $nextRetryAt, ')
+          ..write('dealerId: $dealerId, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('schemaVersion: $schemaVersion, ')
           ..write('createdAt: $createdAt, ')
-          ..write('syncedAt: $syncedAt')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('remoteCommitId: $remoteCommitId, ')
+          ..write('remoteAckJson: $remoteAckJson')
           ..write(')'))
         .toString();
   }
@@ -11341,11 +12363,18 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
     aggregateId,
     eventType,
     payloadJson,
+    payloadHash,
     status,
     retryCount,
     lastError,
+    nextRetryAt,
+    dealerId,
+    deviceId,
+    schemaVersion,
     createdAt,
     syncedAt,
+    remoteCommitId,
+    remoteAckJson,
   );
   @override
   bool operator ==(Object other) =>
@@ -11357,11 +12386,18 @@ class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
           other.aggregateId == this.aggregateId &&
           other.eventType == this.eventType &&
           other.payloadJson == this.payloadJson &&
+          other.payloadHash == this.payloadHash &&
           other.status == this.status &&
           other.retryCount == this.retryCount &&
           other.lastError == this.lastError &&
+          other.nextRetryAt == this.nextRetryAt &&
+          other.dealerId == this.dealerId &&
+          other.deviceId == this.deviceId &&
+          other.schemaVersion == this.schemaVersion &&
           other.createdAt == this.createdAt &&
-          other.syncedAt == this.syncedAt);
+          other.syncedAt == this.syncedAt &&
+          other.remoteCommitId == this.remoteCommitId &&
+          other.remoteAckJson == this.remoteAckJson);
 }
 
 class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
@@ -11371,11 +12407,18 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
   final Value<String> aggregateId;
   final Value<String> eventType;
   final Value<String> payloadJson;
+  final Value<String> payloadHash;
   final Value<String> status;
   final Value<int> retryCount;
   final Value<String?> lastError;
+  final Value<DateTime?> nextRetryAt;
+  final Value<String?> dealerId;
+  final Value<String?> deviceId;
+  final Value<int> schemaVersion;
   final Value<DateTime> createdAt;
   final Value<DateTime?> syncedAt;
+  final Value<String?> remoteCommitId;
+  final Value<String?> remoteAckJson;
   final Value<int> rowid;
   const SyncOutboxCompanion({
     this.id = const Value.absent(),
@@ -11384,11 +12427,18 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
     this.aggregateId = const Value.absent(),
     this.eventType = const Value.absent(),
     this.payloadJson = const Value.absent(),
+    this.payloadHash = const Value.absent(),
     this.status = const Value.absent(),
     this.retryCount = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.nextRetryAt = const Value.absent(),
+    this.dealerId = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.schemaVersion = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.syncedAt = const Value.absent(),
+    this.remoteCommitId = const Value.absent(),
+    this.remoteAckJson = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SyncOutboxCompanion.insert({
@@ -11398,11 +12448,18 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
     required String aggregateId,
     required String eventType,
     required String payloadJson,
+    this.payloadHash = const Value.absent(),
     this.status = const Value.absent(),
     this.retryCount = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.nextRetryAt = const Value.absent(),
+    this.dealerId = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.schemaVersion = const Value.absent(),
     required DateTime createdAt,
     this.syncedAt = const Value.absent(),
+    this.remoteCommitId = const Value.absent(),
+    this.remoteAckJson = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        operationId = Value(operationId),
@@ -11418,11 +12475,18 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
     Expression<String>? aggregateId,
     Expression<String>? eventType,
     Expression<String>? payloadJson,
+    Expression<String>? payloadHash,
     Expression<String>? status,
     Expression<int>? retryCount,
     Expression<String>? lastError,
+    Expression<DateTime>? nextRetryAt,
+    Expression<String>? dealerId,
+    Expression<String>? deviceId,
+    Expression<int>? schemaVersion,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? syncedAt,
+    Expression<String>? remoteCommitId,
+    Expression<String>? remoteAckJson,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -11432,11 +12496,18 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
       if (aggregateId != null) 'aggregate_id': aggregateId,
       if (eventType != null) 'event_type': eventType,
       if (payloadJson != null) 'payload_json': payloadJson,
+      if (payloadHash != null) 'payload_hash': payloadHash,
       if (status != null) 'status': status,
       if (retryCount != null) 'retry_count': retryCount,
       if (lastError != null) 'last_error': lastError,
+      if (nextRetryAt != null) 'next_retry_at': nextRetryAt,
+      if (dealerId != null) 'dealer_id': dealerId,
+      if (deviceId != null) 'device_id': deviceId,
+      if (schemaVersion != null) 'schema_version': schemaVersion,
       if (createdAt != null) 'created_at': createdAt,
       if (syncedAt != null) 'synced_at': syncedAt,
+      if (remoteCommitId != null) 'remote_commit_id': remoteCommitId,
+      if (remoteAckJson != null) 'remote_ack_json': remoteAckJson,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -11448,11 +12519,18 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
     Value<String>? aggregateId,
     Value<String>? eventType,
     Value<String>? payloadJson,
+    Value<String>? payloadHash,
     Value<String>? status,
     Value<int>? retryCount,
     Value<String?>? lastError,
+    Value<DateTime?>? nextRetryAt,
+    Value<String?>? dealerId,
+    Value<String?>? deviceId,
+    Value<int>? schemaVersion,
     Value<DateTime>? createdAt,
     Value<DateTime?>? syncedAt,
+    Value<String?>? remoteCommitId,
+    Value<String?>? remoteAckJson,
     Value<int>? rowid,
   }) {
     return SyncOutboxCompanion(
@@ -11462,11 +12540,18 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
       aggregateId: aggregateId ?? this.aggregateId,
       eventType: eventType ?? this.eventType,
       payloadJson: payloadJson ?? this.payloadJson,
+      payloadHash: payloadHash ?? this.payloadHash,
       status: status ?? this.status,
       retryCount: retryCount ?? this.retryCount,
       lastError: lastError ?? this.lastError,
+      nextRetryAt: nextRetryAt ?? this.nextRetryAt,
+      dealerId: dealerId ?? this.dealerId,
+      deviceId: deviceId ?? this.deviceId,
+      schemaVersion: schemaVersion ?? this.schemaVersion,
       createdAt: createdAt ?? this.createdAt,
       syncedAt: syncedAt ?? this.syncedAt,
+      remoteCommitId: remoteCommitId ?? this.remoteCommitId,
+      remoteAckJson: remoteAckJson ?? this.remoteAckJson,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -11492,6 +12577,9 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
     if (payloadJson.present) {
       map['payload_json'] = Variable<String>(payloadJson.value);
     }
+    if (payloadHash.present) {
+      map['payload_hash'] = Variable<String>(payloadHash.value);
+    }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
@@ -11501,11 +12589,29 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
     if (lastError.present) {
       map['last_error'] = Variable<String>(lastError.value);
     }
+    if (nextRetryAt.present) {
+      map['next_retry_at'] = Variable<DateTime>(nextRetryAt.value);
+    }
+    if (dealerId.present) {
+      map['dealer_id'] = Variable<String>(dealerId.value);
+    }
+    if (deviceId.present) {
+      map['device_id'] = Variable<String>(deviceId.value);
+    }
+    if (schemaVersion.present) {
+      map['schema_version'] = Variable<int>(schemaVersion.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
     if (syncedAt.present) {
       map['synced_at'] = Variable<DateTime>(syncedAt.value);
+    }
+    if (remoteCommitId.present) {
+      map['remote_commit_id'] = Variable<String>(remoteCommitId.value);
+    }
+    if (remoteAckJson.present) {
+      map['remote_ack_json'] = Variable<String>(remoteAckJson.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -11522,11 +12628,410 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
           ..write('aggregateId: $aggregateId, ')
           ..write('eventType: $eventType, ')
           ..write('payloadJson: $payloadJson, ')
+          ..write('payloadHash: $payloadHash, ')
           ..write('status: $status, ')
           ..write('retryCount: $retryCount, ')
           ..write('lastError: $lastError, ')
+          ..write('nextRetryAt: $nextRetryAt, ')
+          ..write('dealerId: $dealerId, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('schemaVersion: $schemaVersion, ')
           ..write('createdAt: $createdAt, ')
           ..write('syncedAt: $syncedAt, ')
+          ..write('remoteCommitId: $remoteCommitId, ')
+          ..write('remoteAckJson: $remoteAckJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncWatermarksTable extends SyncWatermarks
+    with TableInfo<$SyncWatermarksTable, SyncWatermark> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncWatermarksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _streamNameMeta = const VerificationMeta(
+    'streamName',
+  );
+  @override
+  late final GeneratedColumn<String> streamName = GeneratedColumn<String>(
+    'stream_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastAckOperationIdMeta =
+      const VerificationMeta('lastAckOperationId');
+  @override
+  late final GeneratedColumn<String> lastAckOperationId =
+      GeneratedColumn<String>(
+        'last_ack_operation_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _lastCursorMeta = const VerificationMeta(
+    'lastCursor',
+  );
+  @override
+  late final GeneratedColumn<String> lastCursor = GeneratedColumn<String>(
+    'last_cursor',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastSequenceMeta = const VerificationMeta(
+    'lastSequence',
+  );
+  @override
+  late final GeneratedColumn<int> lastSequence = GeneratedColumn<int>(
+    'last_sequence',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    streamName,
+    lastAckOperationId,
+    lastCursor,
+    lastSequence,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_watermarks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncWatermark> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('stream_name')) {
+      context.handle(
+        _streamNameMeta,
+        streamName.isAcceptableOrUnknown(data['stream_name']!, _streamNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_streamNameMeta);
+    }
+    if (data.containsKey('last_ack_operation_id')) {
+      context.handle(
+        _lastAckOperationIdMeta,
+        lastAckOperationId.isAcceptableOrUnknown(
+          data['last_ack_operation_id']!,
+          _lastAckOperationIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_cursor')) {
+      context.handle(
+        _lastCursorMeta,
+        lastCursor.isAcceptableOrUnknown(data['last_cursor']!, _lastCursorMeta),
+      );
+    }
+    if (data.containsKey('last_sequence')) {
+      context.handle(
+        _lastSequenceMeta,
+        lastSequence.isAcceptableOrUnknown(
+          data['last_sequence']!,
+          _lastSequenceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {streamName};
+  @override
+  SyncWatermark map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncWatermark(
+      streamName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stream_name'],
+      )!,
+      lastAckOperationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_ack_operation_id'],
+      ),
+      lastCursor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_cursor'],
+      ),
+      lastSequence: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_sequence'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncWatermarksTable createAlias(String alias) {
+    return $SyncWatermarksTable(attachedDatabase, alias);
+  }
+}
+
+class SyncWatermark extends DataClass implements Insertable<SyncWatermark> {
+  final String streamName;
+  final String? lastAckOperationId;
+  final String? lastCursor;
+  final int lastSequence;
+  final DateTime updatedAt;
+  const SyncWatermark({
+    required this.streamName,
+    this.lastAckOperationId,
+    this.lastCursor,
+    required this.lastSequence,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['stream_name'] = Variable<String>(streamName);
+    if (!nullToAbsent || lastAckOperationId != null) {
+      map['last_ack_operation_id'] = Variable<String>(lastAckOperationId);
+    }
+    if (!nullToAbsent || lastCursor != null) {
+      map['last_cursor'] = Variable<String>(lastCursor);
+    }
+    map['last_sequence'] = Variable<int>(lastSequence);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  SyncWatermarksCompanion toCompanion(bool nullToAbsent) {
+    return SyncWatermarksCompanion(
+      streamName: Value(streamName),
+      lastAckOperationId: lastAckOperationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastAckOperationId),
+      lastCursor: lastCursor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastCursor),
+      lastSequence: Value(lastSequence),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory SyncWatermark.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncWatermark(
+      streamName: serializer.fromJson<String>(json['streamName']),
+      lastAckOperationId: serializer.fromJson<String?>(
+        json['lastAckOperationId'],
+      ),
+      lastCursor: serializer.fromJson<String?>(json['lastCursor']),
+      lastSequence: serializer.fromJson<int>(json['lastSequence']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'streamName': serializer.toJson<String>(streamName),
+      'lastAckOperationId': serializer.toJson<String?>(lastAckOperationId),
+      'lastCursor': serializer.toJson<String?>(lastCursor),
+      'lastSequence': serializer.toJson<int>(lastSequence),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  SyncWatermark copyWith({
+    String? streamName,
+    Value<String?> lastAckOperationId = const Value.absent(),
+    Value<String?> lastCursor = const Value.absent(),
+    int? lastSequence,
+    DateTime? updatedAt,
+  }) => SyncWatermark(
+    streamName: streamName ?? this.streamName,
+    lastAckOperationId: lastAckOperationId.present
+        ? lastAckOperationId.value
+        : this.lastAckOperationId,
+    lastCursor: lastCursor.present ? lastCursor.value : this.lastCursor,
+    lastSequence: lastSequence ?? this.lastSequence,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  SyncWatermark copyWithCompanion(SyncWatermarksCompanion data) {
+    return SyncWatermark(
+      streamName: data.streamName.present
+          ? data.streamName.value
+          : this.streamName,
+      lastAckOperationId: data.lastAckOperationId.present
+          ? data.lastAckOperationId.value
+          : this.lastAckOperationId,
+      lastCursor: data.lastCursor.present
+          ? data.lastCursor.value
+          : this.lastCursor,
+      lastSequence: data.lastSequence.present
+          ? data.lastSequence.value
+          : this.lastSequence,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncWatermark(')
+          ..write('streamName: $streamName, ')
+          ..write('lastAckOperationId: $lastAckOperationId, ')
+          ..write('lastCursor: $lastCursor, ')
+          ..write('lastSequence: $lastSequence, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    streamName,
+    lastAckOperationId,
+    lastCursor,
+    lastSequence,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncWatermark &&
+          other.streamName == this.streamName &&
+          other.lastAckOperationId == this.lastAckOperationId &&
+          other.lastCursor == this.lastCursor &&
+          other.lastSequence == this.lastSequence &&
+          other.updatedAt == this.updatedAt);
+}
+
+class SyncWatermarksCompanion extends UpdateCompanion<SyncWatermark> {
+  final Value<String> streamName;
+  final Value<String?> lastAckOperationId;
+  final Value<String?> lastCursor;
+  final Value<int> lastSequence;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const SyncWatermarksCompanion({
+    this.streamName = const Value.absent(),
+    this.lastAckOperationId = const Value.absent(),
+    this.lastCursor = const Value.absent(),
+    this.lastSequence = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncWatermarksCompanion.insert({
+    required String streamName,
+    this.lastAckOperationId = const Value.absent(),
+    this.lastCursor = const Value.absent(),
+    this.lastSequence = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : streamName = Value(streamName),
+       updatedAt = Value(updatedAt);
+  static Insertable<SyncWatermark> custom({
+    Expression<String>? streamName,
+    Expression<String>? lastAckOperationId,
+    Expression<String>? lastCursor,
+    Expression<int>? lastSequence,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (streamName != null) 'stream_name': streamName,
+      if (lastAckOperationId != null)
+        'last_ack_operation_id': lastAckOperationId,
+      if (lastCursor != null) 'last_cursor': lastCursor,
+      if (lastSequence != null) 'last_sequence': lastSequence,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncWatermarksCompanion copyWith({
+    Value<String>? streamName,
+    Value<String?>? lastAckOperationId,
+    Value<String?>? lastCursor,
+    Value<int>? lastSequence,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return SyncWatermarksCompanion(
+      streamName: streamName ?? this.streamName,
+      lastAckOperationId: lastAckOperationId ?? this.lastAckOperationId,
+      lastCursor: lastCursor ?? this.lastCursor,
+      lastSequence: lastSequence ?? this.lastSequence,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (streamName.present) {
+      map['stream_name'] = Variable<String>(streamName.value);
+    }
+    if (lastAckOperationId.present) {
+      map['last_ack_operation_id'] = Variable<String>(lastAckOperationId.value);
+    }
+    if (lastCursor.present) {
+      map['last_cursor'] = Variable<String>(lastCursor.value);
+    }
+    if (lastSequence.present) {
+      map['last_sequence'] = Variable<int>(lastSequence.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncWatermarksCompanion(')
+          ..write('streamName: $streamName, ')
+          ..write('lastAckOperationId: $lastAckOperationId, ')
+          ..write('lastCursor: $lastCursor, ')
+          ..write('lastSequence: $lastSequence, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -12239,6 +13744,502 @@ class SyncConflictsCompanion extends UpdateCompanion<SyncConflict> {
   }
 }
 
+class $SyncDependencyQueueTable extends SyncDependencyQueue
+    with TableInfo<$SyncDependencyQueueTable, SyncDependencyQueueData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncDependencyQueueTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operationIdMeta = const VerificationMeta(
+    'operationId',
+  );
+  @override
+  late final GeneratedColumn<String> operationId = GeneratedColumn<String>(
+    'operation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _missingAggregateTypeMeta =
+      const VerificationMeta('missingAggregateType');
+  @override
+  late final GeneratedColumn<String> missingAggregateType =
+      GeneratedColumn<String>(
+        'missing_aggregate_type',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _missingAggregateIdMeta =
+      const VerificationMeta('missingAggregateId');
+  @override
+  late final GeneratedColumn<String> missingAggregateId =
+      GeneratedColumn<String>(
+        'missing_aggregate_id',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _eventJsonMeta = const VerificationMeta(
+    'eventJson',
+  );
+  @override
+  late final GeneratedColumn<String> eventJson = GeneratedColumn<String>(
+    'event_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _retryAttemptsMeta = const VerificationMeta(
+    'retryAttempts',
+  );
+  @override
+  late final GeneratedColumn<int> retryAttempts = GeneratedColumn<int>(
+    'retry_attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    operationId,
+    missingAggregateType,
+    missingAggregateId,
+    eventJson,
+    retryAttempts,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_dependency_queue';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncDependencyQueueData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('operation_id')) {
+      context.handle(
+        _operationIdMeta,
+        operationId.isAcceptableOrUnknown(
+          data['operation_id']!,
+          _operationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_operationIdMeta);
+    }
+    if (data.containsKey('missing_aggregate_type')) {
+      context.handle(
+        _missingAggregateTypeMeta,
+        missingAggregateType.isAcceptableOrUnknown(
+          data['missing_aggregate_type']!,
+          _missingAggregateTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_missingAggregateTypeMeta);
+    }
+    if (data.containsKey('missing_aggregate_id')) {
+      context.handle(
+        _missingAggregateIdMeta,
+        missingAggregateId.isAcceptableOrUnknown(
+          data['missing_aggregate_id']!,
+          _missingAggregateIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_missingAggregateIdMeta);
+    }
+    if (data.containsKey('event_json')) {
+      context.handle(
+        _eventJsonMeta,
+        eventJson.isAcceptableOrUnknown(data['event_json']!, _eventJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventJsonMeta);
+    }
+    if (data.containsKey('retry_attempts')) {
+      context.handle(
+        _retryAttemptsMeta,
+        retryAttempts.isAcceptableOrUnknown(
+          data['retry_attempts']!,
+          _retryAttemptsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncDependencyQueueData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncDependencyQueueData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      operationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation_id'],
+      )!,
+      missingAggregateType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}missing_aggregate_type'],
+      )!,
+      missingAggregateId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}missing_aggregate_id'],
+      )!,
+      eventJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_json'],
+      )!,
+      retryAttempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}retry_attempts'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncDependencyQueueTable createAlias(String alias) {
+    return $SyncDependencyQueueTable(attachedDatabase, alias);
+  }
+}
+
+class SyncDependencyQueueData extends DataClass
+    implements Insertable<SyncDependencyQueueData> {
+  final String id;
+  final String operationId;
+  final String missingAggregateType;
+  final String missingAggregateId;
+  final String eventJson;
+  final int retryAttempts;
+  final DateTime createdAt;
+  const SyncDependencyQueueData({
+    required this.id,
+    required this.operationId,
+    required this.missingAggregateType,
+    required this.missingAggregateId,
+    required this.eventJson,
+    required this.retryAttempts,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['operation_id'] = Variable<String>(operationId);
+    map['missing_aggregate_type'] = Variable<String>(missingAggregateType);
+    map['missing_aggregate_id'] = Variable<String>(missingAggregateId);
+    map['event_json'] = Variable<String>(eventJson);
+    map['retry_attempts'] = Variable<int>(retryAttempts);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  SyncDependencyQueueCompanion toCompanion(bool nullToAbsent) {
+    return SyncDependencyQueueCompanion(
+      id: Value(id),
+      operationId: Value(operationId),
+      missingAggregateType: Value(missingAggregateType),
+      missingAggregateId: Value(missingAggregateId),
+      eventJson: Value(eventJson),
+      retryAttempts: Value(retryAttempts),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory SyncDependencyQueueData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncDependencyQueueData(
+      id: serializer.fromJson<String>(json['id']),
+      operationId: serializer.fromJson<String>(json['operationId']),
+      missingAggregateType: serializer.fromJson<String>(
+        json['missingAggregateType'],
+      ),
+      missingAggregateId: serializer.fromJson<String>(
+        json['missingAggregateId'],
+      ),
+      eventJson: serializer.fromJson<String>(json['eventJson']),
+      retryAttempts: serializer.fromJson<int>(json['retryAttempts']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'operationId': serializer.toJson<String>(operationId),
+      'missingAggregateType': serializer.toJson<String>(missingAggregateType),
+      'missingAggregateId': serializer.toJson<String>(missingAggregateId),
+      'eventJson': serializer.toJson<String>(eventJson),
+      'retryAttempts': serializer.toJson<int>(retryAttempts),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  SyncDependencyQueueData copyWith({
+    String? id,
+    String? operationId,
+    String? missingAggregateType,
+    String? missingAggregateId,
+    String? eventJson,
+    int? retryAttempts,
+    DateTime? createdAt,
+  }) => SyncDependencyQueueData(
+    id: id ?? this.id,
+    operationId: operationId ?? this.operationId,
+    missingAggregateType: missingAggregateType ?? this.missingAggregateType,
+    missingAggregateId: missingAggregateId ?? this.missingAggregateId,
+    eventJson: eventJson ?? this.eventJson,
+    retryAttempts: retryAttempts ?? this.retryAttempts,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  SyncDependencyQueueData copyWithCompanion(SyncDependencyQueueCompanion data) {
+    return SyncDependencyQueueData(
+      id: data.id.present ? data.id.value : this.id,
+      operationId: data.operationId.present
+          ? data.operationId.value
+          : this.operationId,
+      missingAggregateType: data.missingAggregateType.present
+          ? data.missingAggregateType.value
+          : this.missingAggregateType,
+      missingAggregateId: data.missingAggregateId.present
+          ? data.missingAggregateId.value
+          : this.missingAggregateId,
+      eventJson: data.eventJson.present ? data.eventJson.value : this.eventJson,
+      retryAttempts: data.retryAttempts.present
+          ? data.retryAttempts.value
+          : this.retryAttempts,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncDependencyQueueData(')
+          ..write('id: $id, ')
+          ..write('operationId: $operationId, ')
+          ..write('missingAggregateType: $missingAggregateType, ')
+          ..write('missingAggregateId: $missingAggregateId, ')
+          ..write('eventJson: $eventJson, ')
+          ..write('retryAttempts: $retryAttempts, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    operationId,
+    missingAggregateType,
+    missingAggregateId,
+    eventJson,
+    retryAttempts,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncDependencyQueueData &&
+          other.id == this.id &&
+          other.operationId == this.operationId &&
+          other.missingAggregateType == this.missingAggregateType &&
+          other.missingAggregateId == this.missingAggregateId &&
+          other.eventJson == this.eventJson &&
+          other.retryAttempts == this.retryAttempts &&
+          other.createdAt == this.createdAt);
+}
+
+class SyncDependencyQueueCompanion
+    extends UpdateCompanion<SyncDependencyQueueData> {
+  final Value<String> id;
+  final Value<String> operationId;
+  final Value<String> missingAggregateType;
+  final Value<String> missingAggregateId;
+  final Value<String> eventJson;
+  final Value<int> retryAttempts;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const SyncDependencyQueueCompanion({
+    this.id = const Value.absent(),
+    this.operationId = const Value.absent(),
+    this.missingAggregateType = const Value.absent(),
+    this.missingAggregateId = const Value.absent(),
+    this.eventJson = const Value.absent(),
+    this.retryAttempts = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncDependencyQueueCompanion.insert({
+    required String id,
+    required String operationId,
+    required String missingAggregateType,
+    required String missingAggregateId,
+    required String eventJson,
+    this.retryAttempts = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       operationId = Value(operationId),
+       missingAggregateType = Value(missingAggregateType),
+       missingAggregateId = Value(missingAggregateId),
+       eventJson = Value(eventJson),
+       createdAt = Value(createdAt);
+  static Insertable<SyncDependencyQueueData> custom({
+    Expression<String>? id,
+    Expression<String>? operationId,
+    Expression<String>? missingAggregateType,
+    Expression<String>? missingAggregateId,
+    Expression<String>? eventJson,
+    Expression<int>? retryAttempts,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (operationId != null) 'operation_id': operationId,
+      if (missingAggregateType != null)
+        'missing_aggregate_type': missingAggregateType,
+      if (missingAggregateId != null)
+        'missing_aggregate_id': missingAggregateId,
+      if (eventJson != null) 'event_json': eventJson,
+      if (retryAttempts != null) 'retry_attempts': retryAttempts,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncDependencyQueueCompanion copyWith({
+    Value<String>? id,
+    Value<String>? operationId,
+    Value<String>? missingAggregateType,
+    Value<String>? missingAggregateId,
+    Value<String>? eventJson,
+    Value<int>? retryAttempts,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return SyncDependencyQueueCompanion(
+      id: id ?? this.id,
+      operationId: operationId ?? this.operationId,
+      missingAggregateType: missingAggregateType ?? this.missingAggregateType,
+      missingAggregateId: missingAggregateId ?? this.missingAggregateId,
+      eventJson: eventJson ?? this.eventJson,
+      retryAttempts: retryAttempts ?? this.retryAttempts,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (operationId.present) {
+      map['operation_id'] = Variable<String>(operationId.value);
+    }
+    if (missingAggregateType.present) {
+      map['missing_aggregate_type'] = Variable<String>(
+        missingAggregateType.value,
+      );
+    }
+    if (missingAggregateId.present) {
+      map['missing_aggregate_id'] = Variable<String>(missingAggregateId.value);
+    }
+    if (eventJson.present) {
+      map['event_json'] = Variable<String>(eventJson.value);
+    }
+    if (retryAttempts.present) {
+      map['retry_attempts'] = Variable<int>(retryAttempts.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncDependencyQueueCompanion(')
+          ..write('id: $id, ')
+          ..write('operationId: $operationId, ')
+          ..write('missingAggregateType: $missingAggregateType, ')
+          ..write('missingAggregateId: $missingAggregateId, ')
+          ..write('eventJson: $eventJson, ')
+          ..write('retryAttempts: $retryAttempts, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $AuditLogsTable extends AuditLogs
     with TableInfo<$AuditLogsTable, AuditLog> {
   @override
@@ -12876,6 +14877,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PurchasesTable purchases = $PurchasesTable(this);
   late final $SalesTable sales = $SalesTable(this);
   late final $WeighmentsTable weighments = $WeighmentsTable(this);
+  late final $DeliveriesTable deliveries = $DeliveriesTable(this);
   late final $VirtualInventoryLotsTable virtualInventoryLots =
       $VirtualInventoryLotsTable(this);
   late final $PaymentVouchersTable paymentVouchers = $PaymentVouchersTable(
@@ -12889,8 +14891,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $JournalEntriesTable journalEntries = $JournalEntriesTable(this);
   late final $JournalLinesTable journalLines = $JournalLinesTable(this);
   late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
+  late final $SyncWatermarksTable syncWatermarks = $SyncWatermarksTable(this);
   late final $InboxDedupTable inboxDedup = $InboxDedupTable(this);
   late final $SyncConflictsTable syncConflicts = $SyncConflictsTable(this);
+  late final $SyncDependencyQueueTable syncDependencyQueue =
+      $SyncDependencyQueueTable(this);
   late final $AuditLogsTable auditLogs = $AuditLogsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -12909,6 +14914,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     purchases,
     sales,
     weighments,
+    deliveries,
     virtualInventoryLots,
     paymentVouchers,
     expenseVouchers,
@@ -12917,8 +14923,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     journalEntries,
     journalLines,
     syncOutbox,
+    syncWatermarks,
     inboxDedup,
     syncConflicts,
+    syncDependencyQueue,
     auditLogs,
   ];
 }
@@ -16176,6 +18184,24 @@ final class $$DealsTableReferences
     );
   }
 
+  static MultiTypedResultKey<$DeliveriesTable, List<Delivery>>
+  _deliveriesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.deliveries,
+    aliasName: 'deals__id__deliveries__deal_id',
+  );
+
+  $$DeliveriesTableProcessedTableManager get deliveriesRefs {
+    final manager = $$DeliveriesTableTableManager(
+      $_db,
+      $_db.deliveries,
+    ).filter((f) => f.dealId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_deliveriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<
     $VirtualInventoryLotsTable,
     List<VirtualInventoryLot>
@@ -16374,6 +18400,31 @@ class $$DealsTableFilterComposer extends Composer<_$AppDatabase, $DealsTable> {
           }) => $$WeighmentsTableFilterComposer(
             $db: $db,
             $table: $db.weighments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> deliveriesRefs(
+    Expression<bool> Function($$DeliveriesTableFilterComposer f) f,
+  ) {
+    final $$DeliveriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.deliveries,
+      getReferencedColumn: (t) => t.dealId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DeliveriesTableFilterComposer(
+            $db: $db,
+            $table: $db.deliveries,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -16661,6 +18712,31 @@ class $$DealsTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> deliveriesRefs<T extends Object>(
+    Expression<T> Function($$DeliveriesTableAnnotationComposer a) f,
+  ) {
+    final $$DeliveriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.deliveries,
+      getReferencedColumn: (t) => t.dealId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DeliveriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.deliveries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> virtualInventoryLotsRefs<T extends Object>(
     Expression<T> Function($$VirtualInventoryLotsTableAnnotationComposer a) f,
   ) {
@@ -16755,6 +18831,7 @@ class $$DealsTableTableManager
             bool purchasesRefs,
             bool salesRefs,
             bool weighmentsRefs,
+            bool deliveriesRefs,
             bool virtualInventoryLotsRefs,
             bool paymentVouchersRefs,
             bool expenseLinesRefs,
@@ -16844,6 +18921,7 @@ class $$DealsTableTableManager
                 purchasesRefs = false,
                 salesRefs = false,
                 weighmentsRefs = false,
+                deliveriesRefs = false,
                 virtualInventoryLotsRefs = false,
                 paymentVouchersRefs = false,
                 expenseLinesRefs = false,
@@ -16854,6 +18932,7 @@ class $$DealsTableTableManager
                     if (purchasesRefs) db.purchases,
                     if (salesRefs) db.sales,
                     if (weighmentsRefs) db.weighments,
+                    if (deliveriesRefs) db.deliveries,
                     if (virtualInventoryLotsRefs) db.virtualInventoryLots,
                     if (paymentVouchersRefs) db.paymentVouchers,
                     if (expenseLinesRefs) db.expenseLines,
@@ -16913,6 +18992,26 @@ class $$DealsTableTableManager
                                 table,
                                 p0,
                               ).weighmentsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'deal_id',
+                          typedResults: items,
+                        ),
+                      if (deliveriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Deal,
+                          $DealsTable,
+                          Delivery,
+                          $DeliveriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DealsTableReferences
+                              ._deliveriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DealsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).deliveriesRefs,
                           currentColumn: 'id',
                           referencedColumn: 'deal_id',
                           typedResults: items,
@@ -17001,6 +19100,7 @@ typedef $$DealsTableProcessedTableManager =
         bool purchasesRefs,
         bool salesRefs,
         bool weighmentsRefs,
+        bool deliveriesRefs,
         bool virtualInventoryLotsRefs,
         bool paymentVouchersRefs,
         bool expenseLinesRefs,
@@ -18665,6 +20765,466 @@ typedef $$WeighmentsTableProcessedTableManager =
       $$WeighmentsTableUpdateCompanionBuilder,
       (Weighment, $$WeighmentsTableReferences),
       Weighment,
+      PrefetchHooks Function({bool dealId})
+    >;
+typedef $$DeliveriesTableCreateCompanionBuilder = DeliveriesCompanion Function({
+  required String id,
+  required String dealId,
+  required int deliveredWeightKg,
+  Value<int> shortageKg,
+  required String deliveryDate,
+  required String status,
+  Value<String?> receiverName,
+  Value<String?> destinationLocation,
+  Value<String?> receivingSlipNumber,
+  Value<String?> notes,
+  required DateTime confirmedAt,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$DeliveriesTableUpdateCompanionBuilder = DeliveriesCompanion Function({
+  Value<String> id,
+  Value<String> dealId,
+  Value<int> deliveredWeightKg,
+  Value<int> shortageKg,
+  Value<String> deliveryDate,
+  Value<String> status,
+  Value<String?> receiverName,
+  Value<String?> destinationLocation,
+  Value<String?> receivingSlipNumber,
+  Value<String?> notes,
+  Value<DateTime> confirmedAt,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+final class $$DeliveriesTableReferences
+    extends BaseReferences<_$AppDatabase, $DeliveriesTable, Delivery> {
+  $$DeliveriesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $DealsTable _dealIdTable(_$AppDatabase db) =>
+      db.deals.createAlias('deliveries__deal_id__deals__id');
+
+  $$DealsTableProcessedTableManager get dealId {
+    final $_column = $_itemColumn<String>('deal_id')!;
+
+    final manager = $$DealsTableTableManager(
+      $_db,
+      $_db.deals,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_dealIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DeliveriesTableFilterComposer
+    extends Composer<_$AppDatabase, $DeliveriesTable> {
+  $$DeliveriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deliveredWeightKg => $composableBuilder(
+    column: $table.deliveredWeightKg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get shortageKg => $composableBuilder(
+    column: $table.shortageKg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deliveryDate => $composableBuilder(
+    column: $table.deliveryDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get receiverName => $composableBuilder(
+    column: $table.receiverName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get destinationLocation => $composableBuilder(
+    column: $table.destinationLocation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get receivingSlipNumber => $composableBuilder(
+    column: $table.receivingSlipNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get confirmedAt => $composableBuilder(
+    column: $table.confirmedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$DealsTableFilterComposer get dealId {
+    final $$DealsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.dealId,
+      referencedTable: $db.deals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DealsTableFilterComposer(
+            $db: $db,
+            $table: $db.deals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DeliveriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $DeliveriesTable> {
+  $$DeliveriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deliveredWeightKg => $composableBuilder(
+    column: $table.deliveredWeightKg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get shortageKg => $composableBuilder(
+    column: $table.shortageKg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deliveryDate => $composableBuilder(
+    column: $table.deliveryDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get receiverName => $composableBuilder(
+    column: $table.receiverName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get destinationLocation => $composableBuilder(
+    column: $table.destinationLocation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get receivingSlipNumber => $composableBuilder(
+    column: $table.receivingSlipNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get confirmedAt => $composableBuilder(
+    column: $table.confirmedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$DealsTableOrderingComposer get dealId {
+    final $$DealsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.dealId,
+      referencedTable: $db.deals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DealsTableOrderingComposer(
+            $db: $db,
+            $table: $db.deals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DeliveriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DeliveriesTable> {
+  $$DeliveriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get deliveredWeightKg => $composableBuilder(
+    column: $table.deliveredWeightKg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get shortageKg => $composableBuilder(
+    column: $table.shortageKg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get deliveryDate => $composableBuilder(
+    column: $table.deliveryDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get receiverName => $composableBuilder(
+    column: $table.receiverName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get destinationLocation => $composableBuilder(
+    column: $table.destinationLocation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get receivingSlipNumber => $composableBuilder(
+    column: $table.receivingSlipNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get confirmedAt => $composableBuilder(
+    column: $table.confirmedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$DealsTableAnnotationComposer get dealId {
+    final $$DealsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.dealId,
+      referencedTable: $db.deals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DealsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.deals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DeliveriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DeliveriesTable,
+          Delivery,
+          $$DeliveriesTableFilterComposer,
+          $$DeliveriesTableOrderingComposer,
+          $$DeliveriesTableAnnotationComposer,
+          $$DeliveriesTableCreateCompanionBuilder,
+          $$DeliveriesTableUpdateCompanionBuilder,
+          (Delivery, $$DeliveriesTableReferences),
+          Delivery,
+          PrefetchHooks Function({bool dealId})
+        > {
+  $$DeliveriesTableTableManager(_$AppDatabase db, $DeliveriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DeliveriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DeliveriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DeliveriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> dealId = const Value.absent(),
+                Value<int> deliveredWeightKg = const Value.absent(),
+                Value<int> shortageKg = const Value.absent(),
+                Value<String> deliveryDate = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> receiverName = const Value.absent(),
+                Value<String?> destinationLocation = const Value.absent(),
+                Value<String?> receivingSlipNumber = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> confirmedAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DeliveriesCompanion(
+                id: id,
+                dealId: dealId,
+                deliveredWeightKg: deliveredWeightKg,
+                shortageKg: shortageKg,
+                deliveryDate: deliveryDate,
+                status: status,
+                receiverName: receiverName,
+                destinationLocation: destinationLocation,
+                receivingSlipNumber: receivingSlipNumber,
+                notes: notes,
+                confirmedAt: confirmedAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String dealId,
+                required int deliveredWeightKg,
+                Value<int> shortageKg = const Value.absent(),
+                required String deliveryDate,
+                required String status,
+                Value<String?> receiverName = const Value.absent(),
+                Value<String?> destinationLocation = const Value.absent(),
+                Value<String?> receivingSlipNumber = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                required DateTime confirmedAt,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DeliveriesCompanion.insert(
+                id: id,
+                dealId: dealId,
+                deliveredWeightKg: deliveredWeightKg,
+                shortageKg: shortageKg,
+                deliveryDate: deliveryDate,
+                status: status,
+                receiverName: receiverName,
+                destinationLocation: destinationLocation,
+                receivingSlipNumber: receivingSlipNumber,
+                notes: notes,
+                confirmedAt: confirmedAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DeliveriesTable, Delivery>(table),
+                  $$DeliveriesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({dealId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (dealId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.dealId,
+                        referencedTable: $$DeliveriesTableReferences
+                            ._dealIdTable(db),
+                        referencedColumn: $$DeliveriesTableReferences
+                            ._dealIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DeliveriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DeliveriesTable,
+      Delivery,
+      $$DeliveriesTableFilterComposer,
+      $$DeliveriesTableOrderingComposer,
+      $$DeliveriesTableAnnotationComposer,
+      $$DeliveriesTableCreateCompanionBuilder,
+      $$DeliveriesTableUpdateCompanionBuilder,
+      (Delivery, $$DeliveriesTableReferences),
+      Delivery,
       PrefetchHooks Function({bool dealId})
     >;
 typedef $$VirtualInventoryLotsTableCreateCompanionBuilder =
@@ -22076,11 +24636,18 @@ typedef $$SyncOutboxTableCreateCompanionBuilder = SyncOutboxCompanion Function({
   required String aggregateId,
   required String eventType,
   required String payloadJson,
+  Value<String> payloadHash,
   Value<String> status,
   Value<int> retryCount,
   Value<String?> lastError,
+  Value<DateTime?> nextRetryAt,
+  Value<String?> dealerId,
+  Value<String?> deviceId,
+  Value<int> schemaVersion,
   required DateTime createdAt,
   Value<DateTime?> syncedAt,
+  Value<String?> remoteCommitId,
+  Value<String?> remoteAckJson,
   Value<int> rowid,
 });
 typedef $$SyncOutboxTableUpdateCompanionBuilder = SyncOutboxCompanion Function({
@@ -22090,11 +24657,18 @@ typedef $$SyncOutboxTableUpdateCompanionBuilder = SyncOutboxCompanion Function({
   Value<String> aggregateId,
   Value<String> eventType,
   Value<String> payloadJson,
+  Value<String> payloadHash,
   Value<String> status,
   Value<int> retryCount,
   Value<String?> lastError,
+  Value<DateTime?> nextRetryAt,
+  Value<String?> dealerId,
+  Value<String?> deviceId,
+  Value<int> schemaVersion,
   Value<DateTime> createdAt,
   Value<DateTime?> syncedAt,
+  Value<String?> remoteCommitId,
+  Value<String?> remoteAckJson,
   Value<int> rowid,
 });
 
@@ -22137,6 +24711,11 @@ class $$SyncOutboxTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get payloadHash => $composableBuilder(
+    column: $table.payloadHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get status => $composableBuilder(
     column: $table.status,
     builder: (column) => ColumnFilters(column),
@@ -22152,6 +24731,26 @@ class $$SyncOutboxTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get nextRetryAt => $composableBuilder(
+    column: $table.nextRetryAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dealerId => $composableBuilder(
+    column: $table.dealerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get schemaVersion => $composableBuilder(
+    column: $table.schemaVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -22159,6 +24758,16 @@ class $$SyncOutboxTableFilterComposer
 
   ColumnFilters<DateTime> get syncedAt => $composableBuilder(
     column: $table.syncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteCommitId => $composableBuilder(
+    column: $table.remoteCommitId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteAckJson => $composableBuilder(
+    column: $table.remoteAckJson,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -22202,6 +24811,11 @@ class $$SyncOutboxTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get payloadHash => $composableBuilder(
+    column: $table.payloadHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get status => $composableBuilder(
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
@@ -22217,6 +24831,26 @@ class $$SyncOutboxTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get nextRetryAt => $composableBuilder(
+    column: $table.nextRetryAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dealerId => $composableBuilder(
+    column: $table.dealerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get schemaVersion => $composableBuilder(
+    column: $table.schemaVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -22224,6 +24858,16 @@ class $$SyncOutboxTableOrderingComposer
 
   ColumnOrderings<DateTime> get syncedAt => $composableBuilder(
     column: $table.syncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remoteCommitId => $composableBuilder(
+    column: $table.remoteCommitId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remoteAckJson => $composableBuilder(
+    column: $table.remoteAckJson,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -22263,6 +24907,11 @@ class $$SyncOutboxTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get payloadHash => $composableBuilder(
+    column: $table.payloadHash,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
 
@@ -22274,11 +24923,37 @@ class $$SyncOutboxTableAnnotationComposer
   GeneratedColumn<String> get lastError =>
       $composableBuilder(column: $table.lastError, builder: (column) => column);
 
+  GeneratedColumn<DateTime> get nextRetryAt => $composableBuilder(
+    column: $table.nextRetryAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dealerId =>
+      $composableBuilder(column: $table.dealerId, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceId =>
+      $composableBuilder(column: $table.deviceId, builder: (column) => column);
+
+  GeneratedColumn<int> get schemaVersion => $composableBuilder(
+    column: $table.schemaVersion,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
   GeneratedColumn<DateTime> get syncedAt =>
       $composableBuilder(column: $table.syncedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get remoteCommitId => $composableBuilder(
+    column: $table.remoteCommitId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get remoteAckJson => $composableBuilder(
+    column: $table.remoteAckJson,
+    builder: (column) => column,
+  );
 }
 
 class $$SyncOutboxTableTableManager
@@ -22318,11 +24993,18 @@ class $$SyncOutboxTableTableManager
                 Value<String> aggregateId = const Value.absent(),
                 Value<String> eventType = const Value.absent(),
                 Value<String> payloadJson = const Value.absent(),
+                Value<String> payloadHash = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int> retryCount = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
+                Value<DateTime?> nextRetryAt = const Value.absent(),
+                Value<String?> dealerId = const Value.absent(),
+                Value<String?> deviceId = const Value.absent(),
+                Value<int> schemaVersion = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> syncedAt = const Value.absent(),
+                Value<String?> remoteCommitId = const Value.absent(),
+                Value<String?> remoteAckJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SyncOutboxCompanion(
                 id: id,
@@ -22331,11 +25013,18 @@ class $$SyncOutboxTableTableManager
                 aggregateId: aggregateId,
                 eventType: eventType,
                 payloadJson: payloadJson,
+                payloadHash: payloadHash,
                 status: status,
                 retryCount: retryCount,
                 lastError: lastError,
+                nextRetryAt: nextRetryAt,
+                dealerId: dealerId,
+                deviceId: deviceId,
+                schemaVersion: schemaVersion,
                 createdAt: createdAt,
                 syncedAt: syncedAt,
+                remoteCommitId: remoteCommitId,
+                remoteAckJson: remoteAckJson,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -22346,11 +25035,18 @@ class $$SyncOutboxTableTableManager
                 required String aggregateId,
                 required String eventType,
                 required String payloadJson,
+                Value<String> payloadHash = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int> retryCount = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
+                Value<DateTime?> nextRetryAt = const Value.absent(),
+                Value<String?> dealerId = const Value.absent(),
+                Value<String?> deviceId = const Value.absent(),
+                Value<int> schemaVersion = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime?> syncedAt = const Value.absent(),
+                Value<String?> remoteCommitId = const Value.absent(),
+                Value<String?> remoteAckJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SyncOutboxCompanion.insert(
                 id: id,
@@ -22359,11 +25055,18 @@ class $$SyncOutboxTableTableManager
                 aggregateId: aggregateId,
                 eventType: eventType,
                 payloadJson: payloadJson,
+                payloadHash: payloadHash,
                 status: status,
                 retryCount: retryCount,
                 lastError: lastError,
+                nextRetryAt: nextRetryAt,
+                dealerId: dealerId,
+                deviceId: deviceId,
+                schemaVersion: schemaVersion,
                 createdAt: createdAt,
                 syncedAt: syncedAt,
+                remoteCommitId: remoteCommitId,
+                remoteAckJson: remoteAckJson,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -22398,6 +25101,225 @@ typedef $$SyncOutboxTableProcessedTableManager =
         BaseReferences<_$AppDatabase, $SyncOutboxTable, SyncOutboxData>,
       ),
       SyncOutboxData,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncWatermarksTableCreateCompanionBuilder =
+    SyncWatermarksCompanion Function({
+      required String streamName,
+      Value<String?> lastAckOperationId,
+      Value<String?> lastCursor,
+      Value<int> lastSequence,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$SyncWatermarksTableUpdateCompanionBuilder =
+    SyncWatermarksCompanion Function({
+      Value<String> streamName,
+      Value<String?> lastAckOperationId,
+      Value<String?> lastCursor,
+      Value<int> lastSequence,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$SyncWatermarksTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncWatermarksTable> {
+  $$SyncWatermarksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get streamName => $composableBuilder(
+    column: $table.streamName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastAckOperationId => $composableBuilder(
+    column: $table.lastAckOperationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastCursor => $composableBuilder(
+    column: $table.lastCursor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastSequence => $composableBuilder(
+    column: $table.lastSequence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncWatermarksTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncWatermarksTable> {
+  $$SyncWatermarksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get streamName => $composableBuilder(
+    column: $table.streamName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastAckOperationId => $composableBuilder(
+    column: $table.lastAckOperationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastCursor => $composableBuilder(
+    column: $table.lastCursor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastSequence => $composableBuilder(
+    column: $table.lastSequence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncWatermarksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncWatermarksTable> {
+  $$SyncWatermarksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get streamName => $composableBuilder(
+    column: $table.streamName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastAckOperationId => $composableBuilder(
+    column: $table.lastAckOperationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastCursor => $composableBuilder(
+    column: $table.lastCursor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastSequence => $composableBuilder(
+    column: $table.lastSequence,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$SyncWatermarksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncWatermarksTable,
+          SyncWatermark,
+          $$SyncWatermarksTableFilterComposer,
+          $$SyncWatermarksTableOrderingComposer,
+          $$SyncWatermarksTableAnnotationComposer,
+          $$SyncWatermarksTableCreateCompanionBuilder,
+          $$SyncWatermarksTableUpdateCompanionBuilder,
+          (
+            SyncWatermark,
+            BaseReferences<_$AppDatabase, $SyncWatermarksTable, SyncWatermark>,
+          ),
+          SyncWatermark,
+          PrefetchHooks Function()
+        > {
+  $$SyncWatermarksTableTableManager(
+    _$AppDatabase db,
+    $SyncWatermarksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncWatermarksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncWatermarksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncWatermarksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> streamName = const Value.absent(),
+                Value<String?> lastAckOperationId = const Value.absent(),
+                Value<String?> lastCursor = const Value.absent(),
+                Value<int> lastSequence = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncWatermarksCompanion(
+                streamName: streamName,
+                lastAckOperationId: lastAckOperationId,
+                lastCursor: lastCursor,
+                lastSequence: lastSequence,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String streamName,
+                Value<String?> lastAckOperationId = const Value.absent(),
+                Value<String?> lastCursor = const Value.absent(),
+                Value<int> lastSequence = const Value.absent(),
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncWatermarksCompanion.insert(
+                streamName: streamName,
+                lastAckOperationId: lastAckOperationId,
+                lastCursor: lastCursor,
+                lastSequence: lastSequence,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncWatermarksTable, SyncWatermark>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncWatermarksTable,
+                    SyncWatermark
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncWatermarksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncWatermarksTable,
+      SyncWatermark,
+      $$SyncWatermarksTableFilterComposer,
+      $$SyncWatermarksTableOrderingComposer,
+      $$SyncWatermarksTableAnnotationComposer,
+      $$SyncWatermarksTableCreateCompanionBuilder,
+      $$SyncWatermarksTableUpdateCompanionBuilder,
+      (
+        SyncWatermark,
+        BaseReferences<_$AppDatabase, $SyncWatermarksTable, SyncWatermark>,
+      ),
+      SyncWatermark,
       PrefetchHooks Function()
     >;
 typedef $$InboxDedupTableCreateCompanionBuilder = InboxDedupCompanion Function({
@@ -22809,6 +25731,280 @@ typedef $$SyncConflictsTableProcessedTableManager =
       SyncConflict,
       PrefetchHooks Function()
     >;
+typedef $$SyncDependencyQueueTableCreateCompanionBuilder =
+    SyncDependencyQueueCompanion Function({
+      required String id,
+      required String operationId,
+      required String missingAggregateType,
+      required String missingAggregateId,
+      required String eventJson,
+      Value<int> retryAttempts,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$SyncDependencyQueueTableUpdateCompanionBuilder =
+    SyncDependencyQueueCompanion Function({
+      Value<String> id,
+      Value<String> operationId,
+      Value<String> missingAggregateType,
+      Value<String> missingAggregateId,
+      Value<String> eventJson,
+      Value<int> retryAttempts,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$SyncDependencyQueueTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncDependencyQueueTable> {
+  $$SyncDependencyQueueTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get missingAggregateType => $composableBuilder(
+    column: $table.missingAggregateType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get missingAggregateId => $composableBuilder(
+    column: $table.missingAggregateId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventJson => $composableBuilder(
+    column: $table.eventJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get retryAttempts => $composableBuilder(
+    column: $table.retryAttempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncDependencyQueueTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncDependencyQueueTable> {
+  $$SyncDependencyQueueTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get missingAggregateType => $composableBuilder(
+    column: $table.missingAggregateType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get missingAggregateId => $composableBuilder(
+    column: $table.missingAggregateId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventJson => $composableBuilder(
+    column: $table.eventJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get retryAttempts => $composableBuilder(
+    column: $table.retryAttempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncDependencyQueueTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncDependencyQueueTable> {
+  $$SyncDependencyQueueTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get missingAggregateType => $composableBuilder(
+    column: $table.missingAggregateType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get missingAggregateId => $composableBuilder(
+    column: $table.missingAggregateId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get eventJson =>
+      $composableBuilder(column: $table.eventJson, builder: (column) => column);
+
+  GeneratedColumn<int> get retryAttempts => $composableBuilder(
+    column: $table.retryAttempts,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$SyncDependencyQueueTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncDependencyQueueTable,
+          SyncDependencyQueueData,
+          $$SyncDependencyQueueTableFilterComposer,
+          $$SyncDependencyQueueTableOrderingComposer,
+          $$SyncDependencyQueueTableAnnotationComposer,
+          $$SyncDependencyQueueTableCreateCompanionBuilder,
+          $$SyncDependencyQueueTableUpdateCompanionBuilder,
+          (
+            SyncDependencyQueueData,
+            BaseReferences<
+              _$AppDatabase,
+              $SyncDependencyQueueTable,
+              SyncDependencyQueueData
+            >,
+          ),
+          SyncDependencyQueueData,
+          PrefetchHooks Function()
+        > {
+  $$SyncDependencyQueueTableTableManager(
+    _$AppDatabase db,
+    $SyncDependencyQueueTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncDependencyQueueTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncDependencyQueueTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$SyncDependencyQueueTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> operationId = const Value.absent(),
+                Value<String> missingAggregateType = const Value.absent(),
+                Value<String> missingAggregateId = const Value.absent(),
+                Value<String> eventJson = const Value.absent(),
+                Value<int> retryAttempts = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncDependencyQueueCompanion(
+                id: id,
+                operationId: operationId,
+                missingAggregateType: missingAggregateType,
+                missingAggregateId: missingAggregateId,
+                eventJson: eventJson,
+                retryAttempts: retryAttempts,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String operationId,
+                required String missingAggregateType,
+                required String missingAggregateId,
+                required String eventJson,
+                Value<int> retryAttempts = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncDependencyQueueCompanion.insert(
+                id: id,
+                operationId: operationId,
+                missingAggregateType: missingAggregateType,
+                missingAggregateId: missingAggregateId,
+                eventJson: eventJson,
+                retryAttempts: retryAttempts,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $SyncDependencyQueueTable,
+                    SyncDependencyQueueData
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncDependencyQueueTable,
+                    SyncDependencyQueueData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncDependencyQueueTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncDependencyQueueTable,
+      SyncDependencyQueueData,
+      $$SyncDependencyQueueTableFilterComposer,
+      $$SyncDependencyQueueTableOrderingComposer,
+      $$SyncDependencyQueueTableAnnotationComposer,
+      $$SyncDependencyQueueTableCreateCompanionBuilder,
+      $$SyncDependencyQueueTableUpdateCompanionBuilder,
+      (
+        SyncDependencyQueueData,
+        BaseReferences<
+          _$AppDatabase,
+          $SyncDependencyQueueTable,
+          SyncDependencyQueueData
+        >,
+      ),
+      SyncDependencyQueueData,
+      PrefetchHooks Function()
+    >;
 typedef $$AuditLogsTableCreateCompanionBuilder = AuditLogsCompanion Function({
   required String id,
   Value<String?> operationId,
@@ -23139,6 +26335,8 @@ class $AppDatabaseManager {
       $$SalesTableTableManager(_db, _db.sales);
   $$WeighmentsTableTableManager get weighments =>
       $$WeighmentsTableTableManager(_db, _db.weighments);
+  $$DeliveriesTableTableManager get deliveries =>
+      $$DeliveriesTableTableManager(_db, _db.deliveries);
   $$VirtualInventoryLotsTableTableManager get virtualInventoryLots =>
       $$VirtualInventoryLotsTableTableManager(_db, _db.virtualInventoryLots);
   $$PaymentVouchersTableTableManager get paymentVouchers =>
@@ -23155,10 +26353,14 @@ class $AppDatabaseManager {
       $$JournalLinesTableTableManager(_db, _db.journalLines);
   $$SyncOutboxTableTableManager get syncOutbox =>
       $$SyncOutboxTableTableManager(_db, _db.syncOutbox);
+  $$SyncWatermarksTableTableManager get syncWatermarks =>
+      $$SyncWatermarksTableTableManager(_db, _db.syncWatermarks);
   $$InboxDedupTableTableManager get inboxDedup =>
       $$InboxDedupTableTableManager(_db, _db.inboxDedup);
   $$SyncConflictsTableTableManager get syncConflicts =>
       $$SyncConflictsTableTableManager(_db, _db.syncConflicts);
+  $$SyncDependencyQueueTableTableManager get syncDependencyQueue =>
+      $$SyncDependencyQueueTableTableManager(_db, _db.syncDependencyQueue);
   $$AuditLogsTableTableManager get auditLogs =>
       $$AuditLogsTableTableManager(_db, _db.auditLogs);
 }

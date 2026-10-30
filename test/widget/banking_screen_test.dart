@@ -1,0 +1,185 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:afridicoaldealererp/app/theme/app_theme.dart';
+import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
+import 'package:afridicoaldealererp/core/identity/identifiers.dart';
+import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
+import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart';
+import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_providers.dart';
+import 'package:afridicoaldealererp/features/banking/ui/banking_screen.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  final cashAccount = OwnedAccount(
+    id: AccountId('11111111-1111-4111-8111-111111111111'),
+    dealerId: 'dealer-1',
+    type: OwnedAccountType.cash,
+    label: 'Cash in Hand',
+    isSystemCash: true,
+    createdAt: DateTime.now(),
+  );
+
+  final bankAccount = OwnedAccount(
+    id: AccountId('22222222-2222-4222-8222-222222222222'),
+    dealerId: 'dealer-1',
+    type: OwnedAccountType.bank,
+    label: 'Meezan Corporate',
+    bankName: 'Meezan Bank Ltd',
+    accountNumber: '0101010101',
+    iban: 'PK81MEZN0000000101010101',
+    isSystemCash: false,
+    createdAt: DateTime.now(),
+  );
+
+  Widget createWidget({
+    List<OwnedAccount>? accounts,
+  }) {
+    final list = accounts ?? [cashAccount, bankAccount];
+
+    return ProviderScope(
+      overrides: [
+        ownedAccountsStreamProvider.overrideWith((ref) => Stream.value(list)),
+        accountBalanceProvider(cashAccount.id).overrideWith(
+          (ref) => Stream.value(
+            AccountBalanceProjection(
+              accountId: cashAccount.id,
+              currentBalance: PkrAmount.fromRupees(250000), // PKR 250,000.00
+            ),
+          ),
+        ),
+        accountBalanceProvider(bankAccount.id).overrideWith(
+          (ref) => Stream.value(
+            AccountBalanceProjection(
+              accountId: bankAccount.id,
+              currentBalance: PkrAmount.fromRupees(5000000), // PKR 5,000,000.00
+            ),
+          ),
+        ),
+        accountStatementStreamProvider.overrideWith(
+          (ref, filter) => Stream.value(
+            AccountStatement(
+              accountId: filter.accountId,
+              entries: const [],
+              openingBalance: const PkrAmount.zero(),
+              totalDebits: const PkrAmount.zero(),
+              totalCredits: const PkrAmount.zero(),
+              closingBalance: const PkrAmount.zero(),
+            ),
+          ),
+        ),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(
+          body: BankingScreen(),
+        ),
+      ),
+    );
+  }
+
+  group('BankingScreen Widget Tests (CT-026, CT-027, CT-028)', () {
+    testWidgets('renders Cash in Hand and Bank accounts with projected balances',
+        (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createWidget());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bank & Cash Accounts'), findsOneWidget);
+      expect(find.text('Set Up Cash in Hand'), findsOneWidget);
+      expect(find.text('Add Bank Account'), findsOneWidget);
+
+      // Verify accounts and labels
+      expect(find.text('Cash in Hand'), findsOneWidget);
+      expect(find.text('Meezan Corporate'), findsOneWidget);
+
+      // Verify projected balances from projection service (pure read)
+      expect(find.textContaining('Rs 250,000.00'), findsWidgets);
+      expect(find.textContaining('Rs 5,000,000.00'), findsWidgets);
+
+      // Verify Cash in Hand is marked as Required System Account
+      expect(find.text('Required System Account'), findsOneWidget);
+    });
+
+    testWidgets('clicking Add Bank Account opens entry dialog', (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createWidget());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Add Bank Account'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Add Bank Account'), findsNWidgets(2)); // Button + Dialog title
+      expect(find.text('Account label'), findsOneWidget);
+      expect(find.text('Bank name'), findsOneWidget);
+      expect(find.text('Account number'), findsOneWidget);
+      expect(find.text('IBAN'), findsOneWidget);
+    });
+
+    testWidgets('clicking Transfer Funds opens TransferFundsDialog (CT-050)', (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createWidget());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Transfer Funds'), findsOneWidget);
+      await tester.tap(find.text('Transfer Funds'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Transfer Funds Between Accounts'), findsOneWidget);
+      expect(find.text('Source Account (Transfer Out) *'), findsOneWidget);
+      expect(find.text('Destination Account (Transfer In) *'), findsOneWidget);
+      expect(find.text('Transfer Amount (PKR) *'), findsOneWidget);
+      expect(find.text('Confirm Transfer'), findsOneWidget);
+    });
+
+    testWidgets('clicking Owner Drawing opens OwnerDrawingDialog (CT-053)', (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createWidget());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Owner Drawing'), findsOneWidget);
+      await tester.tap(find.text('Owner Drawing'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Owner Personal Drawing'), findsOneWidget);
+      expect(find.text('Paying Bank or Cash Account *'), findsOneWidget);
+      expect(find.text('Withdrawal Amount (PKR) *'), findsOneWidget);
+      expect(find.text('Record Drawing'), findsOneWidget);
+    });
+
+    testWidgets('clicking Statement button opens AccountStatementDialog (CT-058 / Screen 18)', (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createWidget());
+      await tester.pumpAndSettle();
+
+      final statementButtons = find.text('Statement');
+      expect(statementButtons, findsWidgets);
+
+      // Tap the first statement button (for Cash in Hand)
+      await tester.tap(statementButtons.first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cash in Hand'), findsWidgets);
+      expect(find.text('All Time'), findsOneWidget);
+      expect(find.text('Opening Balance'), findsOneWidget);
+      expect(find.text('Closing Balance'), findsOneWidget);
+    });
+  });
+}

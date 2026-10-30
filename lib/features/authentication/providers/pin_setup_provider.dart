@@ -1,6 +1,7 @@
 import 'dart:developer' as developer;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/security/pin_storage_service.dart';
+import 'auth_state_provider.dart';
 
 final pinStorageServiceProvider = Provider<PinStorageService>((ref) {
   return PinStorageService();
@@ -23,7 +24,8 @@ class PinSetupState {
   final bool isSaving;
   final String? errorMessage;
 
-  bool get isValid => createPin.length == 6 && createPin == confirmPin;
+  bool get isValid =>
+      RegExp(r'^\d{6}$').hasMatch(createPin) && createPin == confirmPin;
 
   PinSetupState copyWith({
     String? createPin,
@@ -57,12 +59,12 @@ class PinSetupNotifier extends Notifier<PinSetupState> {
 
   Future<bool> savePin() async {
     developer.log(
-      'Attempting savePin: createPin="${state.createPin}", confirmPin="${state.confirmPin}", isValid=${state.isValid}',
+      'Attempting savePin: length=${state.createPin.length}, isValid=${state.isValid}',
       name: 'PinSetup',
     );
     if (!state.isValid) {
       developer.log(
-        'PIN is invalid (length or mismatch). createPin="${state.createPin}", confirmPin="${state.confirmPin}"',
+        'PIN is invalid (length or mismatch). length=${state.createPin.length}',
         name: 'PinSetup',
         error: 'Validation failed',
       );
@@ -73,6 +75,7 @@ class PinSetupNotifier extends Notifier<PinSetupState> {
       await ref.read(pinStorageServiceProvider).savePin(state.createPin);
       developer.log('PIN saved successfully in secure storage.', name: 'PinSetup');
       ref.invalidate(pinEnrollmentProvider);
+      ref.read(appAuthStateProvider.notifier).setPinEnrolled(enrolled: true);
       state = state.copyWith(isSaving: false);
       return true;
     } catch (e, stackTrace) {

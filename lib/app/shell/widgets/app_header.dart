@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../features/authentication/ui/pin_unlock_screen.dart';
+import '../../../features/sync/ui/widgets/sync_indicator.dart';
 import '../../theme/app_theme.dart';
 import '../navigation_provider.dart';
 
@@ -31,7 +32,7 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
           bottom: BorderSide(color: ErpColors.border, width: 1),
         ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 20),
       child: Row(
         children: [
           if (isCompact) ...[
@@ -40,67 +41,43 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
               icon: const Icon(LucideIcons.menu, color: ErpColors.charcoal),
               tooltip: 'Open navigation',
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
           ],
-          Text(
-            active.label,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: ErpColors.charcoal,
-              letterSpacing: -0.2,
+          Flexible(
+            child: Text(
+              active.label,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: ErpColors.charcoal,
+                letterSpacing: -0.2,
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: ErpColors.surfaceLow,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: ErpColors.border),
-            ),
-            child: Text(
-              active.route,
-              style: const TextStyle(
-                fontSize: 11,
-                color: ErpColors.muted,
-                fontFamily: 'monospace',
+          if (!isCompact) ...[
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: ErpColors.surfaceLow,
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: ErpColors.border),
+              ),
+              child: Text(
+                active.route,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: ErpColors.muted,
+                  fontFamily: 'monospace',
+                ),
               ),
             ),
-          ),
+          ],
           const Spacer(),
-          // Sync & Network status
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: ErpColors.successSurface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: ErpColors.success.withValues(alpha: 0.2)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: ErpColors.success,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                const Text(
-                  'Offline-First Local DB',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: ErpColors.success,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
+          // Sync & Network status (CT-082)
+          const SyncIndicator(),
+          const SizedBox(width: 8),
           // Quick Lock Terminal Action
           IconButton(
             onPressed: () {
