@@ -46,10 +46,14 @@ class MakePaymentDraft {
   /// Validates make payment input parameters before database posting.
   void validate() {
     if (amount.paisa <= 0) {
-      throw const ValidationFailure(message: 'Payment amount must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Payment amount must be greater than zero.',
+      );
     }
     if (accountId.value.trim().isEmpty) {
-      throw const ValidationFailure(message: 'Paying bank or cash account must be selected.');
+      throw const ValidationFailure(
+        message: 'Paying bank or cash account must be selected.',
+      );
     }
     if (partyId.value.trim().isEmpty) {
       throw const ValidationFailure(message: 'Payee party must be selected.');

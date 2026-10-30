@@ -28,23 +28,26 @@ final reconciliationServiceProvider = Provider<ReconciliationService>((ref) {
 /// Reactive stream provider for a party's unified signed balance.
 final partyBalanceProvider =
     StreamProvider.family<PartyBalanceProjection, PartyId>((ref, partyId) {
-  final service = ref.watch(projectionsServiceProvider);
-  return service.watchPartyBalance(partyId);
-});
+      final service = ref.watch(projectionsServiceProvider);
+      return service.watchPartyBalance(partyId);
+    });
 
 /// Reactive stream provider for a party's detailed unified ledger statement (CT-043).
 final partyLedgerStatementStreamProvider =
     StreamProvider.family<PartyLedgerStatement, PartyId>((ref, partyId) {
-  final service = ref.watch(projectionsServiceProvider);
-  return service.watchPartyLedgerStatement(partyId);
-});
+      final service = ref.watch(projectionsServiceProvider);
+      return service.watchPartyLedgerStatement(partyId);
+    });
 
 /// Reactive stream provider for an owned account balance.
 final accountBalanceProvider =
-    StreamProvider.family<AccountBalanceProjection, AccountId>((ref, accountId) {
-  final service = ref.watch(projectionsServiceProvider);
-  return service.watchAccountBalance(accountId);
-});
+    StreamProvider.family<AccountBalanceProjection, AccountId>((
+      ref,
+      accountId,
+    ) {
+      final service = ref.watch(projectionsServiceProvider);
+      return service.watchAccountBalance(accountId);
+    });
 
 /// Filter parameters for querying an owned bank or cash account statement.
 @immutable
@@ -87,18 +90,22 @@ class AccountStatementFilter {
 
 /// Reactive stream provider for an owned account's detailed ledger statement (CT-058 / Screen 18).
 final accountStatementStreamProvider =
-    StreamProvider.family<AccountStatement, AccountStatementFilter>((ref, filter) {
-  final service = ref.watch(projectionsServiceProvider);
-  return service.watchAccountStatement(
-    filter.accountId,
-    fromDate: filter.fromDate,
-    toDate: filter.toDate,
-  );
-});
+    StreamProvider.family<AccountStatement, AccountStatementFilter>((
+      ref,
+      filter,
+    ) {
+      final service = ref.watch(projectionsServiceProvider);
+      return service.watchAccountStatement(
+        filter.accountId,
+        fromDate: filter.fromDate,
+        toDate: filter.toDate,
+      );
+    });
 
 /// Reactive stream provider for virtual inventory position.
-final virtualInventoryProvider =
-    StreamProvider<VirtualInventoryProjection>((ref) {
+final virtualInventoryProvider = StreamProvider<VirtualInventoryProjection>((
+  ref,
+) {
   final service = ref.watch(projectionsServiceProvider);
   return service.watchVirtualInventoryPosition();
 });
@@ -106,31 +113,28 @@ final virtualInventoryProvider =
 /// Future provider for a deal's payment collection status.
 final dealPaymentStatusProvider =
     FutureProvider.family<DealPaymentStatusProjection, DealId>((ref, dealId) {
-  final service = ref.watch(projectionsServiceProvider);
-  return service.getDealPaymentStatus(dealId);
-});
+      final service = ref.watch(projectionsServiceProvider);
+      return service.getDealPaymentStatus(dealId);
+    });
 
 /// Reactive stream provider for a deal's comprehensive payment and collection settlement (CT-046).
 final dealSettlementStreamProvider =
     StreamProvider.family<DealSettlementProjection, DealId>((ref, dealId) {
-  final service = ref.watch(projectionsServiceProvider);
-  return service.watchDealSettlement(dealId);
-});
+      final service = ref.watch(projectionsServiceProvider);
+      return service.watchDealSettlement(dealId);
+    });
 
 /// Reactive stream provider for a deal's payment collection status (CT-046).
 final dealPaymentStatusStreamProvider =
     StreamProvider.family<DealPaymentStatusProjection, DealId>((ref, dealId) {
-  final service = ref.watch(projectionsServiceProvider);
-  return service.watchDealPaymentStatus(dealId);
-});
+      final service = ref.watch(projectionsServiceProvider);
+      return service.watchDealPaymentStatus(dealId);
+    });
 
 /// Filter parameters for date-bounded profit and loss reports (CT-059).
 @immutable
 class PeriodDateFilter {
-  const PeriodDateFilter({
-    this.fromDate,
-    this.toDate,
-  });
+  const PeriodDateFilter({this.fromDate, this.toDate});
 
   final BusinessDate? fromDate;
   final BusinessDate? toDate;
@@ -161,26 +165,32 @@ class PeriodDateFilter {
 /// Reactive stream provider for a single deal's profitability (CT-059).
 final dealProfitabilityStreamProvider =
     StreamProvider.family<DealProfitabilityProjection, DealId>((ref, dealId) {
-  final service = ref.watch(projectionsServiceProvider);
-  return service.watchDealProfitability(dealId);
-});
+      final service = ref.watch(projectionsServiceProvider);
+      return service.watchDealProfitability(dealId);
+    });
 
 /// Reactive stream provider for all deals' profitability list (CT-059 / CT-071).
 final dealsProfitabilityStreamProvider =
-    StreamProvider.family<List<DealProfitabilityProjection>, PeriodDateFilter>((ref, filter) {
-  final service = ref.watch(projectionsServiceProvider);
-  return service.watchDealsProfitability(
-    fromDate: filter.fromDate,
-    toDate: filter.toDate,
-  );
-});
+    StreamProvider.family<List<DealProfitabilityProjection>, PeriodDateFilter>((
+      ref,
+      filter,
+    ) {
+      final service = ref.watch(projectionsServiceProvider);
+      return service.watchDealsProfitability(
+        fromDate: filter.fromDate,
+        toDate: filter.toDate,
+      );
+    });
 
 /// Reactive stream provider for period Profit & Loss / Income Statement (CT-059).
 final businessProfitAndLossStreamProvider =
-    StreamProvider.family<BusinessProfitAndLossProjection, PeriodDateFilter>((ref, filter) {
-  final service = ref.watch(projectionsServiceProvider);
-  return service.watchBusinessProfitAndLoss(
-    fromDate: filter.fromDate,
-    toDate: filter.toDate,
-  );
-});
+    StreamProvider.family<BusinessProfitAndLossProjection, PeriodDateFilter>((
+      ref,
+      filter,
+    ) {
+      final service = ref.watch(projectionsServiceProvider);
+      return service.watchBusinessProfitAndLoss(
+        fromDate: filter.fromDate,
+        toDate: filter.toDate,
+      );
+    });

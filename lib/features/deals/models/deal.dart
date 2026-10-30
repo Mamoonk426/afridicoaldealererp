@@ -106,7 +106,8 @@ class Deal {
       customerName: customerName ?? this.customerName,
       soldWeight: soldWeight ?? this.soldWeight,
       saleTotal: saleTotal ?? this.saleTotal,
-      purchaseRatePaisaPerMt: purchaseRatePaisaPerMt ?? this.purchaseRatePaisaPerMt,
+      purchaseRatePaisaPerMt:
+          purchaseRatePaisaPerMt ?? this.purchaseRatePaisaPerMt,
       truckPlate: truckPlate ?? this.truckPlate,
       driverName: driverName ?? this.driverName,
       mineName: mineName ?? this.mineName,

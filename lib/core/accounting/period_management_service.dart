@@ -29,9 +29,9 @@ class PeriodManagementService {
 
   /// Retrieves the configured global go-live cut-off date, or null if not yet initialized.
   Future<BusinessDate?> getGoLiveDate() async {
-    final setting = await (_db.select(_db.systemSettings)
-          ..where((tbl) => tbl.key.equals(goLiveSettingsKey)))
-        .getSingleOrNull();
+    final setting = await (_db.select(
+      _db.systemSettings,
+    )..where((tbl) => tbl.key.equals(goLiveSettingsKey))).getSingleOrNull();
 
     if (setting == null) return null;
     return BusinessDate.tryParse(setting.value);
@@ -39,7 +39,9 @@ class PeriodManagementService {
 
   /// Sets the immutable go-live cut-off date in system preferences.
   Future<void> setGoLiveDate(BusinessDate date) async {
-    await _db.into(_db.systemSettings).insertOnConflictUpdate(
+    await _db
+        .into(_db.systemSettings)
+        .insertOnConflictUpdate(
           SystemSettingsCompanion.insert(
             key: goLiveSettingsKey,
             value: date.formatIso(),
@@ -55,21 +57,30 @@ class PeriodManagementService {
   }
 
   /// Derives start and end calendar dates for a month in `Asia/Karachi`.
-  static (BusinessDate startDate, BusinessDate endDate) boundsForMonth(int year, int month) {
+  static (BusinessDate startDate, BusinessDate endDate) boundsForMonth(
+    int year,
+    int month,
+  ) {
     final startDate = BusinessDate(year, month, 1);
     // Find last day of month
-    final nextMonth = month == 12 ? DateTime.utc(year + 1, 1, 1) : DateTime.utc(year, month + 1, 1);
+    final nextMonth = month == 12
+        ? DateTime.utc(year + 1, 1, 1)
+        : DateTime.utc(year, month + 1, 1);
     final lastDayDate = nextMonth.subtract(const Duration(days: 1));
-    final endDate = BusinessDate(lastDayDate.year, lastDayDate.month, lastDayDate.day);
+    final endDate = BusinessDate(
+      lastDayDate.year,
+      lastDayDate.month,
+      lastDayDate.day,
+    );
     return (startDate, endDate);
   }
 
   /// Retrieves or provisions the accounting period for a given business date.
   Future<AccountingPeriod> getOrCreatePeriodForDate(BusinessDate date) async {
     final periodName = periodNameForDate(date);
-    final existing = await (_db.select(_db.accountingPeriods)
-          ..where((tbl) => tbl.periodName.equals(periodName)))
-        .getSingleOrNull();
+    final existing = await (_db.select(
+      _db.accountingPeriods,
+    )..where((tbl) => tbl.periodName.equals(periodName))).getSingleOrNull();
 
     if (existing != null) {
       return existing;
@@ -78,7 +89,9 @@ class PeriodManagementService {
     final (start, end) = boundsForMonth(date.year, date.month);
     final newId = 'period-$periodName';
 
-    await _db.into(_db.accountingPeriods).insert(
+    await _db
+        .into(_db.accountingPeriods)
+        .insert(
           AccountingPeriodsCompanion.insert(
             id: newId,
             periodName: periodName,
@@ -88,14 +101,19 @@ class PeriodManagementService {
           ),
         );
 
-    return (_db.select(_db.accountingPeriods)..where((tbl) => tbl.id.equals(newId))).getSingle();
+    return (_db.select(
+      _db.accountingPeriods,
+    )..where((tbl) => tbl.id.equals(newId))).getSingle();
   }
 
   /// Closes an accounting period, preventing any direct financial edits or postings to that month.
-  Future<void> closePeriod(String periodName, {required String closedBy}) async {
-    final period = await (_db.select(_db.accountingPeriods)
-          ..where((tbl) => tbl.periodName.equals(periodName)))
-        .getSingleOrNull();
+  Future<void> closePeriod(
+    String periodName, {
+    required String closedBy,
+  }) async {
+    final period = await (_db.select(
+      _db.accountingPeriods,
+    )..where((tbl) => tbl.periodName.equals(periodName))).getSingleOrNull();
 
     if (period == null) {
       throw ValidationFailure(
@@ -107,7 +125,9 @@ class PeriodManagementService {
       return; // Already closed
     }
 
-    await (_db.update(_db.accountingPeriods)..where((tbl) => tbl.periodName.equals(periodName))).write(
+    await (_db.update(
+      _db.accountingPeriods,
+    )..where((tbl) => tbl.periodName.equals(periodName))).write(
       AccountingPeriodsCompanion(
         isClosed: const Value(true),
         closedAt: Value(DateTime.now()),
@@ -119,12 +139,14 @@ class PeriodManagementService {
   /// Checks if a date falls inside a closed accounting period.
   Future<bool> isPeriodClosed(BusinessDate date) async {
     final dateStr = date.formatIso();
-    final closedPeriod = await (_db.select(_db.accountingPeriods)
-          ..where((tbl) =>
-              tbl.isClosed.equals(true) &
-              tbl.startDate.isSmallerOrEqualValue(dateStr) &
-              tbl.endDate.isBiggerOrEqualValue(dateStr)))
-        .getSingleOrNull();
+    final closedPeriod =
+        await (_db.select(_db.accountingPeriods)..where(
+              (tbl) =>
+                  tbl.isClosed.equals(true) &
+                  tbl.startDate.isSmallerOrEqualValue(dateStr) &
+                  tbl.endDate.isBiggerOrEqualValue(dateStr),
+            ))
+            .getSingleOrNull();
 
     return closedPeriod != null;
   }
@@ -133,7 +155,10 @@ class PeriodManagementService {
   ///
   /// Throws [PreCutoffPostingException] if a standard transaction precedes the go-live cut-off.
   /// Throws [LockedPeriodFailure] if posting to a closed month.
-  Future<void> validatePostingDate(BusinessDate date, {bool isOpeningVoucher = false}) async {
+  Future<void> validatePostingDate(
+    BusinessDate date, {
+    bool isOpeningVoucher = false,
+  }) async {
     // 1. Enforce global go-live cutoff
     final goLive = await getGoLiveDate();
     if (goLive != null && !isOpeningVoucher && date.isBefore(goLive)) {
@@ -145,7 +170,8 @@ class PeriodManagementService {
     if (closed) {
       final periodName = periodNameForDate(date);
       throw LockedPeriodFailure(
-        message: 'Cannot post financial operations into closed accounting period "$periodName".',
+        message:
+            'Cannot post financial operations into closed accounting period "$periodName".',
         periodName: periodName,
       );
     }
@@ -158,7 +184,9 @@ class PeriodManagementService {
 }
 
 /// Provider for PeriodManagementService.
-final periodManagementServiceProvider = Provider<PeriodManagementService>((ref) {
+final periodManagementServiceProvider = Provider<PeriodManagementService>((
+  ref,
+) {
   final db = ref.watch(appDatabaseProvider);
   return PeriodManagementService(db);
 });

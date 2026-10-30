@@ -32,7 +32,11 @@ class FinancialReversalRequest {
 
   void validate() {
     if (reason.trim().isEmpty) {
-      throw ArgumentError.value(reason, 'reason', 'A reversal reason is required.');
+      throw ArgumentError.value(
+        reason,
+        'reason',
+        'A reversal reason is required.',
+      );
     }
     if (reason.trim().length < 5) {
       throw ArgumentError.value(
@@ -81,11 +85,11 @@ class FinancialReversalService {
     UuidService? uuidService,
     PeriodManagementService? periodService,
     BusinessDate Function()? today,
-  })  : _db = db,
-        _unitOfWork = unitOfWork ?? UnitOfWork(db: db, uuidService: uuidService),
-        _uuidService = uuidService ?? const UuidService(),
-        _periodService = periodService ?? PeriodManagementService(db),
-        _today = today ?? BusinessDate.today;
+  }) : _db = db,
+       _unitOfWork = unitOfWork ?? UnitOfWork(db: db, uuidService: uuidService),
+       _uuidService = uuidService ?? const UuidService(),
+       _periodService = periodService ?? PeriodManagementService(db),
+       _today = today ?? BusinessDate.today;
 
   final AppDatabase _db;
   final UnitOfWork _unitOfWork;
@@ -96,25 +100,35 @@ class FinancialReversalService {
   /// Retrieves all posted journal entries that are eligible for reversal.
   /// (Excludes entries that are already reversals, and entries that have already been reversed).
   Future<List<JournalEntry>> getReversibleJournalEntries() async {
-    final reversedIdsResult = await (_db.selectOnly(_db.journalEntries)
-          ..addColumns([_db.journalEntries.reversalOfEntryId])
-          ..where(_db.journalEntries.reversalOfEntryId.isNotNull()))
-        .get();
+    final reversedIdsResult =
+        await (_db.selectOnly(_db.journalEntries)
+              ..addColumns([_db.journalEntries.reversalOfEntryId])
+              ..where(_db.journalEntries.reversalOfEntryId.isNotNull()))
+            .get();
 
     final reversedIds = reversedIdsResult
         .map((row) => row.read(_db.journalEntries.reversalOfEntryId))
         .whereType<String>()
         .toSet();
 
-    final allEntries = await (_db.select(_db.journalEntries)
-          ..where((entry) => entry.reversalOfEntryId.isNull())
-          ..orderBy([
-            (entry) => OrderingTerm(expression: entry.accountingDate, mode: OrderingMode.desc),
-            (entry) => OrderingTerm(expression: entry.createdAt, mode: OrderingMode.desc),
-          ]))
-        .get();
+    final allEntries =
+        await (_db.select(_db.journalEntries)
+              ..where((entry) => entry.reversalOfEntryId.isNull())
+              ..orderBy([
+                (entry) => OrderingTerm(
+                  expression: entry.accountingDate,
+                  mode: OrderingMode.desc,
+                ),
+                (entry) => OrderingTerm(
+                  expression: entry.createdAt,
+                  mode: OrderingMode.desc,
+                ),
+              ]))
+            .get();
 
-    return allEntries.where((entry) => !reversedIds.contains(entry.id)).toList();
+    return allEntries
+        .where((entry) => !reversedIds.contains(entry.id))
+        .toList();
   }
 
   /// Reactive stream of reversible journal entries.
@@ -126,7 +140,9 @@ class FinancialReversalService {
           .toSet();
 
       final reversible = all
-          .where((e) => e.reversalOfEntryId == null && !reversedIds.contains(e.id))
+          .where(
+            (e) => e.reversalOfEntryId == null && !reversedIds.contains(e.id),
+          )
           .toList();
 
       reversible.sort((a, b) {
@@ -141,16 +157,16 @@ class FinancialReversalService {
 
   /// Retrieves all posted lines for a specific journal entry.
   Future<List<JournalLine>> getJournalLines(JournalEntryId entryId) {
-    return (_db.select(_db.journalLines)
-          ..where((line) => line.entryId.equals(entryId.value)))
-        .get();
+    return (_db.select(
+      _db.journalLines,
+    )..where((line) => line.entryId.equals(entryId.value))).get();
   }
 
   /// Reactive stream of journal lines for an entry.
   Stream<List<JournalLine>> watchJournalLines(JournalEntryId entryId) {
-    return (_db.select(_db.journalLines)
-          ..where((line) => line.entryId.equals(entryId.value)))
-        .watch();
+    return (_db.select(
+      _db.journalLines,
+    )..where((line) => line.entryId.equals(entryId.value))).watch();
   }
 
   /// Checks whether the accounting period containing the entry is closed.
@@ -166,9 +182,11 @@ class FinancialReversalService {
   }) async {
     request.validate();
 
-    final original = await (_db.select(_db.journalEntries)
-          ..where((entry) => entry.id.equals(request.originalEntryId.value)))
-        .getSingleOrNull();
+    final original =
+        await (_db.select(
+              _db.journalEntries,
+            )..where((entry) => entry.id.equals(request.originalEntryId.value)))
+            .getSingleOrNull();
 
     if (original == null) {
       throw const ValidationFailure(
@@ -182,9 +200,10 @@ class FinancialReversalService {
       );
     }
 
-    final existingReversal = await (_db.select(_db.journalEntries)
-          ..where((entry) => entry.reversalOfEntryId.equals(original.id)))
-        .getSingleOrNull();
+    final existingReversal =
+        await (_db.select(_db.journalEntries)
+              ..where((entry) => entry.reversalOfEntryId.equals(original.id)))
+            .getSingleOrNull();
 
     if (existingReversal != null) {
       throw const ValidationFailure(
@@ -192,9 +211,9 @@ class FinancialReversalService {
       );
     }
 
-    final originalLines = await (_db.select(_db.journalLines)
-          ..where((line) => line.entryId.equals(original.id)))
-        .get();
+    final originalLines = await (_db.select(
+      _db.journalLines,
+    )..where((line) => line.entryId.equals(original.id))).get();
 
     if (originalLines.isEmpty) {
       throw const ValidationFailure(
@@ -204,7 +223,9 @@ class FinancialReversalService {
 
     // Period policy verification (CT-056 / FN-05)
     final originalDate = BusinessDate.parse(original.accountingDate);
-    final originalPeriodClosed = await _periodService.isPeriodClosed(originalDate);
+    final originalPeriodClosed = await _periodService.isPeriodClosed(
+      originalDate,
+    );
     final requestedDate = request.postingDate;
 
     if (requestedDate != null) {
@@ -217,7 +238,8 @@ class FinancialReversalService {
       }
     }
 
-    final postingDate = requestedDate ?? (originalPeriodClosed ? _today() : originalDate);
+    final postingDate =
+        requestedDate ?? (originalPeriodClosed ? _today() : originalDate);
 
     // If postingDate lands in a closed period (e.g. default today was in closed period), reject
     if (await _periodService.isPeriodClosed(postingDate)) {
@@ -284,30 +306,30 @@ class FinancialReversalService {
       },
       action: (ctx) async {
         // Domain entity status updates: mark payment vouchers, expense vouchers, drawings if applicable
-        await (_db.update(_db.paymentVouchers)
-              ..where((pv) => pv.operationId.equals(original.operationId)))
-            .write(PaymentVouchersCompanion(
-              isReversed: const Value(true),
-              reversalOfId: Value(original.id),
-            ));
+        await (_db.update(
+          _db.paymentVouchers,
+        )..where((pv) => pv.operationId.equals(original.operationId))).write(
+          PaymentVouchersCompanion(
+            isReversed: const Value(true),
+            reversalOfId: Value(original.id),
+          ),
+        );
 
         await (_db.update(_db.expenseVouchers)
               ..where((ev) => ev.operationId.equals(original.operationId)))
-            .write(const ExpenseVouchersCompanion(
-              isReversed: Value(true),
-            ));
+            .write(const ExpenseVouchersCompanion(isReversed: Value(true)));
 
         await (_db.update(_db.ownerDrawings)
               ..where((od) => od.operationId.equals(original.operationId)))
-            .write(const OwnerDrawingsCompanion(
-              isReversed: Value(true),
-            ));
+            .write(const OwnerDrawingsCompanion(isReversed: Value(true)));
       },
     );
 
-    final posted = await (_db.select(_db.journalEntries)
-          ..where((entry) => entry.operationId.equals(opId.value.toLowerCase())))
-        .getSingle();
+    final posted =
+        await (_db.select(_db.journalEntries)..where(
+              (entry) => entry.operationId.equals(opId.value.toLowerCase()),
+            ))
+            .getSingle();
 
     return FinancialReversalResult(
       originalEntryId: request.originalEntryId,

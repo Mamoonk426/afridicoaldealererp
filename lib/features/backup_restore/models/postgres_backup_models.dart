@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
 
 /// Manifest metadata for an independent PostgreSQL/Supabase remote snapshot (CT-086 / Architecture §11 / SY-09).
@@ -127,12 +128,14 @@ class PostgresBackupSnapshot {
       retentionTier: retentionTier ?? this.retentionTier,
       totalRecords: totalRecords ?? this.totalRecords,
       entityCounts: entityCounts ?? this.entityCounts,
-      payloadChecksumSha256: payloadChecksumSha256 ?? this.payloadChecksumSha256,
+      payloadChecksumSha256:
+          payloadChecksumSha256 ?? this.payloadChecksumSha256,
       glTotalDebitsPaisa: glTotalDebitsPaisa ?? this.glTotalDebitsPaisa,
       glTotalCreditsPaisa: glTotalCreditsPaisa ?? this.glTotalCreditsPaisa,
       glIsBalanced: glIsBalanced ?? this.glIsBalanced,
       remoteStorageUri: remoteStorageUri ?? this.remoteStorageUri,
-      manifestChecksumSha256: manifestChecksumSha256 ?? this.manifestChecksumSha256,
+      manifestChecksumSha256:
+          manifestChecksumSha256 ?? this.manifestChecksumSha256,
     );
   }
 
@@ -161,12 +164,16 @@ class PostgresBackupSnapshot {
       snapshotId: json['snapshotId'] as String? ?? '',
       dealerId: json['dealerId'] as String? ?? '',
       dealerBusinessName: json['dealerBusinessName'] as String? ?? '',
-      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+          DateTime.now(),
       schemaVersion: json['schemaVersion'] as int? ?? 1,
-      sourceDatabase: json['sourceDatabase'] as String? ?? 'supabase_postgresql',
+      sourceDatabase:
+          json['sourceDatabase'] as String? ?? 'supabase_postgresql',
       retentionTier: json['retentionTier'] as String? ?? 'manual',
       totalRecords: json['totalRecords'] as int? ?? 0,
-      entityCounts: (json['entityCounts'] as Map?)?.map(
+      entityCounts:
+          (json['entityCounts'] as Map?)?.map(
             (k, v) => MapEntry(k.toString(), (v as num).toInt()),
           ) ??
           {},
@@ -255,15 +262,27 @@ class PostgresBackupPayload {
     };
   }
 
-  int get totalRecords => getEntityCounts().values.fold(0, (sum, count) => sum + count);
+  int get totalRecords =>
+      getEntityCounts().values.fold(0, (sum, count) => sum + count);
 
-  ({int totalDebits, int totalCredits, bool isBalanced}) calculateJournalTotals() {
+  ({int totalDebits, int totalCredits, bool isBalanced})
+  calculateJournalTotals() {
     int debits = 0;
     int credits = 0;
 
     for (final line in journalLines) {
-      final debit = (line['debitPaisa'] ?? line['debit_paisa'] ?? line['debitAmount'] ?? 0) as num;
-      final credit = (line['creditPaisa'] ?? line['credit_paisa'] ?? line['creditAmount'] ?? 0) as num;
+      final debit =
+          (line['debitPaisa'] ??
+                  line['debit_paisa'] ??
+                  line['debitAmount'] ??
+                  0)
+              as num;
+      final credit =
+          (line['creditPaisa'] ??
+                  line['credit_paisa'] ??
+                  line['creditAmount'] ??
+                  0)
+              as num;
       debits += debit.toInt();
       credits += credit.toInt();
     }
@@ -294,7 +313,8 @@ class PostgresBackupPayload {
       if (value is Map) {
         for (final entry in value.entries) {
           final key = entry.key.toString().toLowerCase();
-          final isForbidden = forbiddenKeys.contains(key) ||
+          final isForbidden =
+              forbiddenKeys.contains(key) ||
               key.contains('password') ||
               key == 'pin';
           if (isForbidden) {
@@ -374,10 +394,7 @@ class PostgresBackupPayload {
 
 /// Complete bundle of manifest metadata and payload for independent PostgreSQL snapshot (CT-086).
 class PostgresBackupPackage {
-  const PostgresBackupPackage({
-    required this.manifest,
-    required this.payload,
-  });
+  const PostgresBackupPackage({required this.manifest, required this.payload});
 
   final PostgresBackupSnapshot manifest;
   final PostgresBackupPayload payload;
@@ -389,10 +406,7 @@ class PostgresBackupPackage {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'manifest': manifest.toJson(),
-      'payload': payload.toJson(),
-    };
+    return {'manifest': manifest.toJson(), 'payload': payload.toJson()};
   }
 
   factory PostgresBackupPackage.fromJson(Map<String, dynamic> json) {

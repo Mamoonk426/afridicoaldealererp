@@ -21,9 +21,8 @@ class PinUnlockScreen extends ConsumerWidget {
 
     if (result == PinVerificationResult.success) {
       ref.read(appAuthStateProvider.notifier).markUnlocked();
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const AppShell()),
-      );
+      Navigator.of(context)
+          .pushReplacement(MaterialPageRoute(builder: (_) => const AppShell()));
     } else if (result == PinVerificationResult.lockedOut) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -40,26 +39,37 @@ class PinUnlockScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: ErpColors.canvas,
       body: SafeArea(
-        child: Column(children: [
-          const AuthWindowBar(),
-          Expanded(
-            child: LayoutBuilder(builder: (context, constraints) {
-              final compact = constraints.maxWidth < 980;
-              return Row(children: [
-                if (!compact) const Expanded(flex: 42, child: AuthBrandPanel()),
-                Expanded(
-                  flex: compact ? 1 : 58,
-                  child: _UnlockPanel(
-                    state: state,
-                    onDigit: ref.read(pinUnlockProvider.notifier).addDigit,
-                    onBackspace: ref.read(pinUnlockProvider.notifier).removeDigit,
-                    onUnlock: () => _unlock(context, ref),
-                  ),
-                ),
-              ]);
-            }),
-          ),
-        ]),
+        child: Column(
+          children: [
+            const AuthWindowBar(),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 980;
+                  return Row(
+                    children: [
+                      if (!compact)
+                        const Expanded(flex: 42, child: AuthBrandPanel()),
+                      Expanded(
+                        flex: compact ? 1 : 58,
+                        child: _UnlockPanel(
+                          state: state,
+                          onDigit: ref
+                              .read(pinUnlockProvider.notifier)
+                              .addDigit,
+                          onBackspace: ref
+                              .read(pinUnlockProvider.notifier)
+                              .removeDigit,
+                          onUnlock: () => _unlock(context, ref),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -86,17 +96,19 @@ class _UnlockPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        color: ErpColors.canvas,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.all(24),
-        child: SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 450),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(36),
-                child: Column(children: [
-                  Stack(children: [
+    color: ErpColors.canvas,
+    alignment: Alignment.center,
+    padding: const EdgeInsets.all(24),
+    child: SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 450),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(36),
+            child: Column(
+              children: [
+                Stack(
+                  children: [
                     Container(
                       width: 52,
                       height: 52,
@@ -105,8 +117,12 @@ class _UnlockPanel extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
-                        state.isLockedOut ? LucideIcons.lockKeyhole : LucideIcons.lock,
-                        color: state.isLockedOut ? ErpColors.error : ErpColors.charcoal,
+                        state.isLockedOut
+                            ? LucideIcons.lockKeyhole
+                            : LucideIcons.lock,
+                        color: state.isLockedOut
+                            ? ErpColors.error
+                            : ErpColors.charcoal,
                         size: 25,
                       ),
                     ),
@@ -117,172 +133,201 @@ class _UnlockPanel extends StatelessWidget {
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: state.isLockedOut ? ErpColors.error : ErpColors.amber,
+                          color: state.isLockedOut
+                              ? ErpColors.error
+                              : ErpColors.amber,
                           shape: BoxShape.circle,
                         ),
                       ),
                     ),
-                  ]),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Welcome Back',
-                    style: TextStyle(
-                      color: ErpColors.charcoal,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    state.isLockedOut
-                        ? 'Keypad temporarily locked after 5 failed attempts.'
-                        : 'Enter your 6-digit PIN to unlock the application.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: state.isLockedOut ? ErpColors.error : ErpColors.slate,
-                      fontSize: 14,
-                    ),
-                  ),
-                  if (state.isLockedOut) ...[
-                    const SizedBox(height: 16),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: ErpColors.errorSurface,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: ErpColors.error.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(LucideIcons.clock, color: ErpColors.error, size: 18),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Try again in ${_formatDuration(state.lockoutRemaining)}',
-                            style: const TextStyle(
-                              color: ErpColors.error,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ] else if (state.errorMessage != null) ...[
-                    const SizedBox(height: 14),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: ErpColors.errorSurface,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: ErpColors.error.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Text(
-                        state.errorMessage!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: ErpColors.error, fontSize: 13),
-                      ),
-                    ),
                   ],
-                  const SizedBox(height: 26),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(
-                      6,
-                      (index) => Container(
-                        width: 44,
-                        height: 48,
-                        margin: EdgeInsets.only(right: index == 5 ? 0 : 10),
-                        decoration: BoxDecoration(
-                          color: state.isLockedOut ? ErpColors.surfaceLow : ErpColors.canvas,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: state.isLockedOut
-                                ? ErpColors.border
-                                : index == state.enteredPin.length
-                                    ? ErpColors.amber
-                                    : ErpColors.borderStrong,
-                            width: index == state.enteredPin.length ? 2 : 1,
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Welcome Back',
+                  style: TextStyle(
+                    color: ErpColors.charcoal,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  state.isLockedOut
+                      ? 'Keypad temporarily locked after 5 failed attempts.'
+                      : 'Enter your 6-digit PIN to unlock the application.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: state.isLockedOut
+                        ? ErpColors.error
+                        : ErpColors.slate,
+                    fontSize: 14,
+                  ),
+                ),
+                if (state.isLockedOut) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: ErpColors.errorSurface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: ErpColors.error.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          LucideIcons.clock,
+                          color: ErpColors.error,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Try again in ${_formatDuration(state.lockoutRemaining)}',
+                          style: const TextStyle(
+                            color: ErpColors.error,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
                           ),
                         ),
-                        child: Center(
-                          child: index < state.enteredPin.length
-                              ? const Icon(LucideIcons.circle,
-                                  color: ErpColors.charcoal, size: 10)
-                              : null,
-                        ),
+                      ],
+                    ),
+                  ),
+                ] else if (state.errorMessage != null) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: ErpColors.errorSurface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: ErpColors.error.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Text(
+                      state.errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: ErpColors.error,
+                        fontSize: 13,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 26),
-                  _Keypad(
-                    enabled: !state.isLockedOut,
-                    onDigit: onDigit,
-                    onBackspace: onBackspace,
+                ],
+                const SizedBox(height: 26),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(
+                    6,
+                    (index) => Container(
+                      width: 44,
+                      height: 48,
+                      margin: EdgeInsets.only(right: index == 5 ? 0 : 10),
+                      decoration: BoxDecoration(
+                        color: state.isLockedOut
+                            ? ErpColors.surfaceLow
+                            : ErpColors.canvas,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: state.isLockedOut
+                              ? ErpColors.border
+                              : index == state.enteredPin.length
+                              ? ErpColors.amber
+                              : ErpColors.borderStrong,
+                          width: index == state.enteredPin.length ? 2 : 1,
+                        ),
+                      ),
+                      child: Center(
+                        child: index < state.enteredPin.length
+                            ? const Icon(
+                                LucideIcons.circle,
+                                color: ErpColors.charcoal,
+                                size: 10,
+                              )
+                            : null,
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 24),
+                ),
+                const SizedBox(height: 26),
+                _Keypad(
+                  enabled: !state.isLockedOut,
+                  onDigit: onDigit,
+                  onBackspace: onBackspace,
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed:
+                        (!state.isLockedOut && state.enteredPin.length == 6)
+                        ? onUnlock
+                        : null,
+                    child: Text(
+                      state.isLockedOut
+                          ? 'Locked (${_formatDuration(state.lockoutRemaining)})'
+                          : 'Unlock',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (state.isLockedOut) ...[
                   SizedBox(
                     width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: (!state.isLockedOut && state.enteredPin.length == 6)
-                          ? onUnlock
-                          : null,
-                      child: Text(
-                        state.isLockedOut
-                            ? 'Locked (${_formatDuration(state.lockoutRemaining)})'
-                            : 'Unlock',
+                    height: 46,
+                    child: OutlinedButton.icon(
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => const PinRecoveryDialog(),
                       ),
+                      icon: const Icon(
+                        LucideIcons.shieldAlert,
+                        size: 16,
+                        color: ErpColors.amber,
+                      ),
+                      label: const Text('Recover PIN via Account Password'),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  if (state.isLockedOut) ...[
-                    SizedBox(
-                      width: double.infinity,
-                      height: 46,
-                      child: OutlinedButton.icon(
-                        onPressed: () => showDialog<void>(
-                          context: context,
-                          builder: (_) => const PinRecoveryDialog(),
-                        ),
-                        icon: const Icon(LucideIcons.shieldAlert, size: 16, color: ErpColors.amber),
-                        label: const Text('Recover PIN via Account Password'),
+                  const SizedBox(height: 8),
+                ],
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
                       ),
+                      icon: const Icon(LucideIcons.logIn, size: 14),
+                      label: const Text('Sign In Screen'),
                     ),
-                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => const PinRecoveryDialog(),
+                      ),
+                      icon: const Icon(LucideIcons.keyRound, size: 14),
+                      label: const Text('Forgot / Reset PIN'),
+                    ),
                   ],
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      TextButton.icon(
-                        onPressed: () => Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(builder: (_) => const LoginScreen()),
-                        ),
-                        icon: const Icon(LucideIcons.logIn, size: 14),
-                        label: const Text('Sign In Screen'),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => showDialog<void>(
-                          context: context,
-                          builder: (_) => const PinRecoveryDialog(),
-                        ),
-                        icon: const Icon(LucideIcons.keyRound, size: 14),
-                        label: const Text('Forgot / Reset PIN'),
-                      ),
-                    ],
-                  ),
-                ]),
-              ),
+                ),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Dialog enabling online account re-authentication to recover and reset PIN (CT-016 / Requirements v5 §4.2).
@@ -315,7 +360,9 @@ class _PinRecoveryDialogState extends ConsumerState<PinRecoveryDialog> {
       _errorMessage = null;
     });
 
-    final success = await ref.read(pinUnlockProvider.notifier).recoverWithOnlineCredentials(
+    final success = await ref
+        .read(pinUnlockProvider.notifier)
+        .recoverWithOnlineCredentials(
           email: _emailController.text.trim(),
           password: _passwordController.text,
         );
@@ -329,7 +376,9 @@ class _PinRecoveryDialogState extends ConsumerState<PinRecoveryDialog> {
       Navigator.of(context).pop(); // Close dialog
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Online re-authentication verified! Please set up a new 6-digit PIN.'),
+          content: Text(
+            'Online re-authentication verified! Please set up a new 6-digit PIN.',
+          ),
           backgroundColor: ErpColors.success,
         ),
       );
@@ -337,7 +386,9 @@ class _PinRecoveryDialogState extends ConsumerState<PinRecoveryDialog> {
         MaterialPageRoute(builder: (_) => const PinSetupScreen()),
       );
     } else {
-      final error = ref.read(pinUnlockProvider).errorMessage ?? 'Online re-authentication failed.';
+      final error =
+          ref.read(pinUnlockProvider).errorMessage ??
+          'Online re-authentication failed.';
       setState(() {
         _errorMessage = error;
       });
@@ -351,7 +402,10 @@ class _PinRecoveryDialogState extends ConsumerState<PinRecoveryDialog> {
         children: const [
           Icon(LucideIcons.shieldCheck, color: ErpColors.amber, size: 22),
           SizedBox(width: 10),
-          Text('Reset PIN via Password', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(
+            'Reset PIN via Password',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
         ],
       ),
       content: ConstrainedBox(
@@ -364,7 +418,11 @@ class _PinRecoveryDialogState extends ConsumerState<PinRecoveryDialog> {
             children: [
               const Text(
                 'Enter your dealer account credentials to verify ownership and unlock this device to configure a new PIN.',
-                style: TextStyle(fontSize: 13, color: ErpColors.slate, height: 1.4),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: ErpColors.slate,
+                  height: 1.4,
+                ),
               ),
               const SizedBox(height: 18),
               if (_errorMessage != null) ...[
@@ -377,12 +435,19 @@ class _PinRecoveryDialogState extends ConsumerState<PinRecoveryDialog> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(LucideIcons.alertTriangle, size: 16, color: ErpColors.error),
+                      const Icon(
+                        LucideIcons.alertTriangle,
+                        size: 16,
+                        color: ErpColors.error,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           _errorMessage!,
-                          style: const TextStyle(fontSize: 12, color: ErpColors.error),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: ErpColors.error,
+                          ),
                         ),
                       ),
                     ],
@@ -398,7 +463,9 @@ class _PinRecoveryDialogState extends ConsumerState<PinRecoveryDialog> {
                   prefixIcon: Icon(LucideIcons.mail, size: 18),
                 ),
                 validator: (val) {
-                  if (val == null || val.trim().isEmpty) return 'Please enter account email';
+                  if (val == null || val.trim().isEmpty) {
+                    return 'Please enter account email';
+                  }
                   if (!val.contains('@')) return 'Invalid email address';
                   return null;
                 },
@@ -411,12 +478,18 @@ class _PinRecoveryDialogState extends ConsumerState<PinRecoveryDialog> {
                   labelText: 'Account Password',
                   prefixIcon: const Icon(LucideIcons.lock, size: 18),
                   suffixIcon: IconButton(
-                    icon: Icon(_obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye, size: 18),
-                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    icon: Icon(
+                      _obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye,
+                      size: 18,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
                   ),
                 ),
                 validator: (val) {
-                  if (val == null || val.isEmpty) return 'Please enter account password';
+                  if (val == null || val.isEmpty) {
+                    return 'Please enter account password';
+                  }
                   return null;
                 },
               ),
@@ -432,7 +505,14 @@ class _PinRecoveryDialogState extends ConsumerState<PinRecoveryDialog> {
         ElevatedButton(
           onPressed: _isSubmitting ? null : _submitRecovery,
           child: _isSubmitting
-              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: ErpColors.charcoal))
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: ErpColors.charcoal,
+                  ),
+                )
               : const Text('Verify & Reset PIN'),
         ),
       ],
@@ -500,23 +580,23 @@ class _KeyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => OutlinedButton(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: enabled ? ErpColors.surface : ErpColors.surfaceLow,
-          side: const BorderSide(color: ErpColors.border),
-          textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-        ),
-        child: icon == null
-            ? Text(
-                label!,
-                style: TextStyle(
-                  color: enabled ? ErpColors.charcoal : ErpColors.muted,
-                ),
-              )
-            : Icon(
-                icon,
-                color: enabled ? ErpColors.slate : ErpColors.muted,
-                size: 20,
-              ),
-      );
+    onPressed: onPressed,
+    style: OutlinedButton.styleFrom(
+      backgroundColor: enabled ? ErpColors.surface : ErpColors.surfaceLow,
+      side: const BorderSide(color: ErpColors.border),
+      textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+    ),
+    child: icon == null
+        ? Text(
+            label!,
+            style: TextStyle(
+              color: enabled ? ErpColors.charcoal : ErpColors.muted,
+            ),
+          )
+        : Icon(
+            icon,
+            color: enabled ? ErpColors.slate : ErpColors.muted,
+            size: 20,
+          ),
+  );
 }

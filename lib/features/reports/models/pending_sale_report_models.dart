@@ -40,8 +40,12 @@ class PendingSaleReportFilter {
     return PendingSaleReportFilter(
       fromDate: clearDates ? null : (fromDate ?? this.fromDate),
       toDate: clearDates ? null : (toDate ?? this.toDate),
-      supplierPartyId: clearSupplier ? null : (supplierPartyId ?? this.supplierPartyId),
-      supplierPaymentStatus: clearPaymentStatus ? null : (supplierPaymentStatus ?? this.supplierPaymentStatus),
+      supplierPartyId: clearSupplier
+          ? null
+          : (supplierPartyId ?? this.supplierPartyId),
+      supplierPaymentStatus: clearPaymentStatus
+          ? null
+          : (supplierPaymentStatus ?? this.supplierPaymentStatus),
       searchQuery: searchQuery ?? this.searchQuery,
     );
   }
@@ -59,12 +63,12 @@ class PendingSaleReportFilter {
 
   @override
   int get hashCode => Object.hash(
-        fromDate,
-        toDate,
-        supplierPartyId,
-        supplierPaymentStatus,
-        searchQuery,
-      );
+    fromDate,
+    toDate,
+    supplierPartyId,
+    supplierPaymentStatus,
+    searchQuery,
+  );
 }
 
 /// Itemized record of a single committed coal purchase awaiting sale (CT-070).
@@ -123,13 +127,17 @@ class PendingSaleReportItem {
   /// Remaining unpaid liability owed to the coal supplier for this specific purchase.
   PkrAmount get supplierRemainingPayable =>
       (purchaseCost - supplierPaidAmount).isNegative
-          ? const PkrAmount.zero()
-          : (purchaseCost - supplierPaidAmount);
+      ? const PkrAmount.zero()
+      : (purchaseCost - supplierPaidAmount);
 
   /// Number of calendar days this coal load has remained in virtual unsold inventory.
   int get holdingDays {
     final now = currentDate ?? DateTime.now();
-    final pDate = DateTime(purchaseDate.year, purchaseDate.month, purchaseDate.day);
+    final pDate = DateTime(
+      purchaseDate.year,
+      purchaseDate.month,
+      purchaseDate.day,
+    );
     final nowDate = DateTime(now.year, now.month, now.day);
     final diff = nowDate.difference(pDate).inDays;
     return diff < 0 ? 0 : diff;
@@ -168,11 +176,14 @@ class PendingSaleReportSummary {
     if (totalUnsoldWeight.inKg <= 0 || totalPurchaseCost.paisa <= 0) {
       return const RatePerMt.zero();
     }
-    final ratePaisa = (totalPurchaseCost.paisa * 1000 / totalUnsoldWeight.inKg).round();
+    final ratePaisa = (totalPurchaseCost.paisa * 1000 / totalUnsoldWeight.inKg)
+        .round();
     return RatePerMt.fromPaisa(ratePaisa);
   }
 
-  factory PendingSaleReportSummary.fromItems(List<PendingSaleReportItem> items) {
+  factory PendingSaleReportSummary.fromItems(
+    List<PendingSaleReportItem> items,
+  ) {
     int totalCount = items.length;
     int paidCount = 0;
     int partialCount = 0;
@@ -204,16 +215,21 @@ class PendingSaleReportSummary {
       totalRemainingPayablePaisa += item.supplierRemainingPayable.paisa;
     }
 
-    final totalInventoryCostBasisPaisa = totalCostPaisa + totalDirectExpensesPaisa;
+    final totalInventoryCostBasisPaisa =
+        totalCostPaisa + totalDirectExpensesPaisa;
 
     return PendingSaleReportSummary(
       totalPendingDealsCount: totalCount,
       totalUnsoldWeight: WeightMt.fromKg(totalWeightKg),
       totalPurchaseCost: PkrAmount.fromPaisa(totalCostPaisa),
       totalDirectExpenses: PkrAmount.fromPaisa(totalDirectExpensesPaisa),
-      totalInventoryCostBasis: PkrAmount.fromPaisa(totalInventoryCostBasisPaisa),
+      totalInventoryCostBasis: PkrAmount.fromPaisa(
+        totalInventoryCostBasisPaisa,
+      ),
       totalSupplierPaid: PkrAmount.fromPaisa(totalPaidPaisa),
-      totalSupplierRemainingPayable: PkrAmount.fromPaisa(totalRemainingPayablePaisa),
+      totalSupplierRemainingPayable: PkrAmount.fromPaisa(
+        totalRemainingPayablePaisa,
+      ),
       paidCount: paidCount,
       partialCount: partialCount,
       unpaidCount: unpaidCount,

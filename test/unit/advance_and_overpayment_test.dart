@@ -46,7 +46,9 @@ void main() {
       final now = DateTime(2026, 10, 25);
 
       // Seed bank account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: accountId.value,
               dealerId: 'dealer-1',
@@ -59,7 +61,9 @@ void main() {
           );
 
       // Seed supplier party
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierId.value,
               dealerId: 'dealer-1',
@@ -72,7 +76,9 @@ void main() {
           );
 
       // Seed customer party
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerId.value,
               dealerId: 'dealer-1',
@@ -85,7 +91,9 @@ void main() {
           );
 
       // Seed Deal
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: dealId.value,
               dealerId: 'dealer-1',
@@ -99,7 +107,9 @@ void main() {
           );
 
       // Seed purchase of Rs 600,000 for this deal
-      await db.into(db.purchases).insert(
+      await db
+          .into(db.purchases)
+          .insert(
             PurchasesCompanion.insert(
               id: uuidService.generatePurchaseId().value,
               dealId: dealId.value,
@@ -138,7 +148,9 @@ void main() {
       );
 
       // Seed finalized sale of Rs 1,000,000 for this deal
-      await db.into(db.sales).insert(
+      await db
+          .into(db.sales)
+          .insert(
             SalesCompanion.insert(
               id: uuidService.generateSaleId().value,
               dealId: dealId.value,
@@ -210,14 +222,23 @@ void main() {
     test('customer overpayment creates no new sale/revenue, retains full voucher and moves balance to advance payable (FN-08)', () async {
       // Prior count of sales & revenue journals
       final salesCountBefore = (await db.select(db.sales).get()).length;
-      final revenueLinesBefore = await (db.select(db.journalLines)
-            ..where((l) => l.accountType.equals(AccountType.revenue.name)))
-          .get();
-      final totalRevenuePaisaBefore = revenueLinesBefore.fold<int>(0, (sum, l) => sum + l.creditPaisa);
-      expect(totalRevenuePaisaBefore, equals(100000000)); // Exactly Rs 1,000,000
+      final revenueLinesBefore = await (db.select(
+        db.journalLines,
+      )..where((l) => l.accountType.equals(AccountType.revenue.name))).get();
+      final totalRevenuePaisaBefore = revenueLinesBefore.fold<int>(
+        0,
+        (sum, l) => sum + l.creditPaisa,
+      );
+      expect(
+        totalRevenuePaisaBefore,
+        equals(100000000),
+      ); // Exactly Rs 1,000,000
 
       // Customer owes Rs 1,000,000 (+1,000,000)
-      expect((await projections.getPartyBalance(customerId)).signedNetBalance.paisa, equals(100000000));
+      expect(
+        (await projections.getPartyBalance(customerId)).signedNetBalance.paisa,
+        equals(100000000),
+      );
 
       // Customer pays Rs 1,400,000 (overpayment of Rs 400,000)
       final voucher = await paymentService.postReceivePaymentVoucher(
@@ -238,11 +259,17 @@ void main() {
       final salesCountAfter = (await db.select(db.sales).get()).length;
       expect(salesCountAfter, equals(salesCountBefore));
 
-      final revenueLinesAfter = await (db.select(db.journalLines)
-            ..where((l) => l.accountType.equals(AccountType.revenue.name)))
-          .get();
-      final totalRevenuePaisaAfter = revenueLinesAfter.fold<int>(0, (sum, l) => sum + l.creditPaisa);
-      expect(totalRevenuePaisaAfter, equals(totalRevenuePaisaBefore)); // Unchanged!
+      final revenueLinesAfter = await (db.select(
+        db.journalLines,
+      )..where((l) => l.accountType.equals(AccountType.revenue.name))).get();
+      final totalRevenuePaisaAfter = revenueLinesAfter.fold<int>(
+        0,
+        (sum, l) => sum + l.creditPaisa,
+      );
+      expect(
+        totalRevenuePaisaAfter,
+        equals(totalRevenuePaisaBefore),
+      ); // Unchanged!
 
       // 3. Bank account increases by the full Rs 1,400,000 (from 1,000,000 to 2,400,000)
       final accountBal = await projections.getAccountBalance(accountId);
@@ -255,16 +282,23 @@ void main() {
 
       // 5. Deal settlement projection is marked PAID, remaining balance clamped to 0
       final dealSettlement = await projections.getDealSettlement(dealId);
-      expect(dealSettlement.customerCollectionStatus, equals(DealPaymentStatus.paid));
+      expect(
+        dealSettlement.customerCollectionStatus,
+        equals(DealPaymentStatus.paid),
+      );
       expect(dealSettlement.customerCollectedAmount.paisa, equals(140000000));
       expect(dealSettlement.customerRemainingBalance.paisa, equals(0));
     });
 
     test('pure unreferenced customer advance records advance without affecting deals (FN-04 / FN-08)', () async {
-      final unreferencedPartyId = PartyId('99999999-9999-4999-8999-999999999999');
+      final unreferencedPartyId = PartyId(
+        '99999999-9999-4999-8999-999999999999',
+      );
       final now = DateTime(2026, 10, 25);
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: unreferencedPartyId.value,
               dealerId: 'dealer-1',
@@ -277,7 +311,12 @@ void main() {
           );
 
       // Customer starts with 0 balance
-      expect((await projections.getPartyBalance(unreferencedPartyId)).signedNetBalance.paisa, equals(0));
+      expect(
+        (await projections.getPartyBalance(unreferencedPartyId))
+            .signedNetBalance
+            .paisa,
+        equals(0),
+      );
 
       // Customer sends Rs 500,000 deposit before any deal exists
       final voucher = await paymentService.postReceivePaymentVoucher(
@@ -300,12 +339,18 @@ void main() {
       expect(bal.isPayable, isTrue);
 
       // Bank account increased
-      expect((await projections.getAccountBalance(accountId)).currentBalance.paisa, equals(150000000));
+      expect(
+        (await projections.getAccountBalance(accountId)).currentBalance.paisa,
+        equals(150000000),
+      );
     });
 
     test('supplier overpayment enforces funds check, retains full amount, and reflects advance receivable (FN-08)', () async {
       // Supplier is owed Rs 600,000 (-60,000,000)
-      expect((await projections.getPartyBalance(supplierId)).signedNetBalance.paisa, equals(-60000000));
+      expect(
+        (await projections.getPartyBalance(supplierId)).signedNetBalance.paisa,
+        equals(-60000000),
+      );
 
       // Available funds in bank account: Rs 1,000,000
       // Case A: Attempting to pay Rs 1,500,000 (exceeds funds) is strictly blocked by funds check
@@ -323,8 +368,14 @@ void main() {
       );
 
       // Database untouched after failure
-      expect((await projections.getAccountBalance(accountId)).currentBalance.paisa, equals(100000000));
-      expect((await projections.getPartyBalance(supplierId)).signedNetBalance.paisa, equals(-60000000));
+      expect(
+        (await projections.getAccountBalance(accountId)).currentBalance.paisa,
+        equals(100000000),
+      );
+      expect(
+        (await projections.getPartyBalance(supplierId)).signedNetBalance.paisa,
+        equals(-60000000),
+      );
 
       // Case B: Dealer pays Rs 900,000 (Rs 300,000 overpayment, within available Rs 1,000,000)
       final voucher = await paymentService.postMakePaymentVoucher(
@@ -342,7 +393,10 @@ void main() {
       expect(voucher.amount.paisa, equals(90000000));
 
       // 2. Bank funds decreased to Rs 100,000
-      expect((await projections.getAccountBalance(accountId)).currentBalance.paisa, equals(10000000));
+      expect(
+        (await projections.getAccountBalance(accountId)).currentBalance.paisa,
+        equals(10000000),
+      );
 
       // 3. Supplier net balance moves from -600,000 to +300,000 (RECEIVABLE advance held with supplier)
       final supplierBal = await projections.getPartyBalance(supplierId);
@@ -351,7 +405,10 @@ void main() {
 
       // 4. Deal settlement projection marks supplier status as PAID
       final dealSettlement = await projections.getDealSettlement(dealId);
-      expect(dealSettlement.supplierPaymentStatus, equals(DealPaymentStatus.paid));
+      expect(
+        dealSettlement.supplierPaymentStatus,
+        equals(DealPaymentStatus.paid),
+      );
       expect(dealSettlement.supplierPaidAmount.paisa, equals(90000000));
       expect(dealSettlement.supplierRemainingBalance.paisa, equals(0));
     });

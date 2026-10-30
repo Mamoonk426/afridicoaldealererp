@@ -25,9 +25,9 @@ class DeliveryService {
     required AppDatabase db,
     UnitOfWork? unitOfWork,
     UuidService? uuidService,
-  })  : _db = db,
-        _uuidService = uuidService ?? const UuidService(),
-        _unitOfWork = unitOfWork ?? UnitOfWork(db: db, uuidService: uuidService);
+  }) : _db = db,
+       _uuidService = uuidService ?? const UuidService(),
+       _unitOfWork = unitOfWork ?? UnitOfWork(db: db, uuidService: uuidService);
 
   final AppDatabase _db;
   final UnitOfWork _unitOfWork;
@@ -42,9 +42,10 @@ class DeliveryService {
     draft.validate();
 
     // 2. Validate target deal exists and is not uncommitted draft
-    final deal = await (_db.select(_db.deals)
-          ..where((tbl) => tbl.id.equals(draft.dealId.value.toLowerCase())))
-        .getSingleOrNull();
+    final deal =
+        await (_db.select(_db.deals)
+              ..where((tbl) => tbl.id.equals(draft.dealId.value.toLowerCase())))
+            .getSingleOrNull();
 
     if (deal == null) {
       throw ValidationFailure(
@@ -61,9 +62,11 @@ class DeliveryService {
     }
 
     // 3. Derive physical delivery variance / shortage compared to purchase loading weight
-    final purchase = await (_db.select(_db.purchases)
-          ..where((tbl) => tbl.dealId.equals(draft.dealId.value.toLowerCase())))
-        .getSingleOrNull();
+    final purchase =
+        await (_db.select(_db.purchases)..where(
+              (tbl) => tbl.dealId.equals(draft.dealId.value.toLowerCase()),
+            ))
+            .getSingleOrNull();
 
     int shortageKg = 0;
     if (purchase != null) {
@@ -105,7 +108,9 @@ class DeliveryService {
         'confirmedAt': now.toIso8601String(),
       },
       action: (context) async {
-        await context.db.into(context.db.deliveries).insert(
+        await context.db
+            .into(context.db.deliveries)
+            .insert(
               DeliveriesCompanion.insert(
                 id: deliveryId,
                 dealId: draft.dealId.value.toLowerCase(),
@@ -157,9 +162,10 @@ class DeliveryService {
     OperationId? operationId,
   }) async {
     // 1. Fetch delivery record
-    final delivery = await (_db.select(_db.deliveries)
-          ..where((tbl) => tbl.id.equals(deliveryId.value.toLowerCase())))
-        .getSingleOrNull();
+    final delivery =
+        await (_db.select(_db.deliveries)
+              ..where((tbl) => tbl.id.equals(deliveryId.value.toLowerCase())))
+            .getSingleOrNull();
 
     if (delivery == null) {
       throw ValidationFailure(
@@ -178,14 +184,16 @@ class DeliveryService {
     if (delivery.status == DeliveryStatus.shortageApproved.dbValue) {
       throw const ValidationFailure(
         fieldName: 'status',
-        message: 'Shortage for this delivery has already been approved and posted.',
+        message:
+            'Shortage for this delivery has already been approved and posted.',
       );
     }
 
     // 2. Fetch associated deal & purchase for cost basis
-    final deal = await (_db.select(_db.deals)
-          ..where((tbl) => tbl.id.equals(delivery.dealId.toLowerCase())))
-        .getSingleOrNull();
+    final deal =
+        await (_db.select(_db.deals)
+              ..where((tbl) => tbl.id.equals(delivery.dealId.toLowerCase())))
+            .getSingleOrNull();
 
     if (deal == null) {
       throw ValidationFailure(
@@ -194,9 +202,11 @@ class DeliveryService {
       );
     }
 
-    final purchase = await (_db.select(_db.purchases)
-          ..where((tbl) => tbl.dealId.equals(delivery.dealId.toLowerCase())))
-        .getSingleOrNull();
+    final purchase =
+        await (_db.select(
+              _db.purchases,
+            )..where((tbl) => tbl.dealId.equals(delivery.dealId.toLowerCase())))
+            .getSingleOrNull();
 
     if (purchase == null) {
       throw const ValidationFailure(
@@ -209,12 +219,17 @@ class DeliveryService {
     final shortageKg = delivery.shortageKg;
     final shortageMt = shortageKg / 1000.0;
     final purchaseRatePerMtPaisa = purchase.ratePaisaPerMt;
-    final shortageCostPaisa = (shortageKg * purchaseRatePerMtPaisa / 1000).round();
+    final shortageCostPaisa = (shortageKg * purchaseRatePerMtPaisa / 1000)
+        .round();
 
     // 4. Check if sale is finalized on this deal (determines Credit leg: COGS reclass vs Virtual Inventory)
-    final sale = await (_db.select(_db.sales)
-          ..where((tbl) => tbl.dealId.equals(delivery.dealId.toLowerCase()) & tbl.status.equals('finalized')))
-        .getSingleOrNull();
+    final sale =
+        await (_db.select(_db.sales)..where(
+              (tbl) =>
+                  tbl.dealId.equals(delivery.dealId.toLowerCase()) &
+                  tbl.status.equals('finalized'),
+            ))
+            .getSingleOrNull();
     final isSaleFinalized = sale != null;
 
     // 5. Construct double-entry journal lines
@@ -223,7 +238,8 @@ class DeliveryService {
       JournalLineDraft.debit(
         accountType: AccountType.expense,
         amount: PkrAmount.fromPaisa(shortageCostPaisa),
-        memo: 'Recognized transit shortage loss: ${deal.dealNumber} (${shortageMt.toStringAsFixed(3)} MT)',
+        memo:
+            'Recognized transit shortage loss: ${deal.dealNumber} (${shortageMt.toStringAsFixed(3)} MT)',
       ),
       // Credit: Reclassify from COGS if sold (OP-05), or reduce Virtual Inventory if unsold
       if (isSaleFinalized)
@@ -236,12 +252,14 @@ class DeliveryService {
         JournalLineDraft.credit(
           accountType: AccountType.asset,
           amount: PkrAmount.fromPaisa(shortageCostPaisa),
-          memo: 'Reduce virtual inventory for transit shortage: ${deal.dealNumber}',
+          memo:
+              'Reduce virtual inventory for transit shortage: ${deal.dealNumber}',
         ),
     ];
 
     final journalEntry = JournalEntryDraft(
-      memo: 'Shortage recognition voucher: ${deal.dealNumber} [${deal.id}] (${shortageMt.toStringAsFixed(3)} MT @ ${PkrAmount.fromPaisa(purchaseRatePerMtPaisa).format()}/MT)',
+      memo:
+          'Shortage recognition voucher: ${deal.dealNumber} [${deal.id}] (${shortageMt.toStringAsFixed(3)} MT @ ${PkrAmount.fromPaisa(purchaseRatePerMtPaisa).format()}/MT)',
       lines: journalLines,
     );
 
@@ -271,13 +289,16 @@ class DeliveryService {
       },
       action: (context) async {
         // Update delivery status in SQLite
-        await (context.db.update(context.db.deliveries)
-              ..where((tbl) => tbl.id.equals(delivery.id)))
-            .write(
+        await (context.db.update(
+          context.db.deliveries,
+        )..where((tbl) => tbl.id.equals(delivery.id))).write(
           DeliveriesCompanion(
             status: Value(DeliveryStatus.shortageApproved.dbValue),
             notes: notes != null && notes.trim().isNotEmpty
-                ? Value('${delivery.notes ?? ""}\n[Shortage Review Approved ${reviewDate.formatIso()}]: ${notes.trim()}'.trim())
+                ? Value(
+                    '${delivery.notes ?? ""}\n[Shortage Review Approved ${reviewDate.formatIso()}]: ${notes.trim()}'
+                        .trim(),
+                  )
                 : const Value.absent(),
           ),
         );
@@ -287,16 +308,13 @@ class DeliveryService {
 
   /// Fetches the latest delivery record for a deal, or null if unconfirmed.
   Future<DeliveryRecord?> getDeliveryForDeal(DealId dealId) async {
-    final query = _db.select(_db.deliveries).join([
-      innerJoin(
-        _db.deals,
-        _db.deals.id.equalsExp(_db.deliveries.dealId),
-      ),
-    ])..where(_db.deliveries.dealId.equals(dealId.value.toLowerCase()))
-      ..orderBy([
-        OrderingTerm.desc(_db.deliveries.confirmedAt),
-      ])
-      ..limit(1);
+    final query =
+        _db.select(_db.deliveries).join([
+            innerJoin(_db.deals, _db.deals.id.equalsExp(_db.deliveries.dealId)),
+          ])
+          ..where(_db.deliveries.dealId.equals(dealId.value.toLowerCase()))
+          ..orderBy([OrderingTerm.desc(_db.deliveries.confirmedAt)])
+          ..limit(1);
 
     final row = await query.getSingleOrNull();
     if (row == null) return null;
@@ -308,16 +326,13 @@ class DeliveryService {
 
   /// Observes stream of the delivery record for a deal.
   Stream<DeliveryRecord?> watchDeliveryForDeal(DealId dealId) {
-    final query = _db.select(_db.deliveries).join([
-      innerJoin(
-        _db.deals,
-        _db.deals.id.equalsExp(_db.deliveries.dealId),
-      ),
-    ])..where(_db.deliveries.dealId.equals(dealId.value.toLowerCase()))
-      ..orderBy([
-        OrderingTerm.desc(_db.deliveries.confirmedAt),
-      ])
-      ..limit(1);
+    final query =
+        _db.select(_db.deliveries).join([
+            innerJoin(_db.deals, _db.deals.id.equalsExp(_db.deliveries.dealId)),
+          ])
+          ..where(_db.deliveries.dealId.equals(dealId.value.toLowerCase()))
+          ..orderBy([OrderingTerm.desc(_db.deliveries.confirmedAt)])
+          ..limit(1);
 
     return query.watch().map((rows) {
       if (rows.isEmpty) return null;
@@ -330,13 +345,8 @@ class DeliveryService {
   /// Fetches all delivery records across all deals.
   Future<List<DeliveryRecord>> getAllDeliveries() async {
     final query = _db.select(_db.deliveries).join([
-      innerJoin(
-        _db.deals,
-        _db.deals.id.equalsExp(_db.deliveries.dealId),
-      ),
-    ])..orderBy([
-        OrderingTerm.desc(_db.deliveries.confirmedAt),
-      ]);
+      innerJoin(_db.deals, _db.deals.id.equalsExp(_db.deliveries.dealId)),
+    ])..orderBy([OrderingTerm.desc(_db.deliveries.confirmedAt)]);
 
     final rows = await query.get();
     return rows.map((row) {
@@ -349,13 +359,8 @@ class DeliveryService {
   /// Observes stream of all delivery records across all deals.
   Stream<List<DeliveryRecord>> watchAllDeliveries() {
     final query = _db.select(_db.deliveries).join([
-      innerJoin(
-        _db.deals,
-        _db.deals.id.equalsExp(_db.deliveries.dealId),
-      ),
-    ])..orderBy([
-        OrderingTerm.desc(_db.deliveries.confirmedAt),
-      ]);
+      innerJoin(_db.deals, _db.deals.id.equalsExp(_db.deliveries.dealId)),
+    ])..orderBy([OrderingTerm.desc(_db.deliveries.confirmedAt)]);
 
     return query.watch().map((rows) {
       return rows.map((row) {

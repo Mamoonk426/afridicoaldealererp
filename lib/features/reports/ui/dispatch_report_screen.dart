@@ -40,7 +40,8 @@ class DispatchReportScreen extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<DispatchReportScreen> createState() => _DispatchReportScreenState();
+  ConsumerState<DispatchReportScreen> createState() =>
+      _DispatchReportScreenState();
 }
 
 enum _DatePreset { allTime, thisMonth, last30Days, custom }
@@ -49,7 +50,8 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
   _DatePreset _preset = _DatePreset.allTime;
   BusinessDate? _fromDate;
   BusinessDate? _toDate;
-  DispatchReportDateField _dateField = DispatchReportDateField.effectiveEventDate;
+  DispatchReportDateField _dateField =
+      DispatchReportDateField.effectiveEventDate;
 
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
@@ -87,7 +89,11 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
           _toDate = BusinessDate(today.year, today.month, lastDay);
           break;
         case _DatePreset.last30Days:
-          final start = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 30));
+          final start = DateTime(
+            today.year,
+            today.month,
+            today.day,
+          ).subtract(const Duration(days: 30));
           _fromDate = BusinessDate(start.year, start.month, start.day);
           _toDate = today;
           break;
@@ -105,7 +111,11 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
       lastDate: DateTime(now.year + 2),
       initialDateRange: _fromDate != null && _toDate != null
           ? DateTimeRange(
-              start: DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day),
+              start: DateTime(
+                _fromDate!.year,
+                _fromDate!.month,
+                _fromDate!.day,
+              ),
               end: DateTime(_toDate!.year, _toDate!.month, _toDate!.day),
             )
           : null,
@@ -114,8 +124,16 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
     if (picked != null) {
       setState(() {
         _preset = _DatePreset.custom;
-        _fromDate = BusinessDate(picked.start.year, picked.start.month, picked.start.day);
-        _toDate = BusinessDate(picked.end.year, picked.end.month, picked.end.day);
+        _fromDate = BusinessDate(
+          picked.start.year,
+          picked.start.month,
+          picked.start.day,
+        );
+        _toDate = BusinessDate(
+          picked.end.year,
+          picked.end.month,
+          picked.end.day,
+        );
       });
     }
   }
@@ -137,7 +155,8 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
 
       await Printing.layoutPdf(
         onLayout: (_) async => pdfBytes,
-        name: 'Dispatch_Delivery_Report_${DateTime.now().millisecondsSinceEpoch}.pdf',
+        name:
+            'Dispatch_Delivery_Report_${DateTime.now().millisecondsSinceEpoch}.pdf',
       );
     } catch (e) {
       if (mounted) {
@@ -227,7 +246,9 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: ErpColors.navy.withValues(alpha: 0.2)),
+                border: Border.all(
+                  color: ErpColors.navy.withValues(alpha: 0.2),
+                ),
               ),
               child: const Row(
                 children: [
@@ -236,7 +257,11 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
                   Expanded(
                     child: Text(
                       'PRD-OPS-02 & CT-075 Invariant: Operational logistics report uses actual event timestamps (weighment & delivery confirmation dates). No confirmed deliveries inferred from sale; pithead vs destination weights distinct.',
-                      style: TextStyle(fontSize: 12, color: ErpColors.navy, fontWeight: FontWeight.w500),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: ErpColors.navy,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
@@ -277,14 +302,21 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
                     children: [
                       Text(
                         'Dispatch Logistics Records (${data.items.length})',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: ErpColors.charcoal,
+                        ),
                       ),
                       const Spacer(),
                       Text(
                         _preset == _DatePreset.allTime
                             ? 'All-Time Operational Records'
                             : '${_fromDate?.formatIso() ?? ''} — ${_toDate?.formatIso() ?? ''} (${_dateField.label})',
-                        style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: ErpColors.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -298,7 +330,8 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: data.items.length,
-                      separatorBuilder: (context, index) => const SizedBox(height: 12),
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 12),
                       itemBuilder: (context, index) {
                         return _DispatchReportCard(item: data.items[index]);
                       },
@@ -347,7 +380,9 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
                 ActionChip(
                   avatar: const Icon(LucideIcons.calendar, size: 14),
                   label: Text(
-                    _preset == _DatePreset.custom && _fromDate != null && _toDate != null
+                    _preset == _DatePreset.custom &&
+                            _fromDate != null &&
+                            _toDate != null
                         ? '${_fromDate!.formatIso()} - ${_toDate!.formatIso()}'
                         : 'Custom Range',
                   ),
@@ -358,12 +393,13 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
                 DropdownButton<DispatchReportDateField>(
                   value: _dateField,
                   underline: const SizedBox.shrink(),
-                  style: const TextStyle(fontSize: 13, color: ErpColors.navy, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: ErpColors.navy,
+                    fontWeight: FontWeight.w600,
+                  ),
                   items: DispatchReportDateField.values.map((f) {
-                    return DropdownMenuItem(
-                      value: f,
-                      child: Text(f.label),
-                    );
+                    return DropdownMenuItem(value: f, child: Text(f.label));
                   }).toList(),
                   onChanged: (val) {
                     if (val != null) {
@@ -391,7 +427,10 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
                             )
                           : null,
                       isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                         borderSide: const BorderSide(color: ErpColors.border),
@@ -401,7 +440,11 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
                 ),
                 const SizedBox(width: 12),
                 FilterChip(
-                  avatar: const Icon(LucideIcons.triangleAlert, size: 14, color: ErpColors.error),
+                  avatar: const Icon(
+                    LucideIcons.triangleAlert,
+                    size: 14,
+                    color: ErpColors.error,
+                  ),
                   label: const Text('Shortage Only'),
                   selected: _shortageOnly,
                   onSelected: (val) => setState(() => _shortageOnly = val),
@@ -425,31 +468,41 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
             _KpiCard(
               title: 'TOTAL DISPATCHES',
               value: '${summary.totalDispatches}',
-              subtitle: '${summary.deliveredCount} Delivered • ${summary.inTransitCount} In Transit',
+              subtitle:
+                  '${summary.deliveredCount} Delivered • ${summary.inTransitCount} In Transit',
               icon: LucideIcons.truck,
-              width: isWide ? (constraints.maxWidth - 48) / 4 : (constraints.maxWidth - 12) / 2,
+              width: isWide
+                  ? (constraints.maxWidth - 48) / 4
+                  : (constraints.maxWidth - 12) / 2,
             ),
             _KpiCard(
               title: 'LOADING WEIGHT',
               value: summary.totalLoadingWeight.format(),
               subtitle: '${summary.totalLoadingWeight.inKg} kg initial load',
               icon: LucideIcons.package,
-              width: isWide ? (constraints.maxWidth - 48) / 4 : (constraints.maxWidth - 12) / 2,
+              width: isWide
+                  ? (constraints.maxWidth - 48) / 4
+                  : (constraints.maxWidth - 12) / 2,
             ),
             _KpiCard(
               title: 'DELIVERED WEIGHT',
               value: summary.totalDeliveredWeight.format(),
               subtitle: 'Destination verified MT',
               icon: LucideIcons.checkCheck,
-              width: isWide ? (constraints.maxWidth - 48) / 4 : (constraints.maxWidth - 12) / 2,
+              width: isWide
+                  ? (constraints.maxWidth - 48) / 4
+                  : (constraints.maxWidth - 12) / 2,
             ),
             _KpiCard(
               title: 'TRANSIT SHORTAGE',
               value: '-${summary.totalTransitShortage.format()}',
-              subtitle: '${summary.averageShortagePercentage.toStringAsFixed(2)}% transit variance (${summary.shortageCount} lots)',
+              subtitle:
+                  '${summary.averageShortagePercentage.toStringAsFixed(2)}% transit variance (${summary.shortageCount} lots)',
               icon: LucideIcons.trendingDown,
               isAlert: summary.totalTransitShortage.inKg > 0,
-              width: isWide ? (constraints.maxWidth - 48) / 4 : (constraints.maxWidth - 12) / 2,
+              width: isWide
+                  ? (constraints.maxWidth - 48) / 4
+                  : (constraints.maxWidth - 12) / 2,
             ),
           ],
         );
@@ -463,11 +516,19 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
         padding: const EdgeInsets.symmetric(vertical: 40),
         child: Column(
           children: [
-            Icon(LucideIcons.truck, size: 48, color: ErpColors.muted.withValues(alpha: 0.5)),
+            Icon(
+              LucideIcons.truck,
+              size: 48,
+              color: ErpColors.muted.withValues(alpha: 0.5),
+            ),
             const SizedBox(height: 12),
             const Text(
               'No dispatch records match the selected operational filters.',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ErpColors.slate),
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: ErpColors.slate,
+              ),
             ),
             const SizedBox(height: 4),
             const Text(
@@ -504,10 +565,14 @@ class _KpiCard extends StatelessWidget {
       width: width,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isAlert ? ErpColors.error.withValues(alpha: 0.05) : ErpColors.surface,
+        color: isAlert
+            ? ErpColors.error.withValues(alpha: 0.05)
+            : ErpColors.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: isAlert ? ErpColors.error.withValues(alpha: 0.3) : ErpColors.border,
+          color: isAlert
+              ? ErpColors.error.withValues(alpha: 0.3)
+              : ErpColors.border,
         ),
       ),
       child: Column(
@@ -515,11 +580,20 @@ class _KpiCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: isAlert ? ErpColors.error : ErpColors.navy),
+              Icon(
+                icon,
+                size: 16,
+                color: isAlert ? ErpColors.error : ErpColors.navy,
+              ),
               const Spacer(),
               Text(
                 title,
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ErpColors.muted, letterSpacing: 0.5),
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: ErpColors.muted,
+                  letterSpacing: 0.5,
+                ),
               ),
             ],
           ),
@@ -585,13 +659,20 @@ class _DispatchReportCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(LucideIcons.externalLink, size: 12, color: ErpColors.navy),
+                      const Icon(
+                        LucideIcons.externalLink,
+                        size: 12,
+                        color: ErpColors.navy,
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 10),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: item.dealStatus == 'completed'
                         ? ErpColors.success.withValues(alpha: 0.1)
@@ -603,18 +684,28 @@ class _DispatchReportCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: item.dealStatus == 'completed' ? ErpColors.success : ErpColors.navy,
+                      color: item.dealStatus == 'completed'
+                          ? ErpColors.success
+                          : ErpColors.navy,
                     ),
                   ),
                 ),
                 const Spacer(),
                 Row(
                   children: [
-                    const Icon(LucideIcons.calendar, size: 13, color: ErpColors.muted),
+                    const Icon(
+                      LucideIcons.calendar,
+                      size: 13,
+                      color: ErpColors.muted,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       'Operational Event: ${item.effectiveEventDate.formatIso()}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.slate),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ErpColors.slate,
+                      ),
                     ),
                   ],
                 ),
@@ -632,27 +723,50 @@ class _DispatchReportCard extends StatelessWidget {
                   children: [
                     // Col 1: Dispatch & Truck Details
                     SizedBox(
-                      width: isWide ? (constraints.maxWidth - 48) / 4 : (constraints.maxWidth - 16) / 2,
+                      width: isWide
+                          ? (constraints.maxWidth - 48) / 4
+                          : (constraints.maxWidth - 16) / 2,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('DISPATCH & TRUCK', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ErpColors.muted)),
+                          const Text(
+                            'DISPATCH & TRUCK',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.muted,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           Text(
                             item.truckPlate ?? 'Unassigned Truck',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           Text(
                             'Driver: ${item.driverName ?? 'Unassigned'}',
-                            style: const TextStyle(fontSize: 11, color: ErpColors.slate),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.slate,
+                            ),
                           ),
                           Text(
                             'Loading MT: ${item.loadingWeight.format()}',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.navy),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: ErpColors.navy,
+                            ),
                           ),
                           Text(
                             'Mine: ${item.originLocation ?? 'N/A'}',
-                            style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
                           ),
                         ],
                       ),
@@ -660,34 +774,62 @@ class _DispatchReportCard extends StatelessWidget {
 
                     // Col 2: Scale Weighment Reading (CT-061)
                     SizedBox(
-                      width: isWide ? (constraints.maxWidth - 48) / 4 : (constraints.maxWidth - 16) / 2,
+                      width: isWide
+                          ? (constraints.maxWidth - 48) / 4
+                          : (constraints.maxWidth - 16) / 2,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('WEIGHBRIDGE SLIP', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ErpColors.muted)),
+                          const Text(
+                            'WEIGHBRIDGE SLIP',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.muted,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           if (item.hasWeighment) ...[
                             Text(
                               'Net: ${item.netWeight!.format()}',
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: ErpColors.charcoal,
+                              ),
                             ),
                             Text(
                               'Scale: ${item.scaleName ?? 'Standard Scale'}',
-                              style: const TextStyle(fontSize: 11, color: ErpColors.slate),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.slate,
+                              ),
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
                               'Slip #${item.slipNumber ?? 'N/A'} • ${item.weighmentDate?.formatIso() ?? ''}',
-                              style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.muted,
+                              ),
                             ),
                           ] else ...[
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: ErpColors.border.withValues(alpha: 0.5),
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: const Text('Pending Scale Slip', style: TextStyle(fontSize: 11, color: ErpColors.muted)),
+                              child: const Text(
+                                'Pending Scale Slip',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: ErpColors.muted,
+                                ),
+                              ),
                             ),
                           ],
                         ],
@@ -696,34 +838,64 @@ class _DispatchReportCard extends StatelessWidget {
 
                     // Col 3: Delivery Confirmation (CT-062)
                     SizedBox(
-                      width: isWide ? (constraints.maxWidth - 48) / 4 : (constraints.maxWidth - 16) / 2,
+                      width: isWide
+                          ? (constraints.maxWidth - 48) / 4
+                          : (constraints.maxWidth - 16) / 2,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('DESTINATION DELIVERY', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ErpColors.muted)),
+                          const Text(
+                            'DESTINATION DELIVERY',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.muted,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           if (item.hasDelivery) ...[
                             Text(
                               'Delivered: ${item.deliveredWeight!.format()}',
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: ErpColors.navy),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: ErpColors.navy,
+                              ),
                             ),
                             Text(
-                              item.destinationLocation ?? 'Destination unassigned',
-                              style: const TextStyle(fontSize: 11, color: ErpColors.slate),
+                              item.destinationLocation ??
+                                  'Destination unassigned',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.slate,
+                              ),
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
                               'GRN #${item.receivingSlipNumber ?? 'N/A'} • ${item.deliveryDate?.formatIso() ?? ''}',
-                              style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.muted,
+                              ),
                             ),
                           ] else ...[
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: ErpColors.warning.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: const Text('In Transit (Pending)', style: TextStyle(fontSize: 11, color: ErpColors.warning, fontWeight: FontWeight.w600)),
+                              child: const Text(
+                                'In Transit (Pending)',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: ErpColors.warning,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
                           ],
                         ],
@@ -732,34 +904,64 @@ class _DispatchReportCard extends StatelessWidget {
 
                     // Col 4: Shortage & Freight Costs (CT-065)
                     SizedBox(
-                      width: isWide ? (constraints.maxWidth - 48) / 4 : (constraints.maxWidth - 16) / 2,
+                      width: isWide
+                          ? (constraints.maxWidth - 48) / 4
+                          : (constraints.maxWidth - 16) / 2,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('SHORTAGE & FREIGHT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ErpColors.muted)),
+                          const Text(
+                            'SHORTAGE & FREIGHT',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.muted,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           if (item.hasTransitShortage) ...[
                             Text(
                               'Shortage: -${item.transitShortage!.format()} (${item.shortagePercentage.toStringAsFixed(1)}%)',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.error),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: ErpColors.error,
+                              ),
                             ),
                           ] else if (item.hasDelivery) ...[
                             const Text(
                               'Zero Transit Shortage',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.success),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: ErpColors.success,
+                              ),
                             ),
                           ] else ...[
-                            const Text('Shortage Pending', style: TextStyle(fontSize: 12, color: ErpColors.muted)),
+                            const Text(
+                              'Shortage Pending',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: ErpColors.muted,
+                              ),
+                            ),
                           ],
                           const SizedBox(height: 2),
                           Text(
                             'Freight: ${item.totalFreightPaid.format()}',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           if (item.biltyNumbers.isNotEmpty)
                             Text(
                               'Bilty: ${item.biltyNumbers.join(", ")}',
-                              style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.muted,
+                              ),
                               overflow: TextOverflow.ellipsis,
                             ),
                         ],

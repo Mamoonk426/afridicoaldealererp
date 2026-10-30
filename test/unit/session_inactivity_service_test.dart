@@ -15,7 +15,10 @@ void main() {
     });
 
     test('confirmed default inactivity timeout is strictly 10 minutes', () {
-      expect(SessionInactivityService.defaultTimeout, equals(const Duration(minutes: 10)));
+      expect(
+        SessionInactivityService.defaultTimeout,
+        equals(const Duration(minutes: 10)),
+      );
     });
 
     test('start initializes last activity time and observer', () {
@@ -38,69 +41,81 @@ void main() {
       expect(service.lastActivityTime, equals(currentTime));
     });
 
-    test('hardware keyboard events record user activity and reset timer', () async {
-      final service = SessionInactivityService(clock: clock);
-      addTearDown(service.dispose);
-      service.start();
+    test(
+      'hardware keyboard events record user activity and reset timer',
+      () async {
+        final service = SessionInactivityService(clock: clock);
+        addTearDown(service.dispose);
+        service.start();
 
-      currentTime = currentTime.add(const Duration(minutes: 7));
-      await simulateKeyDownEvent(LogicalKeyboardKey.keyA);
-      expect(service.lastActivityTime, equals(currentTime));
-    });
+        currentTime = currentTime.add(const Duration(minutes: 7));
+        await simulateKeyDownEvent(LogicalKeyboardKey.keyA);
+        expect(service.lastActivityTime, equals(currentTime));
+      },
+    );
 
-    test('checkIsTimedOut returns false when under 10 minutes of inactivity', () {
-      var timedOut = false;
-      final service = SessionInactivityService(
-        clock: clock,
-        onTimeout: () => timedOut = true,
-      );
-      addTearDown(service.dispose);
-      service.start();
+    test(
+      'checkIsTimedOut returns false when under 10 minutes of inactivity',
+      () {
+        var timedOut = false;
+        final service = SessionInactivityService(
+          clock: clock,
+          onTimeout: () => timedOut = true,
+        );
+        addTearDown(service.dispose);
+        service.start();
 
-      currentTime = currentTime.add(const Duration(minutes: 9, seconds: 59));
-      final result = service.checkIsTimedOut();
+        currentTime = currentTime.add(const Duration(minutes: 9, seconds: 59));
+        final result = service.checkIsTimedOut();
 
-      expect(result, isFalse);
-      expect(timedOut, isFalse);
-    });
+        expect(result, isFalse);
+        expect(timedOut, isFalse);
+      },
+    );
 
-    test('checkIsTimedOut returns true and fires onTimeout when 10 minutes elapse', () {
-      var timeoutCount = 0;
-      final service = SessionInactivityService(
-        clock: clock,
-        onTimeout: () => timeoutCount++,
-      );
-      addTearDown(service.dispose);
-      service.start();
+    test(
+      'checkIsTimedOut returns true and fires onTimeout when 10 minutes elapse',
+      () {
+        var timeoutCount = 0;
+        final service = SessionInactivityService(
+          clock: clock,
+          onTimeout: () => timeoutCount++,
+        );
+        addTearDown(service.dispose);
+        service.start();
 
-      currentTime = currentTime.add(const Duration(minutes: 10));
-      final result = service.checkIsTimedOut();
+        currentTime = currentTime.add(const Duration(minutes: 10));
+        final result = service.checkIsTimedOut();
 
-      expect(result, isTrue);
-      expect(timeoutCount, equals(1));
-    });
+        expect(result, isTrue);
+        expect(timeoutCount, equals(1));
+      },
+    );
 
-    test('backgrounding for under 10 minutes and resuming does not trigger lock', () {
-      var timedOut = false;
-      final service = SessionInactivityService(
-        clock: clock,
-        onTimeout: () => timedOut = true,
-      );
-      addTearDown(service.dispose);
-      service.start();
+    test(
+      'backgrounding for under 10 minutes and resuming does not trigger lock',
+      () {
+        var timedOut = false;
+        final service = SessionInactivityService(
+          clock: clock,
+          onTimeout: () => timedOut = true,
+        );
+        addTearDown(service.dispose);
+        service.start();
 
-      // App goes to background
-      currentTime = currentTime.add(const Duration(minutes: 2));
-      service.didChangeAppLifecycleState(AppLifecycleState.paused);
-      expect(service.backgroundedTime, equals(currentTime));
+        // App goes to background
+        currentTime = currentTime.add(const Duration(minutes: 2));
+        service.didChangeAppLifecycleState(AppLifecycleState.paused);
+        expect(service.backgroundedTime, equals(currentTime));
 
-      // Resumes 8 minutes later (total background = 8 min < 10 min)
-      currentTime = currentTime.add(const Duration(minutes: 8));
-      service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        // Resumes 8 minutes later (total background = 8 min < 10 min)
+        currentTime = currentTime.add(const Duration(minutes: 8));
+        service.didChangeAppLifecycleState(AppLifecycleState.resumed);
 
-      expect(service.backgroundedTime, isNull);
-      expect(timedOut, isFalse);
-    });
+        expect(service.backgroundedTime, isNull);
+        expect(timedOut, isFalse);
+      },
+    );
 
     test('backgrounding for 10 or more minutes and resuming immediately triggers auto-lock', () {
       var timedOut = false;

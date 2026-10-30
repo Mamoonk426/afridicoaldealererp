@@ -26,7 +26,9 @@ final operationDedupServiceProvider = Provider<OperationDedupService>((ref) {
 });
 
 /// Provider for device enrollment, provisioning, and deal sequence allocation.
-final deviceEnrollmentServiceProvider = Provider<DeviceEnrollmentService>((ref) {
+final deviceEnrollmentServiceProvider = Provider<DeviceEnrollmentService>((
+  ref,
+) {
   final db = ref.watch(appDatabaseProvider);
   final uuidService = ref.watch(uuidServiceProvider);
   return DeviceEnrollmentService(

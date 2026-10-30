@@ -29,12 +29,18 @@ void main() {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       uuidService = const UuidService();
       uow = UnitOfWork(db: db, uuidService: uuidService);
-      weighbridgeService = WeighbridgeService(db: db, unitOfWork: uow, uuidService: uuidService);
+      weighbridgeService = WeighbridgeService(
+        db: db,
+        unitOfWork: uow,
+        uuidService: uuidService,
+      );
 
       final now = DateTime(2026, 10, 25);
 
       // Seed supplier party
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierPartyId.value,
               dealerId: 'dealer-1',
@@ -48,7 +54,9 @@ void main() {
           );
 
       // Seed committed deal (Pending Sale)
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: dealId.value,
               dealerId: 'dealer-1',
@@ -62,7 +70,9 @@ void main() {
           );
 
       // Seed draft deal
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: draftDealId.value,
               dealerId: 'dealer-1',
@@ -76,7 +86,9 @@ void main() {
           );
 
       // Seed purchase on the committed deal (Loading weight = 28.500 MT / 28,500 kg)
-      await db.into(db.purchases).insert(
+      await db
+          .into(db.purchases)
+          .insert(
             PurchasesCompanion.insert(
               id: 'purchase-1',
               dealId: dealId.value,
@@ -100,7 +112,9 @@ void main() {
         dealId: dealId,
         weighmentDate: const BusinessDate(2026, 10, 26),
         grossWeight: WeightMt.fromMt(42.500), // 42,500 kg
-        tareWeight: WeightMt.fromMt(14.500),  // 14,500 kg -> Net = 28.000 MT (28,000 kg)
+        tareWeight: WeightMt.fromMt(
+          14.500,
+        ), // 14,500 kg -> Net = 28.000 MT (28,000 kg)
         scaleName: 'Quetta Central Weighbridge',
         slipNumber: 'WB-99120',
       );
@@ -123,45 +137,55 @@ void main() {
       expect(record.shortage.inMt, equals(0.500));
 
       // Check SQLite table persistence
-      final rows = await (db.select(db.weighments)..where((tbl) => tbl.id.equals(record.id.value))).get();
+      final rows = await (db.select(
+        db.weighments,
+      )..where((tbl) => tbl.id.equals(record.id.value))).get();
       expect(rows, hasLength(1));
       expect(rows.first.netWeightKg, equals(28000));
       expect(rows.first.shortageKg, equals(500));
       expect(rows.first.slipNumber, equals('WB-99120'));
     });
 
-    test('records weighment with Direct Net MT without gross and tare', () async {
-      final draft = WeighmentDraft(
-        dealId: dealId,
-        weighmentDate: const BusinessDate(2026, 10, 26),
-        directNetWeight: WeightMt.fromMt(28.500), // Exact match: 28,500 kg
-        scaleName: 'Mianwali Scale Station',
-        slipNumber: 'MW-1029',
-      );
+    test(
+      'records weighment with Direct Net MT without gross and tare',
+      () async {
+        final draft = WeighmentDraft(
+          dealId: dealId,
+          weighmentDate: const BusinessDate(2026, 10, 26),
+          directNetWeight: WeightMt.fromMt(28.500), // Exact match: 28,500 kg
+          scaleName: 'Mianwali Scale Station',
+          slipNumber: 'MW-1029',
+        );
 
-      final record = await weighbridgeService.recordWeighment(draft: draft);
+        final record = await weighbridgeService.recordWeighment(draft: draft);
 
-      expect(record.netWeight.inKg, equals(28500));
-      expect(record.hasGrossAndTare, isFalse);
-      expect(record.grossWeight, isNull);
-      expect(record.tareWeight, isNull);
-      expect(record.hasShortage, isFalse);
-      expect(record.shortage.inKg, equals(0));
-    });
+        expect(record.netWeight.inKg, equals(28500));
+        expect(record.hasGrossAndTare, isFalse);
+        expect(record.grossWeight, isNull);
+        expect(record.tareWeight, isNull);
+        expect(record.hasShortage, isFalse);
+        expect(record.shortage.inKg, equals(0));
+      },
+    );
 
-    test('handles surplus delivery weight: shortage is zero (not negative)', () async {
-      final draft = WeighmentDraft(
-        dealId: dealId,
-        weighmentDate: const BusinessDate(2026, 10, 26),
-        directNetWeight: WeightMt.fromMt(28.700), // Surplus: 28,700 kg > 28,500 kg
-      );
+    test(
+      'handles surplus delivery weight: shortage is zero (not negative)',
+      () async {
+        final draft = WeighmentDraft(
+          dealId: dealId,
+          weighmentDate: const BusinessDate(2026, 10, 26),
+          directNetWeight: WeightMt.fromMt(
+            28.700,
+          ), // Surplus: 28,700 kg > 28,500 kg
+        );
 
-      final record = await weighbridgeService.recordWeighment(draft: draft);
+        final record = await weighbridgeService.recordWeighment(draft: draft);
 
-      expect(record.netWeight.inKg, equals(28700));
-      expect(record.hasShortage, isFalse);
-      expect(record.shortage.inKg, equals(0));
-    });
+        expect(record.netWeight.inKg, equals(28700));
+        expect(record.hasShortage, isFalse);
+        expect(record.shortage.inKg, equals(0));
+      },
+    );
 
     test('rejects weighment where gross weight is less than tare weight', () async {
       final draft = WeighmentDraft(
@@ -173,11 +197,15 @@ void main() {
 
       expect(
         () => weighbridgeService.recordWeighment(draft: draft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Gross laden weight cannot be less than empty truck tare weight'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains(
+              'Gross laden weight cannot be less than empty truck tare weight',
+            ),
+          ),
+        ),
       );
     });
 
@@ -191,11 +219,13 @@ void main() {
 
       expect(
         () => weighbridgeService.recordWeighment(draft: draft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Net coal weight must be strictly greater than 0 kg'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('Net coal weight must be strictly greater than 0 kg'),
+          ),
+        ),
       );
     });
 
@@ -209,11 +239,13 @@ void main() {
 
       expect(
         () => weighbridgeService.recordWeighment(draft: draft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('does not exist'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('does not exist'),
+          ),
+        ),
       );
     });
 
@@ -226,11 +258,15 @@ void main() {
 
       expect(
         () => weighbridgeService.recordWeighment(draft: draft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Cannot record weighbridge slip for an uncommitted draft deal'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains(
+              'Cannot record weighbridge slip for an uncommitted draft deal',
+            ),
+          ),
+        ),
       );
     });
 
@@ -251,22 +287,28 @@ void main() {
       expect(journalLines, isEmpty);
     });
 
-    test('verifies outbox event creation with deal.weighment_recorded type', () async {
-      final draft = WeighmentDraft(
-        dealId: dealId,
-        weighmentDate: const BusinessDate(2026, 10, 26),
-        directNetWeight: WeightMt.fromMt(28.000),
-        scaleName: 'Test Scale',
-      );
+    test(
+      'verifies outbox event creation with deal.weighment_recorded type',
+      () async {
+        final draft = WeighmentDraft(
+          dealId: dealId,
+          weighmentDate: const BusinessDate(2026, 10, 26),
+          directNetWeight: WeightMt.fromMt(28.000),
+          scaleName: 'Test Scale',
+        );
 
-      final record = await weighbridgeService.recordWeighment(draft: draft);
+        final record = await weighbridgeService.recordWeighment(draft: draft);
 
-      final outboxEvents = await db.select(db.syncOutbox).get();
-      expect(outboxEvents, hasLength(1));
-      expect(outboxEvents.first.eventType, equals('deal.weighment_recorded'));
-      expect(outboxEvents.first.aggregateId, equals(dealId.value.toLowerCase()));
-      expect(outboxEvents.first.payloadJson, contains(record.id.value));
-    });
+        final outboxEvents = await db.select(db.syncOutbox).get();
+        expect(outboxEvents, hasLength(1));
+        expect(outboxEvents.first.eventType, equals('deal.weighment_recorded'));
+        expect(
+          outboxEvents.first.aggregateId,
+          equals(dealId.value.toLowerCase()),
+        );
+        expect(outboxEvents.first.payloadJson, contains(record.id.value));
+      },
+    );
 
     test('enforces idempotency: duplicate operationId is blocked', () async {
       final opId = OperationId('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
@@ -280,7 +322,8 @@ void main() {
 
       // Replaying same opId must fail
       expect(
-        () => weighbridgeService.recordWeighment(draft: draft, operationId: opId),
+        () =>
+            weighbridgeService.recordWeighment(draft: draft, operationId: opId),
         throwsA(isA<DuplicateOperationException>()),
       );
     });

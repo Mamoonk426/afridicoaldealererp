@@ -189,7 +189,10 @@ class DesktopSidebar extends ConsumerWidget {
               },
               borderRadius: BorderRadius.circular(8),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xff1e293b),
                   borderRadius: BorderRadius.circular(8),
@@ -197,11 +200,7 @@ class DesktopSidebar extends ConsumerWidget {
                 ),
                 child: const Row(
                   children: [
-                    Icon(
-                      LucideIcons.lock,
-                      size: 16,
-                      color: Color(0xfff87171),
-                    ),
+                    Icon(LucideIcons.lock, size: 16, color: Color(0xfff87171)),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(

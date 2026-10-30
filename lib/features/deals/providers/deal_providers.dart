@@ -42,8 +42,10 @@ final pendingSalesStreamProvider = StreamProvider<List<Deal>>((ref) {
 });
 
 /// Family provider for fetching a full [DealAggregate] by [DealId].
-final dealAggregateProvider =
-    FutureProvider.family<DealAggregate?, DealId>((ref, dealId) {
+final dealAggregateProvider = FutureProvider.family<DealAggregate?, DealId>((
+  ref,
+  dealId,
+) {
   final service = ref.watch(dealServiceProvider);
   return service.getDealAggregate(dealId);
 });
@@ -51,6 +53,6 @@ final dealAggregateProvider =
 /// Family stream provider for watching a full [DealAggregate] by [DealId].
 final dealAggregateStreamProvider =
     StreamProvider.family<DealAggregate?, DealId>((ref, dealId) {
-  final service = ref.watch(dealServiceProvider);
-  return service.watchDealAggregate(dealId);
-});
+      final service = ref.watch(dealServiceProvider);
+      return service.watchDealAggregate(dealId);
+    });

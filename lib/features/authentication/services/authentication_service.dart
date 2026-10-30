@@ -4,7 +4,8 @@ import '../../../core/supabase_client/auth/supabase_auth_service.dart';
 
 /// Application authentication service coordinating Supabase session and owner authentication.
 class AuthenticationService {
-  AuthenticationService(SupabaseClient client) : _authService = SupabaseAuthService(client);
+  AuthenticationService(SupabaseClient client)
+    : _authService = SupabaseAuthService(client);
   AuthenticationService.withAuthService(this._authService);
 
   final SupabaseAuthService _authService;
@@ -26,8 +27,14 @@ class AuthenticationService {
   }
 
   /// Sends a password reset email via Supabase Auth (CT-017).
-  Future<void> sendPasswordResetEmail({required String email, String? redirectTo}) {
-    return _authService.resetPasswordForEmail(email: email, redirectTo: redirectTo);
+  Future<void> sendPasswordResetEmail({
+    required String email,
+    String? redirectTo,
+  }) {
+    return _authService.resetPasswordForEmail(
+      email: email,
+      redirectTo: redirectTo,
+    );
   }
 
   /// Updates the user's password in Supabase Auth (CT-017).

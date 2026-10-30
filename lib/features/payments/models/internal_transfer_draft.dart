@@ -54,10 +54,10 @@ class InternalTransferDraft {
 
   @override
   int get hashCode => Object.hash(
-        sourceAccountId,
-        destinationAccountId,
-        amount,
-        transferDate,
-        notes,
-      );
+    sourceAccountId,
+    destinationAccountId,
+    amount,
+    transferDate,
+    notes,
+  );
 }

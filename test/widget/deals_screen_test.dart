@@ -61,9 +61,7 @@ void main() {
     updatedAt: DateTime(2026, 10, 26, 11, 0),
   );
 
-  Widget createWidget({
-    List<Deal>? deals,
-  }) {
+  Widget createWidget({List<Deal>? deals}) {
     final list = deals ?? [deal1, deal2, deal3];
 
     return ProviderScope(
@@ -72,53 +70,54 @@ void main() {
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(
-          body: DealsScreen(),
-        ),
+        home: const Scaffold(body: DealsScreen()),
       ),
     );
   }
 
   group('DealsScreen Widget Tests (CT-029 & CT-034)', () {
-    testWidgets('renders deals list with deal numbers, dates, and status badges',
-        (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders deals list with deal numbers, dates, and status badges',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      expect(find.text('Coal Deals Management'), findsOneWidget);
-      expect(find.text('New Coal Deal'), findsOneWidget);
+        expect(find.text('Coal Deals Management'), findsOneWidget);
+        expect(find.text('New Coal Deal'), findsOneWidget);
 
-      // Verify deals rendered
-      expect(find.text('D-DSK-000001'), findsOneWidget);
-      expect(find.text('D-DSK-000002'), findsOneWidget);
-      expect(find.text('D-DSK-000003'), findsOneWidget);
+        // Verify deals rendered
+        expect(find.text('D-DSK-000001'), findsOneWidget);
+        expect(find.text('D-DSK-000002'), findsOneWidget);
+        expect(find.text('D-DSK-000003'), findsOneWidget);
 
-      // Verify filter counts
-      expect(find.text('All Deals (3)'), findsOneWidget);
-      expect(find.text('Drafts (1)'), findsOneWidget);
-      expect(find.text('Pending Sale (1)'), findsOneWidget);
-      expect(find.text('Completed (1)'), findsOneWidget);
+        // Verify filter counts
+        expect(find.text('All Deals (3)'), findsOneWidget);
+        expect(find.text('Drafts (1)'), findsOneWidget);
+        expect(find.text('Pending Sale (1)'), findsOneWidget);
+        expect(find.text('Completed (1)'), findsOneWidget);
 
-      // Verify badges
-      expect(find.text('Draft (Unposted)'), findsOneWidget);
-      expect(find.text('Pending Sale'), findsOneWidget);
-      expect(find.text('Completed'), findsOneWidget);
+        // Verify badges
+        expect(find.text('Draft (Unposted)'), findsOneWidget);
+        expect(find.text('Pending Sale'), findsOneWidget);
+        expect(find.text('Completed'), findsOneWidget);
 
-      // Verify recorded purchase dates and suppliers are displayed (CT-034)
-      expect(find.text('•  Purchase Date: 2026-10-20'), findsOneWidget);
-      expect(find.text('•  Purchase Date: 2026-10-25'), findsOneWidget);
-      expect(find.text('•  Purchase Date: 2026-10-26'), findsOneWidget);
-      expect(find.text('Supplier: Quetta Mines'), findsOneWidget);
-      expect(find.text('Supplier: Sindh Lignite Corp'), findsOneWidget);
-      expect(find.text('Customer: Alpha Steel Mills'), findsOneWidget);
-    });
+        // Verify recorded purchase dates and suppliers are displayed (CT-034)
+        expect(find.text('•  Purchase Date: 2026-10-20'), findsOneWidget);
+        expect(find.text('•  Purchase Date: 2026-10-25'), findsOneWidget);
+        expect(find.text('•  Purchase Date: 2026-10-26'), findsOneWidget);
+        expect(find.text('Supplier: Quetta Mines'), findsOneWidget);
+        expect(find.text('Supplier: Sindh Lignite Corp'), findsOneWidget);
+        expect(find.text('Customer: Alpha Steel Mills'), findsOneWidget);
+      },
+    );
 
-    testWidgets('renders empty state illustration when zero deals exist',
-        (tester) async {
+    testWidgets('renders empty state illustration when zero deals exist', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -127,100 +126,109 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('No coal deals registered yet'), findsOneWidget);
-      expect(find.textContaining('Each deal records one purchase with permanent sequence'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'Each deal records one purchase with permanent sequence',
+        ),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('filters deals by status tabs (Drafts, Pending Sale, Completed, All Deals)',
-        (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'filters deals by status tabs (Drafts, Pending Sale, Completed, All Deals)',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      // 1. Tap Drafts tab
-      await tester.tap(find.text('Drafts (1)'));
-      await tester.pumpAndSettle();
+        // 1. Tap Drafts tab
+        await tester.tap(find.text('Drafts (1)'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('D-DSK-000001'), findsOneWidget);
-      expect(find.text('D-DSK-000002'), findsNothing);
-      expect(find.text('D-DSK-000003'), findsNothing);
+        expect(find.text('D-DSK-000001'), findsOneWidget);
+        expect(find.text('D-DSK-000002'), findsNothing);
+        expect(find.text('D-DSK-000003'), findsNothing);
 
-      // 2. Tap Pending Sale tab
-      await tester.tap(find.text('Pending Sale (1)'));
-      await tester.pumpAndSettle();
+        // 2. Tap Pending Sale tab
+        await tester.tap(find.text('Pending Sale (1)'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('D-DSK-000001'), findsNothing);
-      expect(find.text('D-DSK-000002'), findsOneWidget);
-      expect(find.text('D-DSK-000003'), findsNothing);
+        expect(find.text('D-DSK-000001'), findsNothing);
+        expect(find.text('D-DSK-000002'), findsOneWidget);
+        expect(find.text('D-DSK-000003'), findsNothing);
 
-      // 3. Tap Completed tab
-      await tester.tap(find.text('Completed (1)'));
-      await tester.pumpAndSettle();
+        // 3. Tap Completed tab
+        await tester.tap(find.text('Completed (1)'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('D-DSK-000001'), findsNothing);
-      expect(find.text('D-DSK-000002'), findsNothing);
-      expect(find.text('D-DSK-000003'), findsOneWidget);
+        expect(find.text('D-DSK-000001'), findsNothing);
+        expect(find.text('D-DSK-000002'), findsNothing);
+        expect(find.text('D-DSK-000003'), findsOneWidget);
 
-      // 4. Tap All Deals tab
-      await tester.tap(find.text('All Deals (3)'));
-      await tester.pumpAndSettle();
+        // 4. Tap All Deals tab
+        await tester.tap(find.text('All Deals (3)'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('D-DSK-000001'), findsOneWidget);
-      expect(find.text('D-DSK-000002'), findsOneWidget);
-      expect(find.text('D-DSK-000003'), findsOneWidget);
-    });
+        expect(find.text('D-DSK-000001'), findsOneWidget);
+        expect(find.text('D-DSK-000002'), findsOneWidget);
+        expect(find.text('D-DSK-000003'), findsOneWidget);
+      },
+    );
 
-    testWidgets('searches deals by deal number, supplier name, and customer name',
-        (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'searches deals by deal number, supplier name, and customer name',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      final searchField = find.byType(TextField);
+        final searchField = find.byType(TextField);
 
-      // 1. Search by deal number substring
-      await tester.enterText(searchField, '000002');
-      await tester.pumpAndSettle();
+        // 1. Search by deal number substring
+        await tester.enterText(searchField, '000002');
+        await tester.pumpAndSettle();
 
-      expect(find.text('D-DSK-000001'), findsNothing);
-      expect(find.text('D-DSK-000002'), findsOneWidget);
-      expect(find.text('D-DSK-000003'), findsNothing);
+        expect(find.text('D-DSK-000001'), findsNothing);
+        expect(find.text('D-DSK-000002'), findsOneWidget);
+        expect(find.text('D-DSK-000003'), findsNothing);
 
-      // 2. Search by supplier name
-      await tester.enterText(searchField, 'Quetta');
-      await tester.pumpAndSettle();
+        // 2. Search by supplier name
+        await tester.enterText(searchField, 'Quetta');
+        await tester.pumpAndSettle();
 
-      expect(find.text('D-DSK-000001'), findsOneWidget);
-      expect(find.text('D-DSK-000002'), findsNothing);
-      expect(find.text('D-DSK-000003'), findsNothing);
+        expect(find.text('D-DSK-000001'), findsOneWidget);
+        expect(find.text('D-DSK-000002'), findsNothing);
+        expect(find.text('D-DSK-000003'), findsNothing);
 
-      // 3. Search by customer name
-      await tester.enterText(searchField, 'Alpha Steel');
-      await tester.pumpAndSettle();
+        // 3. Search by customer name
+        await tester.enterText(searchField, 'Alpha Steel');
+        await tester.pumpAndSettle();
 
-      expect(find.text('D-DSK-000001'), findsNothing);
-      expect(find.text('D-DSK-000002'), findsNothing);
-      expect(find.text('D-DSK-000003'), findsOneWidget);
+        expect(find.text('D-DSK-000001'), findsNothing);
+        expect(find.text('D-DSK-000002'), findsNothing);
+        expect(find.text('D-DSK-000003'), findsOneWidget);
 
-      // 4. Search with no matches -> displays clean empty state
-      await tester.enterText(searchField, 'Unknown Entity');
-      await tester.pumpAndSettle();
+        // 4. Search with no matches -> displays clean empty state
+        await tester.enterText(searchField, 'Unknown Entity');
+        await tester.pumpAndSettle();
 
-      expect(find.text('No coal deals match your filter'), findsOneWidget);
-      expect(find.text('Reset Filters'), findsOneWidget);
+        expect(find.text('No coal deals match your filter'), findsOneWidget);
+        expect(find.text('Reset Filters'), findsOneWidget);
 
-      // 5. Tap Reset Filters -> resets search and restores list
-      await tester.tap(find.text('Reset Filters'));
-      await tester.pumpAndSettle();
+        // 5. Tap Reset Filters -> resets search and restores list
+        await tester.tap(find.text('Reset Filters'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('D-DSK-000001'), findsOneWidget);
-      expect(find.text('D-DSK-000002'), findsOneWidget);
-      expect(find.text('D-DSK-000003'), findsOneWidget);
-    });
+        expect(find.text('D-DSK-000001'), findsOneWidget);
+        expect(find.text('D-DSK-000002'), findsOneWidget);
+        expect(find.text('D-DSK-000003'), findsOneWidget);
+      },
+    );
   });
 }

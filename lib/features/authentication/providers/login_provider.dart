@@ -50,33 +50,54 @@ class LoginFormNotifier extends Notifier<LoginFormState> {
   @override
   LoginFormState build() => const LoginFormState();
 
-  void setEmail(String value) => state = state.copyWith(email: value, clearError: true);
+  void setEmail(String value) =>
+      state = state.copyWith(email: value, clearError: true);
 
-  void setPassword(String value) => state = state.copyWith(password: value, clearError: true);
+  void setPassword(String value) =>
+      state = state.copyWith(password: value, clearError: true);
 
-  void setRememberDevice(bool value) => state = state.copyWith(rememberDevice: value);
+  void setRememberDevice(bool value) =>
+      state = state.copyWith(rememberDevice: value);
 
-  void togglePasswordVisibility() => state = state.copyWith(passwordObscured: !state.passwordObscured);
+  void togglePasswordVisibility() =>
+      state = state.copyWith(passwordObscured: !state.passwordObscured);
 
   Future<bool> submit() async {
     if (!state.isValid) return false;
     state = state.copyWith(isSubmitting: true, clearError: true);
     try {
-      await ref.read(authenticationServiceProvider).signIn(email: state.email, password: state.password);
+      await ref
+          .read(authenticationServiceProvider)
+          .signIn(email: state.email, password: state.password);
       state = state.copyWith(isSubmitting: false);
       return true;
     } on AuthException catch (error) {
-      state = state.copyWith(isSubmitting: false, errorMessage: _friendlyAuthError(error));
+      state = state.copyWith(
+        isSubmitting: false,
+        errorMessage: _friendlyAuthError(error),
+      );
       return false;
     } on SocketException catch (_) {
-      state = state.copyWith(isSubmitting: false, errorMessage: 'Network connection failed. Please check your internet connection.');
+      state = state.copyWith(
+        isSubmitting: false,
+        errorMessage:
+            'Network connection failed. Please check your internet connection.',
+      );
       return false;
     } catch (error) {
       final str = error.toString().toLowerCase();
-      if (str.contains('socketexception') || str.contains('clientexception') || str.contains('connection failed')) {
-        state = state.copyWith(isSubmitting: false, errorMessage: 'Network connection failed. Please check your internet connection.');
+      if (str.contains('socketexception') ||
+          str.contains('clientexception') ||
+          str.contains('connection failed')) {
+        state = state.copyWith(
+          isSubmitting: false,
+          errorMessage: 'Network connection failed. Please check your internet connection.',
+        );
       } else {
-        state = state.copyWith(isSubmitting: false, errorMessage: 'Unable to sign in right now. Please try again.');
+        state = state.copyWith(
+          isSubmitting: false,
+          errorMessage: 'Unable to sign in right now. Please try again.',
+        );
       }
       return false;
     }
@@ -84,12 +105,20 @@ class LoginFormNotifier extends Notifier<LoginFormState> {
 
   String _friendlyAuthError(AuthException error) {
     final message = error.message.toLowerCase();
-    if (message.contains('invalid login credentials')) return 'Email or password is incorrect.';
-    if (message.contains('email not confirmed')) return 'Please confirm your email before signing in.';
+    if (message.contains('invalid login credentials')) {
+      return 'Email or password is incorrect.';
+    }
+    if (message.contains('email not confirmed')) {
+      return 'Please confirm your email before signing in.';
+    }
     return error.message;
   }
 }
 
-final loginFormProvider = NotifierProvider<LoginFormNotifier, LoginFormState>(LoginFormNotifier.new);
+final loginFormProvider = NotifierProvider<LoginFormNotifier, LoginFormState>(
+  LoginFormNotifier.new,
+);
 
-final authenticationServiceProvider = Provider<AuthenticationService>((ref) => AuthenticationService(ref.watch(supabaseClientProvider)));
+final authenticationServiceProvider = Provider<AuthenticationService>(
+  (ref) => AuthenticationService(ref.watch(supabaseClientProvider)),
+);

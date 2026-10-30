@@ -17,10 +17,7 @@ import '../data_synchronization_screen.dart';
 /// - `queued`: Local mutations waiting for server dispatch.
 /// - `synced`: All local operations successfully acknowledged.
 class SyncIndicator extends ConsumerWidget {
-  const SyncIndicator({
-    super.key,
-    this.onTap,
-  });
+  const SyncIndicator({super.key, this.onTap});
 
   final VoidCallback? onTap;
 
@@ -29,7 +26,9 @@ class SyncIndicator extends ConsumerWidget {
     final stats = ref.watch(syncSummaryStatsProvider);
     final isManualSyncing = ref.watch(manualSyncControllerProvider).isLoading;
 
-    final state = isManualSyncing ? SyncIndicatorState.syncing : stats.indicatorState;
+    final state = isManualSyncing
+        ? SyncIndicatorState.syncing
+        : stats.indicatorState;
     final label = isManualSyncing ? 'Syncing...' : stats.indicatorLabel;
 
     Color backgroundColor;

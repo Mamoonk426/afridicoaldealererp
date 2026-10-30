@@ -47,7 +47,9 @@ void main() {
       final now = DateTime(2026, 9, 1);
 
       // Seed Account 1 (Meezan Bank)
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: account1Id.value,
               dealerId: 'dealer-1',
@@ -61,7 +63,9 @@ void main() {
           );
 
       // Seed Account 2 (Cash in Hand)
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: account2Id.value,
               dealerId: 'dealer-1',
@@ -72,7 +76,9 @@ void main() {
           );
 
       // Seed Customer
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerId.value,
               dealerId: 'dealer-1',
@@ -85,7 +91,9 @@ void main() {
           );
 
       // Seed Supplier
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierId.value,
               dealerId: 'dealer-1',
@@ -98,7 +106,9 @@ void main() {
           );
 
       // Seed Deal
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: dealId.value,
               dealerId: 'dealer-1',
@@ -232,84 +242,96 @@ void main() {
       expect(transferInEntry.isMoneyIn, isTrue);
       expect(transferInEntry.debit, PkrAmount.fromRupees(200000));
       expect(transferInEntry.counterAccountId, account1Id);
-      expect(transferInEntry.counterAccountLabel, 'Meezan Bank - Main Operations');
+      expect(
+        transferInEntry.counterAccountLabel,
+        'Meezan Bank - Main Operations',
+      );
     });
 
-    test('date filtering computes accurate opening balance and bounded entries', () async {
-      // 1. September deposit: 300,000 PKR
-      await paymentService.postReceivePaymentVoucher(
-        draft: ReceivePaymentDraft(
-          accountId: account1Id,
-          partyId: customerId,
-          amount: PkrAmount.fromRupees(300000),
-          paymentDate: const BusinessDate(2026, 9, 15),
-        ),
-      );
+    test(
+      'date filtering computes accurate opening balance and bounded entries',
+      () async {
+        // 1. September deposit: 300,000 PKR
+        await paymentService.postReceivePaymentVoucher(
+          draft: ReceivePaymentDraft(
+            accountId: account1Id,
+            partyId: customerId,
+            amount: PkrAmount.fromRupees(300000),
+            paymentDate: const BusinessDate(2026, 9, 15),
+          ),
+        );
 
-      // 2. September payment: 100,000 PKR
-      await paymentService.postMakePaymentVoucher(
-        draft: MakePaymentDraft(
-          accountId: account1Id,
-          partyId: supplierId,
-          amount: PkrAmount.fromRupees(100000),
-          paymentDate: const BusinessDate(2026, 9, 25),
-        ),
-      );
+        // 2. September payment: 100,000 PKR
+        await paymentService.postMakePaymentVoucher(
+          draft: MakePaymentDraft(
+            accountId: account1Id,
+            partyId: supplierId,
+            amount: PkrAmount.fromRupees(100000),
+            paymentDate: const BusinessDate(2026, 9, 25),
+          ),
+        );
 
-      // 3. October deposit: 500,000 PKR
-      await paymentService.postReceivePaymentVoucher(
-        draft: ReceivePaymentDraft(
-          accountId: account1Id,
-          partyId: customerId,
-          amount: PkrAmount.fromRupees(500000),
-          paymentDate: const BusinessDate(2026, 10, 5),
-        ),
-      );
+        // 3. October deposit: 500,000 PKR
+        await paymentService.postReceivePaymentVoucher(
+          draft: ReceivePaymentDraft(
+            accountId: account1Id,
+            partyId: customerId,
+            amount: PkrAmount.fromRupees(500000),
+            paymentDate: const BusinessDate(2026, 10, 5),
+          ),
+        );
 
-      // 4. October payment: 150,000 PKR
-      await paymentService.postMakePaymentVoucher(
-        draft: MakePaymentDraft(
-          accountId: account1Id,
-          partyId: supplierId,
-          amount: PkrAmount.fromRupees(150000),
-          paymentDate: const BusinessDate(2026, 10, 20),
-        ),
-      );
+        // 4. October payment: 150,000 PKR
+        await paymentService.postMakePaymentVoucher(
+          draft: MakePaymentDraft(
+            accountId: account1Id,
+            partyId: supplierId,
+            amount: PkrAmount.fromRupees(150000),
+            paymentDate: const BusinessDate(2026, 10, 20),
+          ),
+        );
 
-      // 5. November deposit: 200,000 PKR
-      await paymentService.postReceivePaymentVoucher(
-        draft: ReceivePaymentDraft(
-          accountId: account1Id,
-          partyId: customerId,
-          amount: PkrAmount.fromRupees(200000),
-          paymentDate: const BusinessDate(2026, 11, 2),
-        ),
-      );
+        // 5. November deposit: 200,000 PKR
+        await paymentService.postReceivePaymentVoucher(
+          draft: ReceivePaymentDraft(
+            accountId: account1Id,
+            partyId: customerId,
+            amount: PkrAmount.fromRupees(200000),
+            paymentDate: const BusinessDate(2026, 11, 2),
+          ),
+        );
 
-      // Query October statement (2026-10-01 to 2026-10-31)
-      final octStatement = await projections.getAccountStatement(
-        account1Id,
-        fromDate: const BusinessDate(2026, 10, 1),
-        toDate: const BusinessDate(2026, 10, 31),
-      );
+        // Query October statement (2026-10-01 to 2026-10-31)
+        final octStatement = await projections.getAccountStatement(
+          account1Id,
+          fromDate: const BusinessDate(2026, 10, 1),
+          toDate: const BusinessDate(2026, 10, 31),
+        );
 
-      // Opening balance prior to Oct 1 = 300,000 - 100,000 = 200,000 PKR
-      expect(octStatement.openingBalance, PkrAmount.fromRupees(200000));
+        // Opening balance prior to Oct 1 = 300,000 - 100,000 = 200,000 PKR
+        expect(octStatement.openingBalance, PkrAmount.fromRupees(200000));
 
-      // October total movements
-      expect(octStatement.totalDebits, PkrAmount.fromRupees(500000));
-      expect(octStatement.totalCredits, PkrAmount.fromRupees(150000));
+        // October total movements
+        expect(octStatement.totalDebits, PkrAmount.fromRupees(500000));
+        expect(octStatement.totalCredits, PkrAmount.fromRupees(150000));
 
-      // Closing balance = 200,000 + 500,000 - 150,000 = 550,000 PKR
-      expect(octStatement.closingBalance, PkrAmount.fromRupees(550000));
+        // Closing balance = 200,000 + 500,000 - 150,000 = 550,000 PKR
+        expect(octStatement.closingBalance, PkrAmount.fromRupees(550000));
 
-      // Exactly 2 transactions in October (September and November excluded)
-      expect(octStatement.entries, hasLength(2));
-      expect(octStatement.entries[0].accountingDate, '2026-10-05');
-      expect(octStatement.entries[0].runningBalance, PkrAmount.fromRupees(700000));
-      expect(octStatement.entries[1].accountingDate, '2026-10-20');
-      expect(octStatement.entries[1].runningBalance, PkrAmount.fromRupees(550000));
-    });
+        // Exactly 2 transactions in October (September and November excluded)
+        expect(octStatement.entries, hasLength(2));
+        expect(octStatement.entries[0].accountingDate, '2026-10-05');
+        expect(
+          octStatement.entries[0].runningBalance,
+          PkrAmount.fromRupees(700000),
+        );
+        expect(octStatement.entries[1].accountingDate, '2026-10-20');
+        expect(
+          octStatement.entries[1].runningBalance,
+          PkrAmount.fromRupees(550000),
+        );
+      },
+    );
 
     test('sales revenue never appears on statement or inflates bank cash balance (CT-058 Invariant)', () async {
       // Finalize a coal sale of 10,000,000 PKR without linked receipt

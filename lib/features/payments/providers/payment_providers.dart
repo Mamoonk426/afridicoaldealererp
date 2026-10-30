@@ -31,22 +31,26 @@ final paymentServiceProvider = Provider<PaymentService>((ref) {
 });
 
 /// Streams all payment vouchers.
-final paymentVouchersStreamProvider = StreamProvider<List<PaymentVoucher>>((ref) {
+final paymentVouchersStreamProvider = StreamProvider<List<PaymentVoucher>>((
+  ref,
+) {
   final service = ref.watch(paymentServiceProvider);
   return service.watchVouchers();
 });
 
 /// Streams payment vouchers for a specific party.
-final partyVouchersStreamProvider = StreamProvider.family<List<PaymentVoucher>, PartyId>((ref, partyId) {
-  final service = ref.watch(paymentServiceProvider);
-  return service.watchVouchersForParty(partyId);
-});
+final partyVouchersStreamProvider =
+    StreamProvider.family<List<PaymentVoucher>, PartyId>((ref, partyId) {
+      final service = ref.watch(paymentServiceProvider);
+      return service.watchVouchersForParty(partyId);
+    });
 
 /// Streams payment vouchers explicitly linked to a deal.
-final dealVouchersStreamProvider = StreamProvider.family<List<PaymentVoucher>, DealId>((ref, dealId) {
-  final service = ref.watch(paymentServiceProvider);
-  return service.watchVouchersForDeal(dealId);
-});
+final dealVouchersStreamProvider =
+    StreamProvider.family<List<PaymentVoucher>, DealId>((ref, dealId) {
+      final service = ref.watch(paymentServiceProvider);
+      return service.watchVouchersForDeal(dealId);
+    });
 
 /// Async controller managing the receive payment voucher workflow (CT-044).
 class ReceivePaymentController extends AutoDisposeAsyncNotifier<void> {
@@ -75,7 +79,9 @@ class ReceivePaymentController extends AutoDisposeAsyncNotifier<void> {
 
 /// Provider for [ReceivePaymentController].
 final receivePaymentControllerProvider =
-    AutoDisposeAsyncNotifierProvider<ReceivePaymentController, void>(ReceivePaymentController.new);
+    AutoDisposeAsyncNotifierProvider<ReceivePaymentController, void>(
+      ReceivePaymentController.new,
+    );
 
 /// Async controller managing the make payment voucher workflow (CT-045).
 class MakePaymentController extends AutoDisposeAsyncNotifier<void> {
@@ -104,4 +110,6 @@ class MakePaymentController extends AutoDisposeAsyncNotifier<void> {
 
 /// Provider for [MakePaymentController].
 final makePaymentControllerProvider =
-    AutoDisposeAsyncNotifierProvider<MakePaymentController, void>(MakePaymentController.new);
+    AutoDisposeAsyncNotifierProvider<MakePaymentController, void>(
+      MakePaymentController.new,
+    );

@@ -2,7 +2,8 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide DealerProfile;
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/features/reports/models/expense_report_models.dart';
@@ -26,7 +27,9 @@ void main() {
       final now = DateTime(2026, 10, 20);
 
       // Seed Bank Account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: bankAccountId.value,
               dealerId: 'dealer-1',
@@ -39,7 +42,9 @@ void main() {
           );
 
       // Seed Deals: Deal 1 completed, Deal 2 pending_sale
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: completedDealId.value,
               dealerId: 'dealer-1',
@@ -52,7 +57,9 @@ void main() {
             ),
           );
 
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: pendingDealId.value,
               dealerId: 'dealer-1',
@@ -67,7 +74,9 @@ void main() {
 
       // --- EXPENSE VOUCHER 1: Direct Landed Cost on Completed Deal 1 ---
       // Date: 2026-10-05, Total: 40,000 PKR Freight
-      await db.into(db.expenseVouchers).insert(
+      await db
+          .into(db.expenseVouchers)
+          .insert(
             ExpenseVouchersCompanion.insert(
               id: 'ev-1',
               operationId: 'op-exp-1',
@@ -79,7 +88,9 @@ void main() {
               createdAt: DateTime(2026, 10, 5),
             ),
           );
-      await db.into(db.expenseLines).insert(
+      await db
+          .into(db.expenseLines)
+          .insert(
             ExpenseLinesCompanion.insert(
               id: 'el-1',
               expenseVoucherId: 'ev-1',
@@ -92,7 +103,9 @@ void main() {
 
       // --- EXPENSE VOUCHER 2: Direct Landed Cost on Unsold Deal 2 ---
       // Date: 2026-10-10, Total: 30,000 PKR (25,000 Freight + 5,000 Loading)
-      await db.into(db.expenseVouchers).insert(
+      await db
+          .into(db.expenseVouchers)
+          .insert(
             ExpenseVouchersCompanion.insert(
               id: 'ev-2',
               operationId: 'op-exp-2',
@@ -104,7 +117,9 @@ void main() {
               createdAt: DateTime(2026, 10, 10),
             ),
           );
-      await db.into(db.expenseLines).insert(
+      await db
+          .into(db.expenseLines)
+          .insert(
             ExpenseLinesCompanion.insert(
               id: 'el-2',
               expenseVoucherId: 'ev-2',
@@ -114,7 +129,9 @@ void main() {
               notes: const Value('Quetta to Rawalpindi transport'),
             ),
           );
-      await db.into(db.expenseLines).insert(
+      await db
+          .into(db.expenseLines)
+          .insert(
             ExpenseLinesCompanion.insert(
               id: 'el-3',
               expenseVoucherId: 'ev-2',
@@ -127,7 +144,9 @@ void main() {
 
       // --- EXPENSE VOUCHER 3: General Operating Overhead (No Deal Attribution) ---
       // Date: 2026-10-12, Total: 65,000 PKR (50,000 Rent + 10,000 Utilities + 5,000 Tea)
-      await db.into(db.expenseVouchers).insert(
+      await db
+          .into(db.expenseVouchers)
+          .insert(
             ExpenseVouchersCompanion.insert(
               id: 'ev-3',
               operationId: 'op-exp-3',
@@ -139,7 +158,9 @@ void main() {
               createdAt: DateTime(2026, 10, 12),
             ),
           );
-      await db.into(db.expenseLines).insert(
+      await db
+          .into(db.expenseLines)
+          .insert(
             ExpenseLinesCompanion.insert(
               id: 'el-4',
               expenseVoucherId: 'ev-3',
@@ -148,7 +169,9 @@ void main() {
               notes: const Value('Monthly yard lease'),
             ),
           );
-      await db.into(db.expenseLines).insert(
+      await db
+          .into(db.expenseLines)
+          .insert(
             ExpenseLinesCompanion.insert(
               id: 'el-5',
               expenseVoucherId: 'ev-3',
@@ -157,7 +180,9 @@ void main() {
               notes: const Value('Electricity bill'),
             ),
           );
-      await db.into(db.expenseLines).insert(
+      await db
+          .into(db.expenseLines)
+          .insert(
             ExpenseLinesCompanion.insert(
               id: 'el-6',
               expenseVoucherId: 'ev-3',
@@ -169,7 +194,9 @@ void main() {
 
       // --- EXPENSE VOUCHER 4: Pre-window General Expense ---
       // Date: 2026-09-25, Total: 15,000 PKR
-      await db.into(db.expenseVouchers).insert(
+      await db
+          .into(db.expenseVouchers)
+          .insert(
             ExpenseVouchersCompanion.insert(
               id: 'ev-4',
               operationId: 'op-exp-4',
@@ -181,7 +208,9 @@ void main() {
               createdAt: DateTime(2026, 9, 25),
             ),
           );
-      await db.into(db.expenseLines).insert(
+      await db
+          .into(db.expenseLines)
+          .insert(
             ExpenseLinesCompanion.insert(
               id: 'el-7',
               expenseVoucherId: 'ev-4',
@@ -193,7 +222,9 @@ void main() {
 
       // --- OWNER DRAWINGS (Equity reduction, strictly excluded from operating costs) ---
       // Date: 2026-10-15, Amount: 35,000 PKR
-      await db.into(db.ownerDrawings).insert(
+      await db
+          .into(db.ownerDrawings)
+          .insert(
             OwnerDrawingsCompanion.insert(
               id: 'draw-1',
               operationId: 'op-draw-1',
@@ -251,40 +282,49 @@ void main() {
       expect(summary.ownerDrawingsExcludedTotal.inRupees, 35000.0);
     });
 
-    test('getExpenseReport respects date filtering on expense recognition date', () async {
-      // All-time query includes pre-window September voucher (15,000 PKR)
-      final allTimeReport = await service.getExpenseReport();
-      expect(allTimeReport.items.length, 7);
-      expect(allTimeReport.summary.totalExpenses.inRupees, 150000.0); // 135k + 15k
-    });
+    test(
+      'getExpenseReport respects date filtering on expense recognition date',
+      () async {
+        // All-time query includes pre-window September voucher (15,000 PKR)
+        final allTimeReport = await service.getExpenseReport();
+        expect(allTimeReport.items.length, 7);
+        expect(
+          allTimeReport.summary.totalExpenses.inRupees,
+          150000.0,
+        ); // 135k + 15k
+      },
+    );
 
-    test('getExpenseReport respects type filter for direct only vs general only', () async {
-      // Direct only filter
-      final directReport = await service.getExpenseReport(
-        const ExpenseReportFilter(
-          fromDate: BusinessDate(2026, 10, 1),
-          toDate: BusinessDate(2026, 10, 31),
-          typeFilter: 'direct',
-        ),
-      );
+    test(
+      'getExpenseReport respects type filter for direct only vs general only',
+      () async {
+        // Direct only filter
+        final directReport = await service.getExpenseReport(
+          const ExpenseReportFilter(
+            fromDate: BusinessDate(2026, 10, 1),
+            toDate: BusinessDate(2026, 10, 31),
+            typeFilter: 'direct',
+          ),
+        );
 
-      expect(directReport.items.length, 3);
-      expect(directReport.items.every((i) => i.isDirect), isTrue);
-      expect(directReport.summary.totalExpenses.inRupees, 70000.0);
+        expect(directReport.items.length, 3);
+        expect(directReport.items.every((i) => i.isDirect), isTrue);
+        expect(directReport.summary.totalExpenses.inRupees, 70000.0);
 
-      // General only filter
-      final generalReport = await service.getExpenseReport(
-        const ExpenseReportFilter(
-          fromDate: BusinessDate(2026, 10, 1),
-          toDate: BusinessDate(2026, 10, 31),
-          typeFilter: 'general',
-        ),
-      );
+        // General only filter
+        final generalReport = await service.getExpenseReport(
+          const ExpenseReportFilter(
+            fromDate: BusinessDate(2026, 10, 1),
+            toDate: BusinessDate(2026, 10, 31),
+            typeFilter: 'general',
+          ),
+        );
 
-      expect(generalReport.items.length, 3);
-      expect(generalReport.items.every((i) => !i.isDirect), isTrue);
-      expect(generalReport.summary.totalExpenses.inRupees, 65000.0);
-    });
+        expect(generalReport.items.length, 3);
+        expect(generalReport.items.every((i) => !i.isDirect), isTrue);
+        expect(generalReport.summary.totalExpenses.inRupees, 65000.0);
+      },
+    );
 
     test('generateCsvReport produces valid CSV with correct aggregates and itemized breakdown', () async {
       final report = await service.getExpenseReport(
@@ -311,35 +351,38 @@ void main() {
       expect(csv, contains('D-002'));
     });
 
-    test('generatePdfReport produces non-empty PDF bytes with dealer branding', () async {
-      final report = await service.getExpenseReport(
-        const ExpenseReportFilter(
-          fromDate: BusinessDate(2026, 10, 1),
-          toDate: BusinessDate(2026, 10, 31),
-        ),
-      );
+    test(
+      'generatePdfReport produces non-empty PDF bytes with dealer branding',
+      () async {
+        final report = await service.getExpenseReport(
+          const ExpenseReportFilter(
+            fromDate: BusinessDate(2026, 10, 1),
+            toDate: BusinessDate(2026, 10, 31),
+          ),
+        );
 
-      final profile = DealerProfile(
-        id: 'dealer-1',
-        businessName: 'Afridi Coal & Logistics',
-        contactPhone: '0300-9999999',
-        address: 'Peshawar',
-        createdAt: DateTime(2026, 1, 1),
-        updatedAt: DateTime(2026, 1, 1),
-      );
+        final profile = DealerProfile(
+          id: 'dealer-1',
+          businessName: 'Afridi Coal & Logistics',
+          contactPhone: '0300-9999999',
+          address: 'Peshawar',
+          createdAt: DateTime(2026, 1, 1),
+          updatedAt: DateTime(2026, 1, 1),
+        );
 
-      final pdfBytes = await service.generatePdfReport(
-        items: report.items,
-        summary: report.summary,
-        profile: profile,
-        fromDate: const BusinessDate(2026, 10, 1),
-        toDate: const BusinessDate(2026, 10, 31),
-      );
+        final pdfBytes = await service.generatePdfReport(
+          items: report.items,
+          summary: report.summary,
+          profile: profile,
+          fromDate: const BusinessDate(2026, 10, 1),
+          toDate: const BusinessDate(2026, 10, 31),
+        );
 
-      expect(pdfBytes, isNotEmpty);
-      expect(pdfBytes.length, greaterThan(1000));
-      // PDF header magic bytes %PDF-
-      expect(String.fromCharCodes(pdfBytes.take(5)), '%PDF-');
-    });
+        expect(pdfBytes, isNotEmpty);
+        expect(pdfBytes.length, greaterThan(1000));
+        // PDF header magic bytes %PDF-
+        expect(String.fromCharCodes(pdfBytes.take(5)), '%PDF-');
+      },
+    );
   });
 }

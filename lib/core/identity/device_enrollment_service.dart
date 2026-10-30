@@ -1,4 +1,5 @@
 import 'dart:developer' as developer;
+
 import 'package:drift/drift.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -27,13 +28,14 @@ class DeviceEnrollmentService {
     SupabaseClient? supabaseClient,
     this.remotePrefixFetcher,
     this.defaultPlatform,
-  })  : _db = database,
-        _storage = secureStorage ??
-            const FlutterSecureStorage(
-              aOptions: AndroidOptions(resetOnError: true),
-              mOptions: MacOsOptions(usesDataProtectionKeychain: false),
-            ),
-        _supabase = supabaseClient;
+  }) : _db = database,
+       _storage =
+           secureStorage ??
+           const FlutterSecureStorage(
+             aOptions: AndroidOptions(resetOnError: true),
+             mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+           ),
+       _supabase = supabaseClient;
 
   final AppDatabase _db;
   final UuidService uuidService;
@@ -66,7 +68,9 @@ class DeviceEnrollmentService {
     required Iterable<String> existingPrefixes,
   }) {
     final base = platform.basePrefix;
-    final normalized = existingPrefixes.map((p) => p.trim().toUpperCase()).toSet();
+    final normalized = existingPrefixes
+        .map((p) => p.trim().toUpperCase())
+        .toSet();
 
     if (!normalized.contains(base)) {
       return base;
@@ -93,7 +97,8 @@ class DeviceEnrollmentService {
       return _cachedDevice!;
     }
 
-    final platform = targetPlatform ?? defaultPlatform ?? DevicePlatform.current();
+    final platform =
+        targetPlatform ?? defaultPlatform ?? DevicePlatform.current();
 
     // 1. Try restoring from local SQLite database
     final localDevices = await _db.select(_db.devices).get();
@@ -144,7 +149,9 @@ class DeviceEnrollmentService {
       );
 
       // Persist restored record into local database
-      await _db.into(_db.devices).insert(
+      await _db
+          .into(_db.devices)
+          .insert(
             DevicesCompanion(
               id: Value(installation.id.value),
               deviceUuid: Value(installation.deviceUuid),
@@ -174,7 +181,9 @@ class DeviceEnrollmentService {
             'p_platform': platform.name.toUpperCase(),
           },
         );
-        final remotePrefix = res is Map ? res['device_prefix'] as String? : null;
+        final remotePrefix = res is Map
+            ? res['device_prefix'] as String?
+            : null;
         if (remotePrefix != null && remotePrefix.isNotEmpty) {
           allocatedPrefix = remotePrefix;
         } else {
@@ -215,7 +224,9 @@ class DeviceEnrollmentService {
     );
 
     // Persist to local database
-    await _db.into(_db.devices).insert(
+    await _db
+        .into(_db.devices)
+        .insert(
           DevicesCompanion(
             id: Value(newInstallation.id.value),
             deviceUuid: Value(newInstallation.deviceUuid),
@@ -240,13 +251,15 @@ class DeviceEnrollmentService {
 
   /// Allocates the next permanent [DealNumber] atomically using the local SQLite transaction.
   /// Guarantees monotonic increasing sequence and zero collisions.
-  Future<DealNumber> allocateNextDealNumber({DevicePlatform? targetPlatform}) async {
+  Future<DealNumber> allocateNextDealNumber({
+    DevicePlatform? targetPlatform,
+  }) async {
     final device = await getOrEnrollDevice(targetPlatform: targetPlatform);
 
     return _db.transaction(() async {
-      final rows = await (_db.select(_db.devices)
-            ..where((tbl) => tbl.id.equals(device.id.value)))
-          .get();
+      final rows = await (_db.select(
+        _db.devices,
+      )..where((tbl) => tbl.id.equals(device.id.value))).get();
 
       final current = rows.first;
       var currentSeq = current.nextDealSeq;
@@ -258,9 +271,9 @@ class DeviceEnrollmentService {
           prefix: current.devicePrefix,
           sequence: currentSeq,
         );
-        final existing = await (_db.select(_db.deals)
-              ..where((d) => d.dealNumber.equals(dealNumber.formatted)))
-            .get();
+        final existing = await (_db.select(
+          _db.deals,
+        )..where((d) => d.dealNumber.equals(dealNumber.formatted))).get();
         if (existing.isEmpty) {
           break;
         }
@@ -269,11 +282,7 @@ class DeviceEnrollmentService {
 
       await (_db.update(_db.devices)
             ..where((tbl) => tbl.id.equals(device.id.value)))
-          .write(
-        DevicesCompanion(
-          nextDealSeq: Value(currentSeq + 1),
-        ),
-      );
+          .write(DevicesCompanion(nextDealSeq: Value(currentSeq + 1)));
 
       _cachedDevice = _cachedDevice?.copyWith(nextDealSeq: currentSeq + 1);
       return dealNumber;
@@ -281,19 +290,18 @@ class DeviceEnrollmentService {
   }
 
   /// Returns the next [DealNumber] that will be allocated without advancing the counter.
-  Future<DealNumber> peekNextDealNumber({DevicePlatform? targetPlatform}) async {
+  Future<DealNumber> peekNextDealNumber({
+    DevicePlatform? targetPlatform,
+  }) async {
     final device = await getOrEnrollDevice(targetPlatform: targetPlatform);
-    final rows = await (_db.select(_db.devices)
-          ..where((tbl) => tbl.id.equals(device.id.value)))
-        .get();
+    final rows = await (_db.select(
+      _db.devices,
+    )..where((tbl) => tbl.id.equals(device.id.value))).get();
     final current = rows.isNotEmpty ? rows.first : null;
     final seq = current?.nextDealSeq ?? device.nextDealSeq;
     final prefix = current?.devicePrefix ?? device.devicePrefix;
 
-    return DealNumber.fromSequence(
-      prefix: prefix,
-      sequence: seq,
-    );
+    return DealNumber.fromSequence(prefix: prefix, sequence: seq);
   }
 
   Future<Set<String>> _fetchExistingPrefixes(String? dealerId) async {

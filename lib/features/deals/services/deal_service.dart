@@ -37,9 +37,9 @@ class DealService {
     String? dealerId,
     this.deviceEnrollmentService,
     UnitOfWork? unitOfWork,
-  })  : _db = database,
-        _dealerId = dealerId ?? '00000000-0000-0000-0000-000000000001',
-        _unitOfWork = unitOfWork ?? UnitOfWork(db: database);
+  }) : _db = database,
+       _dealerId = dealerId ?? '00000000-0000-0000-0000-000000000001',
+       _unitOfWork = unitOfWork ?? UnitOfWork(db: database);
 
   final AppDatabase _db;
   final UuidService uuidService;
@@ -60,7 +60,9 @@ class DealService {
   }) async {
     final enrollment = deviceEnrollmentService;
     if (enrollment == null) {
-      throw StateError('DeviceEnrollmentService must be provided to allocate deal numbers.');
+      throw StateError(
+        'DeviceEnrollmentService must be provided to allocate deal numbers.',
+      );
     }
     final dealNumber = await enrollment.allocateNextDealNumber(
       targetPlatform: targetPlatform,
@@ -82,7 +84,8 @@ class DealService {
   }) async {
     final id = uuidService.generateDealId();
     final cleanPrefix = devicePrefix.trim().toUpperCase();
-    final formattedNumber = dealNumber ??
+    final formattedNumber =
+        dealNumber ??
         'D-$cleanPrefix-${localSequence.toString().padLeft(6, '0')}';
 
     final now = DateTime.now();
@@ -99,7 +102,9 @@ class DealService {
       updatedAt: now,
     );
 
-    await _db.into(_db.deals).insert(
+    await _db
+        .into(_db.deals)
+        .insert(
           DealsCompanion.insert(
             id: deal.id.value,
             dealerId: deal.dealerId,
@@ -117,7 +122,9 @@ class DealService {
 
   /// Fetches a Deal entity by its unique ID.
   Future<Deal?> getDealById(DealId id) async {
-    final rows = await (_db.select(_db.deals)..where((d) => d.id.equals(id.value))).get();
+    final rows = await (_db.select(
+      _db.deals,
+    )..where((d) => d.id.equals(id.value))).get();
     if (rows.isEmpty) return null;
     return _mapDeal(rows.first);
   }
@@ -127,17 +134,19 @@ class DealService {
     final deal = await getDealById(id);
     if (deal == null) return null;
 
-    final purchaseRows = await (_db.select(_db.purchases)..where((p) => p.dealId.equals(id.value))).get();
-    final saleRows = await (_db.select(_db.sales)..where((s) => s.dealId.equals(id.value))).get();
+    final purchaseRows = await (_db.select(
+      _db.purchases,
+    )..where((p) => p.dealId.equals(id.value))).get();
+    final saleRows = await (_db.select(
+      _db.sales,
+    )..where((s) => s.dealId.equals(id.value))).get();
 
-    final purchase = purchaseRows.isEmpty ? null : _mapPurchase(purchaseRows.first);
+    final purchase = purchaseRows.isEmpty
+        ? null
+        : _mapPurchase(purchaseRows.first);
     final sale = saleRows.isEmpty ? null : _mapSale(saleRows.first);
 
-    final aggregate = DealAggregate(
-      deal: deal,
-      purchase: purchase,
-      sale: sale,
-    );
+    final aggregate = DealAggregate(deal: deal, purchase: purchase, sale: sale);
     aggregate.validateInvariants();
     return aggregate;
   }
@@ -147,9 +156,9 @@ class DealService {
     return (_db.select(_db.deals)..where((d) => d.id.equals(id.value)))
         .watchSingleOrNull()
         .asyncMap((dealRow) async {
-      if (dealRow == null) return null;
-      return getDealAggregate(id);
-    });
+          if (dealRow == null) return null;
+          return getDealAggregate(id);
+        });
   }
 
   /// Transitions a deal to a new [DealStatus], validating state machine invariants.
@@ -164,22 +173,28 @@ class DealService {
 
     // 2. Validate structural business invariants for target state
     if (targetStatus == DealStatus.pendingSale) {
-      final purchases = await (_db.select(_db.purchases)..where((p) => p.dealId.equals(id.value))).get();
+      final purchases = await (_db.select(
+        _db.purchases,
+      )..where((p) => p.dealId.equals(id.value))).get();
       if (purchases.isEmpty) {
         throw const ValidationFailure(
           message: 'Cannot transition deal to pending_sale without a recorded purchase.',
         );
       }
     } else if (targetStatus == DealStatus.completed) {
-      final purchases = await (_db.select(_db.purchases)..where((p) => p.dealId.equals(id.value))).get();
+      final purchases = await (_db.select(
+        _db.purchases,
+      )..where((p) => p.dealId.equals(id.value))).get();
       if (purchases.isEmpty) {
         throw const ValidationFailure(
           message: 'Cannot complete deal without an associated purchase.',
         );
       }
-      final sales = await (_db.select(_db.sales)
-            ..where((s) => s.dealId.equals(id.value) & s.status.equals('finalized')))
-          .get();
+      final sales =
+          await (_db.select(_db.sales)..where(
+                (s) => s.dealId.equals(id.value) & s.status.equals('finalized'),
+              ))
+              .get();
       if (sales.isEmpty) {
         throw const ValidationFailure(
           message: 'Cannot complete deal without a finalized sale.',
@@ -189,12 +204,14 @@ class DealService {
 
     final now = DateTime.now();
     await (_db.update(_db.deals)..where((d) => d.id.equals(id.value))).write(
-          DealsCompanion(
-            status: Value(targetStatus.dbValue),
-            updatedAt: Value(now),
-            closedAt: targetStatus == DealStatus.completed ? Value(now) : const Value.absent(),
-          ),
-        );
+      DealsCompanion(
+        status: Value(targetStatus.dbValue),
+        updatedAt: Value(now),
+        closedAt: targetStatus == DealStatus.completed
+            ? Value(now)
+            : const Value.absent(),
+      ),
+    );
 
     return current.copyWith(
       status: targetStatus,
@@ -221,29 +238,36 @@ class DealService {
   }) async {
     final deal = await getDealById(dealId);
     if (deal == null) {
-      throw ValidationFailure(message: 'Deal with ID "$dealId" does not exist.');
+      throw ValidationFailure(
+        message: 'Deal with ID "$dealId" does not exist.',
+      );
     }
     if (!purchasedWeight.isPositive) {
-      throw const ValidationFailure(message: 'Purchased weight must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Purchased weight must be greater than zero.',
+      );
     }
     if (ratePaisaPerMt <= 0) {
-      throw const ValidationFailure(message: 'Purchase rate must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Purchase rate must be greater than zero.',
+      );
     }
 
     // Verify supplier party exists in master records
-    final supplierRow = await (_db.select(_db.parties)
-          ..where((p) => p.id.equals(supplierPartyId.value)))
-        .get();
+    final supplierRow = await (_db.select(
+      _db.parties,
+    )..where((p) => p.id.equals(supplierPartyId.value))).get();
     if (supplierRow.isEmpty) {
       throw ValidationFailure(
-        message: 'Supplier party "$supplierPartyId" does not exist in master records.',
+        message:
+            'Supplier party "$supplierPartyId" does not exist in master records.',
       );
     }
 
     if (truckId != null) {
-      final truckRow = await (_db.select(_db.trucks)
-            ..where((t) => t.id.equals(truckId.value)))
-          .get();
+      final truckRow = await (_db.select(
+        _db.trucks,
+      )..where((t) => t.id.equals(truckId.value))).get();
       if (truckRow.isEmpty) {
         throw ValidationFailure(
           message: 'Truck "$truckId" does not exist in master records.',
@@ -252,9 +276,9 @@ class DealService {
     }
 
     if (driverId != null) {
-      final driverRow = await (_db.select(_db.drivers)
-            ..where((d) => d.id.equals(driverId.value)))
-          .get();
+      final driverRow = await (_db.select(
+        _db.drivers,
+      )..where((d) => d.id.equals(driverId.value))).get();
       if (driverRow.isEmpty) {
         throw ValidationFailure(
           message: 'Driver "$driverId" does not exist in master records.',
@@ -263,7 +287,9 @@ class DealService {
     }
 
     // Enforce exactly one recorded purchase per deal
-    final existing = await (_db.select(_db.purchases)..where((p) => p.dealId.equals(dealId.value))).get();
+    final existing = await (_db.select(
+      _db.purchases,
+    )..where((p) => p.dealId.equals(dealId.value))).get();
     if (existing.isNotEmpty) {
       throw const ValidationFailure(
         message: 'A purchase has already been recorded for this deal. Multiple purchases per deal are strictly prohibited.',
@@ -291,7 +317,9 @@ class DealService {
       createdAt: now,
     );
 
-    await _db.into(_db.purchases).insert(
+    await _db
+        .into(_db.purchases)
+        .insert(
           PurchasesCompanion.insert(
             id: purchase.id.value,
             dealId: purchase.dealId.value,
@@ -330,7 +358,9 @@ class DealService {
   }) async {
     final deal = await getDealById(dealId);
     if (deal == null) {
-      throw ValidationFailure(message: 'Deal with ID "$dealId" does not exist.');
+      throw ValidationFailure(
+        message: 'Deal with ID "$dealId" does not exist.',
+      );
     }
     if (deal.status != DealStatus.draft) {
       throw const ValidationFailure(
@@ -338,9 +368,9 @@ class DealService {
       );
     }
 
-    final purchaseRows = await (_db.select(_db.purchases)
-          ..where((p) => p.dealId.equals(dealId.value)))
-        .get();
+    final purchaseRows = await (_db.select(
+      _db.purchases,
+    )..where((p) => p.dealId.equals(dealId.value))).get();
     if (purchaseRows.isEmpty) {
       throw const ValidationFailure(
         message: 'No purchase record found for this deal to update.',
@@ -355,19 +385,20 @@ class DealService {
     }
 
     // Verify supplier party exists in master records
-    final supplierRow = await (_db.select(_db.parties)
-          ..where((p) => p.id.equals(supplierPartyId.value)))
-        .get();
+    final supplierRow = await (_db.select(
+      _db.parties,
+    )..where((p) => p.id.equals(supplierPartyId.value))).get();
     if (supplierRow.isEmpty) {
       throw ValidationFailure(
-        message: 'Supplier party "$supplierPartyId" does not exist in master records.',
+        message:
+            'Supplier party "$supplierPartyId" does not exist in master records.',
       );
     }
 
     if (truckId != null) {
-      final truckRow = await (_db.select(_db.trucks)
-            ..where((t) => t.id.equals(truckId.value)))
-          .get();
+      final truckRow = await (_db.select(
+        _db.trucks,
+      )..where((t) => t.id.equals(truckId.value))).get();
       if (truckRow.isEmpty) {
         throw ValidationFailure(
           message: 'Truck "$truckId" does not exist in master records.',
@@ -376,9 +407,9 @@ class DealService {
     }
 
     if (driverId != null) {
-      final driverRow = await (_db.select(_db.drivers)
-            ..where((d) => d.id.equals(driverId.value)))
-          .get();
+      final driverRow = await (_db.select(
+        _db.drivers,
+      )..where((d) => d.id.equals(driverId.value))).get();
       if (driverRow.isEmpty) {
         throw ValidationFailure(
           message: 'Driver "$driverId" does not exist in master records.',
@@ -387,18 +418,22 @@ class DealService {
     }
 
     if (!purchasedWeight.isPositive) {
-      throw const ValidationFailure(message: 'Purchased weight must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Purchased weight must be greater than zero.',
+      );
     }
     if (ratePaisaPerMt <= 0) {
-      throw const ValidationFailure(message: 'Purchase rate must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Purchase rate must be greater than zero.',
+      );
     }
 
     final rate = RatePerMt.fromPaisa(ratePaisaPerMt);
     final totalAmount = rate.calculateTotal(purchasedWeight);
 
-    await (_db.update(_db.purchases)
-          ..where((p) => p.id.equals(existingRow.id)))
-        .write(
+    await (_db.update(
+      _db.purchases,
+    )..where((p) => p.id.equals(existingRow.id))).write(
       PurchasesCompanion(
         supplierPartyId: Value(supplierPartyId.value),
         truckId: Value(truckId?.value),
@@ -436,7 +471,9 @@ class DealService {
   Future<void> deleteDraftDeal(DealId dealId) async {
     final deal = await getDealById(dealId);
     if (deal == null) {
-      throw ValidationFailure(message: 'Deal with ID "$dealId" does not exist.');
+      throw ValidationFailure(
+        message: 'Deal with ID "$dealId" does not exist.',
+      );
     }
 
     if (deal.status != DealStatus.draft) {
@@ -445,9 +482,9 @@ class DealService {
       );
     }
 
-    final purchaseRows = await (_db.select(_db.purchases)
-          ..where((p) => p.dealId.equals(dealId.value)))
-        .get();
+    final purchaseRows = await (_db.select(
+      _db.purchases,
+    )..where((p) => p.dealId.equals(dealId.value))).get();
     for (final p in purchaseRows) {
       if (p.status != 'draft') {
         throw const ValidationFailure(
@@ -456,9 +493,9 @@ class DealService {
       }
     }
 
-    final saleRows = await (_db.select(_db.sales)
-          ..where((s) => s.dealId.equals(dealId.value)))
-        .get();
+    final saleRows = await (_db.select(
+      _db.sales,
+    )..where((s) => s.dealId.equals(dealId.value))).get();
     if (saleRows.isNotEmpty) {
       throw const ValidationFailure(
         message: 'Cannot delete a deal with linked sales.',
@@ -466,13 +503,13 @@ class DealService {
     }
 
     await _db.transaction(() async {
-      await (_db.delete(_db.purchases)
-            ..where((p) => p.dealId.equals(dealId.value)))
-          .go();
+      await (_db.delete(
+        _db.purchases,
+      )..where((p) => p.dealId.equals(dealId.value))).go();
 
-      await (_db.delete(_db.deals)
-            ..where((d) => d.id.equals(dealId.value)))
-          .go();
+      await (_db.delete(
+        _db.deals,
+      )..where((d) => d.id.equals(dealId.value))).go();
     });
   }
 
@@ -490,19 +527,23 @@ class DealService {
     required DealId dealId,
     OperationId? operationId,
   }) async {
-    final effectiveOperationId = operationId ?? uuidService.generateOperationId();
+    final effectiveOperationId =
+        operationId ?? uuidService.generateOperationId();
 
     // 1. Guard against duplicate command retry immediately (CT-033 / idempotency)
     await _unitOfWork.dedupService.ensureNotProcessed(effectiveOperationId);
 
     final aggregate = await getDealAggregate(dealId);
     if (aggregate == null) {
-      throw ValidationFailure(message: 'Deal with ID "$dealId" does not exist.');
+      throw ValidationFailure(
+        message: 'Deal with ID "$dealId" does not exist.',
+      );
     }
 
     if (aggregate.deal.status != DealStatus.draft) {
       throw ValidationFailure(
-        message: 'Cannot confirm purchase. Deal is already in "${aggregate.deal.status.name}" state.',
+        message:
+            'Cannot confirm purchase. Deal is already in "${aggregate.deal.status.name}" state.',
       );
     }
 
@@ -514,9 +555,7 @@ class DealService {
     }
 
     if (!purchase.isDraft) {
-      throw const ValidationFailure(
-        message: 'Purchase is already posted.',
-      );
+      throw const ValidationFailure(message: 'Purchase is already posted.');
     }
 
     if (!purchase.purchasedWeight.isPositive) {
@@ -541,7 +580,8 @@ class DealService {
         JournalLineDraft.debit(
           accountType: AccountType.asset,
           amount: purchase.totalAmount,
-          memo: 'Virtual inventory: ${purchase.purchasedWeight.format()} @ ${rate.format()}',
+          memo:
+              'Virtual inventory: ${purchase.purchasedWeight.format()} @ ${rate.format()}',
         ),
         // Credit: Supplier Payable (Liability)
         JournalLineDraft.credit(
@@ -579,16 +619,12 @@ class DealService {
         // 1. Update purchase status to posted
         await (context.db.update(context.db.purchases)
               ..where((p) => p.id.equals(purchase.id.value)))
-            .write(
-          const PurchasesCompanion(
-            status: Value('posted'),
-          ),
-        );
+            .write(const PurchasesCompanion(status: Value('posted')));
 
         // 2. Transition deal status to pending_sale
-        await (context.db.update(context.db.deals)
-              ..where((d) => d.id.equals(aggregate.deal.id.value)))
-            .write(
+        await (context.db.update(
+          context.db.deals,
+        )..where((d) => d.id.equals(aggregate.deal.id.value))).write(
           DealsCompanion(
             status: Value(DealStatus.pendingSale.dbValue),
             updatedAt: Value(now),
@@ -597,7 +633,9 @@ class DealService {
 
         // 3. Insert virtual inventory lot
         final lotId = uuidService.generate();
-        await context.db.into(context.db.virtualInventoryLots).insert(
+        await context.db
+            .into(context.db.virtualInventoryLots)
+            .insert(
               VirtualInventoryLotsCompanion.insert(
                 id: lotId,
                 dealId: aggregate.deal.id.value,
@@ -632,7 +670,9 @@ class DealService {
   }) async {
     final deal = await getDealById(dealId);
     if (deal == null) {
-      throw ValidationFailure(message: 'Deal with ID "$dealId" does not exist.');
+      throw ValidationFailure(
+        message: 'Deal with ID "$dealId" does not exist.',
+      );
     }
 
     // Invariant: Draft deals cannot accept finalized sales
@@ -643,7 +683,9 @@ class DealService {
     }
 
     // Invariant: Existing purchase must be linked to deal
-    final purchases = await (_db.select(_db.purchases)..where((p) => p.dealId.equals(dealId.value))).get();
+    final purchases = await (_db.select(
+      _db.purchases,
+    )..where((p) => p.dealId.equals(dealId.value))).get();
     if (purchases.isEmpty) {
       throw const ValidationFailure(
         message: 'Cannot record a sale for a deal without an active recorded purchase.',
@@ -651,22 +693,31 @@ class DealService {
     }
 
     // Verify customer party exists in master records
-    final customerRows = await (_db.select(_db.parties)..where((p) => p.id.equals(customerPartyId.value))).get();
+    final customerRows = await (_db.select(
+      _db.parties,
+    )..where((p) => p.id.equals(customerPartyId.value))).get();
     if (customerRows.isEmpty) {
       throw ValidationFailure(
-        message: 'Customer party "$customerPartyId" does not exist in master records.',
+        message:
+            'Customer party "$customerPartyId" does not exist in master records.',
       );
     }
 
     if (!soldWeight.isPositive) {
-      throw const ValidationFailure(message: 'Sold weight must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Sold weight must be greater than zero.',
+      );
     }
     if (ratePaisaPerMt <= 0) {
-      throw const ValidationFailure(message: 'Sale rate must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Sale rate must be greater than zero.',
+      );
     }
 
     // Invariant: DL-07: No multi-customer split (at most one sale per deal)
-    final existingSales = await (_db.select(_db.sales)..where((s) => s.dealId.equals(dealId.value))).get();
+    final existingSales = await (_db.select(
+      _db.sales,
+    )..where((s) => s.dealId.equals(dealId.value))).get();
     if (existingSales.isNotEmpty) {
       throw const ValidationFailure(
         message: 'A sale is already linked to this deal. Splitting a deal across multiple customers is strictly prohibited (DL-07).',
@@ -693,7 +744,9 @@ class DealService {
       createdAt: now,
     );
 
-    await _db.into(_db.sales).insert(
+    await _db
+        .into(_db.sales)
+        .insert(
           SalesCompanion.insert(
             id: sale.id.value,
             dealId: sale.dealId.value,
@@ -762,15 +815,19 @@ class DealService {
     String? immediateReceiptNotes,
     OperationId? immediateReceiptOperationId,
   }) async {
-    final effectiveOperationId = operationId ?? uuidService.generateOperationId();
+    final effectiveOperationId =
+        operationId ?? uuidService.generateOperationId();
 
     // 1. Guard against duplicate command retry immediately (CT-037 / idempotency)
     await _unitOfWork.dedupService.ensureNotProcessed(effectiveOperationId);
 
     // Immediate receipt validation (CT-038)
-    final hasImmediateReceipt = immediateReceiptAmount != null && immediateReceiptAmount.isPositive;
+    final hasImmediateReceipt =
+        immediateReceiptAmount != null && immediateReceiptAmount.isPositive;
     if (immediateReceiptAmount != null && immediateReceiptAmount.isNegative) {
-      throw const ValidationFailure(message: 'Immediate receipt amount cannot be negative.');
+      throw const ValidationFailure(
+        message: 'Immediate receipt amount cannot be negative.',
+      );
     }
     if (hasImmediateReceipt && immediateReceiptAccountId == null) {
       throw const ValidationFailure(
@@ -781,16 +838,18 @@ class DealService {
     final BankAccount? receivingAccount;
     final OperationId? effectiveReceiptOpId;
     if (hasImmediateReceipt) {
-      final accountRows = await (_db.select(_db.bankAccounts)
-            ..where((a) => a.id.equals(immediateReceiptAccountId!.value)))
-          .get();
+      final accountRows = await (_db.select(
+        _db.bankAccounts,
+      )..where((a) => a.id.equals(immediateReceiptAccountId!.value))).get();
       if (accountRows.isEmpty) {
         throw ValidationFailure(
-          message: 'Receiving account "$immediateReceiptAccountId" does not exist in master records.',
+          message:
+              'Receiving account "$immediateReceiptAccountId" does not exist in master records.',
         );
       }
       receivingAccount = accountRows.first;
-      effectiveReceiptOpId = immediateReceiptOperationId ?? uuidService.generateOperationId();
+      effectiveReceiptOpId =
+          immediateReceiptOperationId ?? uuidService.generateOperationId();
       await _unitOfWork.dedupService.ensureNotProcessed(effectiveReceiptOpId);
     } else {
       receivingAccount = null;
@@ -800,7 +859,9 @@ class DealService {
     // 2. Fetch and validate Deal aggregate
     final aggregate = await getDealAggregate(dealId);
     if (aggregate == null) {
-      throw ValidationFailure(message: 'Deal with ID "$dealId" does not exist.');
+      throw ValidationFailure(
+        message: 'Deal with ID "$dealId" does not exist.',
+      );
     }
 
     if (aggregate.deal.isDraft) {
@@ -811,7 +872,8 @@ class DealService {
 
     if (aggregate.deal.status != DealStatus.pendingSale) {
       throw ValidationFailure(
-        message: 'Cannot finalize sale. Deal is in "${aggregate.deal.status.name}" state.',
+        message:
+            'Cannot finalize sale. Deal is in "${aggregate.deal.status.name}" state.',
       );
     }
 
@@ -823,27 +885,32 @@ class DealService {
     }
 
     // 3. Verify customer party exists in master records
-    final customerRows = await (_db.select(_db.parties)
-          ..where((p) => p.id.equals(customerPartyId.value)))
-        .get();
+    final customerRows = await (_db.select(
+      _db.parties,
+    )..where((p) => p.id.equals(customerPartyId.value))).get();
     if (customerRows.isEmpty) {
       throw ValidationFailure(
-        message: 'Customer party "$customerPartyId" does not exist in master records.',
+        message:
+            'Customer party "$customerPartyId" does not exist in master records.',
       );
     }
 
     // 4. Validate sold weight and rate
     if (!soldWeight.isPositive) {
-      throw const ValidationFailure(message: 'Sold weight must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Sold weight must be greater than zero.',
+      );
     }
     if (ratePaisaPerMt <= 0) {
-      throw const ValidationFailure(message: 'Sale rate must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Sale rate must be greater than zero.',
+      );
     }
 
     // 5. Invariant DL-07: At most one finalized sale per deal
-    final existingSales = await (_db.select(_db.sales)
-          ..where((s) => s.dealId.equals(dealId.value)))
-        .get();
+    final existingSales = await (_db.select(
+      _db.sales,
+    )..where((s) => s.dealId.equals(dealId.value))).get();
     if (existingSales.any((s) => s.status == 'finalized')) {
       throw const ValidationFailure(
         message: 'A finalized sale has already been posted for this deal. Multiple sales are strictly prohibited (DL-07).',
@@ -851,9 +918,11 @@ class DealService {
     }
 
     // 6. Enforce Virtual Inventory Lot exists and is unreleased (Strictly NO COGS for unsold inventory)
-    final lots = await (_db.select(_db.virtualInventoryLots)
-          ..where((l) => l.dealId.equals(dealId.value) & l.isReleased.equals(false)))
-        .get();
+    final lots =
+        await (_db.select(_db.virtualInventoryLots)..where(
+              (l) => l.dealId.equals(dealId.value) & l.isReleased.equals(false),
+            ))
+            .get();
     if (lots.isEmpty) {
       throw const ValidationFailure(
         message: 'No active virtual inventory lot found for this deal. COGS cannot be recognized for unsold inventory.',
@@ -889,7 +958,8 @@ class DealService {
         JournalLineDraft.credit(
           accountType: AccountType.revenue,
           amount: totalAmount,
-          memo: 'Sales revenue: ${aggregate.deal.dealNumber} (${soldWeight.format()} @ ${rate.format()})',
+          memo:
+              'Sales revenue: ${aggregate.deal.dealNumber} (${soldWeight.format()} @ ${rate.format()})',
         ),
         // Debit: Cost of Goods Sold (Expense)
         JournalLineDraft.debit(
@@ -940,7 +1010,9 @@ class DealService {
 
         // Step A: Insert or update sale record to 'finalized'
         if (existingSales.isEmpty) {
-          await context.db.into(context.db.sales).insert(
+          await context.db
+              .into(context.db.sales)
+              .insert(
                 SalesCompanion.insert(
                   id: saleId.value,
                   dealId: aggregate.deal.id.value,
@@ -956,9 +1028,9 @@ class DealService {
                 ),
               );
         } else {
-          await (context.db.update(context.db.sales)
-                ..where((s) => s.id.equals(saleId.value)))
-              .write(
+          await (context.db.update(
+            context.db.sales,
+          )..where((s) => s.id.equals(saleId.value))).write(
             SalesCompanion(
               customerPartyId: Value(customerPartyId.value),
               saleDate: Value(saleDate.toIsoDate()),
@@ -973,9 +1045,9 @@ class DealService {
         }
 
         // Step B: Transition deal status to completed with closedAt
-        await (context.db.update(context.db.deals)
-              ..where((d) => d.id.equals(aggregate.deal.id.value)))
-            .write(
+        await (context.db.update(
+          context.db.deals,
+        )..where((d) => d.id.equals(aggregate.deal.id.value))).write(
           DealsCompanion(
             status: Value(DealStatus.completed.dbValue),
             updatedAt: Value(now),
@@ -984,9 +1056,9 @@ class DealService {
         );
 
         // Step C: Mark virtual inventory lot as released with cogsAmountPaisa
-        await (context.db.update(context.db.virtualInventoryLots)
-              ..where((l) => l.id.equals(lot.id)))
-            .write(
+        await (context.db.update(
+          context.db.virtualInventoryLots,
+        )..where((l) => l.id.equals(lot.id))).write(
           VirtualInventoryLotsCompanion(
             isReleased: const Value(true),
             releasedAt: Value(now),
@@ -995,13 +1067,17 @@ class DealService {
         );
 
         // Step D: If immediate receipt recorded, atomically insert voucher, receipt journal, outbox, and dedup (CT-038)
-        if (hasImmediateReceipt && receivingAccount != null && effectiveReceiptOpId != null) {
+        if (hasImmediateReceipt &&
+            receivingAccount != null &&
+            effectiveReceiptOpId != null) {
           final receiptOpId = effectiveReceiptOpId;
           final recAccount = receivingAccount;
           final receiptVoucherId = uuidService.generateVoucherId();
 
           // 1. Payment voucher row
-          await context.db.into(context.db.paymentVouchers).insert(
+          await context.db
+              .into(context.db.paymentVouchers)
+              .insert(
                 PaymentVouchersCompanion.insert(
                   id: receiptVoucherId.value.toLowerCase(),
                   operationId: receiptOpId.value.toLowerCase(),
@@ -1021,31 +1097,43 @@ class DealService {
 
           // 2. Receipt Journal Entry
           final receiptJournalId = uuidService.generate();
-          await context.db.into(context.db.journalEntries).insert(
+          await context.db
+              .into(context.db.journalEntries)
+              .insert(
                 JournalEntriesCompanion.insert(
                   id: receiptJournalId,
                   operationId: receiptOpId.value.toLowerCase(),
                   accountingDate: saleDate.toIsoDate(),
-                  memo: Value('Immediate receipt: ${aggregate.deal.dealNumber}'),
+                  memo: Value(
+                    'Immediate receipt: ${aggregate.deal.dealNumber}',
+                  ),
                   createdAt: now,
                 ),
               );
 
           // 3. Receipt Journal Line: Dr. Receiving Account (Asset +)
-          await context.db.into(context.db.journalLines).insert(
+          await context.db
+              .into(context.db.journalLines)
+              .insert(
                 JournalLinesCompanion.insert(
                   id: uuidService.generate(),
                   entryId: receiptJournalId,
-                  accountId: Value(immediateReceiptAccountId.value.toLowerCase()),
+                  accountId: Value(
+                    immediateReceiptAccountId.value.toLowerCase(),
+                  ),
                   accountType: AccountType.asset.name,
                   debitPaisa: Value(immediateReceiptAmount.paisa),
                   creditPaisa: const Value(0),
-                  memo: Value('Immediate receipt into ${recAccount.accountLabel}'),
+                  memo: Value(
+                    'Immediate receipt into ${recAccount.accountLabel}',
+                  ),
                 ),
               );
 
           // 4. Receipt Journal Line: Cr. Customer Party (Asset - / Receivable -)
-          await context.db.into(context.db.journalLines).insert(
+          await context.db
+              .into(context.db.journalLines)
+              .insert(
                 JournalLinesCompanion.insert(
                   id: uuidService.generate(),
                   entryId: receiptJournalId,
@@ -1053,7 +1141,9 @@ class DealService {
                   accountType: AccountType.asset.name,
                   debitPaisa: const Value(0),
                   creditPaisa: Value(immediateReceiptAmount.paisa),
-                  memo: Value('Immediate customer payment (${aggregate.deal.dealNumber})'),
+                  memo: Value(
+                    'Immediate customer payment (${aggregate.deal.dealNumber})',
+                  ),
                 ),
               );
 
@@ -1072,7 +1162,9 @@ class DealService {
           final receiptPayloadJson = jsonEncode(receiptPayload);
           final receiptPayloadHash = computePayloadHash(receiptPayload);
 
-          await context.db.into(context.db.syncOutbox).insert(
+          await context.db
+              .into(context.db.syncOutbox)
+              .insert(
                 SyncOutboxCompanion.insert(
                   id: uuidService.generate(),
                   operationId: receiptOpId.value.toLowerCase(),
@@ -1088,7 +1180,9 @@ class DealService {
               );
 
           // 6. Inbox Dedup Record
-          await context.db.into(context.db.inboxDedup).insert(
+          await context.db
+              .into(context.db.inboxDedup)
+              .insert(
                 InboxDedupCompanion.insert(
                   operationId: receiptOpId.value.toLowerCase(),
                   processedAt: now,
@@ -1113,12 +1207,24 @@ class DealService {
     final customerParties = _db.alias(_db.parties, 'cp');
 
     final query = _db.select(_db.deals).join([
-      leftOuterJoin(_db.purchases, _db.purchases.dealId.equalsExp(_db.deals.id)),
-      leftOuterJoin(supplierParties, supplierParties.id.equalsExp(_db.purchases.supplierPartyId)),
+      leftOuterJoin(
+        _db.purchases,
+        _db.purchases.dealId.equalsExp(_db.deals.id),
+      ),
+      leftOuterJoin(
+        supplierParties,
+        supplierParties.id.equalsExp(_db.purchases.supplierPartyId),
+      ),
       leftOuterJoin(_db.trucks, _db.trucks.id.equalsExp(_db.purchases.truckId)),
-      leftOuterJoin(_db.drivers, _db.drivers.id.equalsExp(_db.purchases.driverId)),
+      leftOuterJoin(
+        _db.drivers,
+        _db.drivers.id.equalsExp(_db.purchases.driverId),
+      ),
       leftOuterJoin(_db.sales, _db.sales.dealId.equalsExp(_db.deals.id)),
-      leftOuterJoin(customerParties, customerParties.id.equalsExp(_db.sales.customerPartyId)),
+      leftOuterJoin(
+        customerParties,
+        customerParties.id.equalsExp(_db.sales.customerPartyId),
+      ),
     ])..orderBy([OrderingTerm.desc(_db.deals.createdAt)]);
 
     if (filterStatus != null) {
@@ -1126,10 +1232,14 @@ class DealService {
     }
 
     if (fromDate != null) {
-      query.where(_db.purchases.purchaseDate.isBiggerOrEqualValue(fromDate.toIsoDate()));
+      query.where(
+        _db.purchases.purchaseDate.isBiggerOrEqualValue(fromDate.toIsoDate()),
+      );
     }
     if (toDate != null) {
-      query.where(_db.purchases.purchaseDate.isSmallerOrEqualValue(toDate.toIsoDate()));
+      query.where(
+        _db.purchases.purchaseDate.isSmallerOrEqualValue(toDate.toIsoDate()),
+      );
     }
 
     return query.watch().map((rows) {
@@ -1151,17 +1261,29 @@ class DealService {
           status: DealStatus.fromDbValue(dealRow.status),
           isReversed: dealRow.isReversed,
           reversalReason: dealRow.reversalReason,
-          reversalDealId: dealRow.reversalDealId != null ? DealId(dealRow.reversalDealId!) : null,
+          reversalDealId: dealRow.reversalDealId != null
+              ? DealId(dealRow.reversalDealId!)
+              : null,
           createdAt: dealRow.createdAt,
           updatedAt: dealRow.updatedAt,
           closedAt: dealRow.closedAt,
-          purchaseDate: purchaseRow != null ? BusinessDate.parse(purchaseRow.purchaseDate) : null,
+          purchaseDate: purchaseRow != null
+              ? BusinessDate.parse(purchaseRow.purchaseDate)
+              : null,
           supplierName: supplierRow?.name,
-          purchasedWeight: purchaseRow != null ? WeightMt.fromKg(purchaseRow.purchasedWeightKg) : null,
-          purchaseTotal: purchaseRow != null ? PkrAmount.fromPaisa(purchaseRow.totalAmountPaisa) : null,
+          purchasedWeight: purchaseRow != null
+              ? WeightMt.fromKg(purchaseRow.purchasedWeightKg)
+              : null,
+          purchaseTotal: purchaseRow != null
+              ? PkrAmount.fromPaisa(purchaseRow.totalAmountPaisa)
+              : null,
           customerName: customerRow?.name,
-          soldWeight: saleRow != null ? WeightMt.fromKg(saleRow.soldWeightKg) : null,
-          saleTotal: saleRow != null ? PkrAmount.fromPaisa(saleRow.totalAmountPaisa) : null,
+          soldWeight: saleRow != null
+              ? WeightMt.fromKg(saleRow.soldWeightKg)
+              : null,
+          saleTotal: saleRow != null
+              ? PkrAmount.fromPaisa(saleRow.totalAmountPaisa)
+              : null,
           purchaseRatePaisaPerMt: purchaseRow?.ratePaisaPerMt,
           truckPlate: truckRow?.plateNumber,
           driverName: driverRow?.name,
@@ -1200,7 +1322,9 @@ class DealService {
       status: DealStatus.fromDbValue(row.status as String),
       isReversed: row.isReversed as bool,
       reversalReason: row.reversalReason as String?,
-      reversalDealId: row.reversalDealId != null ? DealId(row.reversalDealId as String) : null,
+      reversalDealId: row.reversalDealId != null
+          ? DealId(row.reversalDealId as String)
+          : null,
       createdAt: row.createdAt as DateTime,
       updatedAt: row.updatedAt as DateTime,
       closedAt: row.closedAt as DateTime?,

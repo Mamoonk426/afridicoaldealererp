@@ -10,12 +10,27 @@ void main() {
     });
 
     test('returns error when email format is invalid', () {
-      expect(Validators.validateEmail('invalid'), 'Enter a valid email address');
+      expect(
+        Validators.validateEmail('invalid'),
+        'Enter a valid email address',
+      );
       expect(Validators.validateEmail('user@'), 'Enter a valid email address');
-      expect(Validators.validateEmail('@domain.com'), 'Enter a valid email address');
-      expect(Validators.validateEmail('user@domain'), 'Enter a valid email address');
-      expect(Validators.validateEmail('user@.com'), 'Enter a valid email address');
-      expect(Validators.validateEmail('user spaces@domain.com'), 'Enter a valid email address');
+      expect(
+        Validators.validateEmail('@domain.com'),
+        'Enter a valid email address',
+      );
+      expect(
+        Validators.validateEmail('user@domain'),
+        'Enter a valid email address',
+      );
+      expect(
+        Validators.validateEmail('user@.com'),
+        'Enter a valid email address',
+      );
+      expect(
+        Validators.validateEmail('user spaces@domain.com'),
+        'Enter a valid email address',
+      );
     });
 
     test('returns null when email format is valid', () {

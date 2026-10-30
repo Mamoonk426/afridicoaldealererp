@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart' hide DealerProfile;
@@ -48,4 +49,6 @@ class DealerProfileNotifier extends AsyncNotifier<DealerProfile> {
 
 /// Provider exposing the reactive dealer business profile state.
 final dealerProfileProvider =
-    AsyncNotifierProvider<DealerProfileNotifier, DealerProfile>(DealerProfileNotifier.new);
+    AsyncNotifierProvider<DealerProfileNotifier, DealerProfile>(
+      DealerProfileNotifier.new,
+    );

@@ -125,7 +125,9 @@ void main() {
   Widget createWidget({AccountId? initialAccountId}) {
     return ProviderScope(
       overrides: [
-        bankCashReportServiceProvider.overrideWithValue(FakeBankCashReportService()),
+        bankCashReportServiceProvider.overrideWithValue(
+          FakeBankCashReportService(),
+        ),
         dealershipLiquidFundsStreamProvider.overrideWith(
           (ref, filter) => Stream.value((
             accounts: [cashSummaryItem, bankSummaryItem],
@@ -139,74 +141,91 @@ void main() {
       child: MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(
-          body: BankCashReportScreen(
-            initialAccountId: initialAccountId,
-          ),
+          body: BankCashReportScreen(initialAccountId: initialAccountId),
         ),
       ),
     );
   }
 
   group('BankCashReportScreen Widget Tests (CT-073)', () {
-    testWidgets('renders consolidated view with liquid funds KPI cards and directory table', (tester) async {
-      tester.view.physicalSize = const Size(1600, 1000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders consolidated view with liquid funds KPI cards and directory table',
+      (tester) async {
+        tester.view.physicalSize = const Size(1600, 1000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      // Title & Guidance
-      expect(find.text('Bank & Cash Report (CT-073)'), findsOneWidget);
-      expect(find.textContaining('Internal transfers move balances between owned accounts'), findsOneWidget);
+        // Title & Guidance
+        expect(find.text('Bank & Cash Report (CT-073)'), findsOneWidget);
+        expect(
+          find.textContaining(
+            'Internal transfers move balances between owned accounts',
+          ),
+          findsOneWidget,
+        );
 
-      // KPI summary cards
-      expect(find.text('TOTAL LIQUID FUNDS'), findsOneWidget);
-      expect(find.text('CASH IN HAND'), findsOneWidget);
-      expect(find.text('BANK BALANCES'), findsOneWidget);
-      expect(find.text('NET PERIOD CASH FLOW'), findsOneWidget);
+        // KPI summary cards
+        expect(find.text('TOTAL LIQUID FUNDS'), findsOneWidget);
+        expect(find.text('CASH IN HAND'), findsOneWidget);
+        expect(find.text('BANK BALANCES'), findsOneWidget);
+        expect(find.text('NET PERIOD CASH FLOW'), findsOneWidget);
 
-      // Segregation audit card
-      expect(find.text('INTERNAL TRANSFERS (NET 0 DEPLOYMENT)'), findsOneWidget);
-      expect(find.text('OWNER DRAWINGS (EQUITY REDUCTION)'), findsOneWidget);
+        // Segregation audit card
+        expect(
+          find.text('INTERNAL TRANSFERS (NET 0 DEPLOYMENT)'),
+          findsOneWidget,
+        );
+        expect(find.text('OWNER DRAWINGS (EQUITY REDUCTION)'), findsOneWidget);
 
-      // Accounts directory rows
-      expect(find.text('Cash in Hand'), findsWidgets);
-      expect(find.text('Meezan Current'), findsWidgets);
-    });
+        // Accounts directory rows
+        expect(find.text('Cash in Hand'), findsWidgets);
+        expect(find.text('Meezan Current'), findsWidgets);
+      },
+    );
 
-    testWidgets('selecting an account switches to detailed statement view and back', (tester) async {
-      tester.view.physicalSize = const Size(1600, 1000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'selecting an account switches to detailed statement view and back',
+      (tester) async {
+        tester.view.physicalSize = const Size(1600, 1000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      // Tap on "Statement" button for Meezan Current
-      final statementButtons = find.text('Statement');
-      expect(statementButtons, findsNWidgets(2));
-      await tester.ensureVisible(statementButtons.last);
-      await tester.pumpAndSettle();
-      await tester.tap(statementButtons.last);
-      await tester.pumpAndSettle();
+        // Tap on "Statement" button for Meezan Current
+        final statementButtons = find.text('Statement');
+        expect(statementButtons, findsNWidgets(2));
+        await tester.ensureVisible(statementButtons.last);
+        await tester.pumpAndSettle();
+        await tester.tap(statementButtons.last);
+        await tester.pumpAndSettle();
 
-      // Statement view verification
-      expect(find.text('Account Statement (CT-073)'), findsOneWidget);
-      expect(find.text('Meezan Current'), findsWidgets);
-      expect(find.text('Opening Balance'), findsOneWidget);
-      expect(find.text('Cheque to Quetta Mining D-001'), findsOneWidget);
-      expect(find.text('ATM Cash Withdrawal to Cash in Hand'), findsOneWidget);
+        // Statement view verification
+        expect(find.text('Account Statement (CT-073)'), findsOneWidget);
+        expect(find.text('Meezan Current'), findsWidgets);
+        expect(find.text('Opening Balance'), findsOneWidget);
+        expect(find.text('Cheque to Quetta Mining D-001'), findsOneWidget);
+        expect(
+          find.text('ATM Cash Withdrawal to Cash in Hand'),
+          findsOneWidget,
+        );
 
-      // Tap "All Accounts Directory" back button
-      await tester.tap(find.text('All Accounts Directory'));
-      await tester.pumpAndSettle();
+        // Tap "All Accounts Directory" back button
+        await tester.tap(find.text('All Accounts Directory'));
+        await tester.pumpAndSettle();
 
-      // Returns to consolidated view
-      expect(find.text('Bank & Cash Report (CT-073)'), findsOneWidget);
-    });
+        // Returns to consolidated view
+        expect(find.text('Bank & Cash Report (CT-073)'), findsOneWidget);
+      },
+    );
 
-    testWidgets('export consolidated CSV shows confirmation snackbar', (tester) async {
+    testWidgets('export consolidated CSV shows confirmation snackbar', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1600, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -221,7 +240,12 @@ void main() {
       await tester.pump();
 
       // Check snackbar
-      expect(find.textContaining('Exported consolidated liquid funds summary to CSV'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'Exported consolidated liquid funds summary to CSV',
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

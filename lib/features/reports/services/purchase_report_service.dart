@@ -29,14 +29,14 @@ class PurchaseReportService {
   final AppDatabase db;
 
   /// Fetches the purchase report items and summary according to the specified filter.
-  Future<({List<PurchaseReportItem> items, PurchaseReportSummary summary})> getPurchaseReport(
-    PurchaseReportFilter filter,
-  ) async {
+  Future<({List<PurchaseReportItem> items, PurchaseReportSummary summary})>
+  getPurchaseReport(PurchaseReportFilter filter) async {
     // 1. Fetch all committed deals (exclude drafts and reversed)
-    final deals = await (db.select(db.deals)
-          ..where((tbl) => tbl.status.isNotIn(['draft', 'reversed']))
-          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
-        .get();
+    final deals =
+        await (db.select(db.deals)
+              ..where((tbl) => tbl.status.isNotIn(['draft', 'reversed']))
+              ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
+            .get();
 
     if (deals.isEmpty) {
       return (
@@ -65,23 +65,29 @@ class PurchaseReportService {
     final saleMap = {for (final s in sales) s.dealId: s};
 
     // 6. Fetch direct expenses / landed costs attributed to deals (CT-051 / CT-065)
-    final directExpenseLines = await (db.select(db.expenseLines)
-          ..where((tbl) => tbl.category.isNotValue('general') & tbl.dealId.isNotNull()))
-        .get();
+    final directExpenseLines =
+        await (db.select(db.expenseLines)..where(
+              (tbl) =>
+                  tbl.category.isNotValue('general') & tbl.dealId.isNotNull(),
+            ))
+            .get();
     final directExpensesByDeal = <String, int>{};
     for (final el in directExpenseLines) {
       final dId = el.dealId!;
-      directExpensesByDeal[dId] = (directExpensesByDeal[dId] ?? 0) + el.amountPaisa;
+      directExpensesByDeal[dId] =
+          (directExpensesByDeal[dId] ?? 0) + el.amountPaisa;
     }
 
     // 7. Fetch unreversed payment vouchers linked explicitly to deals for supplier payments (CT-046 / FN-04)
     // Strictly NO supplier payment inferred: unreferenced vouchers do not update deal settlement!
-    final paymentVouchers = await (db.select(db.paymentVouchers)
-          ..where((tbl) =>
-              tbl.voucherType.equals('party_payment_made') &
-              tbl.dealId.isNotNull() &
-              tbl.isReversed.equals(false)))
-        .get();
+    final paymentVouchers =
+        await (db.select(db.paymentVouchers)..where(
+              (tbl) =>
+                  tbl.voucherType.equals('party_payment_made') &
+                  tbl.dealId.isNotNull() &
+                  tbl.isReversed.equals(false),
+            ))
+            .get();
     final supplierPaidByDeal = <String, int>{};
     for (final pv in paymentVouchers) {
       final dId = pv.dealId!;
@@ -95,9 +101,14 @@ class PurchaseReportService {
       final purchase = purchaseMap[deal.id];
       if (purchase == null) continue; // Safety check
 
-      final supplierName = partyMap[purchase.supplierPartyId] ?? 'Unknown Supplier';
-      final truckPlate = purchase.truckId != null ? truckMap[purchase.truckId] : null;
-      final driver = purchase.driverId != null ? driverMap[purchase.driverId] : null;
+      final supplierName =
+          partyMap[purchase.supplierPartyId] ?? 'Unknown Supplier';
+      final truckPlate = purchase.truckId != null
+          ? truckMap[purchase.truckId]
+          : null;
+      final driver = purchase.driverId != null
+          ? driverMap[purchase.driverId]
+          : null;
       final purchaseDate = BusinessDate.parse(purchase.purchaseDate);
 
       final loadingWeight = WeightMt.fromKg(purchase.purchasedWeightKg);
@@ -125,32 +136,35 @@ class PurchaseReportService {
       final customerName = sale != null ? partyMap[sale.customerPartyId] : null;
       final saleDate = sale != null ? BusinessDate.parse(sale.saleDate) : null;
 
-      rawItems.add(PurchaseReportItem(
-        dealId: DealId(deal.id),
-        dealNumber: deal.dealNumber,
-        dealStatus: deal.status,
-        purchaseDate: purchaseDate,
-        supplierPartyId: PartyId(purchase.supplierPartyId),
-        supplierName: supplierName,
-        truckPlate: truckPlate,
-        driverName: driver?.name,
-        driverPhone: driver?.phone,
-        mineName: purchase.mineName,
-        loadingWeight: loadingWeight,
-        purchaseRate: purchaseRate,
-        purchaseCost: purchaseCost,
-        directExpenses: directExpenses,
-        supplierPaidAmount: supplierPaidAmount,
-        supplierPaymentStatus: paymentStatus,
-        customerName: customerName,
-        saleDate: saleDate,
-      ));
+      rawItems.add(
+        PurchaseReportItem(
+          dealId: DealId(deal.id),
+          dealNumber: deal.dealNumber,
+          dealStatus: deal.status,
+          purchaseDate: purchaseDate,
+          supplierPartyId: PartyId(purchase.supplierPartyId),
+          supplierName: supplierName,
+          truckPlate: truckPlate,
+          driverName: driver?.name,
+          driverPhone: driver?.phone,
+          mineName: purchase.mineName,
+          loadingWeight: loadingWeight,
+          purchaseRate: purchaseRate,
+          purchaseCost: purchaseCost,
+          directExpenses: directExpenses,
+          supplierPaidAmount: supplierPaidAmount,
+          supplierPaymentStatus: paymentStatus,
+          customerName: customerName,
+          saleDate: saleDate,
+        ),
+      );
     }
 
     // 9. Apply filters
     final filtered = rawItems.where((item) {
       // Date range scoped by purchase_date (DT-02 invariant)
-      if (filter.fromDate != null && item.purchaseDate.isBefore(filter.fromDate!)) {
+      if (filter.fromDate != null &&
+          item.purchaseDate.isBefore(filter.fromDate!)) {
         return false;
       }
       if (filter.toDate != null && item.purchaseDate.isAfter(filter.toDate!)) {
@@ -158,22 +172,27 @@ class PurchaseReportService {
       }
 
       // Supplier party filter
-      if (filter.supplierPartyId != null && item.supplierPartyId != filter.supplierPartyId) {
+      if (filter.supplierPartyId != null &&
+          item.supplierPartyId != filter.supplierPartyId) {
         return false;
       }
 
       // Deal status filter ('pending_sale' vs 'completed')
-      if (filter.dealStatus != null && filter.dealStatus!.isNotEmpty && filter.dealStatus != 'all') {
+      if (filter.dealStatus != null &&
+          filter.dealStatus!.isNotEmpty &&
+          filter.dealStatus != 'all') {
         if (filter.dealStatus == 'pending_sale' && !item.isPendingSale) {
           return false;
         }
-        if (filter.dealStatus == 'completed' && item.dealStatus != 'completed') {
+        if (filter.dealStatus == 'completed' &&
+            item.dealStatus != 'completed') {
           return false;
         }
       }
 
       // Supplier payment status filter (paid, partial, unpaid)
-      if (filter.paymentStatus != null && item.supplierPaymentStatus != filter.paymentStatus) {
+      if (filter.paymentStatus != null &&
+          item.supplierPaymentStatus != filter.paymentStatus) {
         return false;
       }
 
@@ -185,7 +204,11 @@ class PurchaseReportService {
         final mineMatch = item.mineName?.toLowerCase().contains(q) ?? false;
         final plateMatch = item.truckPlate?.toLowerCase().contains(q) ?? false;
         final driverMatch = item.driverName?.toLowerCase().contains(q) ?? false;
-        if (!dealMatch && !suppMatch && !mineMatch && !plateMatch && !driverMatch) {
+        if (!dealMatch &&
+            !suppMatch &&
+            !mineMatch &&
+            !plateMatch &&
+            !driverMatch) {
           return false;
         }
       }
@@ -206,10 +229,12 @@ class PurchaseReportService {
   }
 
   /// Streams reactive updates to the purchase report whenever deals change.
-  Stream<({List<PurchaseReportItem> items, PurchaseReportSummary summary})> watchPurchaseReport(
-    PurchaseReportFilter filter,
-  ) {
-    return db.select(db.deals).watch().asyncMap((_) => getPurchaseReport(filter));
+  Stream<({List<PurchaseReportItem> items, PurchaseReportSummary summary})>
+  watchPurchaseReport(PurchaseReportFilter filter) {
+    return db
+        .select(db.deals)
+        .watch()
+        .asyncMap((_) => getPurchaseReport(filter));
   }
 
   /// Generates pure-read CSV output for the purchase report (CT-068 / CT-076).
@@ -232,7 +257,9 @@ class PurchaseReportService {
       final row = [
         _escapeCsv(item.dealNumber),
         item.purchaseDate.formatIso(),
-        item.isPendingSale ? 'Pending Sale (Unsold Inventory)' : 'Completed Deal',
+        item.isPendingSale
+            ? 'Pending Sale (Unsold Inventory)'
+            : 'Completed Deal',
         _escapeCsv(item.supplierName),
         _escapeCsv(item.mineName ?? ''),
         _escapeCsv(item.truckPlate ?? ''),
@@ -274,7 +301,9 @@ class PurchaseReportService {
   }) async {
     final pdf = pw.Document(
       title: 'Coal Purchase Report',
-      author: profile.businessName.isNotEmpty ? profile.businessName : 'Afridi Coal Traders',
+      author: profile.businessName.isNotEmpty
+          ? profile.businessName
+          : 'Afridi Coal Traders',
     );
 
     final businessName = profile.businessName.trim().isNotEmpty
@@ -288,7 +317,8 @@ class PurchaseReportService {
     String scopeText = 'All-Time Committed Purchases';
     final f = filter;
     if (f != null && f.fromDate != null && f.toDate != null) {
-      scopeText = 'Scope: ${f.fromDate!.formatIso()} to ${f.toDate!.formatIso()} (by purchase_date)';
+      scopeText =
+          'Scope: ${f.fromDate!.formatIso()} to ${f.toDate!.formatIso()} (by purchase_date)';
     } else if (f != null && f.fromDate != null) {
       scopeText = 'Scope: From ${f.fromDate!.formatIso()} (by purchase_date)';
     } else if (f != null && f.toDate != null) {
@@ -310,12 +340,19 @@ class PurchaseReportService {
                   children: [
                     pw.Text(
                       businessName,
-                      style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900),
+                      style: pw.TextStyle(
+                        fontSize: 16,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey900,
+                      ),
                     ),
                     if (address.isNotEmpty || phone.isNotEmpty)
                       pw.Text(
                         [address, phone].where((s) => s.isNotEmpty).join(' | '),
-                        style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                   ],
                 ),
@@ -324,11 +361,18 @@ class PurchaseReportService {
                   children: [
                     pw.Text(
                       'COAL PURCHASE REPORT (CT-068)',
-                      style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: PdfColors.amber800),
+                      style: pw.TextStyle(
+                        fontSize: 13,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.amber800,
+                      ),
                     ),
                     pw.Text(
                       scopeText,
-                      style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                      style: const pw.TextStyle(
+                        fontSize: 9,
+                        color: PdfColors.grey700,
+                      ),
                     ),
                   ],
                 ),
@@ -420,8 +464,14 @@ class PurchaseReportService {
               'Total Landed',
               'Settlement',
             ],
-            headerStyle: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-            headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xff141b2b)),
+            headerStyle: pw.TextStyle(
+              fontSize: 8,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.white,
+            ),
+            headerDecoration: const pw.BoxDecoration(
+              color: PdfColor.fromInt(0xff141b2b),
+            ),
             cellStyle: const pw.TextStyle(fontSize: 7.5),
             cellAlignment: pw.Alignment.centerLeft,
             data: items.map((item) {
@@ -452,11 +502,24 @@ class PurchaseReportService {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.center,
       children: [
-        pw.Text(title, style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700)),
+        pw.Text(
+          title,
+          style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
+        ),
         pw.SizedBox(height: 2),
-        pw.Text(value, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900)),
+        pw.Text(
+          value,
+          style: pw.TextStyle(
+            fontSize: 10,
+            fontWeight: pw.FontWeight.bold,
+            color: PdfColors.blueGrey900,
+          ),
+        ),
         pw.SizedBox(height: 1),
-        pw.Text(subtitle, style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey600)),
+        pw.Text(
+          subtitle,
+          style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey600),
+        ),
       ],
     );
   }

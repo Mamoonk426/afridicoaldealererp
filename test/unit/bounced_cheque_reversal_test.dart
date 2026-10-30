@@ -36,7 +36,11 @@ void main() {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       uuidService = const UuidService();
       periodService = PeriodManagementService(db);
-      uow = UnitOfWork(db: db, uuidService: uuidService, periodService: periodService);
+      uow = UnitOfWork(
+        db: db,
+        uuidService: uuidService,
+        periodService: periodService,
+      );
       projections = ProjectionsService(db);
 
       reversalService = FinancialReversalService(
@@ -57,7 +61,9 @@ void main() {
       final now = DateTime(2026, 10, 1);
 
       // Seed bank account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: accountId.value,
               dealerId: 'dealer-1',
@@ -70,7 +76,9 @@ void main() {
           );
 
       // Seed customer party
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: partyId.value,
               dealerId: 'dealer-1',
@@ -83,7 +91,9 @@ void main() {
           );
 
       // Seed completed deal
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: dealId.value,
               dealerId: 'dealer-1',
@@ -165,10 +175,13 @@ void main() {
       expect(postPayBankBal.currentBalance, PkrAmount.fromRupees(500000));
 
       // 4. Locate posted journal entry for the receipt
-      final entry = (await (db.select(db.journalEntries)
-            ..where((e) => e.operationId.equals(paymentOpId.value.toLowerCase())))
-          .get())
-          .single;
+      final entry =
+          (await (db.select(db.journalEntries)..where(
+                    (e) =>
+                        e.operationId.equals(paymentOpId.value.toLowerCase()),
+                  ))
+                  .get())
+              .single;
       final originalEntryId = JournalEntryId(entry.id);
 
       // 5. Simulate Cheque Bounce: Reverse the journal entry using FinancialReversalService
@@ -202,21 +215,30 @@ void main() {
       // Total entries: 1 (Sale) + 1 (Receipt) + 1 (Reversal) = 3
       expect(allEntries, hasLength(3));
 
-      final reversalEntry = allEntries.firstWhere((e) => e.id == reversalResult.reversalEntryId.value);
+      final reversalEntry = allEntries.firstWhere(
+        (e) => e.id == reversalResult.reversalEntryId.value,
+      );
       expect(reversalEntry.reversalOfEntryId, originalEntryId.value);
-      expect(reversalEntry.memo, contains('Cheque #CHQ-991288 returned unpaid / bounced'));
+      expect(
+        reversalEntry.memo,
+        contains('Cheque #CHQ-991288 returned unpaid / bounced'),
+      );
 
       // Check reversal lines: inverse of receipt (Credit bank, Debit party)
-      final reversalLines = await (db.select(db.journalLines)
-            ..where((l) => l.entryId.equals(reversalEntry.id)))
-          .get();
+      final reversalLines = await (db.select(
+        db.journalLines,
+      )..where((l) => l.entryId.equals(reversalEntry.id))).get();
       expect(reversalLines, hasLength(2));
 
-      final bankLine = reversalLines.firstWhere((l) => l.accountId == accountId.value.toLowerCase());
+      final bankLine = reversalLines.firstWhere(
+        (l) => l.accountId == accountId.value.toLowerCase(),
+      );
       expect(bankLine.creditPaisa, 50000000);
       expect(bankLine.debitPaisa, 0);
 
-      final partyLine = reversalLines.firstWhere((l) => l.partyId == partyId.value.toLowerCase());
+      final partyLine = reversalLines.firstWhere(
+        (l) => l.partyId == partyId.value.toLowerCase(),
+      );
       expect(partyLine.debitPaisa, 50000000);
       expect(partyLine.creditPaisa, 0);
     });
@@ -234,10 +256,13 @@ void main() {
         operationId: paymentOpId,
       );
 
-      final entry = (await (db.select(db.journalEntries)
-            ..where((e) => e.operationId.equals(paymentOpId.value.toLowerCase())))
-          .get())
-          .single;
+      final entry =
+          (await (db.select(db.journalEntries)..where(
+                    (e) =>
+                        e.operationId.equals(paymentOpId.value.toLowerCase()),
+                  ))
+                  .get())
+              .single;
       final originalEntryId = JournalEntryId(entry.id);
 
       // First reversal succeeds
@@ -256,11 +281,13 @@ void main() {
             reason: 'Attempt duplicate reversal',
           ),
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('already has a linked reversal'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('already has a linked reversal'),
+          ),
+        ),
       );
     });
 
@@ -279,13 +306,18 @@ void main() {
       );
 
       // 2. Close September 2026 accounting period
-      await periodService.getOrCreatePeriodForDate(const BusinessDate(2026, 9, 20));
+      await periodService.getOrCreatePeriodForDate(
+        const BusinessDate(2026, 9, 20),
+      );
       await periodService.closePeriod('2026-09', closedBy: 'dealer-1');
 
-      final entry = (await (db.select(db.journalEntries)
-            ..where((e) => e.operationId.equals(paymentOpId.value.toLowerCase())))
-          .get())
-          .single;
+      final entry =
+          (await (db.select(db.journalEntries)..where(
+                    (e) =>
+                        e.operationId.equals(paymentOpId.value.toLowerCase()),
+                  ))
+                  .get())
+              .single;
       final originalEntryId = JournalEntryId(entry.id);
 
       // 3. Attempting to backdate reversal into closed September period is strictly denied

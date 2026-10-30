@@ -41,7 +41,8 @@ class PurchaseReportScreen extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<PurchaseReportScreen> createState() => _PurchaseReportScreenState();
+  ConsumerState<PurchaseReportScreen> createState() =>
+      _PurchaseReportScreenState();
 }
 
 enum _DatePreset { allTime, thisMonth, last30Days, custom }
@@ -87,7 +88,11 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
           _toDate = BusinessDate(today.year, today.month, lastDay);
           break;
         case _DatePreset.last30Days:
-          final start = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 30));
+          final start = DateTime(
+            today.year,
+            today.month,
+            today.day,
+          ).subtract(const Duration(days: 30));
           _fromDate = BusinessDate(start.year, start.month, start.day);
           _toDate = today;
           break;
@@ -105,7 +110,11 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
       lastDate: DateTime(now.year + 2),
       initialDateRange: _fromDate != null && _toDate != null
           ? DateTimeRange(
-              start: DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day),
+              start: DateTime(
+                _fromDate!.year,
+                _fromDate!.month,
+                _fromDate!.day,
+              ),
               end: DateTime(_toDate!.year, _toDate!.month, _toDate!.day),
             )
           : null,
@@ -114,8 +123,16 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
     if (picked != null) {
       setState(() {
         _preset = _DatePreset.custom;
-        _fromDate = BusinessDate(picked.start.year, picked.start.month, picked.start.day);
-        _toDate = BusinessDate(picked.end.year, picked.end.month, picked.end.day);
+        _fromDate = BusinessDate(
+          picked.start.year,
+          picked.start.month,
+          picked.start.day,
+        );
+        _toDate = BusinessDate(
+          picked.end.year,
+          picked.end.month,
+          picked.end.day,
+        );
       });
     }
   }
@@ -215,7 +232,9 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: ErpColors.navy.withValues(alpha: 0.15)),
+                border: Border.all(
+                  color: ErpColors.navy.withValues(alpha: 0.15),
+                ),
               ),
               child: const Row(
                 children: [
@@ -227,7 +246,11 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
                       'Includes both pending sales (unsold virtual inventory) and completed deals. '
                       'Supplier settlement status is derived SOLELY from explicitly linked payment vouchers; '
                       'unreferenced vouchers never alter deal status.',
-                      style: TextStyle(fontSize: 12, color: ErpColors.navy, fontWeight: FontWeight.w500),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: ErpColors.navy,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
@@ -268,14 +291,21 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
                     children: [
                       Text(
                         'Committed Purchases (${data.items.length})',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: ErpColors.charcoal,
+                        ),
                       ),
                       const Spacer(),
                       Text(
                         _preset == _DatePreset.allTime
                             ? 'All-Time Purchases Scoped by purchase_date'
                             : '${_fromDate?.formatIso() ?? ''} — ${_toDate?.formatIso() ?? ''} (by purchase_date)',
-                        style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: ErpColors.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -289,7 +319,8 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: data.items.length,
-                      separatorBuilder: (context, index) => const SizedBox(height: 12),
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 12),
                       itemBuilder: (context, index) {
                         return _PurchaseReportCard(item: data.items[index]);
                       },
@@ -338,7 +369,9 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
                 ActionChip(
                   avatar: const Icon(LucideIcons.calendar, size: 14),
                   label: Text(
-                    _preset == _DatePreset.custom && _fromDate != null && _toDate != null
+                    _preset == _DatePreset.custom &&
+                            _fromDate != null &&
+                            _toDate != null
                         ? '${_fromDate!.formatIso()} - ${_toDate!.formatIso()}'
                         : 'Custom Range',
                   ),
@@ -350,11 +383,24 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
                 DropdownButton<String>(
                   value: _dealStatusFilter,
                   underline: const SizedBox.shrink(),
-                  style: const TextStyle(fontSize: 13, color: ErpColors.navy, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: ErpColors.navy,
+                    fontWeight: FontWeight.w600,
+                  ),
                   items: const [
-                    DropdownMenuItem(value: 'all', child: Text('All Deals (Pending & Completed)')),
-                    DropdownMenuItem(value: 'pending_sale', child: Text('Pending Sale (Unsold Inventory)')),
-                    DropdownMenuItem(value: 'completed', child: Text('Completed (Finalized)')),
+                    DropdownMenuItem(
+                      value: 'all',
+                      child: Text('All Deals (Pending & Completed)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'pending_sale',
+                      child: Text('Pending Sale (Unsold Inventory)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'completed',
+                      child: Text('Completed (Finalized)'),
+                    ),
                   ],
                   onChanged: (val) {
                     if (val != null) {
@@ -368,12 +414,28 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
                 DropdownButton<DealPaymentStatus?>(
                   value: _paymentStatusFilter,
                   underline: const SizedBox.shrink(),
-                  style: const TextStyle(fontSize: 13, color: ErpColors.navy, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: ErpColors.navy,
+                    fontWeight: FontWeight.w600,
+                  ),
                   items: const [
-                    DropdownMenuItem(value: null, child: Text('All Settlement Statuses')),
-                    DropdownMenuItem(value: DealPaymentStatus.paid, child: Text('Supplier Paid')),
-                    DropdownMenuItem(value: DealPaymentStatus.partial, child: Text('Supplier Partial')),
-                    DropdownMenuItem(value: DealPaymentStatus.unpaid, child: Text('Supplier Unpaid')),
+                    DropdownMenuItem(
+                      value: null,
+                      child: Text('All Settlement Statuses'),
+                    ),
+                    DropdownMenuItem(
+                      value: DealPaymentStatus.paid,
+                      child: Text('Supplier Paid'),
+                    ),
+                    DropdownMenuItem(
+                      value: DealPaymentStatus.partial,
+                      child: Text('Supplier Partial'),
+                    ),
+                    DropdownMenuItem(
+                      value: DealPaymentStatus.unpaid,
+                      child: Text('Supplier Unpaid'),
+                    ),
                   ],
                   onChanged: (val) {
                     setState(() => _paymentStatusFilter = val);
@@ -396,7 +458,10 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
                       )
                     : null,
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: const BorderSide(color: ErpColors.border),
@@ -413,7 +478,9 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 900;
-        final cardWidth = isWide ? (constraints.maxWidth - 48) / 4 : (constraints.maxWidth - 12) / 2;
+        final cardWidth = isWide
+            ? (constraints.maxWidth - 48) / 4
+            : (constraints.maxWidth - 12) / 2;
 
         return Wrap(
           spacing: 12,
@@ -422,7 +489,8 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
             _KpiCard(
               title: 'TOTAL PURCHASES',
               value: '${summary.totalPurchasesCount}',
-              subtitle: '${summary.pendingSaleCount} Pending Sale • ${summary.completedCount} Completed',
+              subtitle:
+                  '${summary.pendingSaleCount} Pending Sale • ${summary.completedCount} Completed',
               icon: LucideIcons.shoppingBag,
               width: cardWidth,
             ),
@@ -443,7 +511,8 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
             _KpiCard(
               title: 'TOTAL LANDED COST',
               value: summary.totalLandedCost.format(),
-              subtitle: '+${summary.totalDirectExpenses.format()} direct landed costs',
+              subtitle:
+                  '+${summary.totalDirectExpenses.format()} direct landed costs',
               icon: LucideIcons.truck,
               width: cardWidth,
             ),
@@ -459,11 +528,19 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
         padding: const EdgeInsets.symmetric(vertical: 40),
         child: Column(
           children: [
-            Icon(LucideIcons.shoppingBag, size: 48, color: ErpColors.muted.withValues(alpha: 0.5)),
+            Icon(
+              LucideIcons.shoppingBag,
+              size: 48,
+              color: ErpColors.muted.withValues(alpha: 0.5),
+            ),
             const SizedBox(height: 12),
             const Text(
               'No coal purchase records match the selected criteria.',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ErpColors.slate),
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: ErpColors.slate,
+              ),
             ),
             const SizedBox(height: 4),
             const Text(
@@ -511,7 +588,12 @@ class _KpiCard extends StatelessWidget {
               const Spacer(),
               Text(
                 title,
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ErpColors.muted, letterSpacing: 0.5),
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: ErpColors.muted,
+                  letterSpacing: 0.5,
+                ),
               ),
             ],
           ),
@@ -543,7 +625,9 @@ class _PurchaseReportCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = item.isPendingSale ? ErpColors.amberDark : ErpColors.success;
+    final statusColor = item.isPendingSale
+        ? ErpColors.amberDark
+        : ErpColors.success;
     final statusBg = item.isPendingSale
         ? ErpColors.amber.withValues(alpha: 0.1)
         : ErpColors.success.withValues(alpha: 0.1);
@@ -599,19 +683,28 @@ class _PurchaseReportCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(LucideIcons.externalLink, size: 12, color: ErpColors.navy),
+                      const Icon(
+                        LucideIcons.externalLink,
+                        size: 12,
+                        color: ErpColors.navy,
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 10),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: statusBg,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    item.isPendingSale ? 'PENDING SALE (VIRTUAL INVENTORY)' : 'COMPLETED DEAL',
+                    item.isPendingSale
+                        ? 'PENDING SALE (VIRTUAL INVENTORY)'
+                        : 'COMPLETED DEAL',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
@@ -622,11 +715,19 @@ class _PurchaseReportCard extends StatelessWidget {
                 const Spacer(),
                 Row(
                   children: [
-                    const Icon(LucideIcons.calendar, size: 13, color: ErpColors.muted),
+                    const Icon(
+                      LucideIcons.calendar,
+                      size: 13,
+                      color: ErpColors.muted,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       'Purchase Date: ${item.purchaseDate.formatIso()}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.slate),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ErpColors.slate,
+                      ),
                     ),
                   ],
                 ),
@@ -644,25 +745,45 @@ class _PurchaseReportCard extends StatelessWidget {
                   children: [
                     // Col 1: Supplier & Origin
                     SizedBox(
-                      width: isWide ? (constraints.maxWidth - 48) / 4 : (constraints.maxWidth - 16) / 2,
+                      width: isWide
+                          ? (constraints.maxWidth - 48) / 4
+                          : (constraints.maxWidth - 16) / 2,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('SUPPLIER & ORIGIN', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ErpColors.muted)),
+                          const Text(
+                            'SUPPLIER & ORIGIN',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.muted,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           Text(
                             item.supplierName,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           Text(
                             'Mine: ${item.mineName ?? 'Standard Mine'}',
-                            style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
                           ),
                           if (item.customerName != null) ...[
                             const SizedBox(height: 2),
                             Text(
                               'Sold to: ${item.customerName}',
-                              style: const TextStyle(fontSize: 11, color: ErpColors.slate, fontWeight: FontWeight.w500),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.slate,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ],
                         ],
@@ -671,23 +792,42 @@ class _PurchaseReportCard extends StatelessWidget {
 
                     // Col 2: Truck & Weight
                     SizedBox(
-                      width: isWide ? (constraints.maxWidth - 48) / 4 : (constraints.maxWidth - 16) / 2,
+                      width: isWide
+                          ? (constraints.maxWidth - 48) / 4
+                          : (constraints.maxWidth - 16) / 2,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('TRUCK & LOADING WEIGHT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ErpColors.muted)),
+                          const Text(
+                            'TRUCK & LOADING WEIGHT',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.muted,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           Text(
                             'Weight: ${item.loadingWeight.format()}',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: ErpColors.navy),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.navy,
+                            ),
                           ),
                           Text(
                             'Truck: ${item.truckPlate ?? 'Unassigned'}',
-                            style: const TextStyle(fontSize: 11, color: ErpColors.charcoal),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           Text(
                             'Driver: ${item.driverName ?? 'Unassigned'}',
-                            style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
                           ),
                         ],
                       ),
@@ -695,28 +835,52 @@ class _PurchaseReportCard extends StatelessWidget {
 
                     // Col 3: Cost & Landed Total
                     SizedBox(
-                      width: isWide ? (constraints.maxWidth - 48) / 4 : (constraints.maxWidth - 16) / 2,
+                      width: isWide
+                          ? (constraints.maxWidth - 48) / 4
+                          : (constraints.maxWidth - 16) / 2,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('PURCHASE & LANDED COSTS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ErpColors.muted)),
+                          const Text(
+                            'PURCHASE & LANDED COSTS',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.muted,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           Text(
                             'Rate: ${item.purchaseRate.format()}',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           Text(
                             'Cost: ${item.purchaseCost.format()}',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.navy),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.navy,
+                            ),
                           ),
                           if (item.directExpenses.paisa > 0)
                             Text(
                               '+${item.directExpenses.format()} landed freight/handling',
-                              style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.muted,
+                              ),
                             ),
                           Text(
                             'Total Landed: ${item.totalLandedCost.format()}',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                         ],
                       ),
@@ -724,34 +888,60 @@ class _PurchaseReportCard extends StatelessWidget {
 
                     // Col 4: Supplier Settlement (CT-046 / FN-04)
                     SizedBox(
-                      width: isWide ? (constraints.maxWidth - 48) / 4 : (constraints.maxWidth - 16) / 2,
+                      width: isWide
+                          ? (constraints.maxWidth - 48) / 4
+                          : (constraints.maxWidth - 16) / 2,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('SUPPLIER SETTLEMENT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ErpColors.muted)),
+                          const Text(
+                            'SUPPLIER SETTLEMENT',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.muted,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: settlementBg,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              item.supplierPaymentStatus.displayName.toUpperCase(),
-                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: settlementColor),
+                              item.supplierPaymentStatus.displayName
+                                  .toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: settlementColor,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Paid: ${item.supplierPaidAmount.format()}',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           Text(
                             'Payable: ${item.supplierRemainingPayable.format()}',
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: item.supplierRemainingPayable.paisa > 0 ? FontWeight.w600 : FontWeight.normal,
-                              color: item.supplierRemainingPayable.paisa > 0 ? ErpColors.error : ErpColors.muted,
+                              fontWeight:
+                                  item.supplierRemainingPayable.paisa > 0
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                              color: item.supplierRemainingPayable.paisa > 0
+                                  ? ErpColors.error
+                                  : ErpColors.muted,
                             ),
                           ),
                         ],

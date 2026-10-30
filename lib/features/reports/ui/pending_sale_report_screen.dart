@@ -43,12 +43,14 @@ class PendingSalesReportScreen extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<PendingSalesReportScreen> createState() => _PendingSalesReportScreenState();
+  ConsumerState<PendingSalesReportScreen> createState() =>
+      _PendingSalesReportScreenState();
 }
 
 enum _DatePreset { allTime, thisMonth, last30Days, custom }
 
-class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScreen> {
+class _PendingSalesReportScreenState
+    extends ConsumerState<PendingSalesReportScreen> {
   _DatePreset _preset = _DatePreset.allTime;
   BusinessDate? _fromDate;
   BusinessDate? _toDate;
@@ -88,7 +90,11 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
           _toDate = BusinessDate(today.year, today.month, lastDay);
           break;
         case _DatePreset.last30Days:
-          final start = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 30));
+          final start = DateTime(
+            today.year,
+            today.month,
+            today.day,
+          ).subtract(const Duration(days: 30));
           _fromDate = BusinessDate(start.year, start.month, start.day);
           _toDate = today;
           break;
@@ -106,7 +112,11 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
       lastDate: DateTime(now.year + 2),
       initialDateRange: _fromDate != null && _toDate != null
           ? DateTimeRange(
-              start: DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day),
+              start: DateTime(
+                _fromDate!.year,
+                _fromDate!.month,
+                _fromDate!.day,
+              ),
               end: DateTime(_toDate!.year, _toDate!.month, _toDate!.day),
             )
           : null,
@@ -115,8 +125,16 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
     if (picked != null) {
       setState(() {
         _preset = _DatePreset.custom;
-        _fromDate = BusinessDate(picked.start.year, picked.start.month, picked.start.day);
-        _toDate = BusinessDate(picked.end.year, picked.end.month, picked.end.day);
+        _fromDate = BusinessDate(
+          picked.start.year,
+          picked.start.month,
+          picked.start.day,
+        );
+        _toDate = BusinessDate(
+          picked.end.year,
+          picked.end.month,
+          picked.end.day,
+        );
       });
     }
   }
@@ -157,7 +175,8 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
 
     await Printing.layoutPdf(
       onLayout: (_) async => pdfBytes,
-      name: 'Coal_Pending_Sale_Report_${DateTime.now().millisecondsSinceEpoch}.pdf',
+      name:
+          'Coal_Pending_Sale_Report_${DateTime.now().millisecondsSinceEpoch}.pdf',
     );
   }
 
@@ -215,7 +234,9 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: ErpColors.navy.withValues(alpha: 0.15)),
+                border: Border.all(
+                  color: ErpColors.navy.withValues(alpha: 0.15),
+                ),
               ),
               child: const Row(
                 children: [
@@ -227,7 +248,11 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
                       'Represents unsold virtual inventory awaiting sale finalization. '
                       'Strictly NO customer, sale rate, revenue, or profit invention. '
                       'Total inventory valuation reflects purchase cost plus capitalized direct landed costs.',
-                      style: TextStyle(fontSize: 12, color: ErpColors.navy, fontWeight: FontWeight.w500),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: ErpColors.navy,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
@@ -250,7 +275,10 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
               error: (err, stack) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(32),
-                  child: Text('Error loading pending sales report: $err', style: const TextStyle(color: ErpColors.error)),
+                  child: Text(
+                    'Error loading pending sales report: $err',
+                    style: const TextStyle(color: ErpColors.error),
+                  ),
                 ),
               ),
               data: (data) => Column(
@@ -269,7 +297,8 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
   }
 
   Widget _buildControlsBar() {
-    final hasActiveFilter = _preset != _DatePreset.allTime ||
+    final hasActiveFilter =
+        _preset != _DatePreset.allTime ||
         _supplierPaymentStatusFilter != null ||
         _searchQuery.isNotEmpty;
 
@@ -308,7 +337,9 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
                 ActionChip(
                   avatar: const Icon(LucideIcons.calendar, size: 14),
                   label: Text(
-                    _preset == _DatePreset.custom && _fromDate != null && _toDate != null
+                    _preset == _DatePreset.custom &&
+                            _fromDate != null &&
+                            _toDate != null
                         ? '${_fromDate!.formatIso()} - ${_toDate!.formatIso()}'
                         : 'Custom Range',
                   ),
@@ -320,24 +351,39 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
                 // Supplier Payment Status Dropdown
                 DropdownButton<DealPaymentStatus?>(
                   value: _supplierPaymentStatusFilter,
-                  hint: const Text('All Settlements', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                  hint: const Text(
+                    'All Settlements',
+                    style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                  ),
                   underline: const SizedBox.shrink(),
                   items: const [
                     DropdownMenuItem<DealPaymentStatus?>(
                       value: null,
-                      child: Text('All Settlements', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                      child: Text(
+                        'All Settlements',
+                        style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                      ),
                     ),
                     DropdownMenuItem<DealPaymentStatus?>(
                       value: DealPaymentStatus.paid,
-                      child: Text('Supplier Paid', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                      child: Text(
+                        'Supplier Paid',
+                        style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                      ),
                     ),
                     DropdownMenuItem<DealPaymentStatus?>(
                       value: DealPaymentStatus.partial,
-                      child: Text('Supplier Partial', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                      child: Text(
+                        'Supplier Partial',
+                        style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                      ),
                     ),
                     DropdownMenuItem<DealPaymentStatus?>(
                       value: DealPaymentStatus.unpaid,
-                      child: Text('Supplier Unpaid', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                      child: Text(
+                        'Supplier Unpaid',
+                        style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                      ),
                     ),
                   ],
                   onChanged: (val) {
@@ -350,7 +396,10 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
                 if (hasActiveFilter)
                   TextButton.icon(
                     icon: const Icon(LucideIcons.rotateCcw, size: 14),
-                    label: const Text('Reset Filters', style: TextStyle(fontSize: 12)),
+                    label: const Text(
+                      'Reset Filters',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     onPressed: () {
                       setState(() {
                         _preset = _DatePreset.allTime;
@@ -371,7 +420,8 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
               controller: _searchController,
               decoration: InputDecoration(
                 prefixIcon: const Icon(LucideIcons.search, size: 16),
-                hintText: 'Search by Deal #, Supplier, Mine, Truck Plate, Driver...',
+                hintText:
+                    'Search by Deal #, Supplier, Mine, Truck Plate, Driver...',
                 isDense: true,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -417,14 +467,16 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
             _KpiSummaryCard(
               title: 'TOTAL INVENTORY BASIS',
               value: summary.totalInventoryCostBasis.format(),
-              subtitle: 'Purchase: ${summary.totalPurchaseCost.format()} + Direct: ${summary.totalDirectExpenses.format()}',
+              subtitle:
+                  'Purchase: ${summary.totalPurchaseCost.format()} + Direct: ${summary.totalDirectExpenses.format()}',
               icon: LucideIcons.receipt,
               width: cardWidth.clamp(200.0, 320.0),
             ),
             _KpiSummaryCard(
               title: 'SUPPLIER PAYABLES',
               value: summary.totalSupplierRemainingPayable.format(),
-              subtitle: 'Paid: ${summary.totalSupplierPaid.format()} (${summary.paidCount}P / ${summary.unpaidCount}U)',
+              subtitle:
+                  'Paid: ${summary.totalSupplierPaid.format()} (${summary.paidCount}P / ${summary.unpaidCount}U)',
               icon: LucideIcons.wallet,
               width: cardWidth.clamp(200.0, 320.0),
             ),
@@ -434,7 +486,10 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
     );
   }
 
-  Widget _buildItemsSection(List<PendingSaleReportItem> items, PendingSaleReportSummary summary) {
+  Widget _buildItemsSection(
+    List<PendingSaleReportItem> items,
+    PendingSaleReportSummary summary,
+  ) {
     if (items.isEmpty) {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
@@ -446,11 +501,19 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
         ),
         child: Column(
           children: [
-            const Icon(LucideIcons.packageCheck, size: 40, color: ErpColors.muted),
+            const Icon(
+              LucideIcons.packageCheck,
+              size: 40,
+              color: ErpColors.muted,
+            ),
             const SizedBox(height: 12),
             const Text(
               'No pending sales found matching current criteria.',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: ErpColors.slate),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: ErpColors.slate,
+              ),
             ),
             const SizedBox(height: 4),
             const Text(
@@ -485,7 +548,11 @@ class _PendingSalesReportScreenState extends ConsumerState<PendingSalesReportScr
           children: [
             Text(
               'Unsold Virtual Inventory (${items.length} loads)',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: ErpColors.charcoal,
+              ),
             ),
             Text(
               'Supplier Settlement: ${summary.paidCount} Paid | ${summary.partialCount} Partial | ${summary.unpaidCount} Unpaid',
@@ -542,7 +609,12 @@ class _KpiSummaryCard extends StatelessWidget {
               const Spacer(),
               Text(
                 title,
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ErpColors.muted, letterSpacing: 0.5),
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: ErpColors.muted,
+                  letterSpacing: 0.5,
+                ),
               ),
             ],
           ),
@@ -595,8 +667,8 @@ class _PendingSaleReportCard extends StatelessWidget {
     final holdingBadgeColor = holdingDays > 14
         ? ErpColors.error
         : holdingDays > 7
-            ? ErpColors.amberDark
-            : ErpColors.navy;
+        ? ErpColors.amberDark
+        : ErpColors.navy;
 
     return Card(
       elevation: 0,
@@ -624,7 +696,8 @@ class _PendingSaleReportCard extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => DealDetailScreen(dealId: item.dealId),
+                            builder: (_) =>
+                                DealDetailScreen(dealId: item.dealId),
                           ),
                         );
                       },
@@ -640,19 +713,29 @@ class _PendingSaleReportCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 4),
-                          const Icon(LucideIcons.externalLink, size: 12, color: ErpColors.navy),
+                          const Icon(
+                            LucideIcons.externalLink,
+                            size: 12,
+                            color: ErpColors.navy,
+                          ),
                         ],
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(
                       'Purchased: ${item.purchaseDate.formatIso()}',
-                      style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: ErpColors.muted,
+                      ),
                     ),
                     if (item.mineName != null) ...[
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: ErpColors.surface,
                           borderRadius: BorderRadius.circular(4),
@@ -660,7 +743,10 @@ class _PendingSaleReportCard extends StatelessWidget {
                         ),
                         child: Text(
                           'Mine: ${item.mineName}',
-                          style: const TextStyle(fontSize: 10, color: ErpColors.muted),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: ErpColors.muted,
+                          ),
                         ),
                       ),
                     ],
@@ -673,11 +759,16 @@ class _PendingSaleReportCard extends StatelessWidget {
                   children: [
                     // Holding Days Badge
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: holdingBadgeColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: holdingBadgeColor.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: holdingBadgeColor.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Text(
                         '$holdingDays days in inventory',
@@ -691,11 +782,16 @@ class _PendingSaleReportCard extends StatelessWidget {
 
                     // Supplier Settlement Badge
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: statusColor.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Text(
                         statusLabel,
@@ -712,17 +808,29 @@ class _PendingSaleReportCard extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ErpColors.navy,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
                         elevation: 0,
                       ),
                       icon: const Icon(LucideIcons.arrowRight, size: 14),
-                      label: const Text('Complete Sale', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      label: const Text(
+                        'Complete Sale',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                       onPressed: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => FinalizeSaleScreen(dealId: item.dealId),
+                            builder: (_) =>
+                                FinalizeSaleScreen(dealId: item.dealId),
                           ),
                         );
                       },
@@ -744,12 +852,20 @@ class _PendingSaleReportCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const Icon(LucideIcons.factory, size: 14, color: ErpColors.navy),
+                          const Icon(
+                            LucideIcons.factory,
+                            size: 14,
+                            color: ErpColors.navy,
+                          ),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               'Supplier: ${item.supplierName}',
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: ErpColors.charcoal,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -759,13 +875,20 @@ class _PendingSaleReportCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         'Status: Unsold Virtual Inventory (Pending Sale)',
-                        style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: ErpColors.muted,
+                        ),
                       ),
-                      if (item.truckPlate != null || item.driverName != null) ...[
+                      if (item.truckPlate != null ||
+                          item.driverName != null) ...[
                         const SizedBox(height: 2),
                         Text(
                           'Truck: ${item.truckPlate ?? '-'} • Driver: ${item.driverName ?? '-'}${item.driverPhone != null ? ' (${item.driverPhone})' : ''}',
-                          style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: ErpColors.muted,
+                          ),
                         ),
                       ],
                     ],
@@ -778,15 +901,25 @@ class _PendingSaleReportCard extends StatelessWidget {
                     children: [
                       Text(
                         'Unsold Weight: ${item.loadingWeight.inMt.toStringAsFixed(3)} MT',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: ErpColors.charcoal,
+                        ),
                       ),
                       Text(
                         'Purchase Rate: ${item.purchaseRate.format()}',
-                        style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: ErpColors.muted,
+                        ),
                       ),
                       Text(
                         'Raw Purchase Cost: ${item.purchaseCost.format()}',
-                        style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: ErpColors.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -806,7 +939,10 @@ class _PendingSaleReportCard extends StatelessWidget {
                       ),
                       Text(
                         'Direct Landed Costs: ${item.directExpenses.format()}',
-                        style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: ErpColors.muted,
+                        ),
                         textAlign: TextAlign.end,
                       ),
                       const SizedBox(height: 2),
@@ -815,7 +951,9 @@ class _PendingSaleReportCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
-                          color: item.supplierRemainingPayable.isZero ? ErpColors.muted : ErpColors.error,
+                          color: item.supplierRemainingPayable.isZero
+                              ? ErpColors.muted
+                              : ErpColors.error,
                         ),
                       ),
                     ],

@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
 
 /// Metadata manifest for a versioned database backup package (CT-084 / Architecture §11).
@@ -62,7 +63,8 @@ class BackupManifest {
   final String? manifestChecksumSha256;
 
   /// Total count of all entities across all tables in this export.
-  int get totalRecords => entityCounts.values.fold(0, (sum, count) => sum + count);
+  int get totalRecords =>
+      entityCounts.values.fold(0, (sum, count) => sum + count);
 
   /// Computes a canonical SHA-256 checksum over this manifest's metadata (excluding [manifestChecksumSha256]).
   String calculateManifestChecksum() {
@@ -113,8 +115,10 @@ class BackupManifest {
       devicePrefix: devicePrefix ?? this.devicePrefix,
       appVersion: appVersion ?? this.appVersion,
       entityCounts: entityCounts ?? this.entityCounts,
-      payloadChecksumSha256: payloadChecksumSha256 ?? this.payloadChecksumSha256,
-      manifestChecksumSha256: manifestChecksumSha256 ?? this.manifestChecksumSha256,
+      payloadChecksumSha256:
+          payloadChecksumSha256 ?? this.payloadChecksumSha256,
+      manifestChecksumSha256:
+          manifestChecksumSha256 ?? this.manifestChecksumSha256,
     );
   }
 
@@ -131,7 +135,8 @@ class BackupManifest {
       'appVersion': appVersion,
       'entityCounts': entityCounts,
       'payloadChecksumSha256': payloadChecksumSha256,
-      if (manifestChecksumSha256 != null) 'manifestChecksumSha256': manifestChecksumSha256,
+      if (manifestChecksumSha256 != null)
+        'manifestChecksumSha256': manifestChecksumSha256,
     };
   }
 
@@ -148,8 +153,10 @@ class BackupManifest {
       deviceId: json['deviceId'] as String? ?? '',
       devicePrefix: json['devicePrefix'] as String? ?? '',
       appVersion: json['appVersion'] as String? ?? '1.0.0+1',
-      entityCounts: (json['entityCounts'] as Map<String, dynamic>?)?.map(
-            (k, v) => MapEntry(k, v is int ? v : int.tryParse(v.toString()) ?? 0),
+      entityCounts:
+          (json['entityCounts'] as Map<String, dynamic>?)?.map(
+            (k, v) =>
+                MapEntry(k, v is int ? v : int.tryParse(v.toString()) ?? 0),
           ) ??
           {},
       payloadChecksumSha256: json['payloadChecksumSha256'] as String? ?? '',

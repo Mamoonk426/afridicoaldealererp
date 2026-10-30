@@ -19,9 +19,7 @@ void main() {
       final pinService = PinStorageService(storage: mockStorage);
 
       container = ProviderContainer(
-        overrides: [
-          pinStorageServiceProvider.overrideWithValue(pinService),
-        ],
+        overrides: [pinStorageServiceProvider.overrideWithValue(pinService)],
       );
     });
 

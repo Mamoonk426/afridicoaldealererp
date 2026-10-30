@@ -4,7 +4,8 @@ import 'identifiers.dart';
 
 /// Service responsible for generating and validating RFC 4122 v4 UUIDs.
 class UuidService {
-  const UuidService([Uuid? uuidGenerator]) : _uuid = uuidGenerator ?? const Uuid();
+  const UuidService([Uuid? uuidGenerator])
+    : _uuid = uuidGenerator ?? const Uuid();
 
   final Uuid _uuid;
 

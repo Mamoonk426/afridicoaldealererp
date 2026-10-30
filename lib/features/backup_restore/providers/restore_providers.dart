@@ -12,14 +12,12 @@ export '../models/restore_reconciliation_models.dart';
 export '../services/restore_reconciliation_service.dart';
 
 /// Provider for RestoreReconciliationService (CT-088).
-final restoreReconciliationServiceProvider = Provider<RestoreReconciliationService>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  final uuid = ref.watch(uuidServiceProvider);
-  return RestoreReconciliationService(
-    database: db,
-    uuidService: uuid,
-  );
-});
+final restoreReconciliationServiceProvider =
+    Provider<RestoreReconciliationService>((ref) {
+      final db = ref.watch(appDatabaseProvider);
+      final uuid = ref.watch(uuidServiceProvider);
+      return RestoreReconciliationService(database: db, uuidService: uuid);
+    });
 
 /// Provider for DatabaseRestoreService (CT-087 / CT-088).
 final databaseRestoreServiceProvider = Provider<DatabaseRestoreService>((ref) {
@@ -38,27 +36,36 @@ final databaseRestoreServiceProvider = Provider<DatabaseRestoreService>((ref) {
 
 /// Computes impact preview for a given validated backup package.
 final restoreImpactProvider =
-    FutureProvider.family<RestoreImpactPreview, BackupPackage>((ref, package) async {
-  final service = ref.watch(databaseRestoreServiceProvider);
-  final profileAsync = ref.watch(dealerProfileProvider);
-  final dealerProfile = profileAsync.valueOrNull ?? await ref.watch(dealerProfileProvider.future);
-  final currentDealerId = dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
-  final currentBusinessName = dealerProfile?.businessName ?? 'Afridi Coal Traders';
+    FutureProvider.family<RestoreImpactPreview, BackupPackage>((
+      ref,
+      package,
+    ) async {
+      final service = ref.watch(databaseRestoreServiceProvider);
+      final profileAsync = ref.watch(dealerProfileProvider);
+      final dealerProfile =
+          profileAsync.valueOrNull ??
+          await ref.watch(dealerProfileProvider.future);
+      final currentDealerId =
+          dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
+      final currentBusinessName =
+          dealerProfile?.businessName ?? 'Afridi Coal Traders';
 
-  return service.calculateImpact(
-    package: package,
-    currentDealerId: currentDealerId,
-    currentDealerBusinessName: currentBusinessName,
-  );
-});
+      return service.calculateImpact(
+        package: package,
+        currentDealerId: currentDealerId,
+        currentDealerBusinessName: currentBusinessName,
+      );
+    });
 
 /// StateNotifier managing atomic database restore execution.
 final restoreExecutionStateProvider =
-    StateNotifierProvider<RestoreExecutionNotifier, AsyncValue<RestoreExecutionResult?>>(
-  RestoreExecutionNotifier.new,
-);
+    StateNotifierProvider<
+      RestoreExecutionNotifier,
+      AsyncValue<RestoreExecutionResult?>
+    >(RestoreExecutionNotifier.new);
 
-class RestoreExecutionNotifier extends StateNotifier<AsyncValue<RestoreExecutionResult?>> {
+class RestoreExecutionNotifier
+    extends StateNotifier<AsyncValue<RestoreExecutionResult?>> {
   RestoreExecutionNotifier(this.ref) : super(const AsyncValue.data(null));
 
   final Ref ref;
@@ -71,7 +78,8 @@ class RestoreExecutionNotifier extends StateNotifier<AsyncValue<RestoreExecution
     try {
       final service = ref.read(databaseRestoreServiceProvider);
       final dealerProfile = ref.read(dealerProfileProvider).valueOrNull;
-      final currentDealerId = dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
+      final currentDealerId =
+          dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
 
       final result = await service.executeRestore(
         package: package,

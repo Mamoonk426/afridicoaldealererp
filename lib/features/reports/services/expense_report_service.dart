@@ -24,22 +24,23 @@ class ExpenseReportService {
 
   /// Fetches itemized expense items and summary aggregates matching [filter].
   Future<({List<ExpenseReportItem> items, ExpenseReportSummary summary})>
-      getExpenseReport([
+  getExpenseReport([
     ExpenseReportFilter filter = const ExpenseReportFilter(),
   ]) async {
     // 1. Query expense lines joined with active non-reversed vouchers
-    final query = (db.select(db.expenseLines).join([
-      innerJoin(
-        db.expenseVouchers,
-        db.expenseVouchers.id.equalsExp(db.expenseLines.expenseVoucherId),
-      ),
-    ])
-      ..where(db.expenseVouchers.isReversed.equals(false))
-      ..orderBy([
-        OrderingTerm.desc(db.expenseVouchers.expenseDate),
-        OrderingTerm.desc(db.expenseVouchers.createdAt),
-        OrderingTerm.asc(db.expenseLines.id),
-      ]));
+    final query =
+        (db.select(db.expenseLines).join([
+            innerJoin(
+              db.expenseVouchers,
+              db.expenseVouchers.id.equalsExp(db.expenseLines.expenseVoucherId),
+            ),
+          ])
+          ..where(db.expenseVouchers.isReversed.equals(false))
+          ..orderBy([
+            OrderingTerm.desc(db.expenseVouchers.expenseDate),
+            OrderingTerm.desc(db.expenseVouchers.createdAt),
+            OrderingTerm.asc(db.expenseLines.id),
+          ]));
 
     final rows = await query.get();
 
@@ -62,7 +63,9 @@ class ExpenseReportService {
 
     var ownerDrawingsExcludedPaisa = 0;
     for (final d in drawings) {
-      if (fromDateStr != null && d.drawingDate.compareTo(fromDateStr) < 0) continue;
+      if (fromDateStr != null && d.drawingDate.compareTo(fromDateStr) < 0) {
+        continue;
+      }
       if (toDateStr != null && d.drawingDate.compareTo(toDateStr) > 0) continue;
       ownerDrawingsExcludedPaisa += d.amountPaisa;
     }
@@ -85,8 +88,12 @@ class ExpenseReportService {
       final expenseDateStr = voucher.expenseDate;
 
       // Date filtering on recognition date
-      if (fromDateStr != null && expenseDateStr.compareTo(fromDateStr) < 0) continue;
-      if (toDateStr != null && expenseDateStr.compareTo(toDateStr) > 0) continue;
+      if (fromDateStr != null && expenseDateStr.compareTo(fromDateStr) < 0) {
+        continue;
+      }
+      if (toDateStr != null && expenseDateStr.compareTo(toDateStr) > 0) {
+        continue;
+      }
 
       final isDirect = line.dealId != null && line.dealId!.isNotEmpty;
 
@@ -99,13 +106,20 @@ class ExpenseReportService {
       if (filter.category != null && category != filter.category) continue;
 
       // Deal filter check
-      if (filter.dealId != null && line.dealId != filter.dealId!.value) continue;
+      if (filter.dealId != null && line.dealId != filter.dealId!.value) {
+        continue;
+      }
 
       // Account filter check
-      if (filter.accountId != null && voucher.accountId != filter.accountId!.value) continue;
+      if (filter.accountId != null &&
+          voucher.accountId != filter.accountId!.value) {
+        continue;
+      }
 
       final dealNum = line.dealId != null ? dealNumberMap[line.dealId!] : null;
-      final dealStatus = line.dealId != null ? dealStatusMap[line.dealId!] : null;
+      final dealStatus = line.dealId != null
+          ? dealStatusMap[line.dealId!]
+          : null;
       final isFinalizedDeal = dealStatus == 'completed';
 
       final payingAccountLabel = accountMap[voucher.accountId] ?? 'Bank/Cash';
@@ -120,7 +134,11 @@ class ExpenseReportService {
         final matchesDeal = dealNum?.toLowerCase().contains(q) ?? false;
         final matchesCategory = category.displayName.toLowerCase().contains(q);
         final matchesAccount = payingAccountLabel.toLowerCase().contains(q);
-        if (!matchesDesc && !matchesNotes && !matchesDeal && !matchesCategory && !matchesAccount) {
+        if (!matchesDesc &&
+            !matchesNotes &&
+            !matchesDeal &&
+            !matchesCategory &&
+            !matchesAccount) {
           continue;
         }
       }
@@ -141,7 +159,8 @@ class ExpenseReportService {
         totalGeneralPaisa += amountPaisa;
       }
 
-      categoryTotalsPaisa[category] = (categoryTotalsPaisa[category] ?? 0) + amountPaisa;
+      categoryTotalsPaisa[category] =
+          (categoryTotalsPaisa[category] ?? 0) + amountPaisa;
       categoryCounts[category] = (categoryCounts[category] ?? 0) + 1;
 
       voucherIds.add(voucher.id);
@@ -194,8 +213,7 @@ class ExpenseReportService {
         itemCount: categoryCounts[cat] ?? 0,
         percentageOfTotal: percentage,
       );
-    }).toList()
-      ..sort((a, b) => b.totalAmount.compareTo(a.totalAmount));
+    }).toList()..sort((a, b) => b.totalAmount.compareTo(a.totalAmount));
 
     final summary = ExpenseReportSummary(
       totalExpenses: PkrAmount.fromPaisa(grandTotalExpensesPaisa),
@@ -203,9 +221,13 @@ class ExpenseReportService {
       totalGeneralExpenses: PkrAmount.fromPaisa(totalGeneralPaisa),
       directExpensesRatio: directRatio,
       generalExpensesRatio: generalRatio,
-      capitalizedInventoryDirectTotal: PkrAmount.fromPaisa(capitalizedInventoryDirectPaisa),
+      capitalizedInventoryDirectTotal: PkrAmount.fromPaisa(
+        capitalizedInventoryDirectPaisa,
+      ),
       recognizedCogsDirectTotal: PkrAmount.fromPaisa(recognizedCogsDirectPaisa),
-      ownerDrawingsExcludedTotal: PkrAmount.fromPaisa(ownerDrawingsExcludedPaisa),
+      ownerDrawingsExcludedTotal: PkrAmount.fromPaisa(
+        ownerDrawingsExcludedPaisa,
+      ),
       totalLineCount: items.length,
       totalVouchersCount: voucherIds.length,
       categoryBreakdowns: breakdowns,
@@ -216,12 +238,13 @@ class ExpenseReportService {
 
   /// Streams reactive updates to the Expense Report.
   Stream<({List<ExpenseReportItem> items, ExpenseReportSummary summary})>
-      watchExpenseReport([
+  watchExpenseReport([
     ExpenseReportFilter filter = const ExpenseReportFilter(),
   ]) {
-    return db.select(db.expenseLines).watch().asyncMap(
-          (_) => getExpenseReport(filter),
-        );
+    return db
+        .select(db.expenseLines)
+        .watch()
+        .asyncMap((_) => getExpenseReport(filter));
   }
 
   /// Generates pure-read CSV output for the Expense Report (CT-074).
@@ -236,21 +259,37 @@ class ExpenseReportService {
     if (dealerName != null && dealerName.trim().isNotEmpty) {
       buffer.writeln('Dealership,"$dealerName"');
     }
-    buffer.writeln('Total Operational Expenses,${summary.totalExpenses.paisa ~/ 100}');
-    buffer.writeln('Total Direct Landed Costs,${summary.totalDirectExpenses.paisa ~/ 100}');
-    buffer.writeln('Total General Operating Overhead,${summary.totalGeneralExpenses.paisa ~/ 100}');
-    buffer.writeln('Capitalized Inventory Direct Costs,${summary.capitalizedInventoryDirectTotal.paisa ~/ 100}');
-    buffer.writeln('Recognized COGS Direct Costs,${summary.recognizedCogsDirectTotal.paisa ~/ 100}');
-    buffer.writeln('Owner Drawings Excluded (Equity Draw),${summary.ownerDrawingsExcludedTotal.paisa ~/ 100}');
+    buffer.writeln(
+      'Total Operational Expenses,${summary.totalExpenses.paisa ~/ 100}',
+    );
+    buffer.writeln(
+      'Total Direct Landed Costs,${summary.totalDirectExpenses.paisa ~/ 100}',
+    );
+    buffer.writeln(
+      'Total General Operating Overhead,${summary.totalGeneralExpenses.paisa ~/ 100}',
+    );
+    buffer.writeln(
+      'Capitalized Inventory Direct Costs,${summary.capitalizedInventoryDirectTotal.paisa ~/ 100}',
+    );
+    buffer.writeln(
+      'Recognized COGS Direct Costs,${summary.recognizedCogsDirectTotal.paisa ~/ 100}',
+    );
+    buffer.writeln(
+      'Owner Drawings Excluded (Equity Draw),${summary.ownerDrawingsExcludedTotal.paisa ~/ 100}',
+    );
     buffer.writeln('Itemized Line Count,${summary.totalLineCount}');
     buffer.writeln('Paid Voucher Count,${summary.totalVouchersCount}');
     buffer.writeln();
 
     // Category Breakdown Section
     buffer.writeln('--- CATEGORY BREAKDOWN ---');
-    buffer.writeln('Category,Classification,Item Count,Total Amount (PKR),Percentage');
+    buffer.writeln(
+      'Category,Classification,Item Count,Total Amount (PKR),Percentage',
+    );
     for (final b in summary.categoryBreakdowns) {
-      final classification = b.isDirect ? 'Direct Landed Cost' : 'General Overhead';
+      final classification = b.isDirect
+          ? 'Direct Landed Cost'
+          : 'General Overhead';
       buffer.writeln(
         '${_escapeCsv(b.categoryDisplayName)},$classification,${b.itemCount},'
         '${b.totalAmount.paisa ~/ 100},${b.percentageOfTotal.toStringAsFixed(1)}%',
@@ -260,12 +299,15 @@ class ExpenseReportService {
 
     // Itemized Details Table
     buffer.writeln('--- ITEMIZED EXPENSES ---');
-    buffer.writeln('Date,Classification,Category,Deal #,Description / Notes,Paying Account,Amount (PKR)');
+    buffer.writeln(
+      'Date,Classification,Category,Deal #,Description / Notes,Paying Account,Amount (PKR)',
+    );
 
     for (final item in items) {
-      final descNotes = [item.voucherDescription, item.notes]
-          .where((s) => s != null && s.isNotEmpty)
-          .join(' - ');
+      final descNotes = [
+        item.voucherDescription,
+        item.notes,
+      ].where((s) => s != null && s.isNotEmpty).join(' - ');
 
       final row = [
         item.expenseDate.formatIso(),
@@ -292,7 +334,9 @@ class ExpenseReportService {
   }) async {
     final pdf = pw.Document(
       title: 'Expense Report - ${profile.businessName}',
-      author: profile.businessName.isNotEmpty ? profile.businessName : 'Afridi Coal Traders',
+      author: profile.businessName.isNotEmpty
+          ? profile.businessName
+          : 'Afridi Coal Traders',
     );
 
     final businessName = profile.businessName.trim().isNotEmpty
@@ -337,12 +381,18 @@ class ExpenseReportService {
                     if (address.isNotEmpty)
                       pw.Text(
                         address,
-                        style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                     if (phone.isNotEmpty)
                       pw.Text(
                         phone,
-                        style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                   ],
                 ),
@@ -359,11 +409,17 @@ class ExpenseReportService {
                     ),
                     pw.Text(
                       scopeText,
-                      style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+                      style: const pw.TextStyle(
+                        fontSize: 9,
+                        color: PdfColors.grey600,
+                      ),
                     ),
                     pw.Text(
                       'Generated: ${DateTime.now().toIso8601String().substring(0, 10)}',
-                      style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey500),
+                      style: const pw.TextStyle(
+                        fontSize: 8,
+                        color: PdfColors.grey500,
+                      ),
                     ),
                   ],
                 ),
@@ -386,26 +442,110 @@ class ExpenseReportService {
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
               children: [
-                pw.Column(children: [
-                  pw.Text('TOTAL EXPENSES', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600)),
-                  pw.Text(summary.totalExpenses.format(), style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900)),
-                  pw.Text('${summary.totalLineCount} items across ${summary.totalVouchersCount} vouchers', style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey600)),
-                ]),
-                pw.Column(children: [
-                  pw.Text('DIRECT LANDED COSTS', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600)),
-                  pw.Text(summary.totalDirectExpenses.format(), style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey800)),
-                  pw.Text('${summary.directExpensesRatio.toStringAsFixed(1)}% of total expenses', style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey600)),
-                ]),
-                pw.Column(children: [
-                  pw.Text('GENERAL OVERHEAD', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600)),
-                  pw.Text(summary.totalGeneralExpenses.format(), style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey800)),
-                  pw.Text('${summary.generalExpensesRatio.toStringAsFixed(1)}% of total expenses', style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey600)),
-                ]),
-                pw.Column(children: [
-                  pw.Text('EXCLUDED OWNER DRAWINGS', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600)),
-                  pw.Text(summary.ownerDrawingsExcludedTotal.format(), style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.orange800)),
-                  pw.Text('Audit: Excluded from operating costs', style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey600)),
-                ]),
+                pw.Column(
+                  children: [
+                    pw.Text(
+                      'TOTAL EXPENSES',
+                      style: const pw.TextStyle(
+                        fontSize: 7.5,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                    pw.Text(
+                      summary.totalExpenses.format(),
+                      style: pw.TextStyle(
+                        fontSize: 11,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey900,
+                      ),
+                    ),
+                    pw.Text(
+                      '${summary.totalLineCount} items across ${summary.totalVouchersCount} vouchers',
+                      style: const pw.TextStyle(
+                        fontSize: 7,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                  ],
+                ),
+                pw.Column(
+                  children: [
+                    pw.Text(
+                      'DIRECT LANDED COSTS',
+                      style: const pw.TextStyle(
+                        fontSize: 7.5,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                    pw.Text(
+                      summary.totalDirectExpenses.format(),
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey800,
+                      ),
+                    ),
+                    pw.Text(
+                      '${summary.directExpensesRatio.toStringAsFixed(1)}% of total expenses',
+                      style: const pw.TextStyle(
+                        fontSize: 7,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                  ],
+                ),
+                pw.Column(
+                  children: [
+                    pw.Text(
+                      'GENERAL OVERHEAD',
+                      style: const pw.TextStyle(
+                        fontSize: 7.5,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                    pw.Text(
+                      summary.totalGeneralExpenses.format(),
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey800,
+                      ),
+                    ),
+                    pw.Text(
+                      '${summary.generalExpensesRatio.toStringAsFixed(1)}% of total expenses',
+                      style: const pw.TextStyle(
+                        fontSize: 7,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                  ],
+                ),
+                pw.Column(
+                  children: [
+                    pw.Text(
+                      'EXCLUDED OWNER DRAWINGS',
+                      style: const pw.TextStyle(
+                        fontSize: 7.5,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                    pw.Text(
+                      summary.ownerDrawingsExcludedTotal.format(),
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.orange800,
+                      ),
+                    ),
+                    pw.Text(
+                      'Audit: Excluded from operating costs',
+                      style: const pw.TextStyle(
+                        fontSize: 7,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -419,9 +559,14 @@ class ExpenseReportService {
               fontWeight: pw.FontWeight.bold,
               color: PdfColors.white,
             ),
-            headerDecoration: const pw.BoxDecoration(color: PdfColors.blueGrey800),
+            headerDecoration: const pw.BoxDecoration(
+              color: PdfColors.blueGrey800,
+            ),
             cellStyle: const pw.TextStyle(fontSize: 8),
-            cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+            cellPadding: const pw.EdgeInsets.symmetric(
+              horizontal: 4,
+              vertical: 3,
+            ),
             headers: [
               'Date',
               'Classification',
@@ -432,9 +577,10 @@ class ExpenseReportService {
               'Amount (PKR)',
             ],
             data: items.map((item) {
-              final descNotes = [item.voucherDescription, item.notes]
-                  .where((s) => s != null && s.isNotEmpty)
-                  .join(' - ');
+              final descNotes = [
+                item.voucherDescription,
+                item.notes,
+              ].where((s) => s != null && s.isNotEmpty).join(' - ');
 
               return [
                 item.expenseDate.formatIso(),
@@ -453,11 +599,17 @@ class ExpenseReportService {
           children: [
             pw.Text(
               'CT-074 Expense Report - Pure Read - Itemized & derived aggregates reconciled',
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey500,
+              ),
             ),
             pw.Text(
               'Page ${context.pageNumber} of ${context.pagesCount}',
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey500,
+              ),
             ),
           ],
         ),

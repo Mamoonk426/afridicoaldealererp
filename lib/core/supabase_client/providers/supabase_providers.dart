@@ -12,12 +12,12 @@ final supabaseClientProvider = Provider<SupabaseClient>(
   (ref) => ref.watch(supabaseServiceProvider).client,
 );
 
-final financialOperationRpcServiceProvider = Provider<FinancialOperationRpcService?>((ref) {
-  try {
-    final client = ref.watch(supabaseClientProvider);
-    return FinancialOperationRpcService(client);
-  } catch (_) {
-    return null;
-  }
-});
-
+final financialOperationRpcServiceProvider =
+    Provider<FinancialOperationRpcService?>((ref) {
+      try {
+        final client = ref.watch(supabaseClientProvider);
+        return FinancialOperationRpcService(client);
+      } catch (_) {
+        return null;
+      }
+    });

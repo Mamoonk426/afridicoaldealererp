@@ -21,9 +21,9 @@ class ProjectionsService {
   /// Zero (0) = Settled
   Future<PartyBalanceProjection> getPartyBalance(PartyId partyId) async {
     final partyIdStr = partyId.value.toLowerCase();
-    final lines = await (_db.select(_db.journalLines)
-          ..where((tbl) => tbl.partyId.equals(partyIdStr)))
-        .get();
+    final lines = await (_db.select(
+      _db.journalLines,
+    )..where((tbl) => tbl.partyId.equals(partyIdStr))).get();
 
     var debits = 0;
     var credits = 0;
@@ -42,9 +42,9 @@ class ProjectionsService {
   /// Streams the unified signed balance for a party, updating automatically on new postings.
   Stream<PartyBalanceProjection> watchPartyBalance(PartyId partyId) {
     final partyIdStr = partyId.value.toLowerCase();
-    return (_db.select(_db.journalLines)..where((tbl) => tbl.partyId.equals(partyIdStr)))
-        .watch()
-        .map((lines) {
+    return (_db.select(
+      _db.journalLines,
+    )..where((tbl) => tbl.partyId.equals(partyIdStr))).watch().map((lines) {
       var debits = 0;
       var credits = 0;
       for (final line in lines) {
@@ -62,18 +62,19 @@ class ProjectionsService {
   Future<PartyLedgerStatement> getPartyLedgerStatement(PartyId partyId) async {
     final partyIdStr = partyId.value.toLowerCase();
 
-    final query = (_db.select(_db.journalLines).join([
-      innerJoin(
-        _db.journalEntries,
-        _db.journalEntries.id.equalsExp(_db.journalLines.entryId),
-      ),
-    ])
-      ..where(_db.journalLines.partyId.equals(partyIdStr))
-      ..orderBy([
-        OrderingTerm.asc(_db.journalEntries.accountingDate),
-        OrderingTerm.asc(_db.journalEntries.createdAt),
-        OrderingTerm.asc(_db.journalLines.id),
-      ]));
+    final query =
+        (_db.select(_db.journalLines).join([
+            innerJoin(
+              _db.journalEntries,
+              _db.journalEntries.id.equalsExp(_db.journalLines.entryId),
+            ),
+          ])
+          ..where(_db.journalLines.partyId.equals(partyIdStr))
+          ..orderBy([
+            OrderingTerm.asc(_db.journalEntries.accountingDate),
+            OrderingTerm.asc(_db.journalEntries.createdAt),
+            OrderingTerm.asc(_db.journalLines.id),
+          ]));
 
     final rows = await query.get();
 
@@ -123,7 +124,8 @@ class ProjectionsService {
   /// Streams the detailed unified ledger statement with real-time updates on any journal line change (CT-043).
   Stream<PartyLedgerStatement> watchPartyLedgerStatement(PartyId partyId) {
     final partyIdStr = partyId.value.toLowerCase();
-    return (_db.select(_db.journalLines)..where((tbl) => tbl.partyId.equals(partyIdStr)))
+    return (_db.select(_db.journalLines)
+          ..where((tbl) => tbl.partyId.equals(partyIdStr)))
         .watch()
         .asyncMap((_) => getPartyLedgerStatement(partyId));
   }
@@ -131,11 +133,13 @@ class ProjectionsService {
   /// Computes the current balance of an owned financial account (Cash in Hand or Bank Account).
   ///
   /// For owned asset accounts: Balance = Total Debits - Total Credits.
-  Future<AccountBalanceProjection> getAccountBalance(AccountId accountId) async {
+  Future<AccountBalanceProjection> getAccountBalance(
+    AccountId accountId,
+  ) async {
     final accountIdStr = accountId.value.toLowerCase();
-    final lines = await (_db.select(_db.journalLines)
-          ..where((tbl) => tbl.accountId.equals(accountIdStr)))
-        .get();
+    final lines = await (_db.select(
+      _db.journalLines,
+    )..where((tbl) => tbl.accountId.equals(accountIdStr))).get();
 
     var debits = 0;
     var credits = 0;
@@ -154,9 +158,9 @@ class ProjectionsService {
   /// Streams the current balance of an owned account.
   Stream<AccountBalanceProjection> watchAccountBalance(AccountId accountId) {
     final accountIdStr = accountId.value.toLowerCase();
-    return (_db.select(_db.journalLines)..where((tbl) => tbl.accountId.equals(accountIdStr)))
-        .watch()
-        .map((lines) {
+    return (_db.select(
+      _db.journalLines,
+    )..where((tbl) => tbl.accountId.equals(accountIdStr))).watch().map((lines) {
       var debits = 0;
       var credits = 0;
       for (final line in lines) {
@@ -184,28 +188,31 @@ class ProjectionsService {
   }) async {
     final accountIdStr = accountId.value.toLowerCase();
 
-    final query = (_db.select(_db.journalLines).join([
-      innerJoin(
-        _db.journalEntries,
-        _db.journalEntries.id.equalsExp(_db.journalLines.entryId),
-      ),
-    ])
-      ..where(_db.journalLines.accountId.equals(accountIdStr))
-      ..orderBy([
-        OrderingTerm.asc(_db.journalEntries.accountingDate),
-        OrderingTerm.asc(_db.journalEntries.createdAt),
-        OrderingTerm.asc(_db.journalLines.id),
-      ]));
+    final query =
+        (_db.select(_db.journalLines).join([
+            innerJoin(
+              _db.journalEntries,
+              _db.journalEntries.id.equalsExp(_db.journalLines.entryId),
+            ),
+          ])
+          ..where(_db.journalLines.accountId.equals(accountIdStr))
+          ..orderBy([
+            OrderingTerm.asc(_db.journalEntries.accountingDate),
+            OrderingTerm.asc(_db.journalEntries.createdAt),
+            OrderingTerm.asc(_db.journalLines.id),
+          ]));
 
     final rows = await query.get();
 
     // Collect entry IDs to resolve linked counterparties and transfer counterpart accounts
-    final entryIds = rows.map((r) => r.readTable(_db.journalEntries).id).toSet();
+    final entryIds = rows
+        .map((r) => r.readTable(_db.journalEntries).id)
+        .toSet();
     final companionLines = entryIds.isEmpty
         ? <JournalLine>[]
-        : await (_db.select(_db.journalLines)
-              ..where((tbl) => tbl.entryId.isIn(entryIds)))
-            .get();
+        : await (_db.select(
+            _db.journalLines,
+          )..where((tbl) => tbl.entryId.isIn(entryIds))).get();
 
     // Map companion line info by entryId
     final entryPartyIds = <String, String>{};
@@ -225,9 +232,9 @@ class ProjectionsService {
     // Preload party names
     final partyNames = <String, String>{};
     if (entryPartyIds.isNotEmpty) {
-      final parties = await (_db.select(_db.parties)
-            ..where((tbl) => tbl.id.isIn(entryPartyIds.values.toSet())))
-          .get();
+      final parties = await (_db.select(
+        _db.parties,
+      )..where((tbl) => tbl.id.isIn(entryPartyIds.values.toSet()))).get();
       for (final p in parties) {
         partyNames[p.id] = p.name;
       }
@@ -236,9 +243,11 @@ class ProjectionsService {
     // Preload counter account labels
     final accountLabels = <String, String>{};
     if (entryCounterAccountIds.isNotEmpty) {
-      final accounts = await (_db.select(_db.bankAccounts)
-            ..where((tbl) => tbl.id.isIn(entryCounterAccountIds.values.toSet())))
-          .get();
+      final accounts =
+          await (_db.select(_db.bankAccounts)..where(
+                (tbl) => tbl.id.isIn(entryCounterAccountIds.values.toSet()),
+              ))
+              .get();
       for (final a in accounts) {
         accountLabels[a.id] = a.accountLabel;
       }
@@ -261,7 +270,9 @@ class ProjectionsService {
 
       final debit = PkrAmount.fromPaisa(line.debitPaisa);
       final credit = PkrAmount.fromPaisa(line.creditPaisa);
-      final netMovement = PkrAmount.fromPaisa(line.debitPaisa - line.creditPaisa);
+      final netMovement = PkrAmount.fromPaisa(
+        line.debitPaisa - line.creditPaisa,
+      );
 
       // Prior to fromDate: contributes to opening balance
       if (fromDateStr != null && entryDate.compareTo(fromDateStr) < 0) {
@@ -324,16 +335,18 @@ class ProjectionsService {
     BusinessDate? toDate,
   }) {
     final accountIdStr = accountId.value.toLowerCase();
-    return (_db.select(_db.journalLines)..where((tbl) => tbl.accountId.equals(accountIdStr)))
-        .watch()
-        .asyncMap((_) => getAccountStatement(accountId, fromDate: fromDate, toDate: toDate));
+    return (_db.select(
+      _db.journalLines,
+    )..where((tbl) => tbl.accountId.equals(accountIdStr))).watch().asyncMap(
+      (_) => getAccountStatement(accountId, fromDate: fromDate, toDate: toDate),
+    );
   }
 
   /// Computes the current active virtual coal inventory positions and matched cost basis.
   Future<VirtualInventoryProjection> getVirtualInventoryPosition() async {
-    final unreleasedLots = await (_db.select(_db.virtualInventoryLots)
-          ..where((tbl) => tbl.isReleased.equals(false)))
-        .get();
+    final unreleasedLots = await (_db.select(
+      _db.virtualInventoryLots,
+    )..where((tbl) => tbl.isReleased.equals(false))).get();
 
     var totalKg = 0;
     var totalCostPaisa = 0;
@@ -352,9 +365,9 @@ class ProjectionsService {
 
   /// Streams the virtual inventory position.
   Stream<VirtualInventoryProjection> watchVirtualInventoryPosition() {
-    return (_db.select(_db.virtualInventoryLots)..where((tbl) => tbl.isReleased.equals(false)))
-        .watch()
-        .map((lots) {
+    return (_db.select(
+      _db.virtualInventoryLots,
+    )..where((tbl) => tbl.isReleased.equals(false))).watch().map((lots) {
       var totalKg = 0;
       var totalCostPaisa = 0;
 
@@ -376,21 +389,26 @@ class ProjectionsService {
   /// Invariant (FN-04 / FN-05):
   /// - Only unreversed payments with `payment_vouchers.deal_id == deal.id` update this status.
   /// - Unreferenced payments never alter individual deal statuses.
-  Future<DealPaymentStatusProjection> getDealPaymentStatus(DealId dealId) async {
+  Future<DealPaymentStatusProjection> getDealPaymentStatus(
+    DealId dealId,
+  ) async {
     final dealIdStr = dealId.value.toLowerCase();
 
     // 1. Get billable sale total
-    final sale = await (_db.select(_db.sales)..where((tbl) => tbl.dealId.equals(dealIdStr)))
-        .getSingleOrNull();
+    final sale = await (_db.select(
+      _db.sales,
+    )..where((tbl) => tbl.dealId.equals(dealIdStr))).getSingleOrNull();
     final billablePaisa = sale?.totalAmountPaisa ?? 0;
 
     // 2. Sum explicitly linked unreversed receipts
-    final linkedReceipts = await (_db.select(_db.paymentVouchers)
-          ..where((tbl) =>
-              tbl.dealId.equals(dealIdStr) &
-              tbl.isReversed.equals(false) &
-              tbl.voucherType.equals('party_receipt_received')))
-        .get();
+    final linkedReceipts =
+        await (_db.select(_db.paymentVouchers)..where(
+              (tbl) =>
+                  tbl.dealId.equals(dealIdStr) &
+                  tbl.isReversed.equals(false) &
+                  tbl.voucherType.equals('party_receipt_received'),
+            ))
+            .get();
 
     var paidPaisa = 0;
     for (final receipt in linkedReceipts) {
@@ -418,7 +436,8 @@ class ProjectionsService {
   /// Streams real-time deal payment status projection.
   Stream<DealPaymentStatusProjection> watchDealPaymentStatus(DealId dealId) {
     final dealIdStr = dealId.value.toLowerCase();
-    return (_db.select(_db.paymentVouchers)..where((tbl) => tbl.dealId.equals(dealIdStr)))
+    return (_db.select(_db.paymentVouchers)
+          ..where((tbl) => tbl.dealId.equals(dealIdStr)))
         .watch()
         .asyncMap((_) => getDealPaymentStatus(dealId));
   }
@@ -434,22 +453,25 @@ class ProjectionsService {
     final dealIdStr = dealId.value.toLowerCase();
 
     // 1. Get purchase payable obligation
-    final purchase = await (_db.select(_db.purchases)..where((tbl) => tbl.dealId.equals(dealIdStr)))
-        .getSingleOrNull();
+    final purchase = await (_db.select(
+      _db.purchases,
+    )..where((tbl) => tbl.dealId.equals(dealIdStr))).getSingleOrNull();
     final purchasePaisa = purchase?.totalAmountPaisa ?? 0;
 
     // 2. Get finalized sale receivable
-    final sale = await (_db.select(_db.sales)..where((tbl) => tbl.dealId.equals(dealIdStr)))
-        .getSingleOrNull();
+    final sale = await (_db.select(
+      _db.sales,
+    )..where((tbl) => tbl.dealId.equals(dealIdStr))).getSingleOrNull();
     final isSaleFinalized = sale != null && sale.status == 'finalized';
     final salePaisa = isSaleFinalized ? sale.totalAmountPaisa : 0;
 
     // 3. Get explicitly linked unreversed vouchers
-    final vouchers = await (_db.select(_db.paymentVouchers)
-          ..where((tbl) =>
-              tbl.dealId.equals(dealIdStr) &
-              tbl.isReversed.equals(false)))
-        .get();
+    final vouchers =
+        await (_db.select(_db.paymentVouchers)..where(
+              (tbl) =>
+                  tbl.dealId.equals(dealIdStr) & tbl.isReversed.equals(false),
+            ))
+            .get();
 
     var supplierPaidPaisa = 0;
     var customerCollectedPaisa = 0;
@@ -496,7 +518,8 @@ class ProjectionsService {
   /// Streams real-time deal settlement projection, updating on any voucher change.
   Stream<DealSettlementProjection> watchDealSettlement(DealId dealId) {
     final dealIdStr = dealId.value.toLowerCase();
-    return (_db.select(_db.paymentVouchers)..where((tbl) => tbl.dealId.equals(dealIdStr)))
+    return (_db.select(_db.paymentVouchers)
+          ..where((tbl) => tbl.dealId.equals(dealIdStr)))
         .watch()
         .asyncMap((_) => getDealSettlement(dealId));
   }
@@ -506,22 +529,38 @@ class ProjectionsService {
   /// Invariants:
   /// - Realized gross profit = Revenue - Total Landed COGS (Purchase Cost + Direct Expenses).
   /// - Pending deals strictly return null for revenue and gross profit (DL-06).
-  Future<DealProfitabilityProjection> getDealProfitability(DealId dealId) async {
+  Future<DealProfitabilityProjection> getDealProfitability(
+    DealId dealId,
+  ) async {
     final dealIdStr = dealId.value.toLowerCase();
-    final deal = await (_db.select(_db.deals)..where((tbl) => tbl.id.equals(dealIdStr))).getSingleOrNull();
+    final deal = await (_db.select(
+      _db.deals,
+    )..where((tbl) => tbl.id.equals(dealIdStr))).getSingleOrNull();
     if (deal == null) {
       throw ArgumentError('Deal $dealId not found');
     }
 
-    final purchase = await (_db.select(_db.purchases)..where((tbl) => tbl.dealId.equals(dealIdStr))).getSingleOrNull();
-    final sale = await (_db.select(_db.sales)..where((tbl) => tbl.dealId.equals(dealIdStr))).getSingleOrNull();
+    final purchase = await (_db.select(
+      _db.purchases,
+    )..where((tbl) => tbl.dealId.equals(dealIdStr))).getSingleOrNull();
+    final sale = await (_db.select(
+      _db.sales,
+    )..where((tbl) => tbl.dealId.equals(dealIdStr))).getSingleOrNull();
 
     // Query itemized direct expenses for this deal (freight, loading, weighbridge)
-    final expenseLines = await (_db.select(_db.expenseLines).join([
-      innerJoin(_db.expenseVouchers, _db.expenseVouchers.id.equalsExp(_db.expenseLines.expenseVoucherId)),
-    ])
-      ..where(_db.expenseLines.dealId.equals(dealIdStr) & _db.expenseVouchers.isReversed.equals(false)))
-      .get();
+    final expenseLines =
+        await (_db.select(_db.expenseLines).join([
+              innerJoin(
+                _db.expenseVouchers,
+                _db.expenseVouchers.id.equalsExp(
+                  _db.expenseLines.expenseVoucherId,
+                ),
+              ),
+            ])..where(
+              _db.expenseLines.dealId.equals(dealIdStr) &
+                  _db.expenseVouchers.isReversed.equals(false),
+            ))
+            .get();
 
     var directExpensesPaisa = 0;
     for (final row in expenseLines) {
@@ -539,7 +578,10 @@ class ProjectionsService {
         : const WeightMt.zero();
 
     final status = DealStatus.fromDbValue(deal.status);
-    final isFinalized = status == DealStatus.completed && sale != null && sale.status == 'finalized';
+    final isFinalized =
+        status == DealStatus.completed &&
+        sale != null &&
+        sale.status == 'finalized';
 
     if (!isFinalized || purchase == null) {
       return DealProfitabilityProjection(
@@ -547,8 +589,12 @@ class ProjectionsService {
         dealNumber: deal.dealNumber,
         status: status,
         isFinalized: false,
-        purchaseDate: purchase == null ? null : BusinessDate.parse(purchase.purchaseDate),
-        supplierPartyId: purchase == null ? null : PartyId(purchase.supplierPartyId),
+        purchaseDate: purchase == null
+            ? null
+            : BusinessDate.parse(purchase.purchaseDate),
+        supplierPartyId: purchase == null
+            ? null
+            : PartyId(purchase.supplierPartyId),
         purchasedWeight: purchasedWeight,
         purchaseCost: purchaseCost,
         directExpenses: directExpenses,
@@ -607,10 +653,11 @@ class ProjectionsService {
     BusinessDate? toDate,
     bool onlyFinalized = false,
   }) async {
-    final deals = await (_db.select(_db.deals)
-          ..where((tbl) => tbl.isReversed.equals(false))
-          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
-        .get();
+    final deals =
+        await (_db.select(_db.deals)
+              ..where((tbl) => tbl.isReversed.equals(false))
+              ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
+            .get();
 
     final result = <DealProfitabilityProjection>[];
     for (final deal in deals) {
@@ -636,7 +683,10 @@ class ProjectionsService {
     BusinessDate? toDate,
     bool onlyFinalized = false,
   }) {
-    return _db.select(_db.deals).watch().asyncMap(
+    return _db
+        .select(_db.deals)
+        .watch()
+        .asyncMap(
           (_) => getDealsProfitability(
             fromDate: fromDate,
             toDate: toDate,
@@ -665,10 +715,12 @@ class ProjectionsService {
     var salesQuery = _db.select(_db.sales)
       ..where((tbl) => tbl.status.equals('finalized'));
     if (fromDateStr != null) {
-      salesQuery = salesQuery..where((tbl) => tbl.saleDate.isBiggerOrEqualValue(fromDateStr));
+      salesQuery = salesQuery
+        ..where((tbl) => tbl.saleDate.isBiggerOrEqualValue(fromDateStr));
     }
     if (toDateStr != null) {
-      salesQuery = salesQuery..where((tbl) => tbl.saleDate.isSmallerOrEqualValue(toDateStr));
+      salesQuery = salesQuery
+        ..where((tbl) => tbl.saleDate.isSmallerOrEqualValue(toDateStr));
     }
     final finalizedSales = await salesQuery.get();
 
@@ -680,28 +732,35 @@ class ProjectionsService {
       totalRevenuePaisa += sale.totalAmountPaisa;
 
       // Find original purchase cost basis
-      final purchase = await (_db.select(_db.purchases)
-            ..where((tbl) => tbl.dealId.equals(sale.dealId)))
-          .getSingleOrNull();
+      final purchase = await (_db.select(
+        _db.purchases,
+      )..where((tbl) => tbl.dealId.equals(sale.dealId))).getSingleOrNull();
       if (purchase != null) {
         var baseCogsPaisa = purchase.totalAmountPaisa;
-        final deal = await (_db.select(_db.deals)
-              ..where((tbl) => tbl.id.equals(sale.dealId)))
-            .getSingleOrNull();
+        final deal = await (_db.select(
+          _db.deals,
+        )..where((tbl) => tbl.id.equals(sale.dealId))).getSingleOrNull();
         final dealNumber = deal?.dealNumber ?? '';
 
         // Check if shortage was recognized and reclassified out of COGS on this deal (OP-05)
-        final reclassedCogsRows = await (_db.select(_db.journalLines).join([
-          innerJoin(_db.journalEntries, _db.journalEntries.id.equalsExp(_db.journalLines.entryId)),
-        ])..where(
-          _db.journalEntries.isReversed.equals(false) &
-          _db.journalLines.accountType.equals('expense') &
-          _db.journalLines.creditPaisa.isBiggerThanValue(0) &
-          (_db.journalEntries.memo.like('%shortage%') | _db.journalEntries.memo.like('%Shortage%'))
-        )).get();
+        final reclassedCogsRows =
+            await (_db.select(_db.journalLines).join([
+                  innerJoin(
+                    _db.journalEntries,
+                    _db.journalEntries.id.equalsExp(_db.journalLines.entryId),
+                  ),
+                ])..where(
+                  _db.journalEntries.isReversed.equals(false) &
+                      _db.journalLines.accountType.equals('expense') &
+                      _db.journalLines.creditPaisa.isBiggerThanValue(0) &
+                      (_db.journalEntries.memo.like('%shortage%') |
+                          _db.journalEntries.memo.like('%Shortage%')),
+                ))
+                .get();
         for (final r in reclassedCogsRows) {
           final memo = r.readTable(_db.journalEntries).memo ?? '';
-          if (memo.contains(sale.dealId) || (dealNumber.isNotEmpty && memo.contains(dealNumber))) {
+          if (memo.contains(sale.dealId) ||
+              (dealNumber.isNotEmpty && memo.contains(dealNumber))) {
             baseCogsPaisa -= r.readTable(_db.journalLines).creditPaisa;
           }
         }
@@ -709,11 +768,19 @@ class ProjectionsService {
       }
 
       // Find direct expenses allocated to this deal
-      final directLines = await (_db.select(_db.expenseLines).join([
-        innerJoin(_db.expenseVouchers, _db.expenseVouchers.id.equalsExp(_db.expenseLines.expenseVoucherId)),
-      ])
-        ..where(_db.expenseLines.dealId.equals(sale.dealId) & _db.expenseVouchers.isReversed.equals(false)))
-        .get();
+      final directLines =
+          await (_db.select(_db.expenseLines).join([
+                innerJoin(
+                  _db.expenseVouchers,
+                  _db.expenseVouchers.id.equalsExp(
+                    _db.expenseLines.expenseVoucherId,
+                  ),
+                ),
+              ])..where(
+                _db.expenseLines.dealId.equals(sale.dealId) &
+                    _db.expenseVouchers.isReversed.equals(false),
+              ))
+              .get();
 
       for (final row in directLines) {
         directExpensesCogsPaisa += row.readTable(_db.expenseLines).amountPaisa;
@@ -727,15 +794,28 @@ class ProjectionsService {
         : 0.0;
 
     // 2. General Operating Overhead (dealId is NULL)
-    var genExpenseQuery = _db.select(_db.expenseLines).join([
-      innerJoin(_db.expenseVouchers, _db.expenseVouchers.id.equalsExp(_db.expenseLines.expenseVoucherId)),
-    ])..where(_db.expenseLines.dealId.isNull() & _db.expenseVouchers.isReversed.equals(false));
+    var genExpenseQuery =
+        _db.select(_db.expenseLines).join([
+          innerJoin(
+            _db.expenseVouchers,
+            _db.expenseVouchers.id.equalsExp(_db.expenseLines.expenseVoucherId),
+          ),
+        ])..where(
+          _db.expenseLines.dealId.isNull() &
+              _db.expenseVouchers.isReversed.equals(false),
+        );
 
     if (fromDateStr != null) {
-      genExpenseQuery = genExpenseQuery..where(_db.expenseVouchers.expenseDate.isBiggerOrEqualValue(fromDateStr));
+      genExpenseQuery = genExpenseQuery
+        ..where(
+          _db.expenseVouchers.expenseDate.isBiggerOrEqualValue(fromDateStr),
+        );
     }
     if (toDateStr != null) {
-      genExpenseQuery = genExpenseQuery..where(_db.expenseVouchers.expenseDate.isSmallerOrEqualValue(toDateStr));
+      genExpenseQuery = genExpenseQuery
+        ..where(
+          _db.expenseVouchers.expenseDate.isSmallerOrEqualValue(toDateStr),
+        );
     }
     final genExpenseRows = await genExpenseQuery.get();
 
@@ -745,22 +825,32 @@ class ProjectionsService {
     }
 
     // 3. Recognized Shortage Loss (attributable physical losses) (CT-059, CT-064)
-    var shortageLossQuery = _db.select(_db.journalLines).join([
-      innerJoin(_db.journalEntries, _db.journalEntries.id.equalsExp(_db.journalLines.entryId)),
-    ])..where(
-      _db.journalEntries.isReversed.equals(false) &
-      _db.journalLines.accountType.equals('expense') &
-      _db.journalLines.debitPaisa.isBiggerThanValue(0) &
-      (_db.journalEntries.memo.like('%Shortage%') |
-       _db.journalEntries.memo.like('%shortage%') |
-       _db.journalLines.memo.like('%Shortage%') |
-       _db.journalLines.memo.like('%shortage%'))
-    );
+    var shortageLossQuery =
+        _db.select(_db.journalLines).join([
+          innerJoin(
+            _db.journalEntries,
+            _db.journalEntries.id.equalsExp(_db.journalLines.entryId),
+          ),
+        ])..where(
+          _db.journalEntries.isReversed.equals(false) &
+              _db.journalLines.accountType.equals('expense') &
+              _db.journalLines.debitPaisa.isBiggerThanValue(0) &
+              (_db.journalEntries.memo.like('%Shortage%') |
+                  _db.journalEntries.memo.like('%shortage%') |
+                  _db.journalLines.memo.like('%Shortage%') |
+                  _db.journalLines.memo.like('%shortage%')),
+        );
     if (fromDateStr != null) {
-      shortageLossQuery = shortageLossQuery..where(_db.journalEntries.accountingDate.isBiggerOrEqualValue(fromDateStr));
+      shortageLossQuery = shortageLossQuery
+        ..where(
+          _db.journalEntries.accountingDate.isBiggerOrEqualValue(fromDateStr),
+        );
     }
     if (toDateStr != null) {
-      shortageLossQuery = shortageLossQuery..where(_db.journalEntries.accountingDate.isSmallerOrEqualValue(toDateStr));
+      shortageLossQuery = shortageLossQuery
+        ..where(
+          _db.journalEntries.accountingDate.isSmallerOrEqualValue(toDateStr),
+        );
     }
     final shortageLossRows = await shortageLossQuery.get();
     var recognizedShortageLossPaisa = 0;
@@ -769,19 +859,26 @@ class ProjectionsService {
     }
 
     // 4. Net Operating Profit
-    final netOperatingProfitPaisa = grossProfitPaisa - genExpensesPaisa - recognizedShortageLossPaisa;
+    final netOperatingProfitPaisa =
+        grossProfitPaisa - genExpensesPaisa - recognizedShortageLossPaisa;
     final netMarginPercent = totalRevenuePaisa > 0
         ? (netOperatingProfitPaisa / totalRevenuePaisa) * 100.0
         : 0.0;
 
     // 5. Owner Drawings (STRICT INVARIANT: Equity movement, excluded from operating overhead and profit)
     var drawingQuery = _db.select(_db.paymentVouchers)
-      ..where((tbl) => tbl.voucherType.equals('owner_drawing') & tbl.isReversed.equals(false));
+      ..where(
+        (tbl) =>
+            tbl.voucherType.equals('owner_drawing') &
+            tbl.isReversed.equals(false),
+      );
     if (fromDateStr != null) {
-      drawingQuery = drawingQuery..where((tbl) => tbl.paymentDate.isBiggerOrEqualValue(fromDateStr));
+      drawingQuery = drawingQuery
+        ..where((tbl) => tbl.paymentDate.isBiggerOrEqualValue(fromDateStr));
     }
     if (toDateStr != null) {
-      drawingQuery = drawingQuery..where((tbl) => tbl.paymentDate.isSmallerOrEqualValue(toDateStr));
+      drawingQuery = drawingQuery
+        ..where((tbl) => tbl.paymentDate.isSmallerOrEqualValue(toDateStr));
     }
     final drawingRows = await drawingQuery.get();
 
@@ -791,21 +888,23 @@ class ProjectionsService {
     }
 
     // 6. Active Unsold Virtual Inventory
-    final unreleasedLots = await (_db.select(_db.virtualInventoryLots)
-          ..where((tbl) => tbl.isReleased.equals(false)))
-        .get();
+    final unreleasedLots = await (_db.select(
+      _db.virtualInventoryLots,
+    )..where((tbl) => tbl.isReleased.equals(false))).get();
     var unsoldInventoryCostPaisa = 0;
     for (final lot in unreleasedLots) {
       unsoldInventoryCostPaisa += lot.costBasisPaisa;
     }
 
     // 7. Pending Deals count
-    final pendingDeals = await (_db.select(_db.deals)
-          ..where((tbl) =>
-              (tbl.status.equals(DealStatus.pendingSale.dbValue) |
-                  tbl.status.equals(DealStatus.pendingSale.name)) &
-              tbl.isReversed.equals(false)))
-        .get();
+    final pendingDeals =
+        await (_db.select(_db.deals)..where(
+              (tbl) =>
+                  (tbl.status.equals(DealStatus.pendingSale.dbValue) |
+                      tbl.status.equals(DealStatus.pendingSale.name)) &
+                  tbl.isReversed.equals(false),
+            ))
+            .get();
 
     return BusinessProfitAndLossProjection(
       fromDate: fromDate,
@@ -832,7 +931,10 @@ class ProjectionsService {
     BusinessDate? fromDate,
     BusinessDate? toDate,
   }) {
-    return _db.select(_db.sales).watch().asyncMap(
+    return _db
+        .select(_db.sales)
+        .watch()
+        .asyncMap(
           (_) => getBusinessProfitAndLoss(fromDate: fromDate, toDate: toDate),
         );
   }

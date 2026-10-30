@@ -13,7 +13,8 @@ import 'package:afridicoaldealererp/features/reports/providers/pending_sale_repo
 import 'package:afridicoaldealererp/features/reports/ui/pending_sale_report_screen.dart';
 import 'package:afridicoaldealererp/features/sales/ui/finalize_sale_screen.dart';
 
-class FakePendingSaleReportService extends Fake implements PendingSaleReportService {
+class FakePendingSaleReportService extends Fake
+    implements PendingSaleReportService {
   @override
   String generateCsvReport({
     required List<PendingSaleReportItem> items,
@@ -81,18 +82,31 @@ void main() {
   Widget createSubject() {
     return ProviderScope(
       overrides: [
-        pendingSaleReportServiceProvider.overrideWithValue(FakePendingSaleReportService()),
+        pendingSaleReportServiceProvider.overrideWithValue(
+          FakePendingSaleReportService(),
+        ),
         pendingSaleReportStreamProvider.overrideWith((ref, filter) {
           var items = [testItem1, testItem2, testItem3];
 
           if (filter.supplierPaymentStatus != null) {
-            items = items.where((i) => i.supplierPaymentStatus == filter.supplierPaymentStatus).toList();
+            items = items
+                .where(
+                  (i) =>
+                      i.supplierPaymentStatus == filter.supplierPaymentStatus,
+                )
+                .toList();
           }
 
           if (filter.searchQuery != null && filter.searchQuery!.isNotEmpty) {
-            items = items.where((i) =>
-                i.dealNumber.contains(filter.searchQuery!) ||
-                i.supplierName.toLowerCase().contains(filter.searchQuery!.toLowerCase())).toList();
+            items = items
+                .where(
+                  (i) =>
+                      i.dealNumber.contains(filter.searchQuery!) ||
+                      i.supplierName.toLowerCase().contains(
+                        filter.searchQuery!.toLowerCase(),
+                      ),
+                )
+                .toList();
           }
 
           return Stream.value((
@@ -103,61 +117,70 @@ void main() {
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(
-          body: PendingSalesReportScreen(),
-        ),
+        home: const Scaffold(body: PendingSalesReportScreen()),
       ),
     );
   }
 
-  testWidgets('renders screen header, guidance banner, and KPI summary metrics (CT-070)', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'renders screen header, guidance banner, and KPI summary metrics (CT-070)',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(createSubject());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
 
-    expect(find.text('Coal Pending-Sale Report (CT-070)'), findsOneWidget);
-    expect(find.textContaining('DT-02 & CT-070 Invariants'), findsOneWidget);
+      expect(find.text('Coal Pending-Sale Report (CT-070)'), findsOneWidget);
+      expect(find.textContaining('DT-02 & CT-070 Invariants'), findsOneWidget);
 
-    // KPI Cards
-    expect(find.text('UNSOLD LOADS'), findsOneWidget);
-    expect(find.text('3 Loads'), findsOneWidget);
-    expect(find.text('UNSOLD COAL WEIGHT'), findsOneWidget);
-    expect(find.text('90.00 MT'), findsOneWidget);
-    expect(find.text('TOTAL INVENTORY BASIS'), findsOneWidget);
-    expect(find.text('SUPPLIER PAYABLES'), findsOneWidget);
+      // KPI Cards
+      expect(find.text('UNSOLD LOADS'), findsOneWidget);
+      expect(find.text('3 Loads'), findsOneWidget);
+      expect(find.text('UNSOLD COAL WEIGHT'), findsOneWidget);
+      expect(find.text('90.00 MT'), findsOneWidget);
+      expect(find.text('TOTAL INVENTORY BASIS'), findsOneWidget);
+      expect(find.text('SUPPLIER PAYABLES'), findsOneWidget);
 
-    // Items list
-    expect(find.text('D-DSK-000001'), findsOneWidget);
-    expect(find.text('D-DSK-000002'), findsOneWidget);
-    expect(find.text('D-DSK-000003'), findsOneWidget);
-    expect(find.text('Supplier: Balochistan Mines Supplier'), findsNWidgets(2));
-    expect(find.text('Supplier: Khyber Coal Corporation'), findsOneWidget);
-    expect(find.text('Supplier Paid'), findsOneWidget);
-    expect(find.text('Supplier Partial'), findsOneWidget);
-    expect(find.text('Supplier Unpaid'), findsOneWidget);
-    expect(find.text('Complete Sale'), findsNWidgets(3));
-  });
+      // Items list
+      expect(find.text('D-DSK-000001'), findsOneWidget);
+      expect(find.text('D-DSK-000002'), findsOneWidget);
+      expect(find.text('D-DSK-000003'), findsOneWidget);
+      expect(
+        find.text('Supplier: Balochistan Mines Supplier'),
+        findsNWidgets(2),
+      );
+      expect(find.text('Supplier: Khyber Coal Corporation'), findsOneWidget);
+      expect(find.text('Supplier Paid'), findsOneWidget);
+      expect(find.text('Supplier Partial'), findsOneWidget);
+      expect(find.text('Supplier Unpaid'), findsOneWidget);
+      expect(find.text('Complete Sale'), findsNWidgets(3));
+    },
+  );
 
-  testWidgets('tapping Complete Sale CTA routes to FinalizeSaleScreen (CT-070 Acceptance)', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'tapping Complete Sale CTA routes to FinalizeSaleScreen (CT-070 Acceptance)',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(createSubject());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
 
-    // Tap first Complete Sale button
-    await tester.tap(find.text('Complete Sale').first);
-    await tester.pumpAndSettle();
+      // Tap first Complete Sale button
+      await tester.tap(find.text('Complete Sale').first);
+      await tester.pumpAndSettle();
 
-    // Verify FinalizeSaleScreen is pushed to navigation
-    expect(find.byType(FinalizeSaleScreen), findsOneWidget);
-  });
+      // Verify FinalizeSaleScreen is pushed to navigation
+      expect(find.byType(FinalizeSaleScreen), findsOneWidget);
+    },
+  );
 
-  testWidgets('filters pending sales by settlement status dropdown', (tester) async {
+  testWidgets('filters pending sales by settlement status dropdown', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -199,20 +222,26 @@ void main() {
     expect(find.text('D-DSK-000003'), findsNothing);
   });
 
-  testWidgets('export CSV button shows snackbar confirmation without mutations', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'export CSV button shows snackbar confirmation without mutations',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(createSubject());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
 
-    final exportBtn = find.byTooltip('Export CSV (Pure Read)');
-    expect(exportBtn, findsOneWidget);
+      final exportBtn = find.byTooltip('Export CSV (Pure Read)');
+      expect(exportBtn, findsOneWidget);
 
-    await tester.tap(exportBtn);
-    await tester.pump();
+      await tester.tap(exportBtn);
+      await tester.pump();
 
-    expect(find.textContaining('Exported 3 pending sale records to CSV'), findsOneWidget);
-  });
+      expect(
+        find.textContaining('Exported 3 pending sale records to CSV'),
+        findsOneWidget,
+      );
+    },
+  );
 }

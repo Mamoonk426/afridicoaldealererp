@@ -14,9 +14,14 @@ final dispatchReportServiceProvider = Provider<DispatchReportService>((ref) {
 });
 
 /// Reactive stream provider for the filtered dispatch & weighment report.
-final dispatchReportStreamProvider = StreamProvider.autoDispose.family<
-    ({List<DispatchWeighmentReportItem> items, DispatchWeighmentReportSummary summary}),
-    DispatchReportFilter>((ref, filter) {
-  final service = ref.watch(dispatchReportServiceProvider);
-  return service.watchDispatchReport(filter);
-});
+final dispatchReportStreamProvider = StreamProvider.autoDispose
+    .family<
+      ({
+        List<DispatchWeighmentReportItem> items,
+        DispatchWeighmentReportSummary summary,
+      }),
+      DispatchReportFilter
+    >((ref, filter) {
+      final service = ref.watch(dispatchReportServiceProvider);
+      return service.watchDispatchReport(filter);
+    });

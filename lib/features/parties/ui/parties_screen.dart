@@ -145,16 +145,30 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                       children: [
                         TextField(
                           controller: _searchController,
-                          onChanged: (val) => ref.read(partySearchQueryProvider.notifier).state = val,
+                          onChanged: (val) =>
+                              ref
+                                      .read(partySearchQueryProvider.notifier)
+                                      .state =
+                                  val,
                           decoration: InputDecoration(
-                            hintText: 'Search by party name, phone, or address...',
-                            prefixIcon: const Icon(LucideIcons.search, size: 18),
+                            hintText:
+                                'Search by party name, phone, or address...',
+                            prefixIcon: const Icon(
+                              LucideIcons.search,
+                              size: 18,
+                            ),
                             suffixIcon: _searchController.text.isNotEmpty
                                 ? IconButton(
                                     icon: const Icon(LucideIcons.x, size: 16),
                                     onPressed: () {
                                       _searchController.clear();
-                                      ref.read(partySearchQueryProvider.notifier).state = '';
+                                      ref
+                                              .read(
+                                                partySearchQueryProvider
+                                                    .notifier,
+                                              )
+                                              .state =
+                                          '';
                                     },
                                   )
                                 : null,
@@ -165,11 +179,26 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                           scrollDirection: Axis.horizontal,
                           child: Row(
                             children: [
-                              _buildRoleFilterChip(ref, null, 'All Roles', activeRole == null),
+                              _buildRoleFilterChip(
+                                ref,
+                                null,
+                                'All Roles',
+                                activeRole == null,
+                              ),
                               const SizedBox(width: 8),
-                              _buildRoleFilterChip(ref, 'supplier', 'Suppliers', activeRole == 'supplier'),
+                              _buildRoleFilterChip(
+                                ref,
+                                'supplier',
+                                'Suppliers',
+                                activeRole == 'supplier',
+                              ),
                               const SizedBox(width: 8),
-                              _buildRoleFilterChip(ref, 'customer', 'Customers', activeRole == 'customer'),
+                              _buildRoleFilterChip(
+                                ref,
+                                'customer',
+                                'Customers',
+                                activeRole == 'customer',
+                              ),
                             ],
                           ),
                         ),
@@ -180,16 +209,30 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                         Expanded(
                           child: TextField(
                             controller: _searchController,
-                            onChanged: (val) => ref.read(partySearchQueryProvider.notifier).state = val,
+                            onChanged: (val) =>
+                                ref
+                                        .read(partySearchQueryProvider.notifier)
+                                        .state =
+                                    val,
                             decoration: InputDecoration(
-                              hintText: 'Search by party name, phone, or address...',
-                              prefixIcon: const Icon(LucideIcons.search, size: 18),
+                              hintText:
+                                  'Search by party name, phone, or address...',
+                              prefixIcon: const Icon(
+                                LucideIcons.search,
+                                size: 18,
+                              ),
                               suffixIcon: _searchController.text.isNotEmpty
                                   ? IconButton(
                                       icon: const Icon(LucideIcons.x, size: 16),
                                       onPressed: () {
                                         _searchController.clear();
-                                        ref.read(partySearchQueryProvider.notifier).state = '';
+                                        ref
+                                                .read(
+                                                  partySearchQueryProvider
+                                                      .notifier,
+                                                )
+                                                .state =
+                                            '';
                                       },
                                     )
                                   : null,
@@ -197,11 +240,26 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                           ),
                         ),
                         const SizedBox(width: 16),
-                        _buildRoleFilterChip(ref, null, 'All Roles', activeRole == null),
+                        _buildRoleFilterChip(
+                          ref,
+                          null,
+                          'All Roles',
+                          activeRole == null,
+                        ),
                         const SizedBox(width: 8),
-                        _buildRoleFilterChip(ref, 'supplier', 'Suppliers', activeRole == 'supplier'),
+                        _buildRoleFilterChip(
+                          ref,
+                          'supplier',
+                          'Suppliers',
+                          activeRole == 'supplier',
+                        ),
                         const SizedBox(width: 8),
-                        _buildRoleFilterChip(ref, 'customer', 'Customers', activeRole == 'customer'),
+                        _buildRoleFilterChip(
+                          ref,
+                          'customer',
+                          'Customers',
+                          activeRole == 'customer',
+                        ),
                       ],
                     ),
             ),
@@ -221,7 +279,10 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                 ),
                 error: (err, _) => Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text('Error loading parties: $err', style: const TextStyle(color: ErpColors.error)),
+                  child: Text(
+                    'Error loading parties: $err',
+                    style: const TextStyle(color: ErpColors.error),
+                  ),
                 ),
                 data: (items) {
                   if (items.isEmpty) {
@@ -232,11 +293,13 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                     children: [
                       _buildTableHeader(),
                       const Divider(),
-                      ...items.map((party) => _PartyRow(
-                            key: ValueKey(party.id.value),
-                            party: party,
-                            onDelete: () => _deleteParty(party),
-                          )),
+                      ...items.map(
+                        (party) => _PartyRow(
+                          key: ValueKey(party.id.value),
+                          party: party,
+                          onDelete: () => _deleteParty(party),
+                        ),
+                      ),
                     ],
                   );
                 },
@@ -248,11 +311,17 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
     );
   }
 
-  Widget _buildRoleFilterChip(WidgetRef ref, String? role, String label, bool isSelected) {
+  Widget _buildRoleFilterChip(
+    WidgetRef ref,
+    String? role,
+    String label,
+    bool isSelected,
+  ) {
     return FilterChip(
       label: Text(label),
       selected: isSelected,
-      onSelected: (_) => ref.read(partyRoleFilterProvider.notifier).state = role,
+      onSelected: (_) =>
+          ref.read(partyRoleFilterProvider.notifier).state = role,
     );
   }
 
@@ -261,11 +330,62 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
       padding: EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Expanded(flex: 3, child: Text('PARTY & CONTACT', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: ErpColors.muted))),
-          Expanded(flex: 3, child: Text('ADDRESS & NOTES', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: ErpColors.muted))),
-          Expanded(flex: 2, child: Text('ROLES', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: ErpColors.muted))),
-          Expanded(flex: 2, child: Text('SIGNED NET BALANCE', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: ErpColors.muted))),
-          SizedBox(width: 96, child: Text('ACTIONS', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: ErpColors.muted), textAlign: TextAlign.end)),
+          Expanded(
+            flex: 3,
+            child: Text(
+              'PARTY & CONTACT',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: ErpColors.muted,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              'ADDRESS & NOTES',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: ErpColors.muted,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              'ROLES',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: ErpColors.muted,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              'SIGNED NET BALANCE',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: ErpColors.muted,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 96,
+            child: Text(
+              'ACTIONS',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: ErpColors.muted,
+              ),
+              textAlign: TextAlign.end,
+            ),
+          ),
         ],
       ),
     );
@@ -287,7 +407,11 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
           SizedBox(height: 12),
           Text(
             'No matching trading parties found',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: ErpColors.charcoal,
+            ),
           ),
           SizedBox(height: 4),
           Text(
@@ -301,11 +425,7 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
 }
 
 class _PartyRow extends ConsumerWidget {
-  const _PartyRow({
-    super.key,
-    required this.party,
-    required this.onDelete,
-  });
+  const _PartyRow({super.key, required this.party, required this.onDelete});
 
   final Party party;
   final VoidCallback onDelete;
@@ -326,9 +446,18 @@ class _PartyRow extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(party.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                Text(
+                  party.name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(party.phone ?? 'No phone', style: const TextStyle(fontSize: 12, color: ErpColors.muted)),
+                Text(
+                  party.phone ?? 'No phone',
+                  style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                ),
               ],
             ),
           ),
@@ -339,10 +468,23 @@ class _PartyRow extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(party.address ?? 'No address', style: const TextStyle(fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  party.address ?? 'No address',
+                  style: const TextStyle(fontSize: 13),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 if (party.notes != null && party.notes!.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(party.notes!, style: const TextStyle(fontSize: 12, color: ErpColors.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(
+                    party.notes!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: ErpColors.muted,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ],
             ),
@@ -357,7 +499,8 @@ class _PartyRow extends ConsumerWidget {
               children: [
                 if (party.isSupplier) _buildTag('Supplier', ErpColors.info),
                 if (party.isCustomer) _buildTag('Customer', ErpColors.success),
-                if (party.isTransporter) _buildTag('Transporter', ErpColors.amber),
+                if (party.isTransporter)
+                  _buildTag('Transporter', ErpColors.amber),
                 if (party.isMiner) _buildTag('Miner', ErpColors.slate),
               ],
             ),
@@ -380,10 +523,15 @@ class _PartyRow extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 IconButton(
-                  icon: const Icon(LucideIcons.bookOpen, size: 16, color: ErpColors.navy),
+                  icon: const Icon(
+                    LucideIcons.bookOpen,
+                    size: 16,
+                    color: ErpColors.navy,
+                  ),
                   visualDensity: VisualDensity.compact,
                   tooltip: 'View Ledger Statement',
-                  onPressed: () => PartyLedgerDialog.show(context, party: party),
+                  onPressed: () =>
+                      PartyLedgerDialog.show(context, party: party),
                 ),
                 IconButton(
                   icon: const Icon(LucideIcons.pencil, size: 16),
@@ -392,7 +540,11 @@ class _PartyRow extends ConsumerWidget {
                   onPressed: () => PartyFormDialog.show(context, party: party),
                 ),
                 IconButton(
-                  icon: const Icon(LucideIcons.trash2, size: 16, color: ErpColors.error),
+                  icon: const Icon(
+                    LucideIcons.trash2,
+                    size: 16,
+                    color: ErpColors.error,
+                  ),
                   visualDensity: VisualDensity.compact,
                   tooltip: 'Delete Party',
                   onPressed: onDelete,
@@ -413,13 +565,23 @@ class _PartyRow extends ConsumerWidget {
         borderRadius: BorderRadius.circular(4),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
-      child: Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color)),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
     );
   }
 
   Widget _buildSignedBalanceDisplay(PartyBalanceProjection? balance) {
     if (balance == null) {
-      return const Text('PKR 0.00', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13));
+      return const Text(
+        'PKR 0.00',
+        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+      );
     }
 
     final pkr = balance.signedNetBalance;
@@ -429,29 +591,34 @@ class _PartyRow extends ConsumerWidget {
     final color = isPositive
         ? ErpColors.success
         : isNegative
-            ? ErpColors.error
-            : ErpColors.charcoal;
+        ? ErpColors.error
+        : ErpColors.charcoal;
 
-    final label = isPositive
-        ? '+${pkr.formatPkr()}'
-        : pkr.formatPkr();
+    final label = isPositive ? '+${pkr.formatPkr()}' : pkr.formatPkr();
 
     final subtext = isPositive
         ? 'Receivable (Owed to us)'
         : isNegative
-            ? 'Payable (We owe)'
-            : 'Settled';
+        ? 'Payable (We owe)'
+        : 'Settled';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: color),
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
+            color: color,
+          ),
         ),
         Text(
           subtext,
-          style: TextStyle(fontSize: 11, color: isPositive || isNegative ? color : ErpColors.muted),
+          style: TextStyle(
+            fontSize: 11,
+            color: isPositive || isNegative ? color : ErpColors.muted,
+          ),
         ),
       ],
     );

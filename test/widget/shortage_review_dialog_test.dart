@@ -31,8 +31,7 @@ class MockDeliveryServiceForShortageReview implements DeliveryService {
   Future<DeliveryRecord> confirmDelivery({
     required DeliveryDraft draft,
     OperationId? operationId,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<List<DeliveryRecord>> getAllDeliveries() async => [];
@@ -44,7 +43,8 @@ class MockDeliveryServiceForShortageReview implements DeliveryService {
   Stream<List<DeliveryRecord>> watchAllDeliveries() => Stream.value([]);
 
   @override
-  Stream<DeliveryRecord?> watchDeliveryForDeal(DealId dealId) => Stream.value(null);
+  Stream<DeliveryRecord?> watchDeliveryForDeal(DealId dealId) =>
+      Stream.value(null);
 }
 
 void main() {
@@ -102,83 +102,101 @@ void main() {
     Widget createSubject() {
       return ProviderScope(
         overrides: [
-          dealAggregateProvider(dealId).overrideWith((ref) => Future.value(testAggregate)),
+          dealAggregateProvider(dealId)
+              .overrideWith((ref) => Future.value(testAggregate)),
           deliveryServiceProvider.overrideWithValue(mockService),
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: ShortageReviewDialog(
-              dealId: dealId,
-              delivery: testDelivery,
-            ),
+            body: ShortageReviewDialog(dealId: dealId, delivery: testDelivery),
           ),
         ),
       );
     }
 
-    testWidgets('renders weight comparison, attributable cost, and policy notice (CT-063)', (tester) async {
-      tester.view.physicalSize = const Size(1200, 1000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+    testWidgets(
+      'renders weight comparison, attributable cost, and policy notice (CT-063)',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 1000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      await tester.pumpWidget(createSubject());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createSubject());
+        await tester.pumpAndSettle();
 
-      // Header check
-      expect(find.text('Shortage Review & Approval'), findsOneWidget);
-      expect(find.textContaining('D-DSK-000042'), findsOneWidget);
+        // Header check
+        expect(find.text('Shortage Review & Approval'), findsOneWidget);
+        expect(find.textContaining('D-DSK-000042'), findsOneWidget);
 
-      // Weight Comparison
-      expect(find.text('Loaded Purchase Weight'), findsOneWidget);
-      expect(find.textContaining('40.000 MT'), findsOneWidget);
-      expect(find.text('Verified Delivered Weight'), findsOneWidget);
-      expect(find.textContaining('38.000 MT'), findsOneWidget);
-      expect(find.text('Transit Shortage'), findsOneWidget);
-      expect(find.textContaining('-2.000 MT'), findsOneWidget);
+        // Weight Comparison
+        expect(find.text('Loaded Purchase Weight'), findsOneWidget);
+        expect(find.textContaining('40.000 MT'), findsOneWidget);
+        expect(find.text('Verified Delivered Weight'), findsOneWidget);
+        expect(find.textContaining('38.000 MT'), findsOneWidget);
+        expect(find.text('Transit Shortage'), findsOneWidget);
+        expect(find.textContaining('-2.000 MT'), findsOneWidget);
 
-      // Cost Basis & Attributable Loss (2 MT * 35,000 = Rs. 70,000)
-      expect(find.text('Purchase Cost Basis (Rate / MT)'), findsOneWidget);
-      expect(find.textContaining('35,000'), findsWidgets);
-      expect(find.text('Attributable Shortage Loss'), findsOneWidget);
-      expect(find.textContaining('70,000'), findsOneWidget);
+        // Cost Basis & Attributable Loss (2 MT * 35,000 = Rs. 70,000)
+        expect(find.text('Purchase Cost Basis (Rate / MT)'), findsOneWidget);
+        expect(find.textContaining('35,000'), findsWidgets);
+        expect(find.text('Attributable Shortage Loss'), findsOneWidget);
+        expect(find.textContaining('70,000'), findsOneWidget);
 
-      // Policy Notice
-      expect(find.textContaining('Dealer bears physical weighbridge shortage'), findsOneWidget);
-      expect(find.textContaining('Supplier and customer balances remain strictly unchanged'), findsOneWidget);
+        // Policy Notice
+        expect(
+          find.textContaining('Dealer bears physical weighbridge shortage'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining(
+            'Supplier and customer balances remain strictly unchanged',
+          ),
+          findsOneWidget,
+        );
 
-      // Approval Button
-      expect(find.text('Approve & Post Shortage Voucher'), findsOneWidget);
-    });
+        // Approval Button
+        expect(find.text('Approve & Post Shortage Voucher'), findsOneWidget);
+      },
+    );
 
-    testWidgets('approving invokes approveShortage on DeliveryService with notes and date (CT-064)', (tester) async {
-      tester.view.physicalSize = const Size(1200, 1000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+    testWidgets(
+      'approving invokes approveShortage on DeliveryService with notes and date (CT-064)',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 1000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      await tester.pumpWidget(createSubject());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createSubject());
+        await tester.pumpAndSettle();
 
-      // Enter notes
-      final notesField = find.byType(TextField);
-      expect(notesField, findsOneWidget);
-      await tester.enterText(notesField, 'Weighbridge tolerance exceeded. Approved by owner.');
+        // Enter notes
+        final notesField = find.byType(TextField);
+        expect(notesField, findsOneWidget);
+        await tester.enterText(
+          notesField,
+          'Weighbridge tolerance exceeded. Approved by owner.',
+        );
 
-      // Tap Approve & Post
-      final approveButton = find.text('Approve & Post Shortage Voucher');
-      await tester.ensureVisible(approveButton);
-      await tester.pumpAndSettle();
-      await tester.tap(approveButton);
-      await tester.pumpAndSettle();
+        // Tap Approve & Post
+        final approveButton = find.text('Approve & Post Shortage Voucher');
+        await tester.ensureVisible(approveButton);
+        await tester.pumpAndSettle();
+        await tester.tap(approveButton);
+        await tester.pumpAndSettle();
 
-      expect(mockService.capturedDeliveryId, equals(deliveryId));
-      expect(mockService.capturedReviewDate, equals(BusinessDate.today()));
-      expect(mockService.capturedNotes, equals('Weighbridge tolerance exceeded. Approved by owner.'));
-    });
+        expect(mockService.capturedDeliveryId, equals(deliveryId));
+        expect(mockService.capturedReviewDate, equals(BusinessDate.today()));
+        expect(
+          mockService.capturedNotes,
+          equals('Weighbridge tolerance exceeded. Approved by owner.'),
+        );
+      },
+    );
   });
 }

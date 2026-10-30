@@ -31,7 +31,9 @@ class IsolatedRestoreService {
     final manifest = package.manifest;
     final payload = package.payload;
 
-    diagnostics.add('Initiating isolated restore verification for snapshot ${manifest.snapshotId}...');
+    diagnostics.add(
+      'Initiating isolated restore verification for snapshot ${manifest.snapshotId}...',
+    );
 
     // 1. Validate manifest checksum if present
     if (manifest.manifestChecksumSha256 != null) {
@@ -56,7 +58,8 @@ class IsolatedRestoreService {
     }
 
     // 2. Validate payload SHA-256 checksum
-    final computedPayloadChecksum = PostgresBackupPackage.calculatePayloadChecksum(payload);
+    final computedPayloadChecksum =
+        PostgresBackupPackage.calculatePayloadChecksum(payload);
     if (computedPayloadChecksum != manifest.payloadChecksumSha256) {
       return IsolatedRestoreVerificationResult(
         isSuccess: false,
@@ -90,10 +93,13 @@ class IsolatedRestoreService {
         glIsBalanced: false,
         verificationTimestamp: timestamp,
         diagnostics: diagnostics,
-        errorMessage: 'Security violation: snapshot contains plaintext credentials: $leaks',
+        errorMessage:
+            'Security violation: snapshot contains plaintext credentials: $leaks',
       );
     }
-    diagnostics.add('Credential hygiene verified (no passwords, PIN hashes, or secrets).');
+    diagnostics.add(
+      'Credential hygiene verified (no passwords, PIN hashes, or secrets).',
+    );
 
     // 4. Verify payload pre-restore double-entry balance
     final preTotals = payload.calculateJournalTotals();
@@ -110,7 +116,8 @@ class IsolatedRestoreService {
         glIsBalanced: false,
         verificationTimestamp: timestamp,
         diagnostics: diagnostics,
-        errorMessage: 'Unbalanced journal lines in snapshot payload (Debits: ${preTotals.totalDebits}, Credits: ${preTotals.totalCredits}).',
+        errorMessage:
+            'Unbalanced journal lines in snapshot payload (Debits: ${preTotals.totalDebits}, Credits: ${preTotals.totalCredits}).',
       );
     }
     diagnostics.add('Pre-restore double-entry ledger balance verified.');
@@ -120,62 +127,86 @@ class IsolatedRestoreService {
     final db = sandboxDb ?? AppDatabase.forTesting(NativeDatabase.memory());
 
     try {
-      diagnostics.add('Populating isolated sandbox database tables in dependency order...');
+      diagnostics.add(
+        'Populating isolated sandbox database tables in dependency order...',
+      );
 
       // Hydrate sandbox database inside a transaction
       await db.transaction(() async {
         // Dealer Profile
         if (payload.dealerProfile != null) {
           final dp = payload.dealerProfile!;
-          await db.into(db.dealerProfiles).insert(
+          await db
+              .into(db.dealerProfiles)
+              .insert(
                 DealerProfilesCompanion.insert(
                   id: dp['id']?.toString() ?? manifest.dealerId,
-                  businessName: dp['businessName']?.toString() ?? manifest.dealerBusinessName,
+                  businessName:
+                      dp['businessName']?.toString() ??
+                      manifest.dealerBusinessName,
                   contactPhone: drift.Value(dp['contactPhone']?.toString()),
                   address: drift.Value(dp['address']?.toString()),
                   currency: drift.Value(dp['currency']?.toString() ?? 'PKR'),
                   weightUnit: drift.Value(dp['weightUnit']?.toString() ?? 'MT'),
-                  createdAt: DateTime.tryParse(dp['createdAt']?.toString() ?? '') ?? DateTime.now(),
-                  updatedAt: DateTime.tryParse(dp['updatedAt']?.toString() ?? '') ?? DateTime.now(),
+                  createdAt:
+                      DateTime.tryParse(dp['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
+                  updatedAt:
+                      DateTime.tryParse(dp['updatedAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // Devices
         for (final d in payload.devices) {
-          await db.into(db.devices).insert(
+          await db
+              .into(db.devices)
+              .insert(
                 DevicesCompanion.insert(
                   id: d['id']?.toString() ?? '',
                   deviceUuid: d['deviceUuid']?.toString() ?? '',
                   devicePrefix: d['devicePrefix']?.toString() ?? '',
-                  nextDealSeq: drift.Value((d['nextDealSeq'] as num?)?.toInt() ?? 1),
+                  nextDealSeq: drift.Value(
+                    (d['nextDealSeq'] as num?)?.toInt() ?? 1,
+                  ),
                   isActive: drift.Value(d['isActive'] == true),
-                  createdAt: DateTime.tryParse(d['createdAt']?.toString() ?? '') ?? DateTime.now(),
+                  createdAt:
+                      DateTime.tryParse(d['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // System Settings
         for (final s in payload.systemSettings) {
-          await db.into(db.systemSettings).insert(
+          await db
+              .into(db.systemSettings)
+              .insert(
                 SystemSettingsCompanion.insert(
                   key: s['key']?.toString() ?? '',
                   value: s['value']?.toString() ?? '',
-                  updatedAt: DateTime.tryParse(s['updatedAt']?.toString() ?? '') ?? DateTime.now(),
+                  updatedAt:
+                      DateTime.tryParse(s['updatedAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // Accounting Periods
         for (final ap in payload.accountingPeriods) {
-          await db.into(db.accountingPeriods).insert(
+          await db
+              .into(db.accountingPeriods)
+              .insert(
                 AccountingPeriodsCompanion.insert(
                   id: ap['id']?.toString() ?? '',
                   periodName: ap['periodName']?.toString() ?? '',
                   startDate: ap['startDate']?.toString() ?? '',
                   endDate: ap['endDate']?.toString() ?? '',
                   isClosed: drift.Value(ap['isClosed'] == true),
-                  closedAt: drift.Value(DateTime.tryParse(ap['closedAt']?.toString() ?? '')),
+                  closedAt: drift.Value(
+                    DateTime.tryParse(ap['closedAt']?.toString() ?? ''),
+                  ),
                   closedBy: drift.Value(ap['closedBy']?.toString()),
                 ),
               );
@@ -183,7 +214,9 @@ class IsolatedRestoreService {
 
         // Parties
         for (final p in payload.parties) {
-          await db.into(db.parties).insert(
+          await db
+              .into(db.parties)
+              .insert(
                 PartiesCompanion.insert(
                   id: p['id']?.toString() ?? '',
                   dealerId: p['dealerId']?.toString() ?? manifest.dealerId,
@@ -197,43 +230,61 @@ class IsolatedRestoreService {
                   isCustomer: drift.Value(p['isCustomer'] == true),
                   isTransporter: drift.Value(p['isTransporter'] == true),
                   isMiner: drift.Value(p['isMiner'] == true),
-                  createdAt: DateTime.tryParse(p['createdAt']?.toString() ?? '') ?? DateTime.now(),
-                  updatedAt: DateTime.tryParse(p['updatedAt']?.toString() ?? '') ?? DateTime.now(),
+                  createdAt:
+                      DateTime.tryParse(p['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
+                  updatedAt:
+                      DateTime.tryParse(p['updatedAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // Trucks
         for (final tr in payload.trucks) {
-          await db.into(db.trucks).insert(
+          await db
+              .into(db.trucks)
+              .insert(
                 TrucksCompanion.insert(
                   id: tr['id']?.toString() ?? '',
                   plateNumber: tr['plateNumber']?.toString() ?? '',
                   notes: drift.Value(tr['notes']?.toString()),
-                  archivedAt: drift.Value(DateTime.tryParse(tr['archivedAt']?.toString() ?? '')),
-                  createdAt: DateTime.tryParse(tr['createdAt']?.toString() ?? '') ?? DateTime.now(),
+                  archivedAt: drift.Value(
+                    DateTime.tryParse(tr['archivedAt']?.toString() ?? ''),
+                  ),
+                  createdAt:
+                      DateTime.tryParse(tr['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // Drivers
         for (final dr in payload.drivers) {
-          await db.into(db.drivers).insert(
+          await db
+              .into(db.drivers)
+              .insert(
                 DriversCompanion.insert(
                   id: dr['id']?.toString() ?? '',
                   name: dr['name']?.toString() ?? '',
                   phone: drift.Value(dr['phone']?.toString()),
                   cnic: drift.Value(dr['cnic']?.toString()),
                   notes: drift.Value(dr['notes']?.toString()),
-                  archivedAt: drift.Value(DateTime.tryParse(dr['archivedAt']?.toString() ?? '')),
-                  createdAt: DateTime.tryParse(dr['createdAt']?.toString() ?? '') ?? DateTime.now(),
+                  archivedAt: drift.Value(
+                    DateTime.tryParse(dr['archivedAt']?.toString() ?? ''),
+                  ),
+                  createdAt:
+                      DateTime.tryParse(dr['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // Bank Accounts
         for (final b in payload.bankAccounts) {
-          await db.into(db.bankAccounts).insert(
+          await db
+              .into(db.bankAccounts)
+              .insert(
                 BankAccountsCompanion.insert(
                   id: b['id']?.toString() ?? '',
                   dealerId: b['dealerId']?.toString() ?? manifest.dealerId,
@@ -244,14 +295,18 @@ class IsolatedRestoreService {
                   iban: drift.Value(b['iban']?.toString()),
                   branchName: drift.Value(b['branchName']?.toString()),
                   isSystemCash: drift.Value(b['isSystemCash'] == true),
-                  createdAt: DateTime.tryParse(b['createdAt']?.toString() ?? '') ?? DateTime.now(),
+                  createdAt:
+                      DateTime.tryParse(b['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // Deals
         for (final d in payload.deals) {
-          await db.into(db.deals).insert(
+          await db
+              .into(db.deals)
+              .insert(
                 DealsCompanion.insert(
                   id: d['id']?.toString() ?? '',
                   dealerId: d['dealerId']?.toString() ?? manifest.dealerId,
@@ -262,16 +317,24 @@ class IsolatedRestoreService {
                   isReversed: drift.Value(d['isReversed'] == true),
                   reversalReason: drift.Value(d['reversalReason']?.toString()),
                   reversalDealId: drift.Value(d['reversalDealId']?.toString()),
-                  createdAt: DateTime.tryParse(d['createdAt']?.toString() ?? '') ?? DateTime.now(),
-                  updatedAt: DateTime.tryParse(d['updatedAt']?.toString() ?? '') ?? DateTime.now(),
-                  closedAt: drift.Value(DateTime.tryParse(d['closedAt']?.toString() ?? '')),
+                  createdAt:
+                      DateTime.tryParse(d['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
+                  updatedAt:
+                      DateTime.tryParse(d['updatedAt']?.toString() ?? '') ??
+                      DateTime.now(),
+                  closedAt: drift.Value(
+                    DateTime.tryParse(d['closedAt']?.toString() ?? ''),
+                  ),
                 ),
               );
         }
 
         // Purchases
         for (final p in payload.purchases) {
-          await db.into(db.purchases).insert(
+          await db
+              .into(db.purchases)
+              .insert(
                 PurchasesCompanion.insert(
                   id: p['id']?.toString() ?? '',
                   dealId: p['dealId']?.toString() ?? '',
@@ -279,19 +342,25 @@ class IsolatedRestoreService {
                   truckId: drift.Value(p['truckId']?.toString()),
                   driverId: drift.Value(p['driverId']?.toString()),
                   purchaseDate: p['purchaseDate']?.toString() ?? '',
-                  purchasedWeightKg: (p['purchasedWeightKg'] as num?)?.toInt() ?? 0,
+                  purchasedWeightKg:
+                      (p['purchasedWeightKg'] as num?)?.toInt() ?? 0,
                   ratePaisaPerMt: (p['ratePaisaPerMt'] as num?)?.toInt() ?? 0,
-                  totalAmountPaisa: (p['totalAmountPaisa'] as num?)?.toInt() ?? 0,
+                  totalAmountPaisa:
+                      (p['totalAmountPaisa'] as num?)?.toInt() ?? 0,
                   mineName: drift.Value(p['mineName']?.toString()),
                   status: p['status']?.toString() ?? 'draft',
-                  createdAt: DateTime.tryParse(p['createdAt']?.toString() ?? '') ?? DateTime.now(),
+                  createdAt:
+                      DateTime.tryParse(p['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // Sales
         for (final s in payload.sales) {
-          await db.into(db.sales).insert(
+          await db
+              .into(db.sales)
+              .insert(
                 SalesCompanion.insert(
                   id: s['id']?.toString() ?? '',
                   dealId: s['dealId']?.toString() ?? '',
@@ -299,59 +368,85 @@ class IsolatedRestoreService {
                   saleDate: s['saleDate']?.toString() ?? '',
                   soldWeightKg: (s['soldWeightKg'] as num?)?.toInt() ?? 0,
                   ratePaisaPerMt: (s['ratePaisaPerMt'] as num?)?.toInt() ?? 0,
-                  totalAmountPaisa: (s['totalAmountPaisa'] as num?)?.toInt() ?? 0,
+                  totalAmountPaisa:
+                      (s['totalAmountPaisa'] as num?)?.toInt() ?? 0,
                   mineNo: drift.Value(s['mineNo']?.toString()),
                   status: s['status']?.toString() ?? 'draft',
                   paymentStatus: s['paymentStatus']?.toString() ?? 'unpaid',
-                  createdAt: DateTime.tryParse(s['createdAt']?.toString() ?? '') ?? DateTime.now(),
+                  createdAt:
+                      DateTime.tryParse(s['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // Weighments
         for (final w in payload.weighments) {
-          await db.into(db.weighments).insert(
+          await db
+              .into(db.weighments)
+              .insert(
                 WeighmentsCompanion.insert(
                   id: w['id']?.toString() ?? '',
                   dealId: w['dealId']?.toString() ?? '',
-                  grossWeightKg: drift.Value((w['grossWeightKg'] as num?)?.toInt()),
-                  tareWeightKg: drift.Value((w['tareWeightKg'] as num?)?.toInt()),
+                  grossWeightKg: drift.Value(
+                    (w['grossWeightKg'] as num?)?.toInt(),
+                  ),
+                  tareWeightKg: drift.Value(
+                    (w['tareWeightKg'] as num?)?.toInt(),
+                  ),
                   netWeightKg: (w['netWeightKg'] as num?)?.toInt() ?? 0,
-                  shortageKg: drift.Value((w['shortageKg'] as num?)?.toInt() ?? 0),
+                  shortageKg: drift.Value(
+                    (w['shortageKg'] as num?)?.toInt() ?? 0,
+                  ),
                   weighmentDate: w['weighmentDate']?.toString() ?? '',
                   scaleName: drift.Value(w['scaleName']?.toString()),
                   slipNumber: drift.Value(w['slipNumber']?.toString()),
-                  createdAt: DateTime.tryParse(w['createdAt']?.toString() ?? '') ?? DateTime.now(),
+                  createdAt:
+                      DateTime.tryParse(w['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // Virtual Inventory Lots
         for (final v in payload.virtualInventoryLots) {
-          await db.into(db.virtualInventoryLots).insert(
+          await db
+              .into(db.virtualInventoryLots)
+              .insert(
                 VirtualInventoryLotsCompanion.insert(
                   id: v['id']?.toString() ?? '',
                   dealId: v['dealId']?.toString() ?? '',
                   weightKg: (v['weightKg'] as num?)?.toInt() ?? 0,
                   costBasisPaisa: (v['costBasisPaisa'] as num?)?.toInt() ?? 0,
                   isReleased: drift.Value(v['isReleased'] == true),
-                  releasedAt: drift.Value(DateTime.tryParse(v['releasedAt']?.toString() ?? '')),
-                  cogsAmountPaisa: drift.Value((v['cogsAmountPaisa'] as num?)?.toInt()),
-                  createdAt: DateTime.tryParse(v['createdAt']?.toString() ?? '') ?? DateTime.now(),
+                  releasedAt: drift.Value(
+                    DateTime.tryParse(v['releasedAt']?.toString() ?? ''),
+                  ),
+                  cogsAmountPaisa: drift.Value(
+                    (v['cogsAmountPaisa'] as num?)?.toInt(),
+                  ),
+                  createdAt:
+                      DateTime.tryParse(v['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // Payment Vouchers
         for (final pv in payload.paymentVouchers) {
-          await db.into(db.paymentVouchers).insert(
+          await db
+              .into(db.paymentVouchers)
+              .insert(
                 PaymentVouchersCompanion.insert(
                   id: pv['id']?.toString() ?? '',
                   operationId: pv['operationId']?.toString() ?? '',
                   dealerId: pv['dealerId']?.toString() ?? manifest.dealerId,
-                  voucherType: pv['voucherType']?.toString() ?? 'party_payment_made',
+                  voucherType:
+                      pv['voucherType']?.toString() ?? 'party_payment_made',
                   accountId: pv['accountId']?.toString() ?? '',
-                  destinationAccountId: drift.Value(pv['destinationAccountId']?.toString()),
+                  destinationAccountId: drift.Value(
+                    pv['destinationAccountId']?.toString(),
+                  ),
                   partyId: drift.Value(pv['partyId']?.toString()),
                   dealId: drift.Value(pv['dealId']?.toString()),
                   amountPaisa: (pv['amountPaisa'] as num?)?.toInt() ?? 0,
@@ -359,31 +454,40 @@ class IsolatedRestoreService {
                   notes: drift.Value(pv['notes']?.toString()),
                   isReversed: drift.Value(pv['isReversed'] == true),
                   reversalOfId: drift.Value(pv['reversalOfId']?.toString()),
-                  createdAt: DateTime.tryParse(pv['createdAt']?.toString() ?? '') ?? DateTime.now(),
+                  createdAt:
+                      DateTime.tryParse(pv['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // Expense Vouchers
         for (final ev in payload.expenseVouchers) {
-          await db.into(db.expenseVouchers).insert(
+          await db
+              .into(db.expenseVouchers)
+              .insert(
                 ExpenseVouchersCompanion.insert(
                   id: ev['id']?.toString() ?? '',
                   operationId: ev['operationId']?.toString() ?? '',
                   dealerId: ev['dealerId']?.toString() ?? manifest.dealerId,
                   accountId: ev['accountId']?.toString() ?? '',
-                  totalAmountPaisa: (ev['totalAmountPaisa'] as num?)?.toInt() ?? 0,
+                  totalAmountPaisa:
+                      (ev['totalAmountPaisa'] as num?)?.toInt() ?? 0,
                   expenseDate: ev['expenseDate']?.toString() ?? '',
                   description: drift.Value(ev['description']?.toString()),
                   isReversed: drift.Value(ev['isReversed'] == true),
-                  createdAt: DateTime.tryParse(ev['createdAt']?.toString() ?? '') ?? DateTime.now(),
+                  createdAt:
+                      DateTime.tryParse(ev['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // Expense Lines
         for (final el in payload.expenseLines) {
-          await db.into(db.expenseLines).insert(
+          await db
+              .into(db.expenseLines)
+              .insert(
                 ExpenseLinesCompanion.insert(
                   id: el['id']?.toString() ?? '',
                   expenseVoucherId: el['expenseVoucherId']?.toString() ?? '',
@@ -397,7 +501,9 @@ class IsolatedRestoreService {
 
         // Owner Drawings
         for (final od in payload.ownerDrawings) {
-          await db.into(db.ownerDrawings).insert(
+          await db
+              .into(db.ownerDrawings)
+              .insert(
                 OwnerDrawingsCompanion.insert(
                   id: od['id']?.toString() ?? '',
                   operationId: od['operationId']?.toString() ?? '',
@@ -407,38 +513,65 @@ class IsolatedRestoreService {
                   drawingDate: od['drawingDate']?.toString() ?? '',
                   notes: drift.Value(od['notes']?.toString()),
                   isReversed: drift.Value(od['isReversed'] == true),
-                  createdAt: DateTime.tryParse(od['createdAt']?.toString() ?? '') ?? DateTime.now(),
+                  createdAt:
+                      DateTime.tryParse(od['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // Journal Entries
         for (final je in payload.journalEntries) {
-          await db.into(db.journalEntries).insert(
+          await db
+              .into(db.journalEntries)
+              .insert(
                 JournalEntriesCompanion.insert(
                   id: je['id']?.toString() ?? '',
                   operationId: je['operationId']?.toString() ?? '',
                   accountingDate: je['accountingDate']?.toString() ?? '',
                   memo: drift.Value(je['memo']?.toString()),
-                  reversalOfEntryId: drift.Value(je['reversalOfEntryId']?.toString()),
+                  reversalOfEntryId: drift.Value(
+                    je['reversalOfEntryId']?.toString(),
+                  ),
                   isReversed: drift.Value(je['isReversed'] == true),
-                  createdAt: DateTime.tryParse(je['createdAt']?.toString() ?? '') ?? DateTime.now(),
+                  createdAt:
+                      DateTime.tryParse(je['createdAt']?.toString() ?? '') ??
+                      DateTime.now(),
                 ),
               );
         }
 
         // Journal Lines
         for (final jl in payload.journalLines) {
-          final debit = (jl['debitPaisa'] ?? jl['debit_paisa'] ?? jl['debitAmount'] ?? 0) as num;
-          final credit = (jl['creditPaisa'] ?? jl['credit_paisa'] ?? jl['creditAmount'] ?? 0) as num;
+          final debit =
+              (jl['debitPaisa'] ?? jl['debit_paisa'] ?? jl['debitAmount'] ?? 0)
+                  as num;
+          final credit =
+              (jl['creditPaisa'] ??
+                      jl['credit_paisa'] ??
+                      jl['creditAmount'] ??
+                      0)
+                  as num;
 
-          await db.into(db.journalLines).insert(
+          await db
+              .into(db.journalLines)
+              .insert(
                 JournalLinesCompanion.insert(
                   id: jl['id']?.toString() ?? '',
-                  entryId: jl['entryId']?.toString() ?? jl['entry_id']?.toString() ?? '',
-                  accountId: drift.Value(jl['accountId']?.toString() ?? jl['account_id']?.toString()),
-                  partyId: drift.Value(jl['partyId']?.toString() ?? jl['party_id']?.toString()),
-                  accountType: jl['accountType']?.toString() ?? jl['account_type']?.toString() ?? 'asset',
+                  entryId:
+                      jl['entryId']?.toString() ??
+                      jl['entry_id']?.toString() ??
+                      '',
+                  accountId: drift.Value(
+                    jl['accountId']?.toString() ?? jl['account_id']?.toString(),
+                  ),
+                  partyId: drift.Value(
+                    jl['partyId']?.toString() ?? jl['party_id']?.toString(),
+                  ),
+                  accountType:
+                      jl['accountType']?.toString() ??
+                      jl['account_type']?.toString() ??
+                      'asset',
                   debitPaisa: drift.Value(debit.toInt()),
                   creditPaisa: drift.Value(credit.toInt()),
                   memo: drift.Value(jl['memo']?.toString()),
@@ -455,10 +588,14 @@ class IsolatedRestoreService {
       final dealsCount = (await db.select(db.deals).get()).length;
       final purchasesCount = (await db.select(db.purchases).get()).length;
       final salesCount = (await db.select(db.sales).get()).length;
-      final paymentVouchersCount = (await db.select(db.paymentVouchers).get()).length;
-      final expenseVouchersCount = (await db.select(db.expenseVouchers).get()).length;
-      final ownerDrawingsCount = (await db.select(db.ownerDrawings).get()).length;
-      final journalEntriesCount = (await db.select(db.journalEntries).get()).length;
+      final paymentVouchersCount =
+          (await db.select(db.paymentVouchers).get()).length;
+      final expenseVouchersCount =
+          (await db.select(db.expenseVouchers).get()).length;
+      final ownerDrawingsCount =
+          (await db.select(db.ownerDrawings).get()).length;
+      final journalEntriesCount =
+          (await db.select(db.journalEntries).get()).length;
       final journalLinesCount = (await db.select(db.journalLines).get()).length;
 
       final restoredCounts = {
@@ -474,14 +611,19 @@ class IsolatedRestoreService {
         'journalLines': journalLinesCount,
       };
 
-      final totalRestored = restoredCounts.values.fold(0, (sum, count) => sum + count);
+      final totalRestored = restoredCounts.values.fold(
+        0,
+        (sum, count) => sum + count,
+      );
 
       // Verify isolated general ledger balance directly using SQL aggregate
-      final glResult = await db.customSelect(
-        'SELECT COALESCE(SUM(debit_paisa), 0) AS total_debits, '
-        '       COALESCE(SUM(credit_paisa), 0) AS total_credits '
-        'FROM journal_lines;',
-      ).getSingle();
+      final glResult = await db
+          .customSelect(
+            'SELECT COALESCE(SUM(debit_paisa), 0) AS total_debits, '
+            '       COALESCE(SUM(credit_paisa), 0) AS total_credits '
+            'FROM journal_lines;',
+          )
+          .getSingle();
 
       final isolatedDebits = glResult.read<int>('total_debits');
       final isolatedCredits = glResult.read<int>('total_credits');
@@ -504,11 +646,14 @@ class IsolatedRestoreService {
           glIsBalanced: false,
           verificationTimestamp: timestamp,
           diagnostics: diagnostics,
-          errorMessage: 'Post-restore GL query mismatch: isolated ledger debits ($isolatedDebits) != credits ($isolatedCredits).',
+          errorMessage:
+              'Post-restore GL query mismatch: isolated ledger debits ($isolatedDebits) != credits ($isolatedCredits).',
         );
       }
 
-      diagnostics.add('Isolated sandbox restore verification completed successfully with zero mutations to live database.');
+      diagnostics.add(
+        'Isolated sandbox restore verification completed successfully with zero mutations to live database.',
+      );
 
       return IsolatedRestoreVerificationResult(
         isSuccess: true,

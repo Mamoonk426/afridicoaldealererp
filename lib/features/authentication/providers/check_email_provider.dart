@@ -6,7 +6,8 @@ class CheckEmailState {
   final bool isResending;
   final int resendCount;
 
-  CheckEmailState copyWith({bool? isResending, int? resendCount}) => CheckEmailState(
+  CheckEmailState copyWith({bool? isResending, int? resendCount}) =>
+      CheckEmailState(
         isResending: isResending ?? this.isResending,
         resendCount: resendCount ?? this.resendCount,
       );
@@ -20,8 +21,14 @@ class CheckEmailNotifier extends Notifier<CheckEmailState> {
     if (state.isResending) return;
     state = state.copyWith(isResending: true);
     await Future<void>.delayed(const Duration(milliseconds: 250));
-    state = state.copyWith(isResending: false, resendCount: state.resendCount + 1);
+    state = state.copyWith(
+      isResending: false,
+      resendCount: state.resendCount + 1,
+    );
   }
 }
 
-final checkEmailProvider = NotifierProvider<CheckEmailNotifier, CheckEmailState>(CheckEmailNotifier.new);
+final checkEmailProvider =
+    NotifierProvider<CheckEmailNotifier, CheckEmailState>(
+      CheckEmailNotifier.new,
+    );

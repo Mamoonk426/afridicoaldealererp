@@ -11,10 +11,7 @@ import 'package:afridicoaldealererp/features/authentication/providers/pin_setup_
 import 'package:afridicoaldealererp/features/authentication/services/authentication_service.dart';
 
 class FakeAuthenticationService implements AuthenticationService {
-  FakeAuthenticationService({
-    this.session,
-    this.user,
-  });
+  FakeAuthenticationService({this.session, this.user});
 
   Session? session;
   User? user;
@@ -114,7 +111,10 @@ void main() {
 
       // Read initial state
       final notifier = container.read(appAuthStateProvider.notifier);
-      expect(container.read(appAuthStateProvider).status, equals(AuthStatus.initial));
+      expect(
+        container.read(appAuthStateProvider).status,
+        equals(AuthStatus.initial),
+      );
 
       await notifier.initialize();
 
@@ -125,33 +125,36 @@ void main() {
       expect(container.read(canAccessProtectedRoutesProvider), isFalse);
     });
 
-    test('initializes to authenticated when valid session exists and no PIN', () async {
-      final fakePin = FakePinStorageService(enrolled: false);
-      final testUser = _createTestUser();
-      final testSession = _createTestSession(user: testUser);
-      final fakeAuth = FakeAuthenticationService(
-        user: testUser,
-        session: testSession,
-      );
+    test(
+      'initializes to authenticated when valid session exists and no PIN',
+      () async {
+        final fakePin = FakePinStorageService(enrolled: false);
+        final testUser = _createTestUser();
+        final testSession = _createTestSession(user: testUser);
+        final fakeAuth = FakeAuthenticationService(
+          user: testUser,
+          session: testSession,
+        );
 
-      final container = ProviderContainer(
-        overrides: [
-          pinStorageServiceProvider.overrideWithValue(fakePin),
-          authenticationServiceProvider.overrideWithValue(fakeAuth),
-        ],
-      );
-      addTearDown(container.dispose);
+        final container = ProviderContainer(
+          overrides: [
+            pinStorageServiceProvider.overrideWithValue(fakePin),
+            authenticationServiceProvider.overrideWithValue(fakeAuth),
+          ],
+        );
+        addTearDown(container.dispose);
 
-      final notifier = container.read(appAuthStateProvider.notifier);
-      await notifier.initialize();
+        final notifier = container.read(appAuthStateProvider.notifier);
+        await notifier.initialize();
 
-      final state = container.read(appAuthStateProvider);
-      expect(state.status, equals(AuthStatus.authenticated));
-      expect(state.hasEnrolledPin, isFalse);
-      expect(state.isAuthenticated, isTrue);
-      expect(state.user?.id, equals('user-dealer-1234'));
-      expect(container.read(canAccessProtectedRoutesProvider), isTrue);
-    });
+        final state = container.read(appAuthStateProvider);
+        expect(state.status, equals(AuthStatus.authenticated));
+        expect(state.hasEnrolledPin, isFalse);
+        expect(state.isAuthenticated, isTrue);
+        expect(state.user?.id, equals('user-dealer-1234'));
+        expect(container.read(canAccessProtectedRoutesProvider), isTrue);
+      },
+    );
 
     test('initializes to unauthenticated when no session and no PIN', () async {
       final fakePin = FakePinStorageService(enrolled: false);
@@ -174,62 +177,80 @@ void main() {
       expect(container.read(canAccessProtectedRoutesProvider), isFalse);
     });
 
-    test('remote signedIn auth event promotes state to authenticated', () async {
-      final fakePin = FakePinStorageService(enrolled: false);
-      final fakeAuth = FakeAuthenticationService();
+    test(
+      'remote signedIn auth event promotes state to authenticated',
+      () async {
+        final fakePin = FakePinStorageService(enrolled: false);
+        final fakeAuth = FakeAuthenticationService();
 
-      final container = ProviderContainer(
-        overrides: [
-          pinStorageServiceProvider.overrideWithValue(fakePin),
-          authenticationServiceProvider.overrideWithValue(fakeAuth),
-        ],
-      );
-      addTearDown(container.dispose);
+        final container = ProviderContainer(
+          overrides: [
+            pinStorageServiceProvider.overrideWithValue(fakePin),
+            authenticationServiceProvider.overrideWithValue(fakeAuth),
+          ],
+        );
+        addTearDown(container.dispose);
 
-      final notifier = container.read(appAuthStateProvider.notifier);
-      await notifier.initialize();
-      expect(container.read(appAuthStateProvider).status, equals(AuthStatus.unauthenticated));
+        final notifier = container.read(appAuthStateProvider.notifier);
+        await notifier.initialize();
+        expect(
+          container.read(appAuthStateProvider).status,
+          equals(AuthStatus.unauthenticated),
+        );
 
-      // Emit signedIn event
-      final user = _createTestUser();
-      final session = _createTestSession(user: user);
-      fakeAuth.emitAuthChange(AuthChangeEvent.signedIn, session);
+        // Emit signedIn event
+        final user = _createTestUser();
+        final session = _createTestSession(user: user);
+        fakeAuth.emitAuthChange(AuthChangeEvent.signedIn, session);
 
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+        await Future<void>.delayed(const Duration(milliseconds: 10));
 
-      final state = container.read(appAuthStateProvider);
-      expect(state.status, equals(AuthStatus.authenticated));
-      expect(state.isAuthenticated, isTrue);
-      expect(state.user?.id, equals('user-dealer-1234'));
-      expect(container.read(canAccessProtectedRoutesProvider), isTrue);
-    });
+        final state = container.read(appAuthStateProvider);
+        expect(state.status, equals(AuthStatus.authenticated));
+        expect(state.isAuthenticated, isTrue);
+        expect(state.user?.id, equals('user-dealer-1234'));
+        expect(container.read(canAccessProtectedRoutesProvider), isTrue);
+      },
+    );
 
-    test('markUnlocked and lockTerminal toggle authentication status correctly', () async {
-      final fakePin = FakePinStorageService(enrolled: true);
-      final fakeAuth = FakeAuthenticationService();
+    test(
+      'markUnlocked and lockTerminal toggle authentication status correctly',
+      () async {
+        final fakePin = FakePinStorageService(enrolled: true);
+        final fakeAuth = FakeAuthenticationService();
 
-      final container = ProviderContainer(
-        overrides: [
-          pinStorageServiceProvider.overrideWithValue(fakePin),
-          authenticationServiceProvider.overrideWithValue(fakeAuth),
-        ],
-      );
-      addTearDown(container.dispose);
+        final container = ProviderContainer(
+          overrides: [
+            pinStorageServiceProvider.overrideWithValue(fakePin),
+            authenticationServiceProvider.overrideWithValue(fakeAuth),
+          ],
+        );
+        addTearDown(container.dispose);
 
-      final notifier = container.read(appAuthStateProvider.notifier);
-      await notifier.initialize();
-      expect(container.read(appAuthStateProvider).status, equals(AuthStatus.locked));
+        final notifier = container.read(appAuthStateProvider.notifier);
+        await notifier.initialize();
+        expect(
+          container.read(appAuthStateProvider).status,
+          equals(AuthStatus.locked),
+        );
 
-      // Unlock
-      notifier.markUnlocked();
-      expect(container.read(appAuthStateProvider).status, equals(AuthStatus.authenticated));
-      expect(container.read(canAccessProtectedRoutesProvider), isTrue);
+        // Unlock
+        notifier.markUnlocked();
+        expect(
+          container.read(appAuthStateProvider).status,
+          equals(AuthStatus.authenticated),
+        );
+        expect(container.read(canAccessProtectedRoutesProvider), isTrue);
 
-      // Re-lock terminal
-      notifier.lockTerminal();
-      expect(container.read(appAuthStateProvider).status, equals(AuthStatus.locked));
-      expect(container.read(canAccessProtectedRoutesProvider), isFalse);
-    });
+        // Re-lock terminal
+        notifier.lockTerminal();
+        expect(
+          container.read(appAuthStateProvider).status,
+          equals(AuthStatus.locked),
+        );
+        expect(container.read(canAccessProtectedRoutesProvider), isFalse);
+      },
+    );
 
     test('signOut triggers authentication service and updates state', () async {
       final fakePin = FakePinStorageService(enrolled: false);
@@ -247,7 +268,10 @@ void main() {
 
       final notifier = container.read(appAuthStateProvider.notifier);
       await notifier.initialize();
-      expect(container.read(appAuthStateProvider).status, equals(AuthStatus.authenticated));
+      expect(
+        container.read(appAuthStateProvider).status,
+        equals(AuthStatus.authenticated),
+      );
 
       await notifier.signOut();
 

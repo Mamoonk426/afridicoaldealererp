@@ -73,8 +73,12 @@ void main() {
   }) {
     return ProviderScope(
       overrides: [
-        navigationProvider.overrideWith(() => FakeNavigationNotifier(initialNav)),
-        dealerProfileProvider.overrideWith(() => FakeDealerProfileNotifier(testProfile)),
+        navigationProvider.overrideWith(
+          () => FakeNavigationNotifier(initialNav),
+        ),
+        dealerProfileProvider.overrideWith(
+          () => FakeDealerProfileNotifier(testProfile),
+        ),
         currentDeviceProvider.overrideWith((ref) => Future.value(testDevice)),
         dealsStreamProvider.overrideWith((ref) => Stream.value([])),
         pendingSalesStreamProvider.overrideWith((ref) => Stream.value([])),
@@ -84,10 +88,7 @@ void main() {
         allWeighmentsProvider.overrideWith((ref) => Stream.value([])),
         allDeliveriesStreamProvider.overrideWith((ref) => Stream.value([])),
       ],
-      child: MaterialApp(
-        theme: AppTheme.light,
-        home: const AppShell(),
-      ),
+      child: MaterialApp(theme: AppTheme.light, home: const AppShell()),
     );
   }
 
@@ -96,121 +97,239 @@ void main() {
     // 1. DESKTOP RESOLUTIONS (1440x900 & 1366x768)
     // =========================================================================
     group('Desktop Shell Layout (1440x900 & 1366x768)', () {
-      testWidgets('renders fixed 240px charcoal sidebar with exactly nine items and dealer badge at 1440x900',
-          (tester) async {
-        tester.view.physicalSize = const Size(1440, 900);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
+      testWidgets(
+        'renders fixed 240px charcoal sidebar with exactly nine items and dealer badge at 1440x900',
+        (tester) async {
+          tester.view.physicalSize = const Size(1440, 900);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
 
-        await tester.pumpWidget(createTestApp());
-        await tester.pumpAndSettle();
+          await tester.pumpWidget(createTestApp());
+          await tester.pumpAndSettle();
 
-        // 1. Sidebar exists and has 240px fixed width
-        final sidebarFinder = find.byType(DesktopSidebar);
-        expect(sidebarFinder, findsOneWidget);
+          // 1. Sidebar exists and has 240px fixed width
+          final sidebarFinder = find.byType(DesktopSidebar);
+          expect(sidebarFinder, findsOneWidget);
 
-        final sidebarRenderBox = tester.renderObject<RenderBox>(sidebarFinder);
-        expect(sidebarRenderBox.size.width, equals(260.0));
+          final sidebarRenderBox = tester.renderObject<RenderBox>(
+            sidebarFinder,
+          );
+          expect(sidebarRenderBox.size.width, equals(260.0));
 
-        // 2. Dealer role badge & Branding
-        expect(find.text('Dealer'), findsOneWidget);
-        expect(find.text('Afridi Coal Traders'), findsWidgets);
+          // 2. Dealer role badge & Branding
+          expect(find.text('Dealer'), findsOneWidget);
+          expect(find.text('Afridi Coal Traders'), findsWidgets);
 
-        // 3. Exactly nine navigation labels present
-        expect(find.descendant(of: sidebarFinder, matching: find.text('Dashboard')), findsOneWidget);
-        expect(find.descendant(of: sidebarFinder, matching: find.text('Coal Deals')), findsOneWidget);
-        expect(find.descendant(of: sidebarFinder, matching: find.text('Pending Sales')), findsOneWidget);
-        expect(find.descendant(of: sidebarFinder, matching: find.text('Dispatches')), findsOneWidget);
-        expect(find.descendant(of: sidebarFinder, matching: find.text('Parties & Ledgers')), findsOneWidget);
-        expect(find.descendant(of: sidebarFinder, matching: find.text('Bank & Cash')), findsOneWidget);
-        expect(find.descendant(of: sidebarFinder, matching: find.text('Expenses')), findsOneWidget);
-        expect(find.descendant(of: sidebarFinder, matching: find.text('Reports')), findsOneWidget);
-        expect(find.descendant(of: sidebarFinder, matching: find.text('Settings')), findsOneWidget);
+          // 3. Exactly nine navigation labels present
+          expect(
+            find.descendant(
+              of: sidebarFinder,
+              matching: find.text('Dashboard'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: sidebarFinder,
+              matching: find.text('Coal Deals'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: sidebarFinder,
+              matching: find.text('Pending Sales'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: sidebarFinder,
+              matching: find.text('Dispatches'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: sidebarFinder,
+              matching: find.text('Parties & Ledgers'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: sidebarFinder,
+              matching: find.text('Bank & Cash'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: sidebarFinder, matching: find.text('Expenses')),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: sidebarFinder, matching: find.text('Reports')),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: sidebarFinder, matching: find.text('Settings')),
+            findsOneWidget,
+          );
 
-        // 4. Header controls present on desktop
-        expect(find.byType(AppHeader), findsOneWidget);
-        expect(find.text('Lock Terminal'), findsOneWidget);
-        expect(find.text('Operational Dashboard'), findsOneWidget);
-      });
+          // 4. Header controls present on desktop
+          expect(find.byType(AppHeader), findsOneWidget);
+          expect(find.text('Lock Terminal'), findsOneWidget);
+          expect(find.text('Operational Dashboard'), findsOneWidget);
+        },
+      );
 
-      testWidgets('renders without overflow or form clipping at 1366x768 desktop target',
-          (tester) async {
-        tester.view.physicalSize = const Size(1366, 768);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
+      testWidgets(
+        'renders without overflow or form clipping at 1366x768 desktop target',
+        (tester) async {
+          tester.view.physicalSize = const Size(1366, 768);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
 
-        await tester.pumpWidget(createTestApp(physicalSize: const Size(1366, 768)));
-        await tester.pumpAndSettle();
+          await tester.pumpWidget(
+            createTestApp(physicalSize: const Size(1366, 768)),
+          );
+          await tester.pumpAndSettle();
 
-        // No RenderFlex overflow
-        expect(tester.takeException(), isNull);
+          // No RenderFlex overflow
+          expect(tester.takeException(), isNull);
 
-        // Sidebar stays fixed and intact
-        final sidebarFinder = find.byType(DesktopSidebar);
-        expect(sidebarFinder, findsOneWidget);
-        expect(find.descendant(of: sidebarFinder, matching: find.text('Dashboard')), findsOneWidget);
-        expect(find.descendant(of: sidebarFinder, matching: find.text('Settings')), findsOneWidget);
+          // Sidebar stays fixed and intact
+          final sidebarFinder = find.byType(DesktopSidebar);
+          expect(sidebarFinder, findsOneWidget);
+          expect(
+            find.descendant(
+              of: sidebarFinder,
+              matching: find.text('Dashboard'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: sidebarFinder, matching: find.text('Settings')),
+            findsOneWidget,
+          );
 
-        // Dashboard renders without clipping
-        expect(find.text('Operational Dashboard'), findsOneWidget);
-        expect(find.text('Virtual Inventory'), findsOneWidget);
-      });
+          // Dashboard renders without clipping
+          expect(find.text('Operational Dashboard'), findsOneWidget);
+          expect(find.text('Virtual Inventory'), findsOneWidget);
+        },
+      );
     });
 
     // =========================================================================
     // 2. COMPACT ANDROID / MOBILE RESOLUTIONS
     // =========================================================================
     group('Compact Mobile Layout (Android / 412x915 & 390x844)', () {
-      testWidgets('adapts to compact mobile layout with hamburger drawer at width < 980',
-          (tester) async {
-        tester.view.physicalSize = const Size(412, 915);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
+      testWidgets(
+        'adapts to compact mobile layout with hamburger drawer at width < 980',
+        (tester) async {
+          tester.view.physicalSize = const Size(412, 915);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
 
-        await tester.pumpWidget(createTestApp(physicalSize: const Size(412, 915)));
-        await tester.pumpAndSettle();
+          await tester.pumpWidget(
+            createTestApp(physicalSize: const Size(412, 915)),
+          );
+          await tester.pumpAndSettle();
 
-        // 1. Desktop sidebar is NOT in main row layout
-        expect(find.byType(DesktopSidebar), findsNothing);
+          // 1. Desktop sidebar is NOT in main row layout
+          expect(find.byType(DesktopSidebar), findsNothing);
 
-        // 2. AppHeader is in compact mode with hamburger menu icon
-        final menuBtnFinder = find.widgetWithIcon(IconButton, LucideIcons.menu);
-        expect(menuBtnFinder, findsOneWidget);
+          // 2. AppHeader is in compact mode with hamburger menu icon
+          final menuBtnFinder = find.widgetWithIcon(
+            IconButton,
+            LucideIcons.menu,
+          );
+          expect(menuBtnFinder, findsOneWidget);
 
-        // 3. Open drawer by tapping hamburger button
-        await tester.tap(menuBtnFinder);
-        await tester.pumpAndSettle();
+          // 3. Open drawer by tapping hamburger button
+          await tester.tap(menuBtnFinder);
+          await tester.pumpAndSettle();
 
-        // 4. Drawer contains the full navigation sidebar with all nine items
-        final drawerFinder = find.byType(Drawer);
-        expect(drawerFinder, findsOneWidget);
-        expect(find.descendant(of: drawerFinder, matching: find.text('Dashboard')), findsOneWidget);
-        expect(find.descendant(of: drawerFinder, matching: find.text('Coal Deals')), findsOneWidget);
-        expect(find.descendant(of: drawerFinder, matching: find.text('Pending Sales')), findsOneWidget);
-        expect(find.descendant(of: drawerFinder, matching: find.text('Dispatches')), findsOneWidget);
-        expect(find.descendant(of: drawerFinder, matching: find.text('Parties & Ledgers')), findsOneWidget);
-        expect(find.descendant(of: drawerFinder, matching: find.text('Bank & Cash')), findsOneWidget);
-        expect(find.descendant(of: drawerFinder, matching: find.text('Expenses')), findsOneWidget);
-        expect(find.descendant(of: drawerFinder, matching: find.text('Reports')), findsOneWidget);
-        expect(find.descendant(of: drawerFinder, matching: find.text('Settings')), findsOneWidget);
+          // 4. Drawer contains the full navigation sidebar with all nine items
+          final drawerFinder = find.byType(Drawer);
+          expect(drawerFinder, findsOneWidget);
+          expect(
+            find.descendant(of: drawerFinder, matching: find.text('Dashboard')),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: drawerFinder,
+              matching: find.text('Coal Deals'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: drawerFinder,
+              matching: find.text('Pending Sales'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: drawerFinder,
+              matching: find.text('Dispatches'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: drawerFinder,
+              matching: find.text('Parties & Ledgers'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: drawerFinder,
+              matching: find.text('Bank & Cash'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: drawerFinder, matching: find.text('Expenses')),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: drawerFinder, matching: find.text('Reports')),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: drawerFinder, matching: find.text('Settings')),
+            findsOneWidget,
+          );
 
-        // 5. Selecting Coal Deals closes the drawer and navigates
-        await tester.tap(find.descendant(of: drawerFinder, matching: find.text('Coal Deals')));
-        await tester.pumpAndSettle();
+          // 5. Selecting Coal Deals closes the drawer and navigates
+          await tester.tap(
+            find.descendant(
+              of: drawerFinder,
+              matching: find.text('Coal Deals'),
+            ),
+          );
+          await tester.pumpAndSettle();
 
-        // Drawer is closed
-        expect(find.byType(Drawer), findsNothing);
+          // Drawer is closed
+          expect(find.byType(Drawer), findsNothing);
 
-        // Body shows Coal Deals Management
-        expect(find.text('Coal Deals Management'), findsOneWidget);
-      });
+          // Body shows Coal Deals Management
+          expect(find.text('Coal Deals Management'), findsOneWidget);
+        },
+      );
     });
 
     // =========================================================================
     // 3. COMPLETE ROUTE NAVIGATION MATRIX
     // =========================================================================
     group('Route Navigation Matrix Across All 9 Destinations', () {
-      testWidgets('navigates seamlessly across all 9 modules via sidebar', (tester) async {
+      testWidgets('navigates seamlessly across all 9 modules via sidebar', (
+        tester,
+      ) async {
         tester.view.physicalSize = const Size(1440, 900);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
@@ -224,47 +343,66 @@ void main() {
         expect(find.text('Operational Dashboard'), findsOneWidget);
 
         // Destination 2: Coal Deals
-        await tester.tap(find.descendant(of: sidebar, matching: find.text('Coal Deals')));
+        await tester.tap(
+          find.descendant(of: sidebar, matching: find.text('Coal Deals')),
+        );
         await tester.pumpAndSettle();
         expect(find.text('Coal Deals Management'), findsOneWidget);
         expect(find.text('New Coal Deal'), findsOneWidget);
 
         // Destination 3: Pending Sales
-        await tester.tap(find.descendant(of: sidebar, matching: find.text('Pending Sales')));
+        await tester.tap(
+          find.descendant(of: sidebar, matching: find.text('Pending Sales')),
+        );
         await tester.pumpAndSettle();
         expect(find.text('Pending Sales Queue'), findsOneWidget);
 
         // Destination 4: Dispatches
-        await tester.tap(find.descendant(of: sidebar, matching: find.text('Dispatches')));
+        await tester.tap(
+          find.descendant(of: sidebar, matching: find.text('Dispatches')),
+        );
         await tester.pumpAndSettle();
         expect(find.text('Dispatches & Weighbridge Receipts'), findsOneWidget);
 
         // Destination 5: Parties & Ledgers
-        await tester.tap(find.descendant(of: sidebar, matching: find.text('Parties & Ledgers')));
+        await tester.tap(
+          find.descendant(
+            of: sidebar,
+            matching: find.text('Parties & Ledgers'),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(find.text('Parties & Ledgers'), findsWidgets);
         expect(find.text('Add Party'), findsOneWidget);
 
         // Destination 6: Bank & Cash
-        await tester.tap(find.descendant(of: sidebar, matching: find.text('Bank & Cash')));
+        await tester.tap(
+          find.descendant(of: sidebar, matching: find.text('Bank & Cash')),
+        );
         await tester.pumpAndSettle();
         expect(find.text('Bank & Cash Accounts'), findsOneWidget);
         expect(find.text('Add Bank Account'), findsOneWidget);
 
         // Destination 7: Expenses
-        await tester.tap(find.descendant(of: sidebar, matching: find.text('Expenses')));
+        await tester.tap(
+          find.descendant(of: sidebar, matching: find.text('Expenses')),
+        );
         await tester.pumpAndSettle();
         expect(find.text('Expenses & Drawings'), findsOneWidget);
         expect(find.text('Record Expense'), findsOneWidget);
 
         // Destination 8: Reports
-        await tester.tap(find.descendant(of: sidebar, matching: find.text('Reports')));
+        await tester.tap(
+          find.descendant(of: sidebar, matching: find.text('Reports')),
+        );
         await tester.pumpAndSettle();
         expect(find.text('Reports & Business Intelligence'), findsOneWidget);
         expect(find.text('Deal Profitability'), findsOneWidget);
 
         // Destination 9: Settings
-        await tester.tap(find.descendant(of: sidebar, matching: find.text('Settings')));
+        await tester.tap(
+          find.descendant(of: sidebar, matching: find.text('Settings')),
+        );
         await tester.pumpAndSettle();
         expect(find.text('Settings & Preferences'), findsOneWidget);
         expect(find.text('Device Installation Identity'), findsOneWidget);
@@ -276,15 +414,19 @@ void main() {
     // 4. ACCESSIBLE FORM AFFORDANCES & NO OVERFLOW INVARIANTS
     // =========================================================================
     group('Accessible Forms & No-Overflow Invariant', () {
-      testWidgets('forms render cleanly on compact screens without clipping', (tester) async {
+      testWidgets('forms render cleanly on compact screens without clipping', (
+        tester,
+      ) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
-        await tester.pumpWidget(createTestApp(
-          physicalSize: const Size(390, 844),
-          initialNav: AppNavDestination.parties,
-        ));
+        await tester.pumpWidget(
+          createTestApp(
+            physicalSize: const Size(390, 844),
+            initialNav: AppNavDestination.parties,
+          ),
+        );
         await tester.pumpAndSettle();
 
         // Parties screen renders cleanly

@@ -89,27 +89,33 @@ void main() {
     // =========================================================================
     group('Invariant 1: Service Role Key Isolation', () {
       test('SupabaseEnvironment throws SecurityException if service_role key is injected', () {
-        dotenv.testLoad(fileInput: '''
+        dotenv.testLoad(
+          fileInput: '''
 SUPABASE_URL=https://test.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_key
 SUPABASE_SERVICE_ROLE_KEY=sb_secret_master_admin_key
-''');
+''',
+        );
 
         expect(
           () => SupabaseEnvironment.validateSecurityInvariants(),
-          throwsA(isA<SecurityException>().having(
-            (e) => e.message,
-            'message',
-            contains('SUPABASE_SERVICE_ROLE_KEY'),
-          )),
+          throwsA(
+            isA<SecurityException>().having(
+              (e) => e.message,
+              'message',
+              contains('SUPABASE_SERVICE_ROLE_KEY'),
+            ),
+          ),
         );
       });
 
       test('SupabaseEnvironment throws SecurityException if service_role appears in URL or keys', () {
-        dotenv.testLoad(fileInput: '''
+        dotenv.testLoad(
+          fileInput: '''
 SUPABASE_URL=https://test.supabase.co
 SUPABASE_PUBLISHABLE_KEY=service_role_secret
-''');
+''',
+        );
 
         expect(
           () => SupabaseEnvironment.validateSecurityInvariants(),
@@ -126,18 +132,32 @@ SUPABASE_PUBLISHABLE_KEY=service_role_secret
         expect(contents.toLowerCase(), isNot(contains('sb_secret')));
       });
 
-      test('SupabaseEnvironment successfully accepts anon / publishable key only', () {
-        dotenv.testLoad(fileInput: '''
+      test(
+        'SupabaseEnvironment successfully accepts anon / publishable key only',
+        () {
+          dotenv.testLoad(
+            fileInput: '''
 SUPABASE_URL=https://project-id.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
-''');
+''',
+          );
 
-        SupabaseEnvironment.validateSecurityInvariants();
-        expect(SupabaseEnvironment.url, equals('https://project-id.supabase.co'));
-        expect(SupabaseEnvironment.publishableKey, equals('sb_pub_valid_anon_client_key_12345'));
-        expect(SupabaseEnvironment.anonKey, equals('sb_pub_valid_anon_client_key_12345'));
-        expect(SupabaseEnvironment.isConfigured, isTrue);
-      });
+          SupabaseEnvironment.validateSecurityInvariants();
+          expect(
+            SupabaseEnvironment.url,
+            equals('https://project-id.supabase.co'),
+          );
+          expect(
+            SupabaseEnvironment.publishableKey,
+            equals('sb_pub_valid_anon_client_key_12345'),
+          );
+          expect(
+            SupabaseEnvironment.anonKey,
+            equals('sb_pub_valid_anon_client_key_12345'),
+          );
+          expect(SupabaseEnvironment.isConfigured, isTrue);
+        },
+      );
     });
 
     // =========================================================================
@@ -147,7 +167,9 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
       late String rlsSql;
 
       setUpAll(() {
-        final rlsFile = File('supabase_migrations/migrations/20261027000002_enable_rls.sql');
+        final rlsFile = File(
+          'supabase_migrations/migrations/20261027000002_enable_rls.sql',
+        );
         expect(rlsFile.existsSync(), isTrue);
         rlsSql = rlsFile.readAsStringSync();
       });
@@ -182,7 +204,8 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
           expect(
             rlsSql,
             contains('ALTER TABLE public.$table ENABLE ROW LEVEL SECURITY;'),
-            reason: 'Security violation: Table "$table" must have Row Level Security enabled.',
+            reason:
+                'Security violation: Table "$table" must have Row Level Security enabled.',
           );
         }
       });
@@ -215,12 +238,14 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
           expect(
             rlsSql,
             contains('USING (auth.uid() = dealer_id)'),
-            reason: 'Policy for "$table" must scope USING to auth.uid() = dealer_id.',
+            reason:
+                'Policy for "$table" must scope USING to auth.uid() = dealer_id.',
           );
           expect(
             rlsSql,
             contains('WITH CHECK (auth.uid() = dealer_id)'),
-            reason: 'Policy for "$table" must scope WITH CHECK to auth.uid() = dealer_id.',
+            reason:
+                'Policy for "$table" must scope WITH CHECK to auth.uid() = dealer_id.',
           );
         }
       });
@@ -229,7 +254,9 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
         // Purchases joined to Deals
         expect(
           rlsSql,
-          contains('deals.id = purchases.deal_id AND deals.dealer_id = auth.uid()'),
+          contains(
+            'deals.id = purchases.deal_id AND deals.dealer_id = auth.uid()',
+          ),
         );
         // Sales joined to Deals
         expect(
@@ -239,22 +266,30 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
         // Weighments joined to Deals
         expect(
           rlsSql,
-          contains('deals.id = weighments.deal_id AND deals.dealer_id = auth.uid()'),
+          contains(
+            'deals.id = weighments.deal_id AND deals.dealer_id = auth.uid()',
+          ),
         );
         // Virtual Inventory Lots joined to Deals
         expect(
           rlsSql,
-          contains('deals.id = virtual_inventory_lots.deal_id AND deals.dealer_id = auth.uid()'),
+          contains(
+            'deals.id = virtual_inventory_lots.deal_id AND deals.dealer_id = auth.uid()',
+          ),
         );
         // Expense Lines joined to Expense Vouchers
         expect(
           rlsSql,
-          contains('expense_vouchers.id = expense_lines.expense_voucher_id AND expense_vouchers.dealer_id = auth.uid()'),
+          contains(
+            'expense_vouchers.id = expense_lines.expense_voucher_id AND expense_vouchers.dealer_id = auth.uid()',
+          ),
         );
         // Journal Lines joined to Journal Entries
         expect(
           rlsSql,
-          contains('journal_entries.id = journal_lines.entry_id AND journal_entries.dealer_id = auth.uid()'),
+          contains(
+            'journal_entries.id = journal_lines.entry_id AND journal_entries.dealer_id = auth.uid()',
+          ),
         );
       });
     });
@@ -264,7 +299,8 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
     // =========================================================================
     group('Invariant 3: Expired & Invalid Remote Tokens', () {
       test('AuthenticationService.isAuthenticated returns false when access token is expired', () {
-        const expiredJwt = 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJkZWFsZXItMSIsImV4cCI6MTAwMH0.';
+        const expiredJwt =
+            'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJkZWFsZXItMSIsImV4cCI6MTAwMH0.';
         final expiredSession = Session(
           accessToken: expiredJwt,
           tokenType: 'bearer',
@@ -278,13 +314,16 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
           expiresIn: -60,
         );
 
-        final authService = MockAuthServiceWithExpiredTokens(session: expiredSession);
+        final authService = MockAuthServiceWithExpiredTokens(
+          session: expiredSession,
+        );
         expect(authService.isAuthenticated, isFalse);
         expect(authService.currentSession?.isExpired, isTrue);
       });
 
       test('AppAuthNotifier blocks protected route access when token is expired and PIN is locked', () async {
-        const expiredJwt = 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJkZWFsZXItMSIsImV4cCI6MTAwMH0.';
+        const expiredJwt =
+            'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJkZWFsZXItMSIsImV4cCI6MTAwMH0.';
         final expiredSession = Session(
           accessToken: expiredJwt,
           tokenType: 'bearer',
@@ -298,8 +337,12 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
           expiresIn: -60,
         );
 
-        final authService = MockAuthServiceWithExpiredTokens(session: expiredSession);
-        final pinService = PinStorageService(storage: const FlutterSecureStorage());
+        final authService = MockAuthServiceWithExpiredTokens(
+          session: expiredSession,
+        );
+        final pinService = PinStorageService(
+          storage: const FlutterSecureStorage(),
+        );
         await pinService.savePin('123456');
 
         final container = ProviderContainer(
@@ -337,66 +380,92 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
         expect(() => pinService.savePin(''), throwsArgumentError);
       });
 
-      test('Correct PIN verification succeeds and resets failed attempts', () async {
-        // Attempt wrong pin first
-        final wrongResult = await pinService.verifyPin('111111');
-        expect(wrongResult, equals(PinVerificationResult.incorrect));
-        expect(await pinService.getFailedAttempts(), equals(1));
+      test(
+        'Correct PIN verification succeeds and resets failed attempts',
+        () async {
+          // Attempt wrong pin first
+          final wrongResult = await pinService.verifyPin('111111');
+          expect(wrongResult, equals(PinVerificationResult.incorrect));
+          expect(await pinService.getFailedAttempts(), equals(1));
 
-        // Now attempt correct pin
-        final correctResult = await pinService.verifyPin('987654');
-        expect(correctResult, equals(PinVerificationResult.success));
-        expect(await pinService.getFailedAttempts(), equals(0));
-      });
+          // Now attempt correct pin
+          final correctResult = await pinService.verifyPin('987654');
+          expect(correctResult, equals(PinVerificationResult.success));
+          expect(await pinService.getFailedAttempts(), equals(0));
+        },
+      );
 
-      test('5 consecutive failed PIN attempts strictly enters lockedOut state', () async {
-        // Failed attempt 1
-        expect(await pinService.verifyPin('000001'), equals(PinVerificationResult.incorrect));
-        expect(await pinService.getFailedAttempts(), equals(1));
+      test(
+        '5 consecutive failed PIN attempts strictly enters lockedOut state',
+        () async {
+          // Failed attempt 1
+          expect(
+            await pinService.verifyPin('000001'),
+            equals(PinVerificationResult.incorrect),
+          );
+          expect(await pinService.getFailedAttempts(), equals(1));
 
-        // Failed attempt 2
-        expect(await pinService.verifyPin('000002'), equals(PinVerificationResult.incorrect));
-        expect(await pinService.getFailedAttempts(), equals(2));
+          // Failed attempt 2
+          expect(
+            await pinService.verifyPin('000002'),
+            equals(PinVerificationResult.incorrect),
+          );
+          expect(await pinService.getFailedAttempts(), equals(2));
 
-        // Failed attempt 3
-        expect(await pinService.verifyPin('000003'), equals(PinVerificationResult.incorrect));
-        expect(await pinService.getFailedAttempts(), equals(3));
+          // Failed attempt 3
+          expect(
+            await pinService.verifyPin('000003'),
+            equals(PinVerificationResult.incorrect),
+          );
+          expect(await pinService.getFailedAttempts(), equals(3));
 
-        // Failed attempt 4
-        expect(await pinService.verifyPin('000004'), equals(PinVerificationResult.incorrect));
-        expect(await pinService.getFailedAttempts(), equals(4));
+          // Failed attempt 4
+          expect(
+            await pinService.verifyPin('000004'),
+            equals(PinVerificationResult.incorrect),
+          );
+          expect(await pinService.getFailedAttempts(), equals(4));
 
-        // Failed attempt 5 -> LOCKOUT TRIGGERED!
-        final fifthResult = await pinService.verifyPin('000005');
-        expect(fifthResult, equals(PinVerificationResult.lockedOut));
-        expect(await pinService.getFailedAttempts(), equals(5));
+          // Failed attempt 5 -> LOCKOUT TRIGGERED!
+          final fifthResult = await pinService.verifyPin('000005');
+          expect(fifthResult, equals(PinVerificationResult.lockedOut));
+          expect(await pinService.getFailedAttempts(), equals(5));
 
-        // Remaining lockout duration is active (> 0)
-        final remaining = await pinService.getRemainingLockout();
-        expect(remaining, greaterThan(Duration.zero));
+          // Remaining lockout duration is active (> 0)
+          final remaining = await pinService.getRemainingLockout();
+          expect(remaining, greaterThan(Duration.zero));
 
-        // In lockedOut state: even the CORRECT PIN is strictly rejected without hash evaluation
-        final lockedAttemptWithCorrectPin = await pinService.verifyPin('987654');
-        expect(
-          lockedAttemptWithCorrectPin,
-          equals(PinVerificationResult.lockedOut),
-          reason: 'Security invariant SEC-AUTH-03: During active lockout, all PIN unlock attempts must be blocked.',
-        );
-      });
+          // In lockedOut state: even the CORRECT PIN is strictly rejected without hash evaluation
+          final lockedAttemptWithCorrectPin = await pinService.verifyPin(
+            '987654',
+          );
+          expect(
+            lockedAttemptWithCorrectPin,
+            equals(PinVerificationResult.lockedOut),
+            reason: 'Security invariant SEC-AUTH-03: During active lockout, all PIN unlock attempts must be blocked.',
+          );
+        },
+      );
 
-      test('Lockout can be recovered by re-authentication / clearPin', () async {
-        // Force lockout
-        for (var i = 0; i < 5; i++) {
-          await pinService.verifyPin('00000$i');
-        }
-        expect(await pinService.verifyPin('987654'), equals(PinVerificationResult.lockedOut));
+      test(
+        'Lockout can be recovered by re-authentication / clearPin',
+        () async {
+          // Force lockout
+          for (var i = 0; i < 5; i++) {
+            await pinService.verifyPin('00000$i');
+          }
+          expect(
+            await pinService.verifyPin('987654'),
+            equals(PinVerificationResult.lockedOut),
+          );
 
-        // Clear pin simulates online recovery (CT-014 / SEC-AUTH-03)
-        await pinService.clearPin();
-        expect(await pinService.hasEnrolledPin(), isFalse);
-        expect(await pinService.getFailedAttempts(), equals(0));
-        expect(await pinService.getRemainingLockout(), equals(Duration.zero));
-      });
+          // Clear pin simulates online recovery (CT-014 / SEC-AUTH-03)
+          await pinService.clearPin();
+          expect(await pinService.hasEnrolledPin(), isFalse);
+          expect(await pinService.getFailedAttempts(), equals(0));
+          expect(await pinService.getRemainingLockout(), equals(Duration.zero));
+        },
+      );
     });
 
     // =========================================================================
@@ -406,13 +475,20 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
       late String rpcSql;
 
       setUpAll(() {
-        final rpcFile = File('supabase_migrations/migrations/20261027000003_financial_operation_rpc.sql');
+        final rpcFile = File(
+          'supabase_migrations/migrations/20261027000003_financial_operation_rpc.sql',
+        );
         expect(rpcFile.existsSync(), isTrue);
         rpcSql = rpcFile.readAsStringSync();
       });
 
       test('commit_financial_operation is defined as SECURITY DEFINER with safe search_path', () {
-        expect(rpcSql, contains('CREATE OR REPLACE FUNCTION public.commit_financial_operation'));
+        expect(
+          rpcSql,
+          contains(
+            'CREATE OR REPLACE FUNCTION public.commit_financial_operation',
+          ),
+        );
         expect(rpcSql, contains('SECURITY DEFINER'));
         expect(rpcSql, contains('SET search_path = public, auth, pg_temp'));
       });
@@ -420,31 +496,70 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
       test('commit_financial_operation rejects unauthenticated callers with 42501 Unauthorized', () {
         expect(rpcSql, contains('v_dealer_id := auth.uid();'));
         expect(rpcSql, contains("IF v_dealer_id IS NULL THEN"));
-        expect(rpcSql, contains("RAISE EXCEPTION 'Unauthorized: Caller is not authenticated.'"));
+        expect(
+          rpcSql,
+          contains(
+            "RAISE EXCEPTION 'Unauthorized: Caller is not authenticated.'",
+          ),
+        );
         expect(rpcSql, contains("USING ERRCODE = '42501';"));
       });
 
       test('commit_financial_operation enforces accounting period locking', () {
         expect(rpcSql, contains('FROM public.accounting_periods'));
         expect(rpcSql, contains('IF v_period_closed IS TRUE THEN'));
-        expect(rpcSql, contains("RAISE EXCEPTION 'LockedPeriodException: Accounting period for date % is closed.'"));
+        expect(
+          rpcSql,
+          contains(
+            "RAISE EXCEPTION 'LockedPeriodException: Accounting period for date % is closed.'",
+          ),
+        );
       });
 
-      test('commit_financial_operation validates double-entry debits == credits', () {
-        expect(rpcSql, contains('v_total_debits != v_total_credits'));
-        expect(rpcSql, contains("RAISE EXCEPTION 'UnbalancedJournalException: Total debits (%) must equal total credits (%).'"));
-      });
+      test(
+        'commit_financial_operation validates double-entry debits == credits',
+        () {
+          expect(rpcSql, contains('v_total_debits != v_total_credits'));
+          expect(
+            rpcSql,
+            contains(
+              "RAISE EXCEPTION 'UnbalancedJournalException: Total debits (%) must equal total credits (%).'",
+            ),
+          );
+        },
+      );
 
       test('commit_financial_operation rejects negative amounts and dual-sided lines', () {
-        expect(rpcSql, contains('IF v_line_debit < 0 OR v_line_credit < 0 THEN'));
-        expect(rpcSql, contains("RAISE EXCEPTION 'InvalidJournalLineException: Debit and credit amounts cannot be negative.'"));
-        expect(rpcSql, contains('IF v_line_debit > 0 AND v_line_credit > 0 THEN'));
-        expect(rpcSql, contains("RAISE EXCEPTION 'InvalidJournalLineException: A single journal line cannot have both debit and credit > 0.'"));
+        expect(
+          rpcSql,
+          contains('IF v_line_debit < 0 OR v_line_credit < 0 THEN'),
+        );
+        expect(
+          rpcSql,
+          contains(
+            "RAISE EXCEPTION 'InvalidJournalLineException: Debit and credit amounts cannot be negative.'",
+          ),
+        );
+        expect(
+          rpcSql,
+          contains('IF v_line_debit > 0 AND v_line_credit > 0 THEN'),
+        );
+        expect(
+          rpcSql,
+          contains(
+            "RAISE EXCEPTION 'InvalidJournalLineException: A single journal line cannot have both debit and credit > 0.'",
+          ),
+        );
       });
 
       test('commit_financial_operation guarantees idempotency via inbox_dedup', () {
         expect(rpcSql, contains('FROM public.inbox_dedup'));
-        expect(rpcSql, contains("WHERE operation_id = p_operation_id AND dealer_id = v_dealer_id;"));
+        expect(
+          rpcSql,
+          contains(
+            "WHERE operation_id = p_operation_id AND dealer_id = v_dealer_id;",
+          ),
+        );
         expect(rpcSql, contains("'status', 'duplicate'"));
         expect(rpcSql, contains("INSERT INTO public.inbox_dedup"));
       });
@@ -487,28 +602,34 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
     // INVARIANT 6: SECRET STORAGE & REDACTION IN LOGS (CT-019)
     // =========================================================================
     group('Invariant 6: Local Secret Storage and Redaction (CT-019)', () {
-      test('PinStorageService never stores raw PIN in secure storage', () async {
-        final pinService = PinStorageService(storage: const FlutterSecureStorage());
-        await pinService.savePin('456123');
+      test(
+        'PinStorageService never stores raw PIN in secure storage',
+        () async {
+          final pinService = PinStorageService(
+            storage: const FlutterSecureStorage(),
+          );
+          await pinService.savePin('456123');
 
-        // Check values saved in underlying storage
-        final salt = secureStorageMemory['local_pin_salt'];
-        final hash = secureStorageMemory['local_pin_hash'];
+          // Check values saved in underlying storage
+          final salt = secureStorageMemory['local_pin_salt'];
+          final hash = secureStorageMemory['local_pin_hash'];
 
-        expect(salt, isNotNull);
-        expect(salt, hasLength(32)); // 16 bytes = 32 hex chars
-        expect(hash, isNotNull);
-        expect(hash, hasLength(64)); // SHA-256 = 64 hex chars
+          expect(salt, isNotNull);
+          expect(salt, hasLength(32)); // 16 bytes = 32 hex chars
+          expect(hash, isNotNull);
+          expect(hash, hasLength(64)); // SHA-256 = 64 hex chars
 
-        // Raw PIN '456123' is NEVER stored as a value in any key
-        for (final entry in secureStorageMemory.entries) {
-          expect(entry.value, isNot(equals('456123')));
-          expect(entry.key, isNot(contains('456123')));
-        }
-      });
+          // Raw PIN '456123' is NEVER stored as a value in any key
+          for (final entry in secureStorageMemory.entries) {
+            expect(entry.value, isNot(equals('456123')));
+            expect(entry.key, isNot(contains('456123')));
+          }
+        },
+      );
 
       test('SecurityLogSanitizer redacts passwords, PINs, bearer tokens, JWTs, and IBANs', () {
-        const rawLog = 'User login failed with {"email": "dealer@coal.pk", "password": "superSecretPassword123!"} and pin=654321 '
+        const rawLog =
+            'User login failed with {"email": "dealer@coal.pk", "password": "superSecretPassword123!"} and pin=654321 '
             'using authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.doNotLeakThisSignature '
             'transfer to IBAN PK36MEZN0000123456789012 and account_number: "01019988776655" with key sb_secret_master_9999.';
 

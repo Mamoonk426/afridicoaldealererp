@@ -18,15 +18,15 @@ import '../models/owned_account.dart';
 /// - Does not use sales revenue as cash balance.
 /// - Pure read-only presentation with real-time reactive updates.
 class AccountStatementDialog extends ConsumerStatefulWidget {
-  const AccountStatementDialog({
-    super.key,
-    required this.account,
-  });
+  const AccountStatementDialog({super.key, required this.account});
 
   final OwnedAccount account;
 
   /// Shows the account statement dialog modally.
-  static Future<void> show(BuildContext context, {required OwnedAccount account}) {
+  static Future<void> show(
+    BuildContext context, {
+    required OwnedAccount account,
+  }) {
     return showDialog<void>(
       context: context,
       builder: (ctx) => AccountStatementDialog(account: account),
@@ -34,12 +34,14 @@ class AccountStatementDialog extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<AccountStatementDialog> createState() => _AccountStatementDialogState();
+  ConsumerState<AccountStatementDialog> createState() =>
+      _AccountStatementDialogState();
 }
 
 enum _DateFilterPreset { allTime, thisMonth, last30Days, custom }
 
-class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog> {
+class _AccountStatementDialogState
+    extends ConsumerState<AccountStatementDialog> {
   _DateFilterPreset _preset = _DateFilterPreset.allTime;
   BusinessDate? _fromDate;
   BusinessDate? _toDate;
@@ -59,7 +61,11 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
           _toDate = BusinessDate(today.year, today.month, lastDay);
           break;
         case _DateFilterPreset.last30Days:
-          final start = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 30));
+          final start = DateTime(
+            today.year,
+            today.month,
+            today.day,
+          ).subtract(const Duration(days: 30));
           _fromDate = BusinessDate(start.year, start.month, start.day);
           _toDate = today;
           break;
@@ -77,7 +83,11 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
       lastDate: DateTime(now.year + 2),
       initialDateRange: _fromDate != null && _toDate != null
           ? DateTimeRange(
-              start: DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day),
+              start: DateTime(
+                _fromDate!.year,
+                _fromDate!.month,
+                _fromDate!.day,
+              ),
               end: DateTime(_toDate!.year, _toDate!.month, _toDate!.day),
             )
           : null,
@@ -86,8 +96,16 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
     if (picked != null) {
       setState(() {
         _preset = _DateFilterPreset.custom;
-        _fromDate = BusinessDate(picked.start.year, picked.start.month, picked.start.day);
-        _toDate = BusinessDate(picked.end.year, picked.end.month, picked.end.day);
+        _fromDate = BusinessDate(
+          picked.start.year,
+          picked.start.month,
+          picked.start.day,
+        );
+        _toDate = BusinessDate(
+          picked.end.year,
+          picked.end.month,
+          picked.end.day,
+        );
       });
     }
   }
@@ -102,7 +120,9 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
     final statementAsync = ref.watch(accountStatementStreamProvider(filter));
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ErpRadii.card)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ErpRadii.card),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(
           maxWidth: 1040,
@@ -136,7 +156,8 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
               // Transactions Table
               Expanded(
                 child: statementAsync.when(
-                  loading: () => const Center(child: CircularProgressIndicator()),
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
                   error: (err, _) => Center(
                     child: Text(
                       'Failed to load statement: $err',
@@ -205,9 +226,14 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
-                      color: isCash ? ErpColors.amber.withValues(alpha: 0.15) : ErpColors.navy.withValues(alpha: 0.1),
+                      color: isCash
+                          ? ErpColors.amber.withValues(alpha: 0.15)
+                          : ErpColors.navy.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
@@ -277,22 +303,41 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text('Period:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.slate)),
+              const Text(
+                'Period:',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: ErpColors.slate,
+                ),
+              ),
               _buildFilterChip('All Time', _DateFilterPreset.allTime),
               _buildFilterChip('This Month', _DateFilterPreset.thisMonth),
               _buildFilterChip('Last 30 Days', _DateFilterPreset.last30Days),
-              _buildFilterChip('Custom Range', _DateFilterPreset.custom, onTap: _pickCustomDateRange),
+              _buildFilterChip(
+                'Custom Range',
+                _DateFilterPreset.custom,
+                onTap: _pickCustomDateRange,
+              ),
             ],
           ),
           if (_fromDate != null || _toDate != null)
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(LucideIcons.calendar, size: 14, color: ErpColors.muted),
+                const Icon(
+                  LucideIcons.calendar,
+                  size: 14,
+                  color: ErpColors.muted,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   'Range: ${_fromDate?.formatIso() ?? 'Start'} to ${_toDate?.formatIso() ?? 'Current'}',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: ErpColors.charcoal,
+                  ),
                 ),
               ],
             ),
@@ -301,7 +346,11 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
     );
   }
 
-  Widget _buildFilterChip(String label, _DateFilterPreset preset, {VoidCallback? onTap}) {
+  Widget _buildFilterChip(
+    String label,
+    _DateFilterPreset preset, {
+    VoidCallback? onTap,
+  }) {
     final isSelected = _preset == preset;
     return InkWell(
       onTap: onTap ?? () => _applyPreset(preset),
@@ -311,7 +360,9 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
         decoration: BoxDecoration(
           color: isSelected ? ErpColors.navy : Colors.white,
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: isSelected ? ErpColors.navy : ErpColors.border),
+          border: Border.all(
+            color: isSelected ? ErpColors.navy : ErpColors.border,
+          ),
         ),
         child: Text(
           label,
@@ -333,7 +384,9 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
           child: _SummaryBox(
             title: 'Opening Balance',
             value: statement.openingBalance.formatPkr(),
-            subtitle: _fromDate != null ? 'Prior to ${_fromDate!.formatIso()}' : 'At account creation',
+            subtitle: _fromDate != null
+                ? 'Prior to ${_fromDate!.formatIso()}'
+                : 'At account creation',
             color: ErpColors.slate,
           ),
         ),
@@ -367,7 +420,9 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
             title: 'Closing Balance',
             value: statement.closingBalance.formatPkr(),
             subtitle: 'Reconciled Ledger Total',
-            color: statement.closingBalance.isNegative ? ErpColors.error : ErpColors.navy,
+            color: statement.closingBalance.isNegative
+                ? ErpColors.error
+                : ErpColors.navy,
             isHighlight: true,
           ),
         ),
@@ -381,11 +436,19 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.fileSpreadsheet, size: 48, color: ErpColors.slate.withValues(alpha: 0.3)),
+            Icon(
+              LucideIcons.fileSpreadsheet,
+              size: 48,
+              color: ErpColors.slate.withValues(alpha: 0.3),
+            ),
             const SizedBox(height: 12),
             const Text(
               'No posted money movements found for this account in the selected period.',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: ErpColors.slate),
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: ErpColors.slate,
+              ),
             ),
             const SizedBox(height: 4),
             const Text(
@@ -417,25 +480,83 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
                 horizontalMargin: 16,
                 columnSpacing: 20,
                 columns: const [
-                  DataColumn(label: Text('Date', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-                  DataColumn(label: Text('Description', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-                  DataColumn(label: Text('Counterparty / Reference', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-                  DataColumn(label: Text('Money In (+)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), numeric: true),
-                  DataColumn(label: Text('Money Out (-)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), numeric: true),
-                  DataColumn(label: Text('Running Balance', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), numeric: true),
+                  DataColumn(
+                    label: Text(
+                      'Date',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Description',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Counterparty / Reference',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Money In (+)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    numeric: true,
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Money Out (-)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    numeric: true,
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Running Balance',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    numeric: true,
+                  ),
                 ],
                 rows: statement.entries.map((entry) {
-                  final hasCounterparty = entry.partyName != null || entry.counterAccountLabel != null;
+                  final hasCounterparty =
+                      entry.partyName != null ||
+                      entry.counterAccountLabel != null;
                   final counterpartyDisplay = entry.partyName != null
                       ? entry.partyName!
-                      : (entry.counterAccountLabel != null ? 'Account: ${entry.counterAccountLabel!}' : '—');
+                      : (entry.counterAccountLabel != null
+                            ? 'Account: ${entry.counterAccountLabel!}'
+                            : '—');
 
                   return DataRow(
                     cells: [
                       DataCell(
                         Text(
                           entry.accountingDate,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                       DataCell(
@@ -445,14 +566,21 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
                           children: [
                             Text(
                               entry.entryMemo,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            if (entry.lineMemo != null && entry.lineMemo!.isNotEmpty)
+                            if (entry.lineMemo != null &&
+                                entry.lineMemo!.isNotEmpty)
                               Text(
                                 entry.lineMemo!,
-                                style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: ErpColors.muted,
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -464,8 +592,12 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
                           counterpartyDisplay,
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: hasCounterparty ? FontWeight.w600 : FontWeight.normal,
-                            color: hasCounterparty ? ErpColors.charcoal : ErpColors.muted,
+                            fontWeight: hasCounterparty
+                                ? FontWeight.w600
+                                : FontWeight.normal,
+                            color: hasCounterparty
+                                ? ErpColors.charcoal
+                                : ErpColors.muted,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -497,7 +629,9 @@ class _AccountStatementDialogState extends ConsumerState<AccountStatementDialog>
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: entry.runningBalance.isNegative ? ErpColors.error : ErpColors.navy,
+                            color: entry.runningBalance.isNegative
+                                ? ErpColors.error
+                                : ErpColors.navy,
                           ),
                         ),
                       ),
@@ -545,7 +679,11 @@ class _SummaryBox extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ErpColors.slate),
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: ErpColors.slate,
+            ),
           ),
           const SizedBox(height: 4),
           Text(

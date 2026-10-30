@@ -24,21 +24,21 @@ class OperationDedupService {
     final opIdStr = operationId.value.toLowerCase();
 
     // 1. Check inbox dedup table
-    final inboxMatch = await (_db.select(_db.inboxDedup)
-          ..where((tbl) => tbl.operationId.equals(opIdStr)))
-        .getSingleOrNull();
+    final inboxMatch = await (_db.select(
+      _db.inboxDedup,
+    )..where((tbl) => tbl.operationId.equals(opIdStr))).getSingleOrNull();
     if (inboxMatch != null) return true;
 
     // 2. Check local sync outbox
-    final outboxMatch = await (_db.select(_db.syncOutbox)
-          ..where((tbl) => tbl.operationId.equals(opIdStr)))
-        .getSingleOrNull();
+    final outboxMatch = await (_db.select(
+      _db.syncOutbox,
+    )..where((tbl) => tbl.operationId.equals(opIdStr))).getSingleOrNull();
     if (outboxMatch != null) return true;
 
     // 3. Check committed journal entries
-    final journalMatch = await (_db.select(_db.journalEntries)
-          ..where((tbl) => tbl.operationId.equals(opIdStr)))
-        .getSingleOrNull();
+    final journalMatch = await (_db.select(
+      _db.journalEntries,
+    )..where((tbl) => tbl.operationId.equals(opIdStr))).getSingleOrNull();
     if (journalMatch != null) return true;
 
     return false;
@@ -58,7 +58,9 @@ class OperationDedupService {
   /// Marks an operation as processed in the local deduplication registry.
   Future<void> recordProcessedOperation(OperationId operationId) async {
     final opIdStr = operationId.value.toLowerCase();
-    await _db.into(_db.inboxDedup).insertOnConflictUpdate(
+    await _db
+        .into(_db.inboxDedup)
+        .insertOnConflictUpdate(
           InboxDedupCompanion.insert(
             operationId: opIdStr,
             processedAt: DateTime.now(),

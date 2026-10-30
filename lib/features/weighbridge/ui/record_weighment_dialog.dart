@@ -19,10 +19,7 @@ import '../providers/weighbridge_providers.dart';
 /// - Non-negative net weight; Gross >= Tare.
 /// - Pure operational record: does not modify GL ledgers directly.
 class RecordWeighmentDialog extends ConsumerStatefulWidget {
-  const RecordWeighmentDialog({
-    super.key,
-    this.preselectedDealId,
-  });
+  const RecordWeighmentDialog({super.key, this.preselectedDealId});
 
   final DealId? preselectedDealId;
 
@@ -34,14 +31,14 @@ class RecordWeighmentDialog extends ConsumerStatefulWidget {
     return showDialog<WeighmentRecord>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => RecordWeighmentDialog(
-        preselectedDealId: preselectedDealId,
-      ),
+      builder: (ctx) =>
+          RecordWeighmentDialog(preselectedDealId: preselectedDealId),
     );
   }
 
   @override
-  ConsumerState<RecordWeighmentDialog> createState() => _RecordWeighmentDialogState();
+  ConsumerState<RecordWeighmentDialog> createState() =>
+      _RecordWeighmentDialogState();
 }
 
 class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
@@ -154,21 +151,31 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
         return;
       }
       if (tare == null) {
-        setState(() => _errorMessage = 'Please enter a valid empty tare weight.');
+        setState(
+          () => _errorMessage = 'Please enter a valid empty tare weight.',
+        );
         return;
       }
       if (gross.inKg < tare.inKg) {
-        setState(() => _errorMessage = 'Gross weight cannot be less than empty tare weight.');
+        setState(
+          () => _errorMessage =
+              'Gross weight cannot be less than empty tare weight.',
+        );
         return;
       }
       if (gross.inKg == tare.inKg) {
-        setState(() => _errorMessage = 'Net coal weight must be greater than zero.');
+        setState(
+          () => _errorMessage = 'Net coal weight must be greater than zero.',
+        );
         return;
       }
     } else {
       directNet = WeightMt.tryParse(_directNetController.text);
       if (directNet == null || directNet.inKg <= 0) {
-        setState(() => _errorMessage = 'Please enter a valid positive net coal weight.');
+        setState(
+          () =>
+              _errorMessage = 'Please enter a valid positive net coal weight.',
+        );
         return;
       }
     }
@@ -179,8 +186,12 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
       grossWeight: gross,
       tareWeight: tare,
       directNetWeight: directNet,
-      scaleName: _scaleNameController.text.trim().isEmpty ? null : _scaleNameController.text.trim(),
-      slipNumber: _slipNumberController.text.trim().isEmpty ? null : _slipNumberController.text.trim(),
+      scaleName: _scaleNameController.text.trim().isEmpty
+          ? null
+          : _scaleNameController.text.trim(),
+      slipNumber: _slipNumberController.text.trim().isEmpty
+          ? null
+          : _slipNumberController.text.trim(),
     );
 
     setState(() {
@@ -238,7 +249,9 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
     }
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ErpRadii.card)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ErpRadii.card),
+      ),
       child: Container(
         width: 600,
         constraints: const BoxConstraints(maxHeight: 760),
@@ -258,7 +271,11 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                       color: ErpColors.navy.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(LucideIcons.scale, color: ErpColors.navy, size: 22),
+                    child: const Icon(
+                      LucideIcons.scale,
+                      color: ErpColors.navy,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -267,7 +284,8 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                       children: [
                         Text(
                           'Record Weighbridge Slip',
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: ErpColors.navy,
                               ),
@@ -275,7 +293,10 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                         const SizedBox(height: 2),
                         const Text(
                           'Capture official weighbridge scale readings, gross/tare weights, and slips.',
-                          style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: ErpColors.muted,
+                          ),
                         ),
                       ],
                     ),
@@ -291,20 +312,32 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
               // Error banner
               if (_errorMessage != null) ...[
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: ErpColors.error.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(ErpRadii.control),
-                    border: Border.all(color: ErpColors.error.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: ErpColors.error.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(LucideIcons.alertCircle, color: ErpColors.error, size: 18),
+                      const Icon(
+                        LucideIcons.alertCircle,
+                        color: ErpColors.error,
+                        size: 18,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           _errorMessage!,
-                          style: const TextStyle(color: ErpColors.error, fontSize: 13),
+                          style: const TextStyle(
+                            color: ErpColors.error,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                     ],
@@ -322,7 +355,9 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                       // 1. Select Deal
                       dealsAsync.when(
                         data: (deals) {
-                          final eligibleDeals = deals.where((d) => !d.isDraft && !d.isReversed).toList();
+                          final eligibleDeals = deals
+                              .where((d) => !d.isDraft && !d.isReversed)
+                              .toList();
 
                           if (widget.preselectedDealId != null) {
                             final match = deals.firstWhere(
@@ -330,11 +365,15 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                               orElse: () => deals.first,
                             );
                             return TextFormField(
-                              initialValue: '${match.dealNumber} (Selected Deal)',
+                              initialValue:
+                                  '${match.dealNumber} (Selected Deal)',
                               readOnly: true,
                               decoration: const InputDecoration(
                                 labelText: 'Linked Coal Deal',
-                                prefixIcon: Icon(LucideIcons.handshake, size: 18),
+                                prefixIcon: Icon(
+                                  LucideIcons.handshake,
+                                  size: 18,
+                                ),
                               ),
                             );
                           }
@@ -348,7 +387,9 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                             items: eligibleDeals.map((deal) {
                               return DropdownMenuItem<DealId>(
                                 value: deal.id,
-                                child: Text('${deal.dealNumber} (${deal.status.displayName})'),
+                                child: Text(
+                                  '${deal.dealNumber} (${deal.status.displayName})',
+                                ),
                               );
                             }).toList(),
                             onChanged: (val) {
@@ -356,11 +397,17 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                                 _selectedDealId = val;
                               });
                             },
-                            validator: (val) => val == null ? 'Please select a coal deal' : null,
+                            validator: (val) => val == null
+                                ? 'Please select a coal deal'
+                                : null,
                           );
                         },
-                        loading: () => const Center(child: CircularProgressIndicator()),
-                        error: (err, _) => Text('Failed to load deals: $err', style: const TextStyle(color: ErpColors.error)),
+                        loading: () =>
+                            const Center(child: CircularProgressIndicator()),
+                        error: (err, _) => Text(
+                          'Failed to load deals: $err',
+                          style: const TextStyle(color: ErpColors.error),
+                        ),
                       ),
                       const SizedBox(height: 14),
 
@@ -370,15 +417,23 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                           Expanded(
                             child: InkWell(
                               onTap: _selectDate,
-                              borderRadius: BorderRadius.circular(ErpRadii.control),
+                              borderRadius: BorderRadius.circular(
+                                ErpRadii.control,
+                              ),
                               child: InputDecorator(
                                 decoration: const InputDecoration(
                                   labelText: 'Weighment Date *',
-                                  prefixIcon: Icon(LucideIcons.calendar, size: 18),
+                                  prefixIcon: Icon(
+                                    LucideIcons.calendar,
+                                    size: 18,
+                                  ),
                                 ),
                                 child: Text(
                                   _weighmentDate.formatIso(),
-                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ),
@@ -390,7 +445,10 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                               decoration: const InputDecoration(
                                 labelText: 'Weighbridge Slip # (Optional)',
                                 hintText: 'e.g. WB-49210',
-                                prefixIcon: Icon(LucideIcons.fileText, size: 18),
+                                prefixIcon: Icon(
+                                  LucideIcons.fileText,
+                                  size: 18,
+                                ),
                               ),
                             ),
                           ),
@@ -402,8 +460,10 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                       TextFormField(
                         controller: _scaleNameController,
                         decoration: const InputDecoration(
-                          labelText: 'Weighbridge Scale Name / Location (Optional)',
-                          hintText: 'e.g. Quetta Central Scale, Chamalang Station #2',
+                          labelText:
+                              'Weighbridge Scale Name / Location (Optional)',
+                          hintText:
+                              'e.g. Quetta Central Scale, Chamalang Station #2',
                           prefixIcon: Icon(LucideIcons.mapPin, size: 18),
                         ),
                       ),
@@ -415,7 +475,11 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                         children: [
                           const Text(
                             'Measurement Method:',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           SizedBox(
@@ -424,12 +488,18 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                               segments: const [
                                 ButtonSegment<bool>(
                                   value: true,
-                                  label: Text('Gross & Tare', style: TextStyle(fontSize: 12)),
+                                  label: Text(
+                                    'Gross & Tare',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
                                   icon: Icon(LucideIcons.scale, size: 14),
                                 ),
                                 ButtonSegment<bool>(
                                   value: false,
-                                  label: Text('Direct Net MT', style: TextStyle(fontSize: 12)),
+                                  label: Text(
+                                    'Direct Net MT',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
                                   icon: Icon(LucideIcons.weight, size: 14),
                                 ),
                               ],
@@ -452,7 +522,10 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                             Expanded(
                               child: TextFormField(
                                 controller: _grossController,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
                                 decoration: const InputDecoration(
                                   labelText: 'Gross Truck Weight (MT) *',
                                   hintText: 'e.g. 42.500',
@@ -465,12 +538,18 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                             Expanded(
                               child: TextFormField(
                                 controller: _tareController,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
                                 decoration: const InputDecoration(
                                   labelText: 'Empty Tare Weight (MT) *',
                                   hintText: 'e.g. 14.100',
                                   suffixText: 'MT',
-                                  prefixIcon: Icon(LucideIcons.arrowDown, size: 18),
+                                  prefixIcon: Icon(
+                                    LucideIcons.arrowDown,
+                                    size: 18,
+                                  ),
                                 ),
                               ),
                             ),
@@ -479,7 +558,9 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                       ] else ...[
                         TextFormField(
                           controller: _directNetController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           decoration: const InputDecoration(
                             labelText: 'Verified Net Coal Weight (MT) *',
                             hintText: 'e.g. 28.400',
@@ -505,7 +586,11 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                               children: [
                                 const Text(
                                   'Weighbridge Net Weight:',
-                                  style: TextStyle(fontSize: 13, color: ErpColors.slate, fontWeight: FontWeight.w600),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: ErpColors.slate,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                                 const SizedBox(width: 8),
                                 Flexible(
@@ -517,7 +602,9 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                                     style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w800,
-                                      color: computedNet != null ? ErpColors.navy : ErpColors.muted,
+                                      color: computedNet != null
+                                          ? ErpColors.navy
+                                          : ErpColors.muted,
                                     ),
                                   ),
                                 ),
@@ -526,18 +613,26 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                             if (purchaseWeight != null) ...[
                               const Divider(height: 18),
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   const Text(
                                     'Purchase Loading Weight:',
-                                    style: TextStyle(fontSize: 13, color: ErpColors.slate),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: ErpColors.slate,
+                                    ),
                                   ),
                                   const SizedBox(width: 8),
                                   Flexible(
                                     child: Text(
                                       '${purchaseWeight.format()} (${purchaseWeight.inKg} kg)',
                                       textAlign: TextAlign.right,
-                                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: ErpColors.charcoal,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -545,11 +640,15 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                               if (varianceKg != null) ...[
                                 const SizedBox(height: 6),
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     const Text(
                                       'Transit Weight Variance:',
-                                      style: TextStyle(fontSize: 13, color: ErpColors.slate),
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: ErpColors.slate,
+                                      ),
                                     ),
                                     const SizedBox(width: 8),
                                     Flexible(
@@ -557,15 +656,17 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                                         varianceKg < 0
                                             ? 'Shortage: ${(varianceKg / 1000.0).toStringAsFixed(3)} MT ($varianceKg kg)'
                                             : (varianceKg == 0
-                                                ? 'Exact Match (0 kg)'
-                                                : 'Surplus: +${(varianceKg / 1000.0).toStringAsFixed(3)} MT (+$varianceKg kg)'),
+                                                  ? 'Exact Match (0 kg)'
+                                                  : 'Surplus: +${(varianceKg / 1000.0).toStringAsFixed(3)} MT (+$varianceKg kg)'),
                                         textAlign: TextAlign.right,
                                         style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w800,
                                           color: varianceKg < 0
                                               ? ErpColors.error
-                                              : (varianceKg == 0 ? ErpColors.charcoal : ErpColors.success),
+                                              : (varianceKg == 0
+                                                    ? ErpColors.charcoal
+                                                    : ErpColors.success),
                                         ),
                                       ),
                                     ),
@@ -588,7 +689,9 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   OutlinedButton(
-                    onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
                     child: const Text('Cancel'),
                   ),
                   const SizedBox(width: 12),
@@ -598,7 +701,10 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                         ? const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
                         : const Icon(LucideIcons.check, size: 16),
                     label: const Text('Save Weighbridge Slip'),

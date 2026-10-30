@@ -118,7 +118,9 @@ void main() {
     setUp(() {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       remoteServer = MockRemoteSupabaseServer();
-      connectivity = ControllableNetworkConnectivityService(initialOnline: true);
+      connectivity = ControllableNetworkConnectivityService(
+        initialOnline: true,
+      );
       pushService = CloudPushService(
         db: db,
         dispatcher: remoteServer,
@@ -155,7 +157,9 @@ void main() {
       final payloadHash = computePayloadHash(paymentPayload);
 
       // Pre-seed referenced Party and Bank Account in SQLite
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: partyId.value,
               dealerId: 'dealer-quetta-1',
@@ -167,7 +171,9 @@ void main() {
             ),
           );
 
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: accountId.value,
               dealerId: 'dealer-quetta-1',
@@ -189,7 +195,9 @@ void main() {
         payload: paymentPayload,
         action: (ctx) async {
           // Local voucher write
-          await ctx.db.into(ctx.db.paymentVouchers).insert(
+          await ctx.db
+              .into(ctx.db.paymentVouchers)
+              .insert(
                 PaymentVouchersCompanion.insert(
                   id: voucherId,
                   operationId: ctx.operationId.value.toLowerCase(),
@@ -205,9 +213,9 @@ void main() {
         },
       );
 
-      final outboxRecord = await (db.select(db.syncOutbox)
-            ..where((tbl) => tbl.operationId.equals(paymentOpId.value)))
-          .getSingle();
+      final outboxRecord = await (db.select(
+        db.syncOutbox,
+      )..where((tbl) => tbl.operationId.equals(paymentOpId.value))).getSingle();
 
       expect(outboxRecord.operationId, equals(paymentOpId.value.toLowerCase()));
       expect(outboxRecord.payloadHash, equals(payloadHash));
@@ -221,7 +229,10 @@ void main() {
       expect(result1.isSuccess, isTrue);
       expect(result1.isApplied, isTrue);
       expect(result1.isDuplicate, isFalse);
-      expect(result1.remoteCommitId, equals('cloud-je-${paymentOpId.value.toLowerCase()}'));
+      expect(
+        result1.remoteCommitId,
+        equals('cloud-je-${paymentOpId.value.toLowerCase()}'),
+      );
 
       // Invariant: Cloud now has exactly 1 posting
       expect(remoteServer.totalPushCalls, equals(1));
@@ -231,19 +242,28 @@ void main() {
       expect(remoteServer.cloudSyncEvents.length, equals(1));
 
       // Local outbox is marked synced with remote commit ID & ack JSON
-      final syncedOutbox1 = await (db.select(db.syncOutbox)
-            ..where((tbl) => tbl.operationId.equals(paymentOpId.value)))
-          .getSingle();
+      final syncedOutbox1 = await (db.select(
+        db.syncOutbox,
+      )..where((tbl) => tbl.operationId.equals(paymentOpId.value))).getSingle();
       expect(syncedOutbox1.status, equals('synced'));
-      expect(syncedOutbox1.remoteCommitId, equals('cloud-je-${paymentOpId.value.toLowerCase()}'));
+      expect(
+        syncedOutbox1.remoteCommitId,
+        equals('cloud-je-${paymentOpId.value.toLowerCase()}'),
+      );
       expect(syncedOutbox1.remoteAckJson, contains('"status":"applied"'));
 
       // Push cursor watermark is recorded
       final watermark1 = await pushService.getPushWatermark();
       expect(watermark1, isNotNull);
       expect(watermark1!.streamName, equals('cloud_push'));
-      expect(watermark1.lastAckOperationId, equals(paymentOpId.value.toLowerCase()));
-      expect(watermark1.lastCursor, equals('cloud-je-${paymentOpId.value.toLowerCase()}'));
+      expect(
+        watermark1.lastAckOperationId,
+        equals(paymentOpId.value.toLowerCase()),
+      );
+      expect(
+        watermark1.lastCursor,
+        equals('cloud-je-${paymentOpId.value.toLowerCase()}'),
+      );
 
       // =========================================================================
       // PUSH 2: Second push (simulating network retry / re-send)
@@ -280,13 +300,16 @@ void main() {
       expect(remoteServer.cloudSyncEvents.length, equals(1));
 
       // Local outbox remains synced with identical immutable UUID and payload hash
-      final finalOutbox = await (db.select(db.syncOutbox)
-            ..where((tbl) => tbl.operationId.equals(paymentOpId.value)))
-          .getSingle();
+      final finalOutbox = await (db.select(
+        db.syncOutbox,
+      )..where((tbl) => tbl.operationId.equals(paymentOpId.value))).getSingle();
       expect(finalOutbox.operationId, equals(paymentOpId.value.toLowerCase()));
       expect(finalOutbox.payloadHash, equals(payloadHash));
       expect(finalOutbox.status, equals('synced'));
-      expect(finalOutbox.remoteCommitId, equals('cloud-je-${paymentOpId.value.toLowerCase()}'));
+      expect(
+        finalOutbox.remoteCommitId,
+        equals('cloud-je-${paymentOpId.value.toLowerCase()}'),
+      );
     });
 
     test('OutboxRetryWorker acknowledges duplicate operations gracefully without failure', () async {
@@ -296,7 +319,9 @@ void main() {
       remoteServer.inboxDedup.add(opId.value.toLowerCase());
 
       // Insert into local outbox as pending
-      await db.into(db.syncOutbox).insert(
+      await db
+          .into(db.syncOutbox)
+          .insert(
             SyncOutboxCompanion.insert(
               id: 'pending-dup-op-1',
               operationId: opId.value.toLowerCase(),
@@ -315,48 +340,56 @@ void main() {
       expect(syncedCount, equals(1));
 
       // Invariant: Marked synced with remote ack
-      final row = await (db.select(db.syncOutbox)
-            ..where((tbl) => tbl.id.equals('pending-dup-op-1')))
-          .getSingle();
+      final row = await (db.select(
+        db.syncOutbox,
+      )..where((tbl) => tbl.id.equals('pending-dup-op-1'))).getSingle();
 
       expect(row.status, equals('synced'));
-      expect(row.remoteCommitId, equals('cloud-je-${opId.value.toLowerCase()}'));
+      expect(
+        row.remoteCommitId,
+        equals('cloud-je-${opId.value.toLowerCase()}'),
+      );
       expect(row.lastError, isNull);
 
       // Watermark updated
-      final watermark = await (db.select(db.syncWatermarks)
-            ..where((tbl) => tbl.streamName.equals('cloud_push')))
-          .getSingle();
+      final watermark = await (db.select(
+        db.syncWatermarks,
+      )..where((tbl) => tbl.streamName.equals('cloud_push'))).getSingle();
       expect(watermark.lastAckOperationId, equals(opId.value.toLowerCase()));
     });
 
-    test('offline guard blocks cloud push and preserves pending status', () async {
-      connectivity.setOnline(false);
+    test(
+      'offline guard blocks cloud push and preserves pending status',
+      () async {
+        connectivity.setOnline(false);
 
-      final opId = uuidService.generateOperationId();
-      final record = SyncOutboxData(
-        id: 'test-offline-1',
-        operationId: opId.value.toLowerCase(),
-        aggregateType: 'PAYMENT_VOUCHER',
-        aggregateId: 'v-1',
-        eventType: 'PAYMENT_RECEIVED',
-        payloadJson: '{}',
-        payloadHash: 'hash',
-        status: 'pending',
-        retryCount: 0,
-        schemaVersion: 1,
-        createdAt: DateTime.now(),
-      );
+        final opId = uuidService.generateOperationId();
+        final record = SyncOutboxData(
+          id: 'test-offline-1',
+          operationId: opId.value.toLowerCase(),
+          aggregateType: 'PAYMENT_VOUCHER',
+          aggregateId: 'v-1',
+          eventType: 'PAYMENT_RECEIVED',
+          payloadJson: '{}',
+          payloadHash: 'hash',
+          status: 'pending',
+          retryCount: 0,
+          schemaVersion: 1,
+          createdAt: DateTime.now(),
+        );
 
-      final result = await pushService.pushOperation(record);
-      expect(result.status, equals(CloudPushStatus.failed));
-      expect(result.isTransient, isTrue);
-      expect(result.errorMessage, contains('offline'));
-      expect(remoteServer.totalPushCalls, equals(0));
-    });
+        final result = await pushService.pushOperation(record);
+        expect(result.status, equals(CloudPushStatus.failed));
+        expect(result.isTransient, isTrue);
+        expect(result.errorMessage, contains('offline'));
+        expect(remoteServer.totalPushCalls, equals(0));
+      },
+    );
 
     test('PostgreSQL migration file verifies server-side inbox_dedup short-circuit', () {
-      final migrationFile = File('supabase_migrations/migrations/20261027000003_financial_operation_rpc.sql');
+      final migrationFile = File(
+        'supabase_migrations/migrations/20261027000003_financial_operation_rpc.sql',
+      );
       expect(migrationFile.existsSync(), isTrue);
 
       final sql = migrationFile.readAsStringSync();
@@ -365,7 +398,9 @@ void main() {
       // Must query inbox_dedup and return 'duplicate' before inserting into journal_entries
       final dedupIndex = sql.indexOf('FROM public.inbox_dedup');
       final duplicateReturnIndex = sql.indexOf("'status', 'duplicate'");
-      final journalInsertIndex = sql.indexOf('INSERT INTO public.journal_entries');
+      final journalInsertIndex = sql.indexOf(
+        'INSERT INTO public.journal_entries',
+      );
 
       expect(dedupIndex, isNot(equals(-1)));
       expect(duplicateReturnIndex, isNot(equals(-1)));

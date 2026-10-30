@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:drift/drift.dart' as drift show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -10,7 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide DealerProfile;
 import 'package:afridicoaldealererp/core/identity/identity_providers.dart';
 import 'package:afridicoaldealererp/features/backup_restore/models/backup_manifest.dart';
 import 'package:afridicoaldealererp/features/backup_restore/models/backup_package.dart';
@@ -86,7 +88,9 @@ void main() {
     );
 
     // 1. Seed Dealer Profile
-    await db.into(db.dealerProfiles).insert(
+    await db
+        .into(db.dealerProfiles)
+        .insert(
           DealerProfilesCompanion.insert(
             id: testDealerId,
             businessName: 'Afridi Coal Traders',
@@ -96,7 +100,9 @@ void main() {
         );
 
     // 2. Seed Device
-    await db.into(db.devices).insert(
+    await db
+        .into(db.devices)
+        .insert(
           DevicesCompanion.insert(
             id: '33333333-3333-4333-8333-333333333333',
             deviceUuid: '22222222-2222-4222-8222-222222222222',
@@ -183,7 +189,9 @@ void main() {
     return ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
-        dealerProfileProvider.overrideWith(() => FakeDealerProfileNotifier(testProfile)),
+        dealerProfileProvider.overrideWith(
+          () => FakeDealerProfileNotifier(testProfile),
+        ),
         databaseRestoreServiceProvider.overrideWithValue(restoreService),
       ],
       child: MaterialApp(
@@ -197,10 +205,8 @@ void main() {
                   showDialog<bool>(
                     context: ctx,
                     barrierDismissible: false,
-                    builder: (dialogCtx) => RestoreImpactDialog(
-                      package: package,
-                      impact: impact,
-                    ),
+                    builder: (dialogCtx) =>
+                        RestoreImpactDialog(package: package, impact: impact),
                   );
                 },
                 child: const Text('Open Dialog'),
@@ -213,102 +219,118 @@ void main() {
   }
 
   group('Restore Reconciliation UI Workflow Tests (CT-088)', () {
-    testWidgets('deliberate restore coordinates unpushed changes: re-enqueues compatible and preserves broken in sync_conflicts', (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
-      tester.view.devicePixelRatio = 1.0;
+    testWidgets(
+      'deliberate restore coordinates unpushed changes: re-enqueues compatible and preserves broken in sync_conflicts',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 900);
+        tester.view.devicePixelRatio = 1.0;
 
-      // 1. Setup pre-restore unpushed outbox operations:
-      // Op A: compatible with restored parties & bankAccounts
-      await db.into(db.syncOutbox).insert(
-            SyncOutboxCompanion.insert(
-              id: 'outbox_compat',
-              operationId: 'op_unpushed_compat',
-              aggregateType: 'PAYMENT_VOUCHER',
-              aggregateId: 'pv_compat',
-              eventType: 'PAYMENT_MADE',
-              payloadJson: jsonEncode({
-                'party_id': 'party_quetta_1',
-                'account_id': 'bank_meezan_1',
-                'amount_paisa': 150000,
-              }),
-              status: const drift.Value('pending'),
-              createdAt: DateTime.utc(2026, 1, 15),
-            ),
-          );
+        // 1. Setup pre-restore unpushed outbox operations:
+        // Op A: compatible with restored parties & bankAccounts
+        await db
+            .into(db.syncOutbox)
+            .insert(
+              SyncOutboxCompanion.insert(
+                id: 'outbox_compat',
+                operationId: 'op_unpushed_compat',
+                aggregateType: 'PAYMENT_VOUCHER',
+                aggregateId: 'pv_compat',
+                eventType: 'PAYMENT_MADE',
+                payloadJson: jsonEncode({
+                  'party_id': 'party_quetta_1',
+                  'account_id': 'bank_meezan_1',
+                  'amount_paisa': 150000,
+                }),
+                status: const drift.Value('pending'),
+                createdAt: DateTime.utc(2026, 1, 15),
+              ),
+            );
 
-      // Op B: references party_missing which does NOT exist in restored package
-      await db.into(db.syncOutbox).insert(
-            SyncOutboxCompanion.insert(
-              id: 'outbox_missing',
-              operationId: 'op_unpushed_missing',
-              aggregateType: 'PAYMENT_VOUCHER',
-              aggregateId: 'pv_missing',
-              eventType: 'PAYMENT_MADE',
-              payloadJson: jsonEncode({
-                'party_id': 'party_missing_999',
-                'amount_paisa': 250000,
-              }),
-              status: const drift.Value('pending'),
-              createdAt: DateTime.utc(2026, 1, 15),
-            ),
-          );
+        // Op B: references party_missing which does NOT exist in restored package
+        await db
+            .into(db.syncOutbox)
+            .insert(
+              SyncOutboxCompanion.insert(
+                id: 'outbox_missing',
+                operationId: 'op_unpushed_missing',
+                aggregateType: 'PAYMENT_VOUCHER',
+                aggregateId: 'pv_missing',
+                eventType: 'PAYMENT_MADE',
+                payloadJson: jsonEncode({
+                  'party_id': 'party_missing_999',
+                  'amount_paisa': 250000,
+                }),
+                status: const drift.Value('pending'),
+                createdAt: DateTime.utc(2026, 1, 15),
+              ),
+            );
 
-      final package = createTestPackage();
-      final impact = RestoreImpactPreview(
-        incomingManifest: package.manifest,
-        currentDealerId: testDealerId,
-        currentDealerBusinessName: 'Afridi Coal Traders',
-        currentTotalRecords: 2,
-        incomingTotalRecords: 5,
-        tableDeltas: const [],
-        unsyncedOutboxCount: 2,
-        lastLocalTransactionDate: DateTime.utc(2026, 1, 15),
-        backupTimestamp: DateTime.utc(2026, 1, 10),
-        hasDataLossRisk: true,
-        warningMessages: const [
-          '2 pending offline operation(s) in outbox will be re-evaluated and preserved without silent loss.',
-        ],
-      );
+        final package = createTestPackage();
+        final impact = RestoreImpactPreview(
+          incomingManifest: package.manifest,
+          currentDealerId: testDealerId,
+          currentDealerBusinessName: 'Afridi Coal Traders',
+          currentTotalRecords: 2,
+          incomingTotalRecords: 5,
+          tableDeltas: const [],
+          unsyncedOutboxCount: 2,
+          lastLocalTransactionDate: DateTime.utc(2026, 1, 15),
+          backupTimestamp: DateTime.utc(2026, 1, 10),
+          hasDataLossRisk: true,
+          warningMessages: const [
+            '2 pending offline operation(s) in outbox will be re-evaluated and preserved without silent loss.',
+          ],
+        );
 
-      await tester.pumpWidget(buildTestDialog(package: package, impact: impact));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          buildTestDialog(package: package, impact: impact),
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const ValueKey('open_test_dialog_button')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('open_test_dialog_button')));
+        await tester.pumpAndSettle();
 
-      // Check deliberate confirmation checkbox
-      await tester.tap(find.byKey(const ValueKey('restore_confirmation_checkbox')));
-      await tester.pumpAndSettle();
+        // Check deliberate confirmation checkbox
+        await tester.tap(
+          find.byKey(const ValueKey('restore_confirmation_checkbox')),
+        );
+        await tester.pumpAndSettle();
 
-      // Tap Confirm & Restore
-      final confirmBtn = find.byKey(const ValueKey('confirm_restore_database_button'));
-      await tester.tap(confirmBtn);
-      await tester.pumpAndSettle();
+        // Tap Confirm & Restore
+        final confirmBtn = find.byKey(
+          const ValueKey('confirm_restore_database_button'),
+        );
+        await tester.tap(confirmBtn);
+        await tester.pumpAndSettle();
 
-      // Dialog dismisses
-      expect(find.byType(RestoreImpactDialog), findsNothing);
+        // Dialog dismisses
+        expect(find.byType(RestoreImpactDialog), findsNothing);
 
-      // Verify post-restore reconciliation:
-      // 1. Compatible operation was safely re-enqueued to sync_outbox
-      final outboxItems = await db.select(db.syncOutbox).get();
-      expect(outboxItems.length, equals(1));
-      expect(outboxItems.first.operationId, equals('op_unpushed_compat'));
-      expect(outboxItems.first.status, equals('pending'));
+        // Verify post-restore reconciliation:
+        // 1. Compatible operation was safely re-enqueued to sync_outbox
+        final outboxItems = await db.select(db.syncOutbox).get();
+        expect(outboxItems.length, equals(1));
+        expect(outboxItems.first.operationId, equals('op_unpushed_compat'));
+        expect(outboxItems.first.status, equals('pending'));
 
-      // 2. Broken operation was preserved in sync_conflicts (zero silent data loss!)
-      final conflictItems = await db.select(db.syncConflicts).get();
-      expect(conflictItems.length, equals(1));
-      expect(conflictItems.first.operationId, equals('op_unpushed_missing'));
-      expect(conflictItems.first.conflictType, equals('RESTORE_UNSYNCED_MUTATION'));
-      expect(conflictItems.first.status, equals('open'));
+        // 2. Broken operation was preserved in sync_conflicts (zero silent data loss!)
+        final conflictItems = await db.select(db.syncConflicts).get();
+        expect(conflictItems.length, equals(1));
+        expect(conflictItems.first.operationId, equals('op_unpushed_missing'));
+        expect(
+          conflictItems.first.conflictType,
+          equals('RESTORE_UNSYNCED_MUTATION'),
+        );
+        expect(conflictItems.first.status, equals('open'));
 
-      // 3. inbox_dedup seeded with restored operation IDs
-      final dedupItems = await db.select(db.inboxDedup).get();
-      expect(dedupItems.map((r) => r.operationId), contains('op_pkg_1'));
+        // 3. inbox_dedup seeded with restored operation IDs
+        final dedupItems = await db.select(db.inboxDedup).get();
+        expect(dedupItems.map((r) => r.operationId), contains('op_pkg_1'));
 
-      // 4. Device deal sequence high-water mark protected (remains >= 8)
-      final device = await db.select(db.devices).getSingle();
-      expect(device.nextDealSeq, equals(8));
-    });
+        // 4. Device deal sequence high-water mark protected (remains >= 8)
+        final device = await db.select(db.devices).getSingle();
+        expect(device.nextDealSeq, equals(8));
+      },
+    );
   });
 }

@@ -9,7 +9,9 @@ class SyncOutbox extends Table {
   TextColumn get eventType => text()();
   TextColumn get payloadJson => text()();
   TextColumn get payloadHash => text().withDefault(const Constant(''))();
-  TextColumn get status => text().withDefault(const Constant('pending'))(); // pending, in_flight, synced, failed
+  TextColumn get status => text().withDefault(
+    const Constant('pending'),
+  )(); // pending, in_flight, synced, failed
   IntColumn get retryCount => integer().withDefault(const Constant(0))();
   TextColumn get lastError => text().nullable()();
   DateTimeColumn get nextRetryAt => dateTime().nullable()();
@@ -52,7 +54,8 @@ class SyncConflicts extends Table {
   TextColumn get operationId => text()();
   TextColumn get conflictType => text()();
   TextColumn get detailsJson => text()();
-  TextColumn get status => text().withDefault(const Constant('open'))(); // open, resolved, ignored
+  TextColumn get status =>
+      text().withDefault(const Constant('open'))(); // open, resolved, ignored
   DateTimeColumn get resolvedAt => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime()();
 

@@ -51,7 +51,9 @@ void main() {
       final now = DateTime(2026, 9, 30);
 
       // Seed bank accounts
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: cashAccountId.value,
               dealerId: 'dealer-1',
@@ -61,7 +63,9 @@ void main() {
             ),
           );
 
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: bankAccountId.value,
               dealerId: 'dealer-1',
@@ -74,7 +78,9 @@ void main() {
           );
 
       // Seed parties
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerPartyId.value,
               dealerId: 'dealer-1',
@@ -86,7 +92,9 @@ void main() {
             ),
           );
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierPartyId.value,
               dealerId: 'dealer-1',
@@ -121,14 +129,18 @@ void main() {
             partyName: 'Lucky Cement Industries',
             isSupplier: false,
             isCustomer: true,
-            signedNetBalance: PkrAmount.fromRupees(400000), // Rs. 400,000 customer receivable (+)
+            signedNetBalance: PkrAmount.fromRupees(
+              400000,
+            ), // Rs. 400,000 customer receivable (+)
           ),
           PartyOpeningBalanceDraft(
             partyId: supplierPartyId,
             partyName: 'Balochistan Mines Corp',
             isSupplier: true,
             isCustomer: false,
-            signedNetBalance: PkrAmount.fromRupees(-300000), // Rs. 300,000 supplier payable (-)
+            signedNetBalance: PkrAmount.fromRupees(
+              -300000,
+            ), // Rs. 300,000 supplier payable (-)
           ),
         ],
       );
@@ -156,7 +168,9 @@ void main() {
 
       expect(draft.difference, PkrAmount.fromRupees(100000));
 
-      final adjustment = await openingBalanceService.postOpeningAdjustment(draft: draft);
+      final adjustment = await openingBalanceService.postOpeningAdjustment(
+        draft: draft,
+      );
 
       expect(adjustment.id, isNotEmpty);
       expect(adjustment.difference, PkrAmount.fromRupees(100000));
@@ -166,7 +180,9 @@ void main() {
       // 2 accounts + 2 parties initial = 4 journals; plus 1 adjustment journal = 5 journals
       expect(allJournals, hasLength(5));
 
-      final originalCustomerJournal = allJournals.firstWhere((j) => j.memo?.contains('Opening balance: Lucky Cement') ?? false);
+      final originalCustomerJournal = allJournals.firstWhere(
+        (j) => j.memo?.contains('Opening balance: Lucky Cement') ?? false,
+      );
       expect(originalCustomerJournal.accountingDate, '2026-10-01');
 
       // 2. Acceptance: Corrected signed balance is traceable and reflects new total (Rs. 500,000)
@@ -176,49 +192,64 @@ void main() {
       // 3. Traceability in detailed party ledger statement
       final ledger = await projections.getPartyLedgerStatement(customerPartyId);
       expect(ledger.entries, hasLength(2));
-      expect(ledger.entries[0].entryMemo, contains('Opening balance: Lucky Cement'));
-      expect(ledger.entries[0].runningSignedBalance, PkrAmount.fromRupees(400000));
+      expect(
+        ledger.entries[0].entryMemo,
+        contains('Opening balance: Lucky Cement'),
+      );
+      expect(
+        ledger.entries[0].runningSignedBalance,
+        PkrAmount.fromRupees(400000),
+      );
       expect(ledger.entries[1].entryMemo, contains('Audit invoice #LC-99'));
-      expect(ledger.entries[1].runningSignedBalance, PkrAmount.fromRupees(500000));
-    });
-
-    test('supplier payable downward adjustment posts delta journal accurately', () async {
-      // Supplier statement reconciliation shows dealer owed Rs. 350,000 instead of Rs. 300,000 (-50,000 correction)
-      final draft = OpeningBalanceAdjustmentDraft(
-        targetType: OpeningAdjustmentTargetType.party,
-        partyId: supplierPartyId,
-        targetLabel: 'Balochistan Mines Corp',
-        currentBalance: PkrAmount.fromRupees(-300000),
-        adjustedBalance: PkrAmount.fromRupees(-350000),
-        adjustmentDate: const BusinessDate(2026, 10, 6),
-        reason: 'Reconciliation with mine statement',
+      expect(
+        ledger.entries[1].runningSignedBalance,
+        PkrAmount.fromRupees(500000),
       );
-
-      expect(draft.difference, PkrAmount.fromRupees(-50000));
-
-      await openingBalanceService.postOpeningAdjustment(draft: draft);
-
-      final partyBal = await projections.getPartyBalance(supplierPartyId);
-      expect(partyBal.signedNetBalance, PkrAmount.fromRupees(-350000));
     });
 
-    test('bank account funds adjustment posts delta and updates account balance', () async {
-      // Bank statement shows Rs. 525,000 instead of Rs. 500,000 (+25,000 correction)
-      final draft = OpeningBalanceAdjustmentDraft(
-        targetType: OpeningAdjustmentTargetType.account,
-        accountId: bankAccountId,
-        targetLabel: 'Meezan Bank Operations',
-        currentBalance: PkrAmount.fromRupees(500000),
-        adjustedBalance: PkrAmount.fromRupees(525000),
-        adjustmentDate: const BusinessDate(2026, 10, 7),
-        reason: 'Bank clearance of late deposit',
-      );
+    test(
+      'supplier payable downward adjustment posts delta journal accurately',
+      () async {
+        // Supplier statement reconciliation shows dealer owed Rs. 350,000 instead of Rs. 300,000 (-50,000 correction)
+        final draft = OpeningBalanceAdjustmentDraft(
+          targetType: OpeningAdjustmentTargetType.party,
+          partyId: supplierPartyId,
+          targetLabel: 'Balochistan Mines Corp',
+          currentBalance: PkrAmount.fromRupees(-300000),
+          adjustedBalance: PkrAmount.fromRupees(-350000),
+          adjustmentDate: const BusinessDate(2026, 10, 6),
+          reason: 'Reconciliation with mine statement',
+        );
 
-      await openingBalanceService.postOpeningAdjustment(draft: draft);
+        expect(draft.difference, PkrAmount.fromRupees(-50000));
 
-      final bal = await projections.getAccountBalance(bankAccountId);
-      expect(bal.currentBalance, PkrAmount.fromRupees(525000));
-    });
+        await openingBalanceService.postOpeningAdjustment(draft: draft);
+
+        final partyBal = await projections.getPartyBalance(supplierPartyId);
+        expect(partyBal.signedNetBalance, PkrAmount.fromRupees(-350000));
+      },
+    );
+
+    test(
+      'bank account funds adjustment posts delta and updates account balance',
+      () async {
+        // Bank statement shows Rs. 525,000 instead of Rs. 500,000 (+25,000 correction)
+        final draft = OpeningBalanceAdjustmentDraft(
+          targetType: OpeningAdjustmentTargetType.account,
+          accountId: bankAccountId,
+          targetLabel: 'Meezan Bank Operations',
+          currentBalance: PkrAmount.fromRupees(500000),
+          adjustedBalance: PkrAmount.fromRupees(525000),
+          adjustmentDate: const BusinessDate(2026, 10, 7),
+          reason: 'Bank clearance of late deposit',
+        );
+
+        await openingBalanceService.postOpeningAdjustment(draft: draft);
+
+        final bal = await projections.getAccountBalance(bankAccountId);
+        expect(bal.currentBalance, PkrAmount.fromRupees(525000));
+      },
+    );
 
     test('validates mandatory reason and non-zero difference', () async {
       // Empty reason
@@ -231,7 +262,10 @@ void main() {
         adjustmentDate: const BusinessDate(2026, 10, 5),
         reason: '   ',
       );
-      expect(() => openingBalanceService.postOpeningAdjustment(draft: noReasonDraft), throwsA(isA<ArgumentError>()));
+      expect(
+        () => openingBalanceService.postOpeningAdjustment(draft: noReasonDraft),
+        throwsA(isA<ArgumentError>()),
+      );
 
       // Zero difference
       final zeroDiffDraft = OpeningBalanceAdjustmentDraft(
@@ -243,43 +277,57 @@ void main() {
         adjustmentDate: const BusinessDate(2026, 10, 5),
         reason: 'No change',
       );
-      expect(() => openingBalanceService.postOpeningAdjustment(draft: zeroDiffDraft), throwsA(isA<ArgumentError>()));
-    });
-
-    test('enforces closed-period lock for adjustments (CT-055 Period Policy)', () async {
-      // Create and close period 2026-10
-      await periodService.getOrCreatePeriodForDate(const BusinessDate(2026, 10, 15));
-      await periodService.closePeriod('2026-10', closedBy: 'auditor-1');
-
-      final draft = OpeningBalanceAdjustmentDraft(
-        targetType: OpeningAdjustmentTargetType.party,
-        partyId: customerPartyId,
-        targetLabel: 'Lucky Cement',
-        currentBalance: PkrAmount.fromRupees(400000),
-        adjustedBalance: PkrAmount.fromRupees(450000),
-        adjustmentDate: const BusinessDate(2026, 10, 15), // In closed month 2026-10!
-        reason: 'Attempted backdated adjustment',
-      );
-
-      // Attempting to post in closed period is rejected
       expect(
-        () => openingBalanceService.postOpeningAdjustment(draft: draft),
-        throwsA(isA<LockedPeriodFailure>()),
+        () => openingBalanceService.postOpeningAdjustment(draft: zeroDiffDraft),
+        throwsA(isA<ArgumentError>()),
       );
-
-      // Posting in current open period (e.g. 2026-11) succeeds
-      final openPeriodDraft = OpeningBalanceAdjustmentDraft(
-        targetType: OpeningAdjustmentTargetType.party,
-        partyId: customerPartyId,
-        targetLabel: 'Lucky Cement',
-        currentBalance: PkrAmount.fromRupees(400000),
-        adjustedBalance: PkrAmount.fromRupees(450000),
-        adjustmentDate: const BusinessDate(2026, 11, 2), // Open period!
-        reason: 'Current period correction of opening balance',
-      );
-
-      final adj = await openingBalanceService.postOpeningAdjustment(draft: openPeriodDraft);
-      expect(adj.adjustmentDate, const BusinessDate(2026, 11, 2));
     });
+
+    test(
+      'enforces closed-period lock for adjustments (CT-055 Period Policy)',
+      () async {
+        // Create and close period 2026-10
+        await periodService.getOrCreatePeriodForDate(
+          const BusinessDate(2026, 10, 15),
+        );
+        await periodService.closePeriod('2026-10', closedBy: 'auditor-1');
+
+        final draft = OpeningBalanceAdjustmentDraft(
+          targetType: OpeningAdjustmentTargetType.party,
+          partyId: customerPartyId,
+          targetLabel: 'Lucky Cement',
+          currentBalance: PkrAmount.fromRupees(400000),
+          adjustedBalance: PkrAmount.fromRupees(450000),
+          adjustmentDate: const BusinessDate(
+            2026,
+            10,
+            15,
+          ), // In closed month 2026-10!
+          reason: 'Attempted backdated adjustment',
+        );
+
+        // Attempting to post in closed period is rejected
+        expect(
+          () => openingBalanceService.postOpeningAdjustment(draft: draft),
+          throwsA(isA<LockedPeriodFailure>()),
+        );
+
+        // Posting in current open period (e.g. 2026-11) succeeds
+        final openPeriodDraft = OpeningBalanceAdjustmentDraft(
+          targetType: OpeningAdjustmentTargetType.party,
+          partyId: customerPartyId,
+          targetLabel: 'Lucky Cement',
+          currentBalance: PkrAmount.fromRupees(400000),
+          adjustedBalance: PkrAmount.fromRupees(450000),
+          adjustmentDate: const BusinessDate(2026, 11, 2), // Open period!
+          reason: 'Current period correction of opening balance',
+        );
+
+        final adj = await openingBalanceService.postOpeningAdjustment(
+          draft: openPeriodDraft,
+        );
+        expect(adj.adjustmentDate, const BusinessDate(2026, 11, 2));
+      },
+    );
   });
 }

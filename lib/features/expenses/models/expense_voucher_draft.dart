@@ -48,7 +48,8 @@ class ExpenseVoucherDraft {
     }
     if (!totalAmount.isPositive) {
       throw const ValidationFailure(
-        message: 'Total expense voucher amount must be strictly greater than zero.',
+        message:
+            'Total expense voucher amount must be strictly greater than zero.',
       );
     }
   }
@@ -63,10 +64,6 @@ class ExpenseVoucherDraft {
           description == other.description;
 
   @override
-  int get hashCode => Object.hash(
-        accountId,
-        expenseDate,
-        Object.hashAll(lines),
-        description,
-      );
+  int get hashCode =>
+      Object.hash(accountId, expenseDate, Object.hashAll(lines), description);
 }

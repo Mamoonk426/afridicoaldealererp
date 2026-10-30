@@ -3,7 +3,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/core/accounting/projections_models.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide DealerProfile;
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/features/reports/models/pending_sale_report_models.dart';
@@ -36,7 +37,9 @@ void main() {
       final now = DateTime(2026, 10, 20);
 
       // Seed Parties
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplier1Id.value,
               dealerId: 'dealer-1',
@@ -48,7 +51,9 @@ void main() {
             ),
           );
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplier2Id.value,
               dealerId: 'dealer-1',
@@ -60,7 +65,9 @@ void main() {
             ),
           );
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerId.value,
               dealerId: 'dealer-1',
@@ -73,7 +80,9 @@ void main() {
           );
 
       // Seed Bank Account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: bankAccountId.value,
               dealerId: 'dealer-1',
@@ -85,7 +94,9 @@ void main() {
           );
 
       // Seed Truck & Driver
-      await db.into(db.trucks).insert(
+      await db
+          .into(db.trucks)
+          .insert(
             TrucksCompanion.insert(
               id: truckId.value,
               plateNumber: 'TK-1188',
@@ -93,7 +104,9 @@ void main() {
             ),
           );
 
-      await db.into(db.drivers).insert(
+      await db
+          .into(db.drivers)
+          .insert(
             DriversCompanion.insert(
               id: driverId.value,
               name: 'Naseeb Ullah',
@@ -104,7 +117,9 @@ void main() {
 
       // Deal 1: Pending Sale Deal (Purchased 2026-10-05, 40 MT @ PKR 25,000 = PKR 1,000,000)
       // Supplier Fully Paid (1,000,000 PKR via linked voucher)
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: deal1Id.value,
               dealerId: 'dealer-1',
@@ -116,7 +131,9 @@ void main() {
               updatedAt: DateTime(2026, 10, 5),
             ),
           );
-      await db.into(db.purchases).insert(
+      await db
+          .into(db.purchases)
+          .insert(
             PurchasesCompanion.insert(
               id: 'p-1',
               dealId: deal1Id.value,
@@ -133,7 +150,9 @@ void main() {
             ),
           );
       // Linked voucher: Full supplier settlement
-      await db.into(db.paymentVouchers).insert(
+      await db
+          .into(db.paymentVouchers)
+          .insert(
             PaymentVouchersCompanion.insert(
               id: 'pv-1',
               operationId: 'op-pay-1',
@@ -152,7 +171,9 @@ void main() {
       // Direct Landed Freight: PKR 120,000 (12,000,000 paisa)
       // Total Virtual Inventory Basis = 780,000 + 120,000 = PKR 900,000
       // Supplier Partial Paid: PKR 400,000
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: deal2Id.value,
               dealerId: 'dealer-1',
@@ -164,7 +185,9 @@ void main() {
               updatedAt: DateTime(2026, 10, 15),
             ),
           );
-      await db.into(db.purchases).insert(
+      await db
+          .into(db.purchases)
+          .insert(
             PurchasesCompanion.insert(
               id: 'p-2',
               dealId: deal2Id.value,
@@ -179,7 +202,9 @@ void main() {
             ),
           );
       // Direct expense header & line for Deal 2
-      await db.into(db.expenseVouchers).insert(
+      await db
+          .into(db.expenseVouchers)
+          .insert(
             ExpenseVouchersCompanion.insert(
               id: 'ev-2',
               operationId: 'op-fr-2',
@@ -190,7 +215,9 @@ void main() {
               createdAt: DateTime(2026, 10, 16),
             ),
           );
-      await db.into(db.expenseLines).insert(
+      await db
+          .into(db.expenseLines)
+          .insert(
             ExpenseLinesCompanion.insert(
               id: 'el-2',
               expenseVoucherId: 'ev-2',
@@ -200,7 +227,9 @@ void main() {
             ),
           );
       // Linked voucher: Partial supplier payment
-      await db.into(db.paymentVouchers).insert(
+      await db
+          .into(db.paymentVouchers)
+          .insert(
             PaymentVouchersCompanion.insert(
               id: 'pv-2',
               operationId: 'op-pay-2',
@@ -216,7 +245,9 @@ void main() {
           );
 
       // Completed Deal: MUST BE EXCLUDED FROM PENDING SALE REPORT
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: completedDealId.value,
               dealerId: 'dealer-1',
@@ -228,7 +259,9 @@ void main() {
               updatedAt: DateTime(2026, 10, 10),
             ),
           );
-      await db.into(db.purchases).insert(
+      await db
+          .into(db.purchases)
+          .insert(
             PurchasesCompanion.insert(
               id: 'p-3',
               dealId: completedDealId.value,
@@ -241,7 +274,9 @@ void main() {
               createdAt: DateTime(2026, 10, 1),
             ),
           );
-      await db.into(db.sales).insert(
+      await db
+          .into(db.sales)
+          .insert(
             SalesCompanion.insert(
               id: 's-3',
               dealId: completedDealId.value,
@@ -257,7 +292,9 @@ void main() {
           );
 
       // Draft Deal: MUST BE EXCLUDED FROM PENDING SALE REPORT
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: draftDealId.value,
               dealerId: 'dealer-1',
@@ -271,7 +308,9 @@ void main() {
           );
 
       // Reversed Deal: MUST BE EXCLUDED FROM PENDING SALE REPORT
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: reversedDealId.value,
               dealerId: 'dealer-1',
@@ -290,13 +329,18 @@ void main() {
     });
 
     test('Strictly includes committed pending_sale deals and excludes completed deals, drafts, and reversals', () async {
-      final report = await service.getPendingSaleReport(const PendingSaleReportFilter());
+      final report = await service.getPendingSaleReport(
+        const PendingSaleReportFilter(),
+      );
 
       expect(report.items.length, equals(2));
       final dealNumbers = report.items.map((i) => i.dealNumber).toList();
       expect(dealNumbers, contains('D-DSK-000001'));
       expect(dealNumbers, contains('D-DSK-000002'));
-      expect(dealNumbers, isNot(contains('D-DSK-000003'))); // completed excluded
+      expect(
+        dealNumbers,
+        isNot(contains('D-DSK-000003')),
+      ); // completed excluded
       expect(dealNumbers, isNot(contains('D-DSK-000004'))); // draft excluded
       expect(dealNumbers, isNot(contains('D-DSK-000005'))); // reversed excluded
     });
@@ -313,32 +357,46 @@ void main() {
       expect(report.items.first.dealNumber, equals('D-DSK-000002'));
     });
 
-    test('Strictly NO customer, selling price, or profit numbers are invented', () async {
-      final report = await service.getPendingSaleReport(const PendingSaleReportFilter());
-      final item1 = report.items.firstWhere((i) => i.dealNumber == 'D-DSK-000001');
-      final item2 = report.items.firstWhere((i) => i.dealNumber == 'D-DSK-000002');
+    test(
+      'Strictly NO customer, selling price, or profit numbers are invented',
+      () async {
+        final report = await service.getPendingSaleReport(
+          const PendingSaleReportFilter(),
+        );
+        final item1 = report.items.firstWhere(
+          (i) => i.dealNumber == 'D-DSK-000001',
+        );
+        final item2 = report.items.firstWhere(
+          (i) => i.dealNumber == 'D-DSK-000002',
+        );
 
-      // Deal 1 valuation:
-      expect(item1.purchaseCost.paisa, equals(100000000));
-      expect(item1.directExpenses.paisa, equals(0));
-      expect(item1.totalInventoryCostBasis.paisa, equals(100000000));
+        // Deal 1 valuation:
+        expect(item1.purchaseCost.paisa, equals(100000000));
+        expect(item1.directExpenses.paisa, equals(0));
+        expect(item1.totalInventoryCostBasis.paisa, equals(100000000));
 
-      // Deal 2 valuation (with capitalized direct freight):
-      expect(item2.purchaseCost.paisa, equals(78000000));
-      expect(item2.directExpenses.paisa, equals(12000000));
-      expect(item2.totalInventoryCostBasis.paisa, equals(90000000)); // PKR 900,000
+        // Deal 2 valuation (with capitalized direct freight):
+        expect(item2.purchaseCost.paisa, equals(78000000));
+        expect(item2.directExpenses.paisa, equals(12000000));
+        expect(
+          item2.totalInventoryCostBasis.paisa,
+          equals(90000000),
+        ); // PKR 900,000
 
-      // Overall summary metrics:
-      expect(report.summary.totalPendingDealsCount, equals(2));
-      expect(report.summary.totalUnsoldWeight.inMt, equals(70.0));
-      expect(report.summary.totalPurchaseCost.paisa, equals(178000000));
-      expect(report.summary.totalDirectExpenses.paisa, equals(12000000));
-      expect(report.summary.totalInventoryCostBasis.paisa, equals(190000000));
-    });
+        // Overall summary metrics:
+        expect(report.summary.totalPendingDealsCount, equals(2));
+        expect(report.summary.totalUnsoldWeight.inMt, equals(70.0));
+        expect(report.summary.totalPurchaseCost.paisa, equals(178000000));
+        expect(report.summary.totalDirectExpenses.paisa, equals(12000000));
+        expect(report.summary.totalInventoryCostBasis.paisa, equals(190000000));
+      },
+    );
 
     test('Supplier settlement status is derived SOLELY from linked vouchers (CT-046 / FN-04)', () async {
       // Add an unreferenced payment voucher to Supplier 2 without deal reference:
-      await db.into(db.paymentVouchers).insert(
+      await db
+          .into(db.paymentVouchers)
+          .insert(
             PaymentVouchersCompanion.insert(
               id: 'pv-unref',
               operationId: 'op-pay-unref',
@@ -353,9 +411,15 @@ void main() {
             ),
           );
 
-      final report = await service.getPendingSaleReport(const PendingSaleReportFilter());
-      final item1 = report.items.firstWhere((i) => i.dealNumber == 'D-DSK-000001');
-      final item2 = report.items.firstWhere((i) => i.dealNumber == 'D-DSK-000002');
+      final report = await service.getPendingSaleReport(
+        const PendingSaleReportFilter(),
+      );
+      final item1 = report.items.firstWhere(
+        (i) => i.dealNumber == 'D-DSK-000001',
+      );
+      final item2 = report.items.firstWhere(
+        (i) => i.dealNumber == 'D-DSK-000002',
+      );
 
       // Deal 1 has linked payment of 1,000,000 PKR -> Paid
       expect(item1.supplierPaymentStatus, equals(DealPaymentStatus.paid));
@@ -366,63 +430,91 @@ void main() {
       // Unreferenced payment of 380,000 to Supplier 2 MUST NOT be credited to Deal 2!
       expect(item2.supplierPaymentStatus, equals(DealPaymentStatus.partial));
       expect(item2.supplierPaidAmount.paisa, equals(40000000));
-      expect(item2.supplierRemainingPayable.paisa, equals(38000000)); // 780,000 - 400,000 = 380,000
+      expect(
+        item2.supplierRemainingPayable.paisa,
+        equals(38000000),
+      ); // 780,000 - 400,000 = 380,000
     });
 
-    test('Filters by supplier party, settlement status, and search query', () async {
-      // Filter by supplier 1
-      final supp1Report = await service.getPendingSaleReport(
-        PendingSaleReportFilter(supplierPartyId: supplier1Id),
-      );
-      expect(supp1Report.items.length, equals(1));
-      expect(supp1Report.items.first.dealNumber, equals('D-DSK-000001'));
+    test(
+      'Filters by supplier party, settlement status, and search query',
+      () async {
+        // Filter by supplier 1
+        final supp1Report = await service.getPendingSaleReport(
+          PendingSaleReportFilter(supplierPartyId: supplier1Id),
+        );
+        expect(supp1Report.items.length, equals(1));
+        expect(supp1Report.items.first.dealNumber, equals('D-DSK-000001'));
 
-      // Filter by settlement status Partial
-      final partialReport = await service.getPendingSaleReport(
-        const PendingSaleReportFilter(supplierPaymentStatus: DealPaymentStatus.partial),
-      );
-      expect(partialReport.items.length, equals(1));
-      expect(partialReport.items.first.dealNumber, equals('D-DSK-000002'));
+        // Filter by settlement status Partial
+        final partialReport = await service.getPendingSaleReport(
+          const PendingSaleReportFilter(
+            supplierPaymentStatus: DealPaymentStatus.partial,
+          ),
+        );
+        expect(partialReport.items.length, equals(1));
+        expect(partialReport.items.first.dealNumber, equals('D-DSK-000002'));
 
-      // Search query
-      final searchReport = await service.getPendingSaleReport(
-        const PendingSaleReportFilter(searchQuery: 'Sor-Range'),
-      );
-      expect(searchReport.items.length, equals(1));
-      expect(searchReport.items.first.dealNumber, equals('D-DSK-000002'));
-    });
+        // Search query
+        final searchReport = await service.getPendingSaleReport(
+          const PendingSaleReportFilter(searchQuery: 'Sor-Range'),
+        );
+        expect(searchReport.items.length, equals(1));
+        expect(searchReport.items.first.dealNumber, equals('D-DSK-000002'));
+      },
+    );
 
-    test('Holding days is accurately calculated relative to reference date', () async {
-      final report = await service.getPendingSaleReport(
-        const PendingSaleReportFilter(),
-        currentDate: DateTime(2026, 10, 20),
-      );
-      final item1 = report.items.firstWhere((i) => i.dealNumber == 'D-DSK-000001');
-      final item2 = report.items.firstWhere((i) => i.dealNumber == 'D-DSK-000002');
+    test(
+      'Holding days is accurately calculated relative to reference date',
+      () async {
+        final report = await service.getPendingSaleReport(
+          const PendingSaleReportFilter(),
+          currentDate: DateTime(2026, 10, 20),
+        );
+        final item1 = report.items.firstWhere(
+          (i) => i.dealNumber == 'D-DSK-000001',
+        );
+        final item2 = report.items.firstWhere(
+          (i) => i.dealNumber == 'D-DSK-000002',
+        );
 
-      // Deal 1 purchased on 2026-10-05, current 2026-10-20 -> 15 days
-      expect(item1.holdingDays, equals(15));
-      // Deal 2 purchased on 2026-10-15, current 2026-10-20 -> 5 days
-      expect(item2.holdingDays, equals(5));
-    });
+        // Deal 1 purchased on 2026-10-05, current 2026-10-20 -> 15 days
+        expect(item1.holdingDays, equals(15));
+        // Deal 2 purchased on 2026-10-15, current 2026-10-20 -> 5 days
+        expect(item2.holdingDays, equals(5));
+      },
+    );
 
-    test('Generates pure-read CSV export with all columns and totals line', () async {
-      final report = await service.getPendingSaleReport(const PendingSaleReportFilter());
-      final csv = service.generateCsvReport(
-        items: report.items,
-        summary: report.summary,
-      );
+    test(
+      'Generates pure-read CSV export with all columns and totals line',
+      () async {
+        final report = await service.getPendingSaleReport(
+          const PendingSaleReportFilter(),
+        );
+        final csv = service.generateCsvReport(
+          items: report.items,
+          summary: report.summary,
+        );
 
-      expect(csv, contains('Deal Number,Purchase Date,Holding Days,Supplier Party'));
-      expect(csv, contains('D-DSK-000001'));
-      expect(csv, contains('D-DSK-000002'));
-      expect(csv, contains('Balochistan Mines Supplier'));
-      expect(csv, contains('Khyber Coal Corporation'));
-      expect(csv, contains('TOTALS (2 Pending Sales / Virtual Inventory loads)'));
-    });
+        expect(
+          csv,
+          contains('Deal Number,Purchase Date,Holding Days,Supplier Party'),
+        );
+        expect(csv, contains('D-DSK-000001'));
+        expect(csv, contains('D-DSK-000002'));
+        expect(csv, contains('Balochistan Mines Supplier'));
+        expect(csv, contains('Khyber Coal Corporation'));
+        expect(
+          csv,
+          contains('TOTALS (2 Pending Sales / Virtual Inventory loads)'),
+        );
+      },
+    );
 
     test('Generates high-fidelity PDF report bytes without error', () async {
-      final report = await service.getPendingSaleReport(const PendingSaleReportFilter());
+      final report = await service.getPendingSaleReport(
+        const PendingSaleReportFilter(),
+      );
       final profile = DealerProfile(
         id: 'dp-1',
         businessName: 'Afridi Coal Traders',

@@ -42,40 +42,60 @@ void main() {
 
     // Seed master parties
     final now = DateTime.now();
-    await db.into(db.parties).insert(PartiesCompanion.insert(
-          id: supplierPartyId.value,
-          dealerId: '00000000-0000-0000-0000-000000000001',
-          name: 'Balochistan Mines Corp',
-          normalizedName: 'balochistan mines corp',
-          createdAt: now,
-          updatedAt: now,
-        ));
-    await db.into(db.parties).insert(PartiesCompanion.insert(
-          id: customerPartyId.value,
-          dealerId: '00000000-0000-0000-0000-000000000001',
-          name: 'Lucky Cement Industries',
-          normalizedName: 'lucky cement industries',
-          createdAt: now,
-          updatedAt: now,
-        ));
-    await db.into(db.trucks).insert(TrucksCompanion.insert(
-          id: truckId.value,
-          plateNumber: 'TK-9922',
-          createdAt: now,
-        ));
-    await db.into(db.drivers).insert(DriversCompanion.insert(
-          id: driverId.value,
-          name: 'Sher Muhammad',
-          createdAt: now,
-        ));
-    await db.into(db.bankAccounts).insert(BankAccountsCompanion.insert(
-          id: accountId.value,
-          dealerId: '00000000-0000-0000-0000-000000000001',
-          accountType: 'BANK',
-          accountLabel: 'Meezan Bank - Main Operations',
-          bankName: const Value('Meezan Bank'),
-          createdAt: now,
-        ));
+    await db
+        .into(db.parties)
+        .insert(
+          PartiesCompanion.insert(
+            id: supplierPartyId.value,
+            dealerId: '00000000-0000-0000-0000-000000000001',
+            name: 'Balochistan Mines Corp',
+            normalizedName: 'balochistan mines corp',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db
+        .into(db.parties)
+        .insert(
+          PartiesCompanion.insert(
+            id: customerPartyId.value,
+            dealerId: '00000000-0000-0000-0000-000000000001',
+            name: 'Lucky Cement Industries',
+            normalizedName: 'lucky cement industries',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db
+        .into(db.trucks)
+        .insert(
+          TrucksCompanion.insert(
+            id: truckId.value,
+            plateNumber: 'TK-9922',
+            createdAt: now,
+          ),
+        );
+    await db
+        .into(db.drivers)
+        .insert(
+          DriversCompanion.insert(
+            id: driverId.value,
+            name: 'Sher Muhammad',
+            createdAt: now,
+          ),
+        );
+    await db
+        .into(db.bankAccounts)
+        .insert(
+          BankAccountsCompanion.insert(
+            id: accountId.value,
+            dealerId: '00000000-0000-0000-0000-000000000001',
+            accountType: 'BANK',
+            accountLabel: 'Meezan Bank - Main Operations',
+            bankName: const Value('Meezan Bank'),
+            createdAt: now,
+          ),
+        );
   });
 
   tearDown(() => db.close());
@@ -107,7 +127,9 @@ void main() {
       expect(preInventory.totalWeight.inMt, equals(40.5));
       expect(preInventory.totalCostBasis.paisa, equals(141750000));
 
-      var preCustomerBal = await projectionsService.getPartyBalance(customerPartyId);
+      var preCustomerBal = await projectionsService.getPartyBalance(
+        customerPartyId,
+      );
       expect(preCustomerBal.signedNetBalance.paisa, equals(0));
 
       // 2. Finalize sale with customer receivable and COGS recognition
@@ -116,7 +138,9 @@ void main() {
         dealId: deal.id,
         customerPartyId: customerPartyId,
         saleDate: BusinessDate(2026, 10, 27),
-        soldWeight: WeightMt.fromMt(40.2), // 40,200 kg (delivery shortage of 300 kg)
+        soldWeight: WeightMt.fromMt(
+          40.2,
+        ), // 40,200 kg (delivery shortage of 300 kg)
         ratePaisaPerMt: 4200000, // Rs 42,000 / MT -> total Rs 1,688,400
         mineNo: 'Pit 4 Chamalang',
         operationId: operationId,
@@ -132,7 +156,10 @@ void main() {
       expect(aggregate.sale!.customerPartyId, equals(customerPartyId));
       expect(aggregate.sale!.soldWeight.inKg, equals(40200));
       expect(aggregate.sale!.ratePaisaPerMt, equals(4200000));
-      expect(aggregate.sale!.totalAmount.paisa, equals(168840000)); // Rs 1,688,400.00
+      expect(
+        aggregate.sale!.totalAmount.paisa,
+        equals(168840000),
+      ); // Rs 1,688,400.00
       expect(aggregate.sale!.mineNo, equals('Pit 4 Chamalang'));
 
       // 5. Verify journal entries: exactly 2 entries (1 for purchase confirmation, 1 for sale finalization)
@@ -145,9 +172,9 @@ void main() {
       expect(saleJournal.memo, contains('D-DSK-000001'));
 
       // 6. Verify 4-line balanced journal for sale finalization
-      final saleLines = await (db.select(db.journalLines)
-            ..where((l) => l.entryId.equals(saleJournal.id)))
-          .get();
+      final saleLines = await (db.select(
+        db.journalLines,
+      )..where((l) => l.entryId.equals(saleJournal.id))).get();
       expect(saleLines.length, equals(4));
 
       // Leg 1: Customer Receivable (Debit, Asset)
@@ -166,9 +193,7 @@ void main() {
       expect(revenueLine.partyId, isNull);
 
       // Leg 3: Cost of Goods Sold (Debit, Expense)
-      final cogsLine = saleLines.firstWhere(
-        (l) => l.accountType == 'expense',
-      );
+      final cogsLine = saleLines.firstWhere((l) => l.accountType == 'expense');
       expect(cogsLine.debitPaisa, equals(141750000)); // Lot cost basis
       expect(cogsLine.creditPaisa, equals(0));
       expect(cogsLine.partyId, isNull);
@@ -177,12 +202,21 @@ void main() {
       final inventoryCreditLine = saleLines.firstWhere(
         (l) => l.accountType == 'asset' && l.partyId == null,
       );
-      expect(inventoryCreditLine.creditPaisa, equals(141750000)); // Lot cost basis
+      expect(
+        inventoryCreditLine.creditPaisa,
+        equals(141750000),
+      ); // Lot cost basis
       expect(inventoryCreditLine.debitPaisa, equals(0));
 
       // Balanced check: Total Debits == Total Credits (Rs 3,105,900.00)
-      final totalDebits = saleLines.fold<int>(0, (sum, l) => sum + l.debitPaisa);
-      final totalCredits = saleLines.fold<int>(0, (sum, l) => sum + l.creditPaisa);
+      final totalDebits = saleLines.fold<int>(
+        0,
+        (sum, l) => sum + l.debitPaisa,
+      );
+      final totalCredits = saleLines.fold<int>(
+        0,
+        (sum, l) => sum + l.creditPaisa,
+      );
       expect(totalDebits, equals(168840000 + 141750000));
       expect(totalDebits, equals(totalCredits));
 
@@ -195,24 +229,31 @@ void main() {
 
       // 8. Verify projections reflect accurate state
       // Customer has receivable owed to dealer (+1,688,400.00)
-      final customerBal = await projectionsService.getPartyBalance(customerPartyId);
+      final customerBal = await projectionsService.getPartyBalance(
+        customerPartyId,
+      );
       expect(customerBal.signedNetBalance.paisa, equals(168840000));
       expect(customerBal.isReceivable, isTrue);
 
       // Supplier still has payable owed by dealer (-1,417,500.00)
-      final supplierBal = await projectionsService.getPartyBalance(supplierPartyId);
+      final supplierBal = await projectionsService.getPartyBalance(
+        supplierPartyId,
+      );
       expect(supplierBal.signedNetBalance.paisa, equals(-141750000));
       expect(supplierBal.isPayable, isTrue);
 
       // Virtual inventory position is relieved (0 active lots, 0 kg, 0 cost basis)
-      final postInventory = await projectionsService.getVirtualInventoryPosition();
+      final postInventory = await projectionsService
+          .getVirtualInventoryPosition();
       expect(postInventory.activeLotsCount, equals(0));
       expect(postInventory.totalWeight.inKg, equals(0));
       expect(postInventory.totalCostBasis.paisa, equals(0));
 
       // 9. Verify sync outbox event written atomically
       final outboxRows = await db.select(db.syncOutbox).get();
-      final saleEvent = outboxRows.firstWhere((o) => o.eventType == 'SALE_FINALIZED');
+      final saleEvent = outboxRows.firstWhere(
+        (o) => o.eventType == 'SALE_FINALIZED',
+      );
       expect(saleEvent.aggregateType, equals('deal'));
       expect(saleEvent.aggregateId, equals(deal.id.value));
       expect(saleEvent.status, equals('pending'));
@@ -268,7 +309,9 @@ void main() {
       expect(sales.length, equals(1));
 
       // Customer balance remains strictly unchanged (Rs 1,140,000.00)
-      final customerBal = await projectionsService.getPartyBalance(customerPartyId);
+      final customerBal = await projectionsService.getPartyBalance(
+        customerPartyId,
+      );
       expect(customerBal.signedNetBalance.paisa, equals(114000000));
     });
 
@@ -297,11 +340,13 @@ void main() {
           soldWeight: WeightMt.fromMt(20.0),
           ratePaisaPerMt: 2500000,
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('No active virtual inventory lot found'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('No active virtual inventory lot found'),
+          ),
+        ),
       );
     });
 
@@ -328,11 +373,13 @@ void main() {
           soldWeight: WeightMt.fromMt(20.0),
           ratePaisaPerMt: 2500000,
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Cannot finalize sale on a Draft deal'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('Cannot finalize sale on a Draft deal'),
+          ),
+        ),
       );
     });
 
@@ -370,47 +417,54 @@ void main() {
           soldWeight: WeightMt.fromMt(20.0),
           ratePaisaPerMt: 2500000,
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Deal is in "completed" state'),
-        )),
-      );
-    });
-
-    test('rejects finalizing sale with non-existent customer master party', () async {
-      final deal = await dealService.createDraftDeal(
-        devicePrefix: 'DSK',
-        localSequence: 6,
-        dealNumber: 'D-DSK-000006',
-      );
-      await dealService.recordPurchase(
-        dealId: deal.id,
-        supplierPartyId: supplierPartyId,
-        purchaseDate: BusinessDate(2026, 10, 25),
-        purchasedWeight: WeightMt.fromMt(20.0),
-        ratePaisaPerMt: 2000000,
-        isDraft: true,
-      );
-      await dealService.confirmPurchasePosting(dealId: deal.id);
-
-      final nonExistentPartyId = PartyId(uuidService.generate());
-
-      expect(
-        () => dealService.finalizeSalePosting(
-          dealId: deal.id,
-          customerPartyId: nonExistentPartyId,
-          saleDate: BusinessDate(2026, 10, 27),
-          soldWeight: WeightMt.fromMt(20.0),
-          ratePaisaPerMt: 2500000,
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('Deal is in "completed" state'),
+          ),
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('does not exist in master records'),
-        )),
       );
     });
+
+    test(
+      'rejects finalizing sale with non-existent customer master party',
+      () async {
+        final deal = await dealService.createDraftDeal(
+          devicePrefix: 'DSK',
+          localSequence: 6,
+          dealNumber: 'D-DSK-000006',
+        );
+        await dealService.recordPurchase(
+          dealId: deal.id,
+          supplierPartyId: supplierPartyId,
+          purchaseDate: BusinessDate(2026, 10, 25),
+          purchasedWeight: WeightMt.fromMt(20.0),
+          ratePaisaPerMt: 2000000,
+          isDraft: true,
+        );
+        await dealService.confirmPurchasePosting(dealId: deal.id);
+
+        final nonExistentPartyId = PartyId(uuidService.generate());
+
+        expect(
+          () => dealService.finalizeSalePosting(
+            dealId: deal.id,
+            customerPartyId: nonExistentPartyId,
+            saleDate: BusinessDate(2026, 10, 27),
+            soldWeight: WeightMt.fromMt(20.0),
+            ratePaisaPerMt: 2500000,
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('does not exist in master records'),
+            ),
+          ),
+        );
+      },
+    );
 
     test('rejects invalid non-positive sold weights and rates', () async {
       final deal = await dealService.createDraftDeal(
@@ -437,11 +491,13 @@ void main() {
           soldWeight: WeightMt.fromMt(0),
           ratePaisaPerMt: 2500000,
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Sold weight must be greater than zero'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('Sold weight must be greater than zero'),
+          ),
+        ),
       );
 
       // Non-positive rate
@@ -453,11 +509,13 @@ void main() {
           soldWeight: WeightMt.fromMt(20.0),
           ratePaisaPerMt: 0,
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Sale rate must be greater than zero'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('Sale rate must be greater than zero'),
+          ),
+        ),
       );
     });
 
@@ -552,7 +610,9 @@ void main() {
       expect(lot.isReleased, isTrue);
 
       // 3. Payment voucher record exists and is explicitly linked to deal and account
-      final vouchers = await (db.select(db.paymentVouchers)..where((v) => v.dealId.equals(deal.id.value))).get();
+      final vouchers = await (db.select(
+        db.paymentVouchers,
+      )..where((v) => v.dealId.equals(deal.id.value))).get();
       expect(vouchers.length, equals(1));
       final voucher = vouchers.first;
       expect(voucher.voucherType, equals('party_receipt_received'));
@@ -563,10 +623,15 @@ void main() {
 
       // 4. Two balanced double-entry journals created: Sale Journal (4 lines) and Receipt Journal (2 lines)
       final journals = await db.select(db.journalEntries).get();
-      expect(journals.length, equals(3)); // 1 for purchase, 1 for sale, 1 for receipt
+      expect(
+        journals.length,
+        equals(3),
+      ); // 1 for purchase, 1 for sale, 1 for receipt
 
       // 5. Customer party signed balance is net 0 (receivable debited Rs 1.4M, payment credited Rs 1.4M)
-      final customerBal = await projectionsService.getPartyBalance(customerPartyId);
+      final customerBal = await projectionsService.getPartyBalance(
+        customerPartyId,
+      );
       expect(customerBal.isSettled, isTrue);
       expect(customerBal.signedNetBalance.paisa, equals(0));
 
@@ -576,15 +641,33 @@ void main() {
 
       // 7. Sync outbox contains distinct SALE_FINALIZED and PAYMENT_RECEIVED events
       final outbox = await db.select(db.syncOutbox).get();
-      expect(outbox.any((e) => e.eventType == 'SALE_FINALIZED' && e.aggregateId == deal.id.value), isTrue);
-      expect(outbox.any((e) => e.eventType == 'PAYMENT_RECEIVED' && e.aggregateId == voucher.id), isTrue);
+      expect(
+        outbox.any(
+          (e) =>
+              e.eventType == 'SALE_FINALIZED' && e.aggregateId == deal.id.value,
+        ),
+        isTrue,
+      );
+      expect(
+        outbox.any(
+          (e) =>
+              e.eventType == 'PAYMENT_RECEIVED' && e.aggregateId == voucher.id,
+        ),
+        isTrue,
+      );
 
       // 8. Deal settlement projection reflects Paid in full
       final settlement = await projectionsService.getDealSettlement(deal.id);
       expect(settlement.saleReceivable.paisa, equals(fullAmount.paisa));
-      expect(settlement.customerCollectedAmount.paisa, equals(fullAmount.paisa));
+      expect(
+        settlement.customerCollectedAmount.paisa,
+        equals(fullAmount.paisa),
+      );
       expect(settlement.customerRemainingBalance.paisa, equals(0));
-      expect(settlement.customerCollectionStatus, equals(DealPaymentStatus.paid));
+      expect(
+        settlement.customerCollectionStatus,
+        equals(DealPaymentStatus.paid),
+      );
     });
 
     test('posts atomic sale finalization with partial immediate receipt (status = partial)', () async {
@@ -619,9 +702,14 @@ void main() {
       expect(aggregate.sale!.paymentStatus, equals('partial'));
 
       // Customer party balance owes Rs 900,000
-      final customerBal = await projectionsService.getPartyBalance(customerPartyId);
+      final customerBal = await projectionsService.getPartyBalance(
+        customerPartyId,
+      );
       expect(customerBal.isReceivable, isTrue);
-      expect(customerBal.signedNetBalance.paisa, equals(90000000)); // Rs 900,000
+      expect(
+        customerBal.signedNetBalance.paisa,
+        equals(90000000),
+      ); // Rs 900,000
 
       // Bank account increased by Rs 500,000
       final accBal = await projectionsService.getAccountBalance(accountId);
@@ -632,7 +720,10 @@ void main() {
       expect(settlement.saleReceivable.paisa, equals(140000000));
       expect(settlement.customerCollectedAmount.paisa, equals(50000000));
       expect(settlement.customerRemainingBalance.paisa, equals(90000000));
-      expect(settlement.customerCollectionStatus, equals(DealPaymentStatus.partial));
+      expect(
+        settlement.customerCollectionStatus,
+        equals(DealPaymentStatus.partial),
+      );
     });
 
     test('posts atomic sale finalization with overpayment receipt (status = paid with customer advance)', () async {
@@ -667,67 +758,84 @@ void main() {
       expect(aggregate.sale!.paymentStatus, equals('paid'));
 
       // Customer party balance has negative signed balance (-Rs 200,000 / advance owed back to customer)
-      final customerBal = await projectionsService.getPartyBalance(customerPartyId);
+      final customerBal = await projectionsService.getPartyBalance(
+        customerPartyId,
+      );
       expect(customerBal.isPayable, isTrue);
-      expect(customerBal.signedNetBalance.paisa, equals(-20000000)); // -Rs 200,000
+      expect(
+        customerBal.signedNetBalance.paisa,
+        equals(-20000000),
+      ); // -Rs 200,000
 
       // Deal settlement projection remaining is clamped to 0
       final settlement = await projectionsService.getDealSettlement(deal.id);
       expect(settlement.customerRemainingBalance.paisa, equals(0));
-      expect(settlement.customerCollectionStatus, equals(DealPaymentStatus.paid));
+      expect(
+        settlement.customerCollectionStatus,
+        equals(DealPaymentStatus.paid),
+      );
     });
 
-    test('rejects immediate receipt if receiving account is omitted or invalid', () async {
-      final deal = await dealService.createDraftDeal(
-        devicePrefix: 'DSK',
-        localSequence: 23,
-        dealNumber: 'D-DSK-000023',
-      );
-      await dealService.recordPurchase(
-        dealId: deal.id,
-        supplierPartyId: supplierPartyId,
-        purchaseDate: BusinessDate(2026, 10, 25),
-        purchasedWeight: WeightMt.fromMt(20.0),
-        ratePaisaPerMt: 2000000,
-        isDraft: true,
-      );
-      await dealService.confirmPurchasePosting(dealId: deal.id);
-
-      // Missing receiving account
-      expect(
-        () => dealService.finalizeSalePosting(
+    test(
+      'rejects immediate receipt if receiving account is omitted or invalid',
+      () async {
+        final deal = await dealService.createDraftDeal(
+          devicePrefix: 'DSK',
+          localSequence: 23,
+          dealNumber: 'D-DSK-000023',
+        );
+        await dealService.recordPurchase(
           dealId: deal.id,
-          customerPartyId: customerPartyId,
-          saleDate: BusinessDate(2026, 10, 27),
-          soldWeight: WeightMt.fromMt(20.0),
-          ratePaisaPerMt: 3000000,
-          immediateReceiptAccountId: null,
-          immediateReceiptAmount: PkrAmount.fromRupees(500000),
-        ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Receiving bank or cash account must be selected'),
-        )),
-      );
+          supplierPartyId: supplierPartyId,
+          purchaseDate: BusinessDate(2026, 10, 25),
+          purchasedWeight: WeightMt.fromMt(20.0),
+          ratePaisaPerMt: 2000000,
+          isDraft: true,
+        );
+        await dealService.confirmPurchasePosting(dealId: deal.id);
 
-      // Non-existent receiving account
-      expect(
-        () => dealService.finalizeSalePosting(
-          dealId: deal.id,
-          customerPartyId: customerPartyId,
-          saleDate: BusinessDate(2026, 10, 27),
-          soldWeight: WeightMt.fromMt(20.0),
-          ratePaisaPerMt: 3000000,
-          immediateReceiptAccountId: AccountId('99999999-9999-4999-8999-999999999999'),
-          immediateReceiptAmount: PkrAmount.fromRupees(500000),
-        ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('does not exist in master records'),
-        )),
-      );
-    });
+        // Missing receiving account
+        expect(
+          () => dealService.finalizeSalePosting(
+            dealId: deal.id,
+            customerPartyId: customerPartyId,
+            saleDate: BusinessDate(2026, 10, 27),
+            soldWeight: WeightMt.fromMt(20.0),
+            ratePaisaPerMt: 3000000,
+            immediateReceiptAccountId: null,
+            immediateReceiptAmount: PkrAmount.fromRupees(500000),
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('Receiving bank or cash account must be selected'),
+            ),
+          ),
+        );
+
+        // Non-existent receiving account
+        expect(
+          () => dealService.finalizeSalePosting(
+            dealId: deal.id,
+            customerPartyId: customerPartyId,
+            saleDate: BusinessDate(2026, 10, 27),
+            soldWeight: WeightMt.fromMt(20.0),
+            ratePaisaPerMt: 3000000,
+            immediateReceiptAccountId: AccountId(
+              '99999999-9999-4999-8999-999999999999',
+            ),
+            immediateReceiptAmount: PkrAmount.fromRupees(500000),
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('does not exist in master records'),
+            ),
+          ),
+        );
+      },
+    );
   });
 }

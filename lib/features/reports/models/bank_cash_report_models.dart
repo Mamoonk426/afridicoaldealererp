@@ -17,7 +17,8 @@ class BankCashReportFilter {
     this.accountId,
     this.fromDate,
     this.toDate,
-    this.movementTypeFilter = 'all', // 'all', 'receipt', 'payment', 'transfer', 'expense', 'drawing'
+    this.movementTypeFilter =
+        'all', // 'all', 'receipt', 'payment', 'transfer', 'expense', 'drawing'
     this.searchQuery,
   });
 
@@ -57,13 +58,8 @@ class BankCashReportFilter {
           searchQuery == other.searchQuery;
 
   @override
-  int get hashCode => Object.hash(
-        accountId,
-        fromDate,
-        toDate,
-        movementTypeFilter,
-        searchQuery,
-      );
+  int get hashCode =>
+      Object.hash(accountId, fromDate, toDate, movementTypeFilter, searchQuery);
 }
 
 /// Summary item of an owned bank or cash account's turnover and balances (CT-073).
@@ -112,7 +108,9 @@ class AccountBalanceSummaryItem {
     if (isBank) {
       final parts = <String>[];
       if (bankName != null && bankName!.isNotEmpty) parts.add(bankName!);
-      if (accountNumber != null && accountNumber!.isNotEmpty) parts.add('A/C: $accountNumber');
+      if (accountNumber != null && accountNumber!.isNotEmpty) {
+        parts.add('A/C: $accountNumber');
+      }
       return parts.isNotEmpty ? parts.join(' • ') : 'Bank Account';
     }
     return 'Cash Account';

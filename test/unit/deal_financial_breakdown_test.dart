@@ -21,49 +21,56 @@ void main() {
   final saleId3 = SaleId('55555555-5555-4555-8555-555555555553');
 
   group('DealFinancialBreakdown Unit Tests (CT-039)', () {
-    test('strictly enforces NO fabricated revenue or profit for draft deals', () {
-      final deal = Deal(
-        id: dealId,
-        dealerId: 'dealer-1',
-        dealNumber: 'D-DSK-000001',
-        devicePrefix: 'DSK',
-        localSequence: 1,
-        status: DealStatus.draft,
-        isReversed: false,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
+    test(
+      'strictly enforces NO fabricated revenue or profit for draft deals',
+      () {
+        final deal = Deal(
+          id: dealId,
+          dealerId: 'dealer-1',
+          dealNumber: 'D-DSK-000001',
+          devicePrefix: 'DSK',
+          localSequence: 1,
+          status: DealStatus.draft,
+          isReversed: false,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
 
-      final purchase = DealPurchase(
-        id: purchaseId1,
-        dealId: dealId,
-        supplierPartyId: supplierId,
-        purchaseDate: BusinessDate(2026, 10, 25),
-        purchasedWeight: WeightMt.fromMt(40.0),
-        ratePaisaPerMt: 3500000, // Rs 35,000 / MT -> total Rs 1,400,000
-        totalAmount: PkrAmount.fromPaisa(140000000),
-        status: 'draft',
-        createdAt: DateTime.now(),
-      );
+        final purchase = DealPurchase(
+          id: purchaseId1,
+          dealId: dealId,
+          supplierPartyId: supplierId,
+          purchaseDate: BusinessDate(2026, 10, 25),
+          purchasedWeight: WeightMt.fromMt(40.0),
+          ratePaisaPerMt: 3500000, // Rs 35,000 / MT -> total Rs 1,400,000
+          totalAmount: PkrAmount.fromPaisa(140000000),
+          status: 'draft',
+          createdAt: DateTime.now(),
+        );
 
-      final aggregate = DealAggregate(deal: deal, purchase: purchase, sale: null);
-      final breakdown = DealFinancialBreakdown.fromAggregate(aggregate);
+        final aggregate = DealAggregate(
+          deal: deal,
+          purchase: purchase,
+          sale: null,
+        );
+        final breakdown = DealFinancialBreakdown.fromAggregate(aggregate);
 
-      expect(breakdown.status, equals(DealStatus.draft));
-      expect(breakdown.purchaseCost.paisa, equals(140000000));
-      expect(breakdown.purchasedWeight.inMt, equals(40.0));
-      expect(breakdown.purchaseRate.paisaPerMt, equals(3500000));
+        expect(breakdown.status, equals(DealStatus.draft));
+        expect(breakdown.purchaseCost.paisa, equals(140000000));
+        expect(breakdown.purchasedWeight.inMt, equals(40.0));
+        expect(breakdown.purchaseRate.paisaPerMt, equals(3500000));
 
-      // Strictly zero fabricated sale revenue or profit
-      expect(breakdown.saleRevenue, isNull);
-      expect(breakdown.soldWeight, isNull);
-      expect(breakdown.saleRate, isNull);
-      expect(breakdown.grossProfit, isNull);
-      expect(breakdown.grossProfitMarginPercent, isNull);
-      expect(breakdown.weightVarianceKg, isNull);
-      expect(breakdown.hasShortage, isFalse);
-      expect(breakdown.shortageMt, equals(0.0));
-    });
+        // Strictly zero fabricated sale revenue or profit
+        expect(breakdown.saleRevenue, isNull);
+        expect(breakdown.soldWeight, isNull);
+        expect(breakdown.saleRate, isNull);
+        expect(breakdown.grossProfit, isNull);
+        expect(breakdown.grossProfitMarginPercent, isNull);
+        expect(breakdown.weightVarianceKg, isNull);
+        expect(breakdown.hasShortage, isFalse);
+        expect(breakdown.shortageMt, equals(0.0));
+      },
+    );
 
     test('strictly enforces NO fabricated revenue or profit for pending_sale deals', () {
       final deal = Deal(
@@ -90,7 +97,11 @@ void main() {
         createdAt: DateTime.now(),
       );
 
-      final aggregate = DealAggregate(deal: deal, purchase: purchase, sale: null);
+      final aggregate = DealAggregate(
+        deal: deal,
+        purchase: purchase,
+        sale: null,
+      );
       final breakdown = DealFinancialBreakdown.fromAggregate(aggregate);
 
       expect(breakdown.status, equals(DealStatus.pendingSale));
@@ -140,7 +151,11 @@ void main() {
         createdAt: DateTime.now(),
       );
 
-      final aggregate = DealAggregate(deal: deal, purchase: purchase, sale: sale);
+      final aggregate = DealAggregate(
+        deal: deal,
+        purchase: purchase,
+        sale: sale,
+      );
       final breakdown = DealFinancialBreakdown.fromAggregate(aggregate);
 
       expect(breakdown.status, equals(DealStatus.completed));
@@ -149,7 +164,10 @@ void main() {
       // Financial accuracy
       expect(breakdown.purchaseCost.paisa, equals(141750000)); // Rs 1,417,500
       expect(breakdown.saleRevenue!.paisa, equals(168840000)); // Rs 1,688,400
-      expect(breakdown.grossProfit!.paisa, equals(27090000)); // Rs 270,900 profit
+      expect(
+        breakdown.grossProfit!.paisa,
+        equals(27090000),
+      ); // Rs 270,900 profit
       // Margin % = 270,900 / 1,688,400 * 100 ≈ 16.044776%
       expect(breakdown.grossProfitMarginPercent!, closeTo(16.04, 0.01));
 

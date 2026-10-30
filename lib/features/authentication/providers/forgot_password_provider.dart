@@ -25,20 +25,20 @@ class ForgotPasswordState {
     String? errorMessage,
     bool? isSuccess,
     bool clearError = false,
-  }) =>
-      ForgotPasswordState(
-        email: email ?? this.email,
-        isSubmitting: isSubmitting ?? this.isSubmitting,
-        errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-        isSuccess: isSuccess ?? this.isSuccess,
-      );
+  }) => ForgotPasswordState(
+    email: email ?? this.email,
+    isSubmitting: isSubmitting ?? this.isSubmitting,
+    errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    isSuccess: isSuccess ?? this.isSuccess,
+  );
 }
 
 class ForgotPasswordNotifier extends Notifier<ForgotPasswordState> {
   @override
   ForgotPasswordState build() => const ForgotPasswordState();
 
-  void setEmail(String value) => state = state.copyWith(email: value, clearError: true);
+  void setEmail(String value) =>
+      state = state.copyWith(email: value, clearError: true);
 
   /// Submits genuine password reset request to Supabase Auth (CT-017).
   Future<bool> submit({String? redirectTo}) async {
@@ -70,4 +70,7 @@ class ForgotPasswordNotifier extends Notifier<ForgotPasswordState> {
   }
 }
 
-final forgotPasswordProvider = NotifierProvider<ForgotPasswordNotifier, ForgotPasswordState>(ForgotPasswordNotifier.new);
+final forgotPasswordProvider =
+    NotifierProvider<ForgotPasswordNotifier, ForgotPasswordState>(
+      ForgotPasswordNotifier.new,
+    );

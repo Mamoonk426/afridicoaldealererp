@@ -33,7 +33,11 @@ class DealNumber implements Comparable<DealNumber> {
   }) {
     final cleanPrefix = prefix.trim().toUpperCase();
     if (cleanPrefix.isEmpty) {
-      throw ArgumentError.value(prefix, 'prefix', 'Device prefix cannot be empty.');
+      throw ArgumentError.value(
+        prefix,
+        'prefix',
+        'Device prefix cannot be empty.',
+      );
     }
     if (!RegExp(r'^[A-Z0-9_-]+$').hasMatch(cleanPrefix)) {
       throw ArgumentError.value(

@@ -24,8 +24,12 @@ void main() {
     late PaymentService paymentService;
     late ProjectionsService projections;
 
-    final accountA = AccountId('11111111-1111-4111-8111-111111111111'); // Meezan Bank
-    final accountB = AccountId('22222222-2222-4222-8222-222222222222'); // Cash in Hand
+    final accountA = AccountId(
+      '11111111-1111-4111-8111-111111111111',
+    ); // Meezan Bank
+    final accountB = AccountId(
+      '22222222-2222-4222-8222-222222222222',
+    ); // Cash in Hand
 
     setUp(() async {
       driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -43,7 +47,9 @@ void main() {
       final now = DateTime(2026, 10, 25);
 
       // Seed bank account A (Meezan Bank)
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: accountA.value,
               dealerId: 'dealer-1',
@@ -56,7 +62,9 @@ void main() {
           );
 
       // Seed cash account B (Cash in Hand)
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: accountB.value,
               dealerId: 'dealer-1',
@@ -107,7 +115,10 @@ void main() {
       final balBBefore = await projections.getAccountBalance(accountB);
       expect(balABefore.currentBalance.paisa, equals(100000000));
       expect(balBBefore.currentBalance.paisa, equals(20000000));
-      expect(balABefore.currentBalance.paisa + balBBefore.currentBalance.paisa, equals(120000000));
+      expect(
+        balABefore.currentBalance.paisa + balBBefore.currentBalance.paisa,
+        equals(120000000),
+      );
 
       final draft = InternalTransferDraft(
         sourceAccountId: accountA,
@@ -117,7 +128,9 @@ void main() {
         notes: 'Cash withdrawal from bank to safe',
       );
 
-      final voucher = await paymentService.postInternalTransferVoucher(draft: draft);
+      final voucher = await paymentService.postInternalTransferVoucher(
+        draft: draft,
+      );
 
       // 1. Verify Voucher fields
       expect(voucher.id.value, isNotEmpty);
@@ -132,19 +145,34 @@ void main() {
       // 2. Verify Account Balances
       final balAAfter = await projections.getAccountBalance(accountA);
       final balBAfter = await projections.getAccountBalance(accountB);
-      expect(balAAfter.currentBalance.paisa, equals(60000000)); // 1,000,000 - 400,000 = 600,000
-      expect(balBAfter.currentBalance.paisa, equals(60000000)); // 200,000 + 400,000 = 600,000
+      expect(
+        balAAfter.currentBalance.paisa,
+        equals(60000000),
+      ); // 1,000,000 - 400,000 = 600,000
+      expect(
+        balBAfter.currentBalance.paisa,
+        equals(60000000),
+      ); // 200,000 + 400,000 = 600,000
 
       // 3. Acceptance Criteria: Total owned funds invariant preserved
-      expect(balAAfter.currentBalance.paisa + balBAfter.currentBalance.paisa, equals(120000000));
+      expect(
+        balAAfter.currentBalance.paisa + balBAfter.currentBalance.paisa,
+        equals(120000000),
+      );
 
       // 4. Acceptance Criteria: Zero party, revenue, or expense posting
-      final journalEntries = await (db.select(db.journalEntries)
-            ..where((e) => e.operationId.equals(voucher.operationId.value.toLowerCase())))
-          .get();
+      final journalEntries =
+          await (db.select(db.journalEntries)..where(
+                (e) => e.operationId.equals(
+                  voucher.operationId.value.toLowerCase(),
+                ),
+              ))
+              .get();
       expect(journalEntries, hasLength(1));
 
-      final lines = await (db.select(db.journalLines)..where((l) => l.entryId.equals(journalEntries.first.id))).get();
+      final lines = await (db.select(
+        db.journalLines,
+      )..where((l) => l.entryId.equals(journalEntries.first.id))).get();
       expect(lines, hasLength(2));
 
       // Both lines must be Asset accounts, neither has a partyId
@@ -162,9 +190,13 @@ void main() {
       expect(creditLine.creditPaisa, equals(40000000));
 
       // 5. Verify Outbox sync event recorded atomically
-      final outboxEvents = await (db.select(db.syncOutbox)
-            ..where((o) => o.operationId.equals(voucher.operationId.value.toLowerCase())))
-          .get();
+      final outboxEvents =
+          await (db.select(db.syncOutbox)..where(
+                (o) => o.operationId.equals(
+                  voucher.operationId.value.toLowerCase(),
+                ),
+              ))
+              .get();
       expect(outboxEvents, hasLength(1));
       expect(outboxEvents.first.eventType, equals('INTERNAL_TRANSFER_POSTED'));
     });
@@ -181,41 +213,60 @@ void main() {
 
       expect(
         () => paymentService.postInternalTransferVoucher(draft: overTransfer),
-        throwsA(isA<InsufficientFundsFailure>().having(
-          (e) => e.availableFunds.paisa,
-          'availableFunds',
-          equals(100000000),
-        )),
+        throwsA(
+          isA<InsufficientFundsFailure>().having(
+            (e) => e.availableFunds.paisa,
+            'availableFunds',
+            equals(100000000),
+          ),
+        ),
       );
 
       // Verify no changes to balances
-      expect((await projections.getAccountBalance(accountA)).currentBalance.paisa, equals(100000000));
-      expect((await projections.getAccountBalance(accountB)).currentBalance.paisa, equals(20000000));
+      expect(
+        (await projections.getAccountBalance(accountA)).currentBalance.paisa,
+        equals(100000000),
+      );
+      expect(
+        (await projections.getAccountBalance(accountB)).currentBalance.paisa,
+        equals(20000000),
+      );
 
       // No vouchers inserted
-      final vouchers = await (db.select(db.paymentVouchers)
-            ..where((v) => v.voucherType.equals(PaymentVoucherType.internalTransfer.dbValue)))
-          .get();
+      final vouchers =
+          await (db.select(db.paymentVouchers)..where(
+                (v) => v.voucherType.equals(
+                  PaymentVoucherType.internalTransfer.dbValue,
+                ),
+              ))
+              .get();
       expect(vouchers, isEmpty);
     });
 
-    test('rejects transfer when source and destination accounts are identical', () async {
-      final sameAccountDraft = InternalTransferDraft(
-        sourceAccountId: accountA,
-        destinationAccountId: accountA, // SAME
-        amount: PkrAmount.fromRupees(100000),
-        transferDate: BusinessDate(2026, 10, 26),
-      );
+    test(
+      'rejects transfer when source and destination accounts are identical',
+      () async {
+        final sameAccountDraft = InternalTransferDraft(
+          sourceAccountId: accountA,
+          destinationAccountId: accountA, // SAME
+          amount: PkrAmount.fromRupees(100000),
+          transferDate: BusinessDate(2026, 10, 26),
+        );
 
-      expect(
-        () => paymentService.postInternalTransferVoucher(draft: sameAccountDraft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('must be distinct'),
-        )),
-      );
-    });
+        expect(
+          () => paymentService.postInternalTransferVoucher(
+            draft: sameAccountDraft,
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('must be distinct'),
+            ),
+          ),
+        );
+      },
+    );
 
     test('rejects non-positive transfer amounts', () async {
       final zeroDraft = InternalTransferDraft(
@@ -227,17 +278,20 @@ void main() {
 
       expect(
         () => paymentService.postInternalTransferVoucher(draft: zeroDraft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('greater than zero'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('greater than zero'),
+          ),
+        ),
       );
     });
 
     test('rejects transfer involving archived account', () async {
       // Archive destination account
-      await (db.update(db.bankAccounts)..where((a) => a.id.equals(accountB.value)))
+      await (db.update(db.bankAccounts)
+            ..where((a) => a.id.equals(accountB.value)))
           .write(BankAccountsCompanion(archivedAt: Value(DateTime.now())));
 
       final draft = InternalTransferDraft(
@@ -249,11 +303,13 @@ void main() {
 
       expect(
         () => paymentService.postInternalTransferVoucher(draft: draft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('archived destination account'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('archived destination account'),
+          ),
+        ),
       );
     });
 
@@ -268,11 +324,17 @@ void main() {
       );
 
       // First call succeeds
-      await paymentService.postInternalTransferVoucher(draft: draft, operationId: opId);
+      await paymentService.postInternalTransferVoucher(
+        draft: draft,
+        operationId: opId,
+      );
 
       // Duplicate call throws DuplicateOperationException
       expect(
-        () => paymentService.postInternalTransferVoucher(draft: draft, operationId: opId),
+        () => paymentService.postInternalTransferVoucher(
+          draft: draft,
+          operationId: opId,
+        ),
         throwsA(isA<DuplicateOperationException>()),
       );
     });

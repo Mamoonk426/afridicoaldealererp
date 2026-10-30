@@ -134,13 +134,17 @@ void main() {
     return ProviderScope(
       overrides: [
         if (pendingAgg != null)
-          dealAggregateStreamProvider(pendingDealId).overrideWith((ref) => Stream.value(pendingAgg)),
+          dealAggregateStreamProvider(pendingDealId)
+              .overrideWith((ref) => Stream.value(pendingAgg)),
         if (completedAgg != null)
-          dealAggregateStreamProvider(completedDealId).overrideWith((ref) => Stream.value(completedAgg)),
+          dealAggregateStreamProvider(completedDealId)
+              .overrideWith((ref) => Stream.value(completedAgg)),
         dealerProfileProvider.overrideWith(
           () => FakeDealerProfileNotifier(testDealerProfile),
         ),
-        partiesStreamProvider.overrideWith((ref) => Stream.value([supplierParty, customerParty])),
+        partiesStreamProvider.overrideWith(
+          (ref) => Stream.value([supplierParty, customerParty]),
+        ),
         trucksStreamProvider.overrideWith((ref) => Stream.value([truck])),
         driversStreamProvider.overrideWith((ref) => Stream.value([driver])),
       ],
@@ -151,227 +155,281 @@ void main() {
     );
   }
 
-  group('ReceiptSelectorDialog and ReceiptViewScreen Widget Tests (CT-040)', () {
-    testWidgets('shows Sale Only and Combined disabled on pending_sale deal', (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      final pendingAggregate = DealAggregate(
-        deal: pendingDeal,
-        purchase: testPurchase,
-        sale: null,
-      );
-
-      await tester.pumpWidget(createWidget(
-        child: ReceiptSelectorDialog(aggregate: pendingAggregate),
-      ));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Select Document Format (D-DSK-000001)'), findsOneWidget);
-      expect(find.text('Purchase Only'), findsOneWidget);
-      expect(find.text('Sale Only'), findsOneWidget);
-      expect(find.text('Purchase + Sale Combined'), findsOneWidget);
-
-      // Verify DL-06 disabled notice for Sale Only
-      expect(find.textContaining('Customer sale not finalized yet'), findsOneWidget);
-    });
-
-    testWidgets('on completed deal: selecting Purchase Only renders Purchase Receipt with pure read invariant',
+  group(
+    'ReceiptSelectorDialog and ReceiptViewScreen Widget Tests (CT-040)',
+    () {
+      testWidgets(
+        'shows Sale Only and Combined disabled on pending_sale deal',
         (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+          tester.view.physicalSize = const Size(1440, 900);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
 
-      final completedAggregate = DealAggregate(
-        deal: completedDeal,
-        purchase: testPurchase,
-        sale: testSale,
+          final pendingAggregate = DealAggregate(
+            deal: pendingDeal,
+            purchase: testPurchase,
+            sale: null,
+          );
+
+          await tester.pumpWidget(
+            createWidget(
+              child: ReceiptSelectorDialog(aggregate: pendingAggregate),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.text('Select Document Format (D-DSK-000001)'),
+            findsOneWidget,
+          );
+          expect(find.text('Purchase Only'), findsOneWidget);
+          expect(find.text('Sale Only'), findsOneWidget);
+          expect(find.text('Purchase + Sale Combined'), findsOneWidget);
+
+          // Verify DL-06 disabled notice for Sale Only
+          expect(
+            find.textContaining('Customer sale not finalized yet'),
+            findsOneWidget,
+          );
+        },
       );
 
-      await tester.pumpWidget(createWidget(
-        completedAgg: completedAggregate,
-        child: ReceiptViewScreen(
-          dealId: completedDealId,
-          initialVariant: ReceiptVariant.purchaseOnly,
-        ),
-      ));
-      await tester.pumpAndSettle();
-
-      // Heading and Deal Number
-      expect(find.text('PURCHASE RECEIPT / INWARD GOODS'), findsOneWidget);
-      expect(find.text('Deal Ref: D-DSK-000002'), findsOneWidget);
-      expect(find.text('Afridi Coal Traders'), findsOneWidget);
-
-      // Supplier information visible
-      expect(find.text('SUPPLIER / MINE OPERATOR'), findsOneWidget);
-      expect(find.text('Balochistan Mines Corp'), findsOneWidget);
-      expect(find.textContaining('Pit 7 Chamalang'), findsOneWidget);
-      expect(find.text('Rs 1,417,500.00'), findsWidgets);
-
-      // Invariant: Customer details not in Purchase Receipt
-      expect(find.text('CUSTOMER / RECEIVING PARTY'), findsNothing);
-      expect(find.text('Lucky Cement Industries'), findsNothing);
-
-      // Trigger print simulation and assert pure read message
-      await tester.tap(find.text('Print Document'));
-      await tester.pump();
-
-      expect(
-        find.textContaining('Pure read-only operation: 0 financial ledger entries affected'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('on completed deal: selecting Sale Only renders Sale Invoice with zero supplier rates',
+      testWidgets(
+        'on completed deal: selecting Purchase Only renders Purchase Receipt with pure read invariant',
         (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+          tester.view.physicalSize = const Size(1440, 900);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
 
-      final completedAggregate = DealAggregate(
-        deal: completedDeal,
-        purchase: testPurchase,
-        sale: testSale,
+          final completedAggregate = DealAggregate(
+            deal: completedDeal,
+            purchase: testPurchase,
+            sale: testSale,
+          );
+
+          await tester.pumpWidget(
+            createWidget(
+              completedAgg: completedAggregate,
+              child: ReceiptViewScreen(
+                dealId: completedDealId,
+                initialVariant: ReceiptVariant.purchaseOnly,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Heading and Deal Number
+          expect(find.text('PURCHASE RECEIPT / INWARD GOODS'), findsOneWidget);
+          expect(find.text('Deal Ref: D-DSK-000002'), findsOneWidget);
+          expect(find.text('Afridi Coal Traders'), findsOneWidget);
+
+          // Supplier information visible
+          expect(find.text('SUPPLIER / MINE OPERATOR'), findsOneWidget);
+          expect(find.text('Balochistan Mines Corp'), findsOneWidget);
+          expect(find.textContaining('Pit 7 Chamalang'), findsOneWidget);
+          expect(find.text('Rs 1,417,500.00'), findsWidgets);
+
+          // Invariant: Customer details not in Purchase Receipt
+          expect(find.text('CUSTOMER / RECEIVING PARTY'), findsNothing);
+          expect(find.text('Lucky Cement Industries'), findsNothing);
+
+          // Trigger print simulation and assert pure read message
+          await tester.tap(find.text('Print Document'));
+          await tester.pump();
+
+          expect(
+            find.textContaining(
+              'Pure read-only operation: 0 financial ledger entries affected',
+            ),
+            findsOneWidget,
+          );
+        },
       );
 
-      await tester.pumpWidget(createWidget(
-        completedAgg: completedAggregate,
-        child: ReceiptViewScreen(
-          dealId: completedDealId,
-          initialVariant: ReceiptVariant.saleOnly,
-        ),
-      ));
-      await tester.pumpAndSettle();
-
-      expect(find.text('SALE INVOICE / RECEIPT'), findsOneWidget);
-      expect(find.text('Deal Ref: D-DSK-000002'), findsOneWidget);
-
-      // Customer visible
-      expect(find.text('CUSTOMER / RECEIVING PARTY'), findsOneWidget);
-      expect(find.text('Lucky Cement Industries'), findsOneWidget);
-      expect(find.text('Rs 1,688,400.00'), findsWidgets);
-
-      // Invariant: Supplier purchase rate not in Sale Receipt
-      expect(find.text('SUPPLIER / MINE OPERATOR'), findsNothing);
-      expect(find.text('Rs 35,000 / MT'), findsNothing);
-    });
-
-    testWidgets('selecting Combined requires internal authorization and renders confidential watermark',
+      testWidgets(
+        'on completed deal: selecting Sale Only renders Sale Invoice with zero supplier rates',
         (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+          tester.view.physicalSize = const Size(1440, 900);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
 
-      final completedAggregate = DealAggregate(
-        deal: completedDeal,
-        purchase: testPurchase,
-        sale: testSale,
+          final completedAggregate = DealAggregate(
+            deal: completedDeal,
+            purchase: testPurchase,
+            sale: testSale,
+          );
+
+          await tester.pumpWidget(
+            createWidget(
+              completedAgg: completedAggregate,
+              child: ReceiptViewScreen(
+                dealId: completedDealId,
+                initialVariant: ReceiptVariant.saleOnly,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('SALE INVOICE / RECEIPT'), findsOneWidget);
+          expect(find.text('Deal Ref: D-DSK-000002'), findsOneWidget);
+
+          // Customer visible
+          expect(find.text('CUSTOMER / RECEIVING PARTY'), findsOneWidget);
+          expect(find.text('Lucky Cement Industries'), findsOneWidget);
+          expect(find.text('Rs 1,688,400.00'), findsWidgets);
+
+          // Invariant: Supplier purchase rate not in Sale Receipt
+          expect(find.text('SUPPLIER / MINE OPERATOR'), findsNothing);
+          expect(find.text('Rs 35,000 / MT'), findsNothing);
+        },
       );
 
-      await tester.pumpWidget(createWidget(
-        completedAgg: completedAggregate,
-        child: ReceiptViewScreen(
-          dealId: completedDealId,
-          initialVariant: ReceiptVariant.saleOnly,
-          isAuthorized: false,
-        ),
-      ));
-      await tester.pumpAndSettle();
-
-      // Tap Combined chip in format switcher
-      await tester.tap(find.text('Purchase + Sale Combined'));
-      await tester.pumpAndSettle();
-
-      // Authorization prompt appears (CT-040 / CT-077)
-      expect(find.text('Authorize Internal Document'), findsOneWidget);
-      expect(find.textContaining('exposes confidential internal metrics'), findsOneWidget);
-
-      // Click Authorize & View
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Authorize & View'));
-      await tester.pumpAndSettle();
-
-      // Renders Combined with Confidential Watermark
-      expect(
-        find.textContaining('INTERNAL DEALER RECORD — STRICTLY CONFIDENTIAL'),
-        findsOneWidget,
-      );
-      expect(find.text('COMBINED DEAL RECORD (INTERNAL SETTLEMENT)'), findsOneWidget);
-
-      // Shows both Purchase and Sale particulars
-      expect(find.text('Purchase (Supplier Inbound)'), findsOneWidget);
-      expect(find.text('Sale (Customer Outbound)'), findsOneWidget);
-      expect(find.text('Transit Shortage Loss'), findsOneWidget);
-      expect(find.textContaining('Deal Gross Margin (16.0%):'), findsOneWidget);
-      expect(find.text('Rs 270,900.00'), findsOneWidget);
-    });
-
-    testWidgets('unauthorized initial Combined request safely falls back to sale-only default (CT-077)',
+      testWidgets(
+        'selecting Combined requires internal authorization and renders confidential watermark',
         (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+          tester.view.physicalSize = const Size(1440, 900);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
 
-      final completedAggregate = DealAggregate(
-        deal: completedDeal,
-        purchase: testPurchase,
-        sale: testSale,
+          final completedAggregate = DealAggregate(
+            deal: completedDeal,
+            purchase: testPurchase,
+            sale: testSale,
+          );
+
+          await tester.pumpWidget(
+            createWidget(
+              completedAgg: completedAggregate,
+              child: ReceiptViewScreen(
+                dealId: completedDealId,
+                initialVariant: ReceiptVariant.saleOnly,
+                isAuthorized: false,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Tap Combined chip in format switcher
+          await tester.tap(find.text('Purchase + Sale Combined'));
+          await tester.pumpAndSettle();
+
+          // Authorization prompt appears (CT-040 / CT-077)
+          expect(find.text('Authorize Internal Document'), findsOneWidget);
+          expect(
+            find.textContaining('exposes confidential internal metrics'),
+            findsOneWidget,
+          );
+
+          // Click Authorize & View
+          await tester.tap(
+            find.widgetWithText(ElevatedButton, 'Authorize & View'),
+          );
+          await tester.pumpAndSettle();
+
+          // Renders Combined with Confidential Watermark
+          expect(
+            find.textContaining(
+              'INTERNAL DEALER RECORD — STRICTLY CONFIDENTIAL',
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.text('COMBINED DEAL RECORD (INTERNAL SETTLEMENT)'),
+            findsOneWidget,
+          );
+
+          // Shows both Purchase and Sale particulars
+          expect(find.text('Purchase (Supplier Inbound)'), findsOneWidget);
+          expect(find.text('Sale (Customer Outbound)'), findsOneWidget);
+          expect(find.text('Transit Shortage Loss'), findsOneWidget);
+          expect(
+            find.textContaining('Deal Gross Margin (16.0%):'),
+            findsOneWidget,
+          );
+          expect(find.text('Rs 270,900.00'), findsOneWidget);
+        },
       );
 
-      // Attempting to open Combined directly without authorization
-      await tester.pumpWidget(createWidget(
-        completedAgg: completedAggregate,
-        child: ReceiptViewScreen(
-          dealId: completedDealId,
-          initialVariant: ReceiptVariant.combined,
-          isAuthorized: false,
-        ),
-      ));
-      await tester.pumpAndSettle();
-
-      // Invariant: Must fall back to saleOnly, never expose confidential purchase figures
-      expect(find.text('SALE INVOICE / RECEIPT'), findsOneWidget);
-      expect(find.text('Deal Ref: D-DSK-000002'), findsOneWidget);
-      expect(find.text('Lucky Cement Industries'), findsOneWidget);
-      expect(find.text('SUPPLIER / MINE OPERATOR'), findsNothing);
-      expect(find.text('Rs 35,000 / MT'), findsNothing);
-      expect(find.text('COMBINED DEAL RECORD (INTERNAL SETTLEMENT)'), findsNothing);
-    });
-
-    testWidgets('permanent deal reference D-DSK-000002 is identical across all three variants (CT-077)',
+      testWidgets(
+        'unauthorized initial Combined request safely falls back to sale-only default (CT-077)',
         (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+          tester.view.physicalSize = const Size(1440, 900);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
 
-      final completedAggregate = DealAggregate(
-        deal: completedDeal,
-        purchase: testPurchase,
-        sale: testSale,
+          final completedAggregate = DealAggregate(
+            deal: completedDeal,
+            purchase: testPurchase,
+            sale: testSale,
+          );
+
+          // Attempting to open Combined directly without authorization
+          await tester.pumpWidget(
+            createWidget(
+              completedAgg: completedAggregate,
+              child: ReceiptViewScreen(
+                dealId: completedDealId,
+                initialVariant: ReceiptVariant.combined,
+                isAuthorized: false,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Invariant: Must fall back to saleOnly, never expose confidential purchase figures
+          expect(find.text('SALE INVOICE / RECEIPT'), findsOneWidget);
+          expect(find.text('Deal Ref: D-DSK-000002'), findsOneWidget);
+          expect(find.text('Lucky Cement Industries'), findsOneWidget);
+          expect(find.text('SUPPLIER / MINE OPERATOR'), findsNothing);
+          expect(find.text('Rs 35,000 / MT'), findsNothing);
+          expect(
+            find.text('COMBINED DEAL RECORD (INTERNAL SETTLEMENT)'),
+            findsNothing,
+          );
+        },
       );
 
-      // 1. Sale Only
-      await tester.pumpWidget(createWidget(
-        completedAgg: completedAggregate,
-        child: ReceiptViewScreen(
-          dealId: completedDealId,
-          initialVariant: ReceiptVariant.saleOnly,
-        ),
-      ));
-      await tester.pumpAndSettle();
-      expect(find.text('Deal Ref: D-DSK-000002'), findsOneWidget);
+      testWidgets(
+        'permanent deal reference D-DSK-000002 is identical across all three variants (CT-077)',
+        (tester) async {
+          tester.view.physicalSize = const Size(1440, 900);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
 
-      // Switch to Purchase Only
-      await tester.tap(find.text('Purchase Only'));
-      await tester.pumpAndSettle();
-      expect(find.text('Deal Ref: D-DSK-000002'), findsOneWidget);
+          final completedAggregate = DealAggregate(
+            deal: completedDeal,
+            purchase: testPurchase,
+            sale: testSale,
+          );
 
-      // Switch to Combined (with authorization)
-      await tester.tap(find.text('Purchase + Sale Combined'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Authorize & View'));
-      await tester.pumpAndSettle();
-      expect(find.text('Deal Ref: D-DSK-000002'), findsOneWidget);
-    });
-  });
+          // 1. Sale Only
+          await tester.pumpWidget(
+            createWidget(
+              completedAgg: completedAggregate,
+              child: ReceiptViewScreen(
+                dealId: completedDealId,
+                initialVariant: ReceiptVariant.saleOnly,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Deal Ref: D-DSK-000002'), findsOneWidget);
+
+          // Switch to Purchase Only
+          await tester.tap(find.text('Purchase Only'));
+          await tester.pumpAndSettle();
+          expect(find.text('Deal Ref: D-DSK-000002'), findsOneWidget);
+
+          // Switch to Combined (with authorization)
+          await tester.tap(find.text('Purchase + Sale Combined'));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.widgetWithText(ElevatedButton, 'Authorize & View'),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Deal Ref: D-DSK-000002'), findsOneWidget);
+        },
+      );
+    },
+  );
 }

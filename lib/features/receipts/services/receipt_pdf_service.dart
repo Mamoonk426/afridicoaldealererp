@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -41,12 +42,15 @@ class ReceiptPdfService {
     bool isInternalAuthorized = false,
   }) async {
     // 1. Invariant: Sale-only and Combined are disabled before sale finalization (DL-06)
-    if (variant == ReceiptVariant.saleOnly && (aggregate.sale == null || !aggregate.sale!.isFinalized)) {
+    if (variant == ReceiptVariant.saleOnly &&
+        (aggregate.sale == null || !aggregate.sale!.isFinalized)) {
       throw const ValidationFailure(
-        message: 'Sale receipt disabled until customer sale is finalized (DL-06).',
+        message:
+            'Sale receipt disabled until customer sale is finalized (DL-06).',
       );
     }
-    if (variant == ReceiptVariant.combined && (aggregate.sale == null || !aggregate.sale!.isFinalized)) {
+    if (variant == ReceiptVariant.combined &&
+        (aggregate.sale == null || !aggregate.sale!.isFinalized)) {
       throw const ValidationFailure(
         message: 'Combined receipt requires a committed purchase and finalized customer sale.',
       );
@@ -67,7 +71,9 @@ class ReceiptPdfService {
 
     final doc = pw.Document(
       title: '${aggregate.deal.dealNumber} - ${variant.title}',
-      author: profile.businessName.isNotEmpty ? profile.businessName : 'Afridi Coal Traders',
+      author: profile.businessName.isNotEmpty
+          ? profile.businessName
+          : 'Afridi Coal Traders',
     );
 
     final breakdown = DealFinancialBreakdown.fromAggregate(aggregate);
@@ -93,11 +99,17 @@ class ReceiptPdfService {
               if (variant == ReceiptVariant.combined) ...[
                 pw.Container(
                   width: double.infinity,
-                  padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                  padding: const pw.EdgeInsets.symmetric(
+                    vertical: 4,
+                    horizontal: 8,
+                  ),
                   decoration: pw.BoxDecoration(
                     color: PdfColors.amber50,
                     borderRadius: pw.BorderRadius.circular(4),
-                    border: pw.Border.all(color: PdfColors.amber800, width: 0.8),
+                    border: pw.Border.all(
+                      color: PdfColors.amber800,
+                      width: 0.8,
+                    ),
                   ),
                   child: pw.Center(
                     child: pw.Text(
@@ -123,36 +135,72 @@ class ReceiptPdfService {
                     children: [
                       pw.Text(
                         businessName,
-                        style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900),
+                        style: pw.TextStyle(
+                          fontSize: 18,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.blueGrey900,
+                        ),
                       ),
                       pw.SizedBox(height: 2),
-                      pw.Text('Wholesale Coal Merchant & Commission Agent', style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
-                      pw.Text(businessAddress, style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
-                      pw.Text('Phone: $businessPhone', style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
+                      pw.Text(
+                        'Wholesale Coal Merchant & Commission Agent',
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
+                      ),
+                      pw.Text(
+                        businessAddress,
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
+                      ),
+                      pw.Text(
+                        'Phone: $businessPhone',
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
+                      ),
                     ],
                   ),
                   pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.end,
                     children: [
                       pw.Container(
-                        padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const pw.EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: pw.BoxDecoration(
                           color: PdfColors.blueGrey800,
                           borderRadius: pw.BorderRadius.circular(4),
                         ),
                         child: pw.Text(
                           variant.documentHeading,
-                          style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+                          style: pw.TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColors.white,
+                          ),
                         ),
                       ),
                       pw.SizedBox(height: 6),
                       pw.Text(
                         'Deal Ref: ${aggregate.deal.dealNumber}',
-                        style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900),
+                        style: pw.TextStyle(
+                          fontSize: 13,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.blueGrey900,
+                        ),
                       ),
                       pw.Text(
                         'Date: ${_getDocDate(variant, aggregate)}',
-                        style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.grey800),
+                        style: const pw.TextStyle(
+                          fontSize: 9.5,
+                          color: PdfColors.grey800,
+                        ),
                       ),
                     ],
                   ),
@@ -163,13 +211,26 @@ class ReceiptPdfService {
               pw.SizedBox(height: 12),
 
               // 3. Party & Transit Information Block
-              _buildPartySection(variant, aggregate, supplier, customer, truck, driver),
+              _buildPartySection(
+                variant,
+                aggregate,
+                supplier,
+                customer,
+                truck,
+                driver,
+              ),
               pw.SizedBox(height: 16),
 
               // 4. Itemized Table
               pw.Text(
-                variant == ReceiptVariant.combined ? 'SETTLEMENT PARTICULARS' : 'COMMODITY PARTICULARS',
-                style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900),
+                variant == ReceiptVariant.combined
+                    ? 'SETTLEMENT PARTICULARS'
+                    : 'COMMODITY PARTICULARS',
+                style: pw.TextStyle(
+                  fontSize: 10,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColors.blueGrey900,
+                ),
               ),
               pw.SizedBox(height: 6),
               _buildTable(variant, aggregate, breakdown),
@@ -182,20 +243,39 @@ class ReceiptPdfService {
                 children: [
                   pw.Column(
                     children: [
-                      pw.Container(width: 160, height: 0.8, color: PdfColors.grey600),
+                      pw.Container(
+                        width: 160,
+                        height: 0.8,
+                        color: PdfColors.grey600,
+                      ),
                       pw.SizedBox(height: 4),
-                      pw.Text('Authorized Dealer Signature', style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700)),
+                      pw.Text(
+                        'Authorized Dealer Signature',
+                        style: const pw.TextStyle(
+                          fontSize: 8.5,
+                          color: PdfColors.grey700,
+                        ),
+                      ),
                     ],
                   ),
                   pw.Column(
                     children: [
-                      pw.Container(width: 160, height: 0.8, color: PdfColors.grey600),
+                      pw.Container(
+                        width: 160,
+                        height: 0.8,
+                        color: PdfColors.grey600,
+                      ),
                       pw.SizedBox(height: 4),
                       pw.Text(
                         variant == ReceiptVariant.purchaseOnly
                             ? 'Supplier / Representative'
-                            : (variant == ReceiptVariant.saleOnly ? 'Customer / Receiver' : 'Audit Verification'),
-                        style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
+                            : (variant == ReceiptVariant.saleOnly
+                                  ? 'Customer / Receiver'
+                                  : 'Audit Verification'),
+                        style: const pw.TextStyle(
+                          fontSize: 8.5,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                     ],
                   ),
@@ -205,7 +285,10 @@ class ReceiptPdfService {
               pw.Center(
                 child: pw.Text(
                   'Pure read-only document generated for deal ${aggregate.deal.dealNumber}. Zero ledger alterations.',
-                  style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+                  style: const pw.TextStyle(
+                    fontSize: 7.5,
+                    color: PdfColors.grey500,
+                  ),
                 ),
               ),
             ],
@@ -311,15 +394,47 @@ class ReceiptPdfService {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(title, style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.grey700)),
+          pw.Text(
+            title,
+            style: pw.TextStyle(
+              fontSize: 8,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.grey700,
+            ),
+          ),
           pw.SizedBox(height: 3),
-          pw.Text(name, style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900)),
+          pw.Text(
+            name,
+            style: pw.TextStyle(
+              fontSize: 11,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.blueGrey900,
+            ),
+          ),
           if (contact != null && contact.isNotEmpty)
-            pw.Text('Phone: $contact', style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey800)),
+            pw.Text(
+              'Phone: $contact',
+              style: const pw.TextStyle(
+                fontSize: 8.5,
+                color: PdfColors.grey800,
+              ),
+            ),
           if (locationLabel != null && locationValue != null)
-            pw.Text('$locationLabel: $locationValue', style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey800)),
+            pw.Text(
+              '$locationLabel: $locationValue',
+              style: const pw.TextStyle(
+                fontSize: 8.5,
+                color: PdfColors.grey800,
+              ),
+            ),
           if (truckPlate != null || driverName != null)
-            pw.Text('Transport: ${truckPlate ?? "-"} | Driver: ${driverName ?? "-"}', style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey800)),
+            pw.Text(
+              'Transport: ${truckPlate ?? "-"} | Driver: ${driverName ?? "-"}',
+              style: const pw.TextStyle(
+                fontSize: 8.5,
+                color: PdfColors.grey800,
+              ),
+            ),
         ],
       ),
     );
@@ -343,9 +458,25 @@ class ReceiptPdfService {
           4: pw.FlexColumnWidth(3),
         },
         children: [
-          _row(['#', 'Description', 'Weight (MT)', 'Rate (PKR/MT)', 'Total Amount'], isHeader: true),
-          _row(['1', 'Coal (Inward Run of Mine)', p.purchasedWeight.format(), rate.format(), p.totalAmount.format()]),
-          _footerRow('Total Purchase Obligation:', p.totalAmount.format(), cols: 5),
+          _row([
+            '#',
+            'Description',
+            'Weight (MT)',
+            'Rate (PKR/MT)',
+            'Total Amount',
+          ], isHeader: true),
+          _row([
+            '1',
+            'Coal (Inward Run of Mine)',
+            p.purchasedWeight.format(),
+            rate.format(),
+            p.totalAmount.format(),
+          ]),
+          _footerRow(
+            'Total Purchase Obligation:',
+            p.totalAmount.format(),
+            cols: 5,
+          ),
         ],
       );
     }
@@ -363,9 +494,25 @@ class ReceiptPdfService {
           4: pw.FlexColumnWidth(3),
         },
         children: [
-          _row(['#', 'Description', 'Delivered (MT)', 'Rate (PKR/MT)', 'Total Amount'], isHeader: true),
-          _row(['1', 'Coal (Outward Finalized Sale)', s.soldWeight.format(), rate.format(), s.totalAmount.format()]),
-          _footerRow('Total Invoice Billable:', s.totalAmount.format(), cols: 5),
+          _row([
+            '#',
+            'Description',
+            'Delivered (MT)',
+            'Rate (PKR/MT)',
+            'Total Amount',
+          ], isHeader: true),
+          _row([
+            '1',
+            'Coal (Outward Finalized Sale)',
+            s.soldWeight.format(),
+            rate.format(),
+            s.totalAmount.format(),
+          ]),
+          _footerRow(
+            'Total Invoice Billable:',
+            s.totalAmount.format(),
+            cols: 5,
+          ),
         ],
       );
     }
@@ -380,9 +527,24 @@ class ReceiptPdfService {
         3: pw.FlexColumnWidth(3),
       },
       children: [
-        _row(['Leg Description', 'Measured (MT)', 'Rate (PKR/MT)', 'Total Amount (PKR)'], isHeader: true),
-        _row(['Purchase (Supplier Inbound)', breakdown.purchasedWeight.format(), breakdown.purchaseRate.format(), breakdown.purchaseCost.format()]),
-        _row(['Sale (Customer Outbound)', breakdown.soldWeight?.format() ?? '-', breakdown.saleRate?.format() ?? '-', breakdown.saleRevenue?.format() ?? '-']),
+        _row([
+          'Leg Description',
+          'Measured (MT)',
+          'Rate (PKR/MT)',
+          'Total Amount (PKR)',
+        ], isHeader: true),
+        _row([
+          'Purchase (Supplier Inbound)',
+          breakdown.purchasedWeight.format(),
+          breakdown.purchaseRate.format(),
+          breakdown.purchaseCost.format(),
+        ]),
+        _row([
+          'Sale (Customer Outbound)',
+          breakdown.soldWeight?.format() ?? '-',
+          breakdown.saleRate?.format() ?? '-',
+          breakdown.saleRevenue?.format() ?? '-',
+        ]),
         if (breakdown.hasShortage)
           _row([
             'Transit Shortage Loss',
@@ -401,22 +563,37 @@ class ReceiptPdfService {
 
   static pw.TableRow _row(List<String> cells, {bool isHeader = false}) {
     return pw.TableRow(
-      decoration: isHeader ? const pw.BoxDecoration(color: PdfColors.grey200) : null,
-      children: cells.map((c) => pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-        child: pw.Text(
-          c,
-          style: pw.TextStyle(
-            fontSize: 8.5,
-            fontWeight: isHeader ? pw.FontWeight.bold : pw.FontWeight.normal,
-            color: isHeader ? PdfColors.blueGrey900 : PdfColors.black,
-          ),
-        ),
-      )).toList(),
+      decoration: isHeader
+          ? const pw.BoxDecoration(color: PdfColors.grey200)
+          : null,
+      children: cells
+          .map(
+            (c) => pw.Padding(
+              padding: const pw.EdgeInsets.symmetric(
+                horizontal: 6,
+                vertical: 5,
+              ),
+              child: pw.Text(
+                c,
+                style: pw.TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: isHeader
+                      ? pw.FontWeight.bold
+                      : pw.FontWeight.normal,
+                  color: isHeader ? PdfColors.blueGrey900 : PdfColors.black,
+                ),
+              ),
+            ),
+          )
+          .toList(),
     );
   }
 
-  static pw.TableRow _footerRow(String label, String value, {required int cols}) {
+  static pw.TableRow _footerRow(
+    String label,
+    String value, {
+    required int cols,
+  }) {
     final emptyCount = cols - 2;
     return pw.TableRow(
       decoration: const pw.BoxDecoration(color: PdfColors.grey100),
@@ -424,11 +601,25 @@ class ReceiptPdfService {
         for (int i = 0; i < emptyCount; i++) pw.Container(),
         pw.Padding(
           padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-          child: pw.Text(label, style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900)),
+          child: pw.Text(
+            label,
+            style: pw.TextStyle(
+              fontSize: 8.5,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.blueGrey900,
+            ),
+          ),
         ),
         pw.Padding(
           padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-          child: pw.Text(value, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900)),
+          child: pw.Text(
+            value,
+            style: pw.TextStyle(
+              fontSize: 9,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.blueGrey900,
+            ),
+          ),
         ),
       ],
     );

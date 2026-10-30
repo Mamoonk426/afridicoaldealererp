@@ -9,14 +9,15 @@ import '../services/postgres_backup_service.dart';
 import '../services/postgres_backup_storage_adapter.dart';
 
 /// Provider for independent PostgreSQL backup storage adapter.
-final postgresBackupStorageAdapterProvider = Provider<PostgresBackupStorageAdapter>((ref) {
-  try {
-    final client = ref.watch(supabaseClientProvider);
-    return SupabaseStoragePostgresBackupAdapter(client: client);
-  } catch (_) {
-    return InMemoryPostgresBackupStorageAdapter();
-  }
-});
+final postgresBackupStorageAdapterProvider =
+    Provider<PostgresBackupStorageAdapter>((ref) {
+      try {
+        final client = ref.watch(supabaseClientProvider);
+        return SupabaseStoragePostgresBackupAdapter(client: client);
+      } catch (_) {
+        return InMemoryPostgresBackupStorageAdapter();
+      }
+    });
 
 /// Provider for independent PostgreSQL backup service (CT-086).
 final postgresBackupServiceProvider = Provider<PostgresBackupService>((ref) {
@@ -44,16 +45,19 @@ final isolatedRestoreServiceProvider = Provider<IsolatedRestoreService>((ref) {
 
 /// Provider for listing available independent PostgreSQL remote snapshots.
 final postgresSnapshotsListProvider =
-    AsyncNotifierProvider<PostgresSnapshotsNotifier, List<PostgresBackupSnapshot>>(
-  PostgresSnapshotsNotifier.new,
-);
+    AsyncNotifierProvider<
+      PostgresSnapshotsNotifier,
+      List<PostgresBackupSnapshot>
+    >(PostgresSnapshotsNotifier.new);
 
-class PostgresSnapshotsNotifier extends AsyncNotifier<List<PostgresBackupSnapshot>> {
+class PostgresSnapshotsNotifier
+    extends AsyncNotifier<List<PostgresBackupSnapshot>> {
   @override
   Future<List<PostgresBackupSnapshot>> build() async {
     final service = ref.watch(postgresBackupServiceProvider);
     final dealerProfile = ref.watch(dealerProfileProvider).valueOrNull;
-    final dealerId = dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
+    final dealerId =
+        dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
 
     return service.listSnapshots(dealerId: dealerId);
   }
@@ -63,15 +67,19 @@ class PostgresSnapshotsNotifier extends AsyncNotifier<List<PostgresBackupSnapsho
     state = await AsyncValue.guard(() async {
       final service = ref.read(postgresBackupServiceProvider);
       final dealerProfile = ref.read(dealerProfileProvider).valueOrNull;
-      final dealerId = dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
+      final dealerId =
+          dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
       return service.listSnapshots(dealerId: dealerId);
     });
   }
 
-  Future<PostgresBackupPackage> createSnapshot({String retentionTier = 'manual'}) async {
+  Future<PostgresBackupPackage> createSnapshot({
+    String retentionTier = 'manual',
+  }) async {
     final service = ref.read(postgresBackupServiceProvider);
     final dealerProfile = ref.read(dealerProfileProvider).valueOrNull;
-    final dealerId = dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
+    final dealerId =
+        dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
     final businessName = dealerProfile?.businessName ?? 'Afridi Coal Traders';
 
     final package = await service.createSnapshot(
@@ -87,17 +95,21 @@ class PostgresSnapshotsNotifier extends AsyncNotifier<List<PostgresBackupSnapsho
 
 /// State notifier for isolated restore verification tests.
 final isolatedRestoreExecutionProvider =
-    StateNotifierProvider<IsolatedRestoreExecutionNotifier, AsyncValue<IsolatedRestoreVerificationResult?>>(
-  IsolatedRestoreExecutionNotifier.new,
-);
+    StateNotifierProvider<
+      IsolatedRestoreExecutionNotifier,
+      AsyncValue<IsolatedRestoreVerificationResult?>
+    >(IsolatedRestoreExecutionNotifier.new);
 
 class IsolatedRestoreExecutionNotifier
     extends StateNotifier<AsyncValue<IsolatedRestoreVerificationResult?>> {
-  IsolatedRestoreExecutionNotifier(this.ref) : super(const AsyncValue.data(null));
+  IsolatedRestoreExecutionNotifier(this.ref)
+    : super(const AsyncValue.data(null));
 
   final Ref ref;
 
-  Future<IsolatedRestoreVerificationResult> testRestoreSnapshot(PostgresBackupSnapshot snapshot) async {
+  Future<IsolatedRestoreVerificationResult> testRestoreSnapshot(
+    PostgresBackupSnapshot snapshot,
+  ) async {
     state = const AsyncValue.loading();
     try {
       final service = ref.read(postgresBackupServiceProvider);
@@ -109,10 +121,14 @@ class IsolatedRestoreExecutionNotifier
       );
 
       if (package == null) {
-        throw StateError('Snapshot package not found in independent remote storage.');
+        throw StateError(
+          'Snapshot package not found in independent remote storage.',
+        );
       }
 
-      final result = await isolatedRestore.testRestoreInIsolatedEnvironment(package: package);
+      final result = await isolatedRestore.testRestoreInIsolatedEnvironment(
+        package: package,
+      );
       state = AsyncValue.data(result);
       return result;
     } catch (e, st) {

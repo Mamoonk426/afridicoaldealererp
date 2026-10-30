@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -16,10 +17,12 @@ class DataSynchronizationScreen extends ConsumerStatefulWidget {
   const DataSynchronizationScreen({super.key});
 
   @override
-  ConsumerState<DataSynchronizationScreen> createState() => _DataSynchronizationScreenState();
+  ConsumerState<DataSynchronizationScreen> createState() =>
+      _DataSynchronizationScreenState();
 }
 
-class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationScreen>
+class _DataSynchronizationScreenState
+    extends ConsumerState<DataSynchronizationScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   String _statusFilter = 'all';
@@ -43,10 +46,13 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
     final syncControllerState = ref.watch(manualSyncControllerProvider);
     final isSyncing = syncControllerState.isLoading;
 
-    final outboxEvents = ref.watch(outboxEventsStreamProvider).valueOrNull ?? [];
+    final outboxEvents =
+        ref.watch(outboxEventsStreamProvider).valueOrNull ?? [];
     final conflicts = ref.watch(syncConflictsStreamProvider).valueOrNull ?? [];
-    final watermarks = ref.watch(syncWatermarksStreamProvider).valueOrNull ?? [];
-    final dependencyQueue = ref.watch(syncDependencyQueueStreamProvider).valueOrNull ?? [];
+    final watermarks =
+        ref.watch(syncWatermarksStreamProvider).valueOrNull ?? [];
+    final dependencyQueue =
+        ref.watch(syncDependencyQueueStreamProvider).valueOrNull ?? [];
 
     return Scaffold(
       backgroundColor: ErpColors.canvas,
@@ -73,7 +79,8 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
             const SizedBox(height: 16),
 
             // Feedback Banner from manual sync action
-            if (syncControllerState.hasValue && syncControllerState.value != null) ...[
+            if (syncControllerState.hasValue &&
+                syncControllerState.value != null) ...[
               _buildSyncResultBanner(syncControllerState.value!),
               const SizedBox(height: 16),
             ] else if (syncControllerState.hasError) ...[
@@ -166,14 +173,20 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
                   : const Icon(LucideIcons.refreshCw, size: 16),
               label: Text(isSyncing ? 'Syncing...' : 'Sync Now'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: ErpColors.navy,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
               ),
             ),
           ],
@@ -189,7 +202,9 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
         color: isOnline ? ErpColors.successSurface : ErpColors.surfaceLow,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isOnline ? ErpColors.success.withValues(alpha: 0.3) : ErpColors.border,
+          color: isOnline
+              ? ErpColors.success.withValues(alpha: 0.3)
+              : ErpColors.border,
         ),
       ),
       child: Row(
@@ -267,7 +282,8 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                result.errorMessage ?? 'Device is offline. Changes remain saved locally.',
+                result.errorMessage ??
+                    'Device is offline. Changes remain saved locally.',
                 style: const TextStyle(fontSize: 13, color: Color(0xFF92400E)),
               ),
             ),
@@ -286,7 +302,11 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
         ),
         child: Row(
           children: [
-            const Icon(LucideIcons.circleAlert, size: 20, color: ErpColors.error),
+            const Icon(
+              LucideIcons.circleAlert,
+              size: 20,
+              color: ErpColors.error,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -308,13 +328,21 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
       ),
       child: Row(
         children: [
-          const Icon(LucideIcons.checkCircle2, size: 20, color: ErpColors.success),
+          const Icon(
+            LucideIcons.checkCircle2,
+            size: 20,
+            color: ErpColors.success,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               'Sync successful: ${result.pushedCount} outbox events dispatched, ${result.pulledCount} remote updates replayed.',
               key: const ValueKey('sync_success_banner_text'),
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ErpColors.success),
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: ErpColors.success,
+              ),
             ),
           ),
         ],
@@ -349,25 +377,69 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
     return LayoutBuilder(
       builder: (context, constraints) {
         final isNarrow = constraints.maxWidth < 800;
-        final cardWidth = isNarrow ? (constraints.maxWidth - 12) / 2 : (constraints.maxWidth - 50) / 6;
+        final cardWidth = isNarrow
+            ? (constraints.maxWidth - 12) / 2
+            : (constraints.maxWidth - 50) / 6;
 
         return Wrap(
           spacing: 10,
           runSpacing: 10,
           children: [
-            _buildStatCard('Queued', stats.pendingCount.toString(), LucideIcons.clock, const Color(0xFFB45309), cardWidth),
-            _buildStatCard('In-Flight', stats.inFlightCount.toString(), LucideIcons.refreshCw, const Color(0xFF0284C7), cardWidth),
-            _buildStatCard('Synced', stats.syncedCount.toString(), LucideIcons.cloudCheck, ErpColors.success, cardWidth),
-            _buildStatCard('Errors', stats.failedCount.toString(), LucideIcons.circleAlert, ErpColors.error, cardWidth),
-            _buildStatCard('Conflicts', stats.openConflictsCount.toString(), LucideIcons.triangleAlert, const Color(0xFFD97706), cardWidth),
-            _buildStatCard('Dep. Wait', stats.dependencyQueueCount.toString(), LucideIcons.gitFork, ErpColors.slate, cardWidth),
+            _buildStatCard(
+              'Queued',
+              stats.pendingCount.toString(),
+              LucideIcons.clock,
+              const Color(0xFFB45309),
+              cardWidth,
+            ),
+            _buildStatCard(
+              'In-Flight',
+              stats.inFlightCount.toString(),
+              LucideIcons.refreshCw,
+              const Color(0xFF0284C7),
+              cardWidth,
+            ),
+            _buildStatCard(
+              'Synced',
+              stats.syncedCount.toString(),
+              LucideIcons.cloudCheck,
+              ErpColors.success,
+              cardWidth,
+            ),
+            _buildStatCard(
+              'Errors',
+              stats.failedCount.toString(),
+              LucideIcons.circleAlert,
+              ErpColors.error,
+              cardWidth,
+            ),
+            _buildStatCard(
+              'Conflicts',
+              stats.openConflictsCount.toString(),
+              LucideIcons.triangleAlert,
+              const Color(0xFFD97706),
+              cardWidth,
+            ),
+            _buildStatCard(
+              'Dep. Wait',
+              stats.dependencyQueueCount.toString(),
+              LucideIcons.gitFork,
+              ErpColors.slate,
+              cardWidth,
+            ),
           ],
         );
       },
     );
   }
 
-  Widget _buildStatCard(String label, String value, IconData icon, Color color, double width) {
+  Widget _buildStatCard(
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+    double width,
+  ) {
     return Container(
       width: width,
       padding: const EdgeInsets.all(14),
@@ -384,7 +456,11 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
             children: [
               Text(
                 label,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.muted),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: ErpColors.muted,
+                ),
               ),
               Icon(icon, size: 16, color: color),
             ],
@@ -421,11 +497,23 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
               spacing: 8,
               runSpacing: 8,
               children: [
-                const Text('Filter Status: ', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                const Text(
+                  'Filter Status: ',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                ),
                 _buildFilterChoice('all', 'All (${events.length})'),
-                _buildFilterChoice('pending', 'Pending (${events.where((e) => e.status == 'pending').length})'),
-                _buildFilterChoice('synced', 'Synced (${events.where((e) => e.status == 'synced').length})'),
-                _buildFilterChoice('failed', 'Failed (${events.where((e) => e.status == 'failed').length})'),
+                _buildFilterChoice(
+                  'pending',
+                  'Pending (${events.where((e) => e.status == 'pending').length})',
+                ),
+                _buildFilterChoice(
+                  'synced',
+                  'Synced (${events.where((e) => e.status == 'synced').length})',
+                ),
+                _buildFilterChoice(
+                  'failed',
+                  'Failed (${events.where((e) => e.status == 'failed').length})',
+                ),
               ],
             ),
           ),
@@ -437,7 +525,11 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(LucideIcons.inbox, size: 40, color: ErpColors.muted),
+                      const Icon(
+                        LucideIcons.inbox,
+                        size: 40,
+                        color: ErpColors.muted,
+                      ),
                       const SizedBox(height: 12),
                       Text(
                         _statusFilter == 'all'
@@ -450,7 +542,8 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
                 )
               : ListView.separated(
                   itemCount: filtered.length,
-                  separatorBuilder: (context, index) => const Divider(height: 1),
+                  separatorBuilder: (context, index) =>
+                      const Divider(height: 1),
                   itemBuilder: (context, index) {
                     final item = filtered[index];
                     return ListTile(
@@ -461,10 +554,16 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
                         children: [
                           Text(
                             item.aggregateType,
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: ErpColors.surfaceLow,
                               borderRadius: BorderRadius.circular(4),
@@ -472,7 +571,10 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
                             ),
                             child: Text(
                               item.eventType,
-                              style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontFamily: 'monospace',
+                              ),
                             ),
                           ),
                         ],
@@ -483,26 +585,40 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
                           const SizedBox(height: 4),
                           Text(
                             'Op: ${item.operationId} | Aggregate: ${item.aggregateId}',
-                            style: const TextStyle(fontSize: 12, color: ErpColors.muted, fontFamily: 'monospace'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: ErpColors.muted,
+                              fontFamily: 'monospace',
+                            ),
                           ),
                           if (item.lastError != null) ...[
                             const SizedBox(height: 4),
                             Text(
                               'Error: ${item.lastError}',
-                              style: const TextStyle(fontSize: 12, color: ErpColors.error),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: ErpColors.error,
+                              ),
                             ),
                           ],
                           if (item.syncedAt != null) ...[
                             const SizedBox(height: 2),
                             Text(
                               'Synced at: ${item.syncedAt!.toLocal()}',
-                              style: const TextStyle(fontSize: 11, color: ErpColors.success),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.success,
+                              ),
                             ),
                           ],
                         ],
                       ),
                       trailing: IconButton(
-                        icon: const Icon(LucideIcons.info, size: 18, color: ErpColors.slate),
+                        icon: const Icon(
+                          LucideIcons.info,
+                          size: 18,
+                          color: ErpColors.slate,
+                        ),
                         tooltip: 'View Event Payload',
                         onPressed: () => _showPayloadDialog(context, item),
                       ),
@@ -517,7 +633,13 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
   Widget _buildFilterChoice(String value, String label) {
     final isSelected = _statusFilter == value;
     return ChoiceChip(
-      label: Text(label, style: TextStyle(fontSize: 12, color: isSelected ? Colors.white : ErpColors.charcoal)),
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          color: isSelected ? Colors.white : ErpColors.charcoal,
+        ),
+      ),
       selected: isSelected,
       selectedColor: ErpColors.navy,
       onSelected: (_) {
@@ -576,7 +698,11 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
           const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: fg),
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
           ),
         ],
       ),
@@ -593,7 +719,11 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
             SizedBox(height: 12),
             Text(
               'No synchronization conflicts recorded.',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: ErpColors.charcoal,
+              ),
             ),
             SizedBox(height: 4),
             Text(
@@ -634,12 +764,19 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
 
               return ListTile(
                 leading: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
-                    color: isOpen ? const Color(0xFFFEF3C7) : ErpColors.surfaceLow,
+                    color: isOpen
+                        ? const Color(0xFFFEF3C7)
+                        : ErpColors.surfaceLow,
                     borderRadius: BorderRadius.circular(4),
                     border: Border.all(
-                      color: isOpen ? const Color(0xFFFDE68A) : ErpColors.border,
+                      color: isOpen
+                          ? const Color(0xFFFDE68A)
+                          : ErpColors.border,
                     ),
                   ),
                   child: Text(
@@ -653,7 +790,10 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
                 ),
                 title: Text(
                   conflict.conflictType.name,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
                 ),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -661,22 +801,34 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
                     const SizedBox(height: 4),
                     Text(
                       'Op: ${conflict.operationId}\nDetails: ${jsonEncode(conflict.details)}',
-                      style: const TextStyle(fontSize: 12, color: ErpColors.muted, fontFamily: 'monospace'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: ErpColors.muted,
+                        fontFamily: 'monospace',
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Created: ${conflict.createdAt.toLocal()}',
-                      style: const TextStyle(fontSize: 11, color: ErpColors.slate),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: ErpColors.slate,
+                      ),
                     ),
                   ],
                 ),
                 trailing: isOpen
                     ? OutlinedButton(
                         key: ValueKey('resolve_conflict_${conflict.id}'),
-                        onPressed: () => _confirmResolveConflict(context, conflict),
+                        onPressed: () =>
+                            _confirmResolveConflict(context, conflict),
                         child: const Text('Mark Resolved'),
                       )
-                    : const Icon(LucideIcons.checkCheck, size: 20, color: ErpColors.success),
+                    : const Icon(
+                        LucideIcons.checkCheck,
+                        size: 20,
+                        color: ErpColors.success,
+                      ),
               );
             },
           ),
@@ -685,13 +837,20 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
     );
   }
 
-  Widget _buildWatermarksTab(List<SyncWatermark> watermarks, List<SyncDependencyQueueData> dependencyQueue) {
+  Widget _buildWatermarksTab(
+    List<SyncWatermark> watermarks,
+    List<SyncDependencyQueueData> dependencyQueue,
+  ) {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         const Text(
           'Synchronization Watermarks & Replay Cursors (CT-079 / CT-080)',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: ErpColors.charcoal,
+          ),
         ),
         const SizedBox(height: 8),
         const Text(
@@ -702,14 +861,20 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
         if (watermarks.isEmpty)
           const Padding(
             padding: EdgeInsets.all(16),
-            child: Text('No watermarks initialized yet.', style: TextStyle(color: ErpColors.muted)),
+            child: Text(
+              'No watermarks initialized yet.',
+              style: TextStyle(color: ErpColors.muted),
+            ),
           )
         else
           ...watermarks.map(
             (w) => Card(
               margin: const EdgeInsets.only(bottom: 12),
               child: ListTile(
-                leading: const Icon(LucideIcons.bookmarkCheck, color: ErpColors.navy),
+                leading: const Icon(
+                  LucideIcons.bookmarkCheck,
+                  color: ErpColors.navy,
+                ),
                 title: Text(
                   'Stream: ${w.streamName}',
                   style: const TextStyle(fontWeight: FontWeight.w700),
@@ -726,7 +891,11 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
         const SizedBox(height: 24),
         const Text(
           'Causal Dependency Queue (CT-081)',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: ErpColors.charcoal,
+          ),
         ),
         const SizedBox(height: 8),
         const Text(
@@ -737,17 +906,26 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
         if (dependencyQueue.isEmpty)
           const Padding(
             padding: EdgeInsets.all(16),
-            child: Text('Dependency queue is empty. All parent dependencies are satisfied.',
-                style: TextStyle(color: ErpColors.muted)),
+            child: Text(
+              'Dependency queue is empty. All parent dependencies are satisfied.',
+              style: TextStyle(color: ErpColors.muted),
+            ),
           )
         else
           ...dependencyQueue.map(
             (d) => Card(
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
-                leading: const Icon(LucideIcons.gitPullRequestDraft, color: ErpColors.amberDark),
-                title: Text('Waiting for ${d.missingAggregateType}: ${d.missingAggregateId}'),
-                subtitle: Text('Operation: ${d.operationId}\nRetries: ${d.retryAttempts} | Queued: ${d.createdAt.toLocal()}'),
+                leading: const Icon(
+                  LucideIcons.gitPullRequestDraft,
+                  color: ErpColors.amberDark,
+                ),
+                title: Text(
+                  'Waiting for ${d.missingAggregateType}: ${d.missingAggregateId}',
+                ),
+                subtitle: Text(
+                  'Operation: ${d.operationId}\nRetries: ${d.retryAttempts} | Queued: ${d.createdAt.toLocal()}',
+                ),
               ),
             ),
           ),
@@ -766,13 +944,21 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Operation ID: ${item.operationId}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(
+                  'Operation ID: ${item.operationId}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
                 Text('Status: ${item.status.toUpperCase()}'),
                 Text('Retry Count: ${item.retryCount}'),
-                if (item.nextRetryAt != null) Text('Next Retry: ${item.nextRetryAt!.toLocal()}'),
-                if (item.remoteCommitId != null) Text('Remote Commit ID: ${item.remoteCommitId}'),
+                if (item.nextRetryAt != null)
+                  Text('Next Retry: ${item.nextRetryAt!.toLocal()}'),
+                if (item.remoteCommitId != null)
+                  Text('Remote Commit ID: ${item.remoteCommitId}'),
                 const Divider(),
-                const Text('Payload JSON:', style: TextStyle(fontWeight: FontWeight.w700)),
+                const Text(
+                  'Payload JSON:',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 4),
                 Container(
                   padding: const EdgeInsets.all(8),
@@ -782,12 +968,18 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
                   ),
                   child: SelectableText(
                     item.payloadJson,
-                    style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontFamily: 'monospace',
+                    ),
                   ),
                 ),
                 if (item.remoteAckJson != null) ...[
                   const SizedBox(height: 12),
-                  const Text('Remote Acknowledgment:', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const Text(
+                    'Remote Acknowledgment:',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
                   const SizedBox(height: 4),
                   Container(
                     padding: const EdgeInsets.all(8),
@@ -797,7 +989,10 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
                     ),
                     child: SelectableText(
                       item.remoteAckJson!,
-                      style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontFamily: 'monospace',
+                      ),
                     ),
                   ),
                 ],
@@ -815,7 +1010,10 @@ class _DataSynchronizationScreenState extends ConsumerState<DataSynchronizationS
     );
   }
 
-  void _confirmResolveConflict(BuildContext context, SyncConflictRecord conflict) {
+  void _confirmResolveConflict(
+    BuildContext context,
+    SyncConflictRecord conflict,
+  ) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(

@@ -31,37 +31,46 @@ class PartyLedgerReportService {
     final partyIdStr = partyId.value.toLowerCase();
 
     // 1. Fetch party master record
-    final party = await (db.select(db.parties)..where((tbl) => tbl.id.equals(partyIdStr))).getSingleOrNull();
+    final party = await (db.select(
+      db.parties,
+    )..where((tbl) => tbl.id.equals(partyIdStr))).getSingleOrNull();
     if (party == null) {
       throw ArgumentError('Party $partyId not found');
     }
 
     // 2. Fetch journal lines for this party ordered chronologically
-    final query = (db.select(db.journalLines).join([
-      innerJoin(
-        db.journalEntries,
-        db.journalEntries.id.equalsExp(db.journalLines.entryId),
-      ),
-    ])
-      ..where(db.journalLines.partyId.equals(partyIdStr))
-      ..orderBy([
-        OrderingTerm.asc(db.journalEntries.accountingDate),
-        OrderingTerm.asc(db.journalEntries.createdAt),
-        OrderingTerm.asc(db.journalLines.id),
-      ]));
+    final query =
+        (db.select(db.journalLines).join([
+            innerJoin(
+              db.journalEntries,
+              db.journalEntries.id.equalsExp(db.journalLines.entryId),
+            ),
+          ])
+          ..where(db.journalLines.partyId.equals(partyIdStr))
+          ..orderBy([
+            OrderingTerm.asc(db.journalEntries.accountingDate),
+            OrderingTerm.asc(db.journalEntries.createdAt),
+            OrderingTerm.asc(db.journalLines.id),
+          ]));
 
     final rows = await query.get();
 
     // 3. Preload deal references from payment vouchers & deals if linked
-    final vouchers = await (db.select(db.paymentVouchers)
-          ..where((tbl) => tbl.partyId.equals(partyIdStr) & tbl.dealId.isNotNull()))
-        .get();
+    final vouchers =
+        await (db.select(db.paymentVouchers)..where(
+              (tbl) => tbl.partyId.equals(partyIdStr) & tbl.dealId.isNotNull(),
+            ))
+            .get();
     final dealIds = vouchers.map((v) => v.dealId!).toSet();
     final deals = dealIds.isEmpty
         ? <Deal>[]
-        : await (db.select(db.deals)..where((tbl) => tbl.id.isIn(dealIds))).get();
+        : await (db.select(
+            db.deals,
+          )..where((tbl) => tbl.id.isIn(dealIds))).get();
     final dealMap = {for (final d in deals) d.id: d.dealNumber};
-    final operationDealMap = {for (final v in vouchers) v.operationId: dealMap[v.dealId]};
+    final operationDealMap = {
+      for (final v in vouchers) v.operationId: dealMap[v.dealId],
+    };
 
     // 4. Calculate opening signed balance and in-window entries
     final fromDateStr = fromDate?.formatIso();
@@ -146,7 +155,10 @@ class PartyLedgerReportService {
     BusinessDate? fromDate,
     BusinessDate? toDate,
   }) {
-    return db.select(db.journalEntries).watch().asyncMap(
+    return db
+        .select(db.journalEntries)
+        .watch()
+        .asyncMap(
           (_) => getDetailedPartyLedger(
             partyId: partyId,
             fromDate: fromDate,
@@ -156,14 +168,20 @@ class PartyLedgerReportService {
   }
 
   /// Fetches dealership-wide party balance summary items and KPI totals.
-  Future<({List<PartyBalanceSummaryItem> items, DealershipPartyLedgerSummary summary})>
-      getAllPartiesSummary([
+  Future<
+    ({
+      List<PartyBalanceSummaryItem> items,
+      DealershipPartyLedgerSummary summary,
+    })
+  >
+  getAllPartiesSummary([
     PartyLedgerReportFilter filter = const PartyLedgerReportFilter(),
   ]) async {
-    final parties = await (db.select(db.parties)
-          ..where((tbl) => tbl.archivedAt.isNull())
-          ..orderBy([(tbl) => OrderingTerm.asc(tbl.name)]))
-        .get();
+    final parties =
+        await (db.select(db.parties)
+              ..where((tbl) => tbl.archivedAt.isNull())
+              ..orderBy([(tbl) => OrderingTerm.asc(tbl.name)]))
+            .get();
 
     final fromDateStr = filter.fromDate?.formatIso();
     final toDateStr = filter.toDate?.formatIso();
@@ -184,18 +202,19 @@ class PartyLedgerReportService {
       }
 
       // Query lines for this party
-      final query = (db.select(db.journalLines).join([
-        innerJoin(
-          db.journalEntries,
-          db.journalEntries.id.equalsExp(db.journalLines.entryId),
-        ),
-      ])
-        ..where(db.journalLines.partyId.equals(party.id))
-        ..orderBy([
-          OrderingTerm.asc(db.journalEntries.accountingDate),
-          OrderingTerm.asc(db.journalEntries.createdAt),
-          OrderingTerm.asc(db.journalLines.id),
-        ]));
+      final query =
+          (db.select(db.journalLines).join([
+              innerJoin(
+                db.journalEntries,
+                db.journalEntries.id.equalsExp(db.journalLines.entryId),
+              ),
+            ])
+            ..where(db.journalLines.partyId.equals(party.id))
+            ..orderBy([
+              OrderingTerm.asc(db.journalEntries.accountingDate),
+              OrderingTerm.asc(db.journalEntries.createdAt),
+              OrderingTerm.asc(db.journalLines.id),
+            ]));
 
       final rows = await query.get();
 
@@ -245,11 +264,17 @@ class PartyLedgerReportService {
   }
 
   /// Streams reactive updates to all parties summary.
-  Stream<({List<PartyBalanceSummaryItem> items, DealershipPartyLedgerSummary summary})>
-      watchAllPartiesSummary(PartyLedgerReportFilter filter) {
-    return db.select(db.journalEntries).watch().asyncMap(
-          (_) => getAllPartiesSummary(filter),
-        );
+  Stream<
+    ({
+      List<PartyBalanceSummaryItem> items,
+      DealershipPartyLedgerSummary summary,
+    })
+  >
+  watchAllPartiesSummary(PartyLedgerReportFilter filter) {
+    return db
+        .select(db.journalEntries)
+        .watch()
+        .asyncMap((_) => getAllPartiesSummary(filter));
   }
 
   /// Generates pure-read CSV output for a single party's detailed statement.
@@ -263,15 +288,21 @@ class PartyLedgerReportService {
       buffer.writeln('Phone,${statement.phone}');
     }
     if (statement.fromDate != null || statement.toDate != null) {
-      buffer.writeln('Statement Period,${statement.fromDate?.formatIso() ?? 'Earliest'} to ${statement.toDate?.formatIso() ?? 'Latest'}');
+      buffer.writeln(
+        'Statement Period,${statement.fromDate?.formatIso() ?? 'Earliest'} to ${statement.toDate?.formatIso() ?? 'Latest'}',
+      );
     } else {
       buffer.writeln('Statement Period,All-Time Chronological History');
     }
-    buffer.writeln('Opening Signed Balance,${statement.openingSignedBalance.paisa ~/ 100}');
+    buffer.writeln(
+      'Opening Signed Balance,${statement.openingSignedBalance.paisa ~/ 100}',
+    );
     buffer.writeln();
 
     // Table Header
-    buffer.writeln('Date,Description,Deal Number,Debit (+) (PKR),Credit (-) (PKR),Signed Effect (PKR),Running Balance (PKR)');
+    buffer.writeln(
+      'Date,Description,Deal Number,Debit (+) (PKR),Credit (-) (PKR),Signed Effect (PKR),Running Balance (PKR)',
+    );
 
     // Opening Balance Row
     buffer.writeln(
@@ -301,7 +332,11 @@ class PartyLedgerReportService {
     );
     buffer.writeln(
       'CLOSING POSITION: ${statement.closingSignedBalance.paisa ~/ 100} PKR '
-      '(${statement.isReceivable ? "Receivable from Party" : statement.isPayable ? "Payable to Party" : "Settled"})',
+      '(${statement.isReceivable
+          ? "Receivable from Party"
+          : statement.isPayable
+          ? "Payable to Party"
+          : "Settled"})',
     );
 
     return buffer.toString();
@@ -316,15 +351,25 @@ class PartyLedgerReportService {
 
     buffer.writeln('=== UNIFIED PARTY LEDGER DIRECTORY SUMMARY ===');
     buffer.writeln('Total Parties,${summary.totalPartiesCount}');
-    buffer.writeln('Total Receivables,${summary.totalReceivables.paisa ~/ 100}');
+    buffer.writeln(
+      'Total Receivables,${summary.totalReceivables.paisa ~/ 100}',
+    );
     buffer.writeln('Total Payables,${summary.totalPayables.paisa ~/ 100}');
-    buffer.writeln('Net Dealership Position,${summary.netDealershipPosition.paisa ~/ 100}');
+    buffer.writeln(
+      'Net Dealership Position,${summary.netDealershipPosition.paisa ~/ 100}',
+    );
     buffer.writeln();
 
-    buffer.writeln('Party Name,Role,Phone,Total Debits (+) (PKR),Total Credits (-) (PKR),Net Signed Balance (PKR),Status,Last Activity');
+    buffer.writeln(
+      'Party Name,Role,Phone,Total Debits (+) (PKR),Total Credits (-) (PKR),Net Signed Balance (PKR),Status,Last Activity',
+    );
 
     for (final item in items) {
-      final status = item.isReceivable ? 'Receivable' : item.isPayable ? 'Payable' : 'Settled';
+      final status = item.isReceivable
+          ? 'Receivable'
+          : item.isPayable
+          ? 'Payable'
+          : 'Settled';
       final row = [
         _escapeCsv(item.partyName),
         item.roleLabel,
@@ -348,7 +393,9 @@ class PartyLedgerReportService {
   }) async {
     final pdf = pw.Document(
       title: 'Party Ledger Statement - ${statement.partyName}',
-      author: profile.businessName.isNotEmpty ? profile.businessName : 'Afridi Coal Traders',
+      author: profile.businessName.isNotEmpty
+          ? profile.businessName
+          : 'Afridi Coal Traders',
     );
 
     final businessName = profile.businessName.trim().isNotEmpty
@@ -361,14 +408,16 @@ class PartyLedgerReportService {
 
     String scopeText = 'All-Time Statement';
     if (statement.fromDate != null && statement.toDate != null) {
-      scopeText = 'Scope: ${statement.fromDate!.formatIso()} to ${statement.toDate!.formatIso()}';
+      scopeText =
+          'Scope: ${statement.fromDate!.formatIso()} to ${statement.toDate!.formatIso()}';
     } else if (statement.fromDate != null) {
       scopeText = 'Scope: From ${statement.fromDate!.formatIso()}';
     } else if (statement.toDate != null) {
       scopeText = 'Scope: Up to ${statement.toDate!.formatIso()}';
     }
 
-    final netMovementPaisa = statement.periodDebits.paisa - statement.periodCredits.paisa;
+    final netMovementPaisa =
+        statement.periodDebits.paisa - statement.periodCredits.paisa;
     final netMovement = PkrAmount.fromPaisa(netMovementPaisa);
 
     pdf.addPage(
@@ -386,12 +435,19 @@ class PartyLedgerReportService {
                   children: [
                     pw.Text(
                       businessName,
-                      style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900),
+                      style: pw.TextStyle(
+                        fontSize: 16,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey900,
+                      ),
                     ),
                     if (address.isNotEmpty || phone.isNotEmpty)
                       pw.Text(
                         [address, phone].where((s) => s.isNotEmpty).join(' | '),
-                        style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                   ],
                 ),
@@ -400,11 +456,18 @@ class PartyLedgerReportService {
                   children: [
                     pw.Text(
                       'UNIFIED PARTY LEDGER STATEMENT',
-                      style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey800),
+                      style: pw.TextStyle(
+                        fontSize: 13,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey800,
+                      ),
                     ),
                     pw.Text(
                       scopeText,
-                      style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey600),
+                      style: const pw.TextStyle(
+                        fontSize: 8.5,
+                        color: PdfColors.grey600,
+                      ),
                     ),
                   ],
                 ),
@@ -419,11 +482,17 @@ class PartyLedgerReportService {
           children: [
             pw.Text(
               'Afridi Coal ERP | Pure Read-Only Party Statement | Running Balance: Sale (+), Purchase (-), Receipt (-), Payment (+)',
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey500,
+              ),
             ),
             pw.Text(
               'Page ${context.pageNumber} of ${context.pagesCount}',
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey500,
+              ),
             ),
           ],
         ),
@@ -444,34 +513,65 @@ class PartyLedgerReportService {
                   children: [
                     pw.Text(
                       statement.partyName,
-                      style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900),
+                      style: pw.TextStyle(
+                        fontSize: 13,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey900,
+                      ),
                     ),
                     pw.SizedBox(height: 2),
                     pw.Text(
                       'Role: ${statement.roleLabel}${statement.phone != null ? ' | Phone: ${statement.phone}' : ''}',
-                      style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
+                      style: const pw.TextStyle(
+                        fontSize: 8.5,
+                        color: PdfColors.grey700,
+                      ),
                     ),
-                    if (statement.address != null && statement.address!.isNotEmpty)
+                    if (statement.address != null &&
+                        statement.address!.isNotEmpty)
                       pw.Text(
                         'Address: ${statement.address}',
-                        style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
+                        style: const pw.TextStyle(
+                          fontSize: 8,
+                          color: PdfColors.grey600,
+                        ),
                       ),
                   ],
                 ),
                 pw.Row(
                   children: [
-                    _buildPdfKpiItem('OPENING POSITION', statement.openingSignedBalance.format(), 'Prior to period'),
+                    _buildPdfKpiItem(
+                      'OPENING POSITION',
+                      statement.openingSignedBalance.format(),
+                      'Prior to period',
+                    ),
                     pw.SizedBox(width: 14),
-                    _buildPdfKpiItem('TOTAL DEBITS (+)', statement.periodDebits.format(), 'Sales & Payments'),
+                    _buildPdfKpiItem(
+                      'TOTAL DEBITS (+)',
+                      statement.periodDebits.format(),
+                      'Sales & Payments',
+                    ),
                     pw.SizedBox(width: 14),
-                    _buildPdfKpiItem('TOTAL CREDITS (-)', statement.periodCredits.format(), 'Purchases & Receipts'),
+                    _buildPdfKpiItem(
+                      'TOTAL CREDITS (-)',
+                      statement.periodCredits.format(),
+                      'Purchases & Receipts',
+                    ),
                     pw.SizedBox(width: 14),
-                    _buildPdfKpiItem('NET MOVEMENT', netMovement.format(), 'Period Change'),
+                    _buildPdfKpiItem(
+                      'NET MOVEMENT',
+                      netMovement.format(),
+                      'Period Change',
+                    ),
                     pw.SizedBox(width: 14),
                     _buildPdfKpiItem(
                       'CLOSING POSITION',
                       statement.closingSignedBalance.format(),
-                      statement.isReceivable ? 'Receivable (+)' : statement.isPayable ? 'Payable (-)' : 'Settled',
+                      statement.isReceivable
+                          ? 'Receivable (+)'
+                          : statement.isPayable
+                          ? 'Payable (-)'
+                          : 'Settled',
                     ),
                   ],
                 ),
@@ -491,8 +591,14 @@ class PartyLedgerReportService {
               'Signed Effect',
               'Running Balance',
             ],
-            headerStyle: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-            headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xff141b2b)),
+            headerStyle: pw.TextStyle(
+              fontSize: 8,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.white,
+            ),
+            headerDecoration: const pw.BoxDecoration(
+              color: PdfColor.fromInt(0xff141b2b),
+            ),
             cellStyle: const pw.TextStyle(fontSize: 7.5),
             cellAlignment: pw.Alignment.centerLeft,
             data: [
@@ -530,11 +636,24 @@ class PartyLedgerReportService {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.center,
       children: [
-        pw.Text(title, style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700)),
+        pw.Text(
+          title,
+          style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
+        ),
         pw.SizedBox(height: 2),
-        pw.Text(value, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900)),
+        pw.Text(
+          value,
+          style: pw.TextStyle(
+            fontSize: 10,
+            fontWeight: pw.FontWeight.bold,
+            color: PdfColors.blueGrey900,
+          ),
+        ),
         pw.SizedBox(height: 1),
-        pw.Text(subtitle, style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey600)),
+        pw.Text(
+          subtitle,
+          style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey600),
+        ),
       ],
     );
   }

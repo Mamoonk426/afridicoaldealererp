@@ -45,19 +45,25 @@ void main() {
       expect(result.totalAmount.inRupees, equals(1111099.89));
     });
 
-    test('calculateFromStrings parses valid numeric strings deterministically', () {
-      final result = calc.calculateFromStrings(
-        weightInput: '42.5',
-        rateInput: '32000',
-      );
-      expect(result.weight.inMt, equals(42.5));
-      expect(result.rate.inRupees, equals(32000.0));
-      expect(result.totalAmount.inRupees, equals(1360000.0));
-      expect(result.formattedTotal, equals('Rs 1,360,000.00'));
-    });
+    test(
+      'calculateFromStrings parses valid numeric strings deterministically',
+      () {
+        final result = calc.calculateFromStrings(
+          weightInput: '42.5',
+          rateInput: '32000',
+        );
+        expect(result.weight.inMt, equals(42.5));
+        expect(result.rate.inRupees, equals(32000.0));
+        expect(result.totalAmount.inRupees, equals(1360000.0));
+        expect(result.formattedTotal, equals('Rs 1,360,000.00'));
+      },
+    );
 
     test('tryCalculate returns valid result or null on invalid/incomplete input without throwing', () {
-      expect(calc.tryCalculate(weightInput: '40', rateInput: '30000'), isNotNull);
+      expect(
+        calc.tryCalculate(weightInput: '40', rateInput: '30000'),
+        isNotNull,
+      );
       expect(calc.tryCalculate(weightInput: '', rateInput: '30000'), isNull);
       expect(calc.tryCalculate(weightInput: null, rateInput: '30000'), isNull);
       expect(calc.tryCalculate(weightInput: '40', rateInput: null), isNull);
@@ -68,42 +74,84 @@ void main() {
       expect(calc.tryCalculate(weightInput: 'abc', rateInput: '30000'), isNull);
     });
 
-    test('rejects zero and negative weights with descriptive validation errors', () {
-      expect(
-        () => calc.validateWeight('0'),
-        throwsA(isA<ValidationFailure>().having((e) => e.message, 'message', contains('greater than zero'))),
-      );
-      expect(
-        () => calc.validateWeight('0.00'),
-        throwsA(isA<ValidationFailure>().having((e) => e.message, 'message', contains('greater than zero'))),
-      );
-      expect(
-        () => calc.validateWeight('-10.5'),
-        throwsA(isA<ValidationFailure>().having((e) => e.message, 'message', contains('greater than zero'))),
-      );
-    });
+    test(
+      'rejects zero and negative weights with descriptive validation errors',
+      () {
+        expect(
+          () => calc.validateWeight('0'),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('greater than zero'),
+            ),
+          ),
+        );
+        expect(
+          () => calc.validateWeight('0.00'),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('greater than zero'),
+            ),
+          ),
+        );
+        expect(
+          () => calc.validateWeight('-10.5'),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('greater than zero'),
+            ),
+          ),
+        );
+      },
+    );
 
-    test('rejects zero and negative rates with descriptive validation errors', () {
-      expect(
-        () => calc.validateRate('0'),
-        throwsA(isA<ValidationFailure>().having((e) => e.message, 'message', contains('greater than zero'))),
-      );
-      expect(
-        () => calc.validateRate('-500'),
-        throwsA(isA<ValidationFailure>()),
-      );
-    });
+    test(
+      'rejects zero and negative rates with descriptive validation errors',
+      () {
+        expect(
+          () => calc.validateRate('0'),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('greater than zero'),
+            ),
+          ),
+        );
+        expect(
+          () => calc.validateRate('-500'),
+          throwsA(isA<ValidationFailure>()),
+        );
+      },
+    );
 
     test('rejects empty, non-numeric, or malformed strings', () {
       expect(() => calc.validateWeight(''), throwsA(isA<ValidationFailure>()));
-      expect(() => calc.validateWeight('   '), throwsA(isA<ValidationFailure>()));
-      expect(() => calc.validateWeight('fourty'), throwsA(isA<ValidationFailure>()));
-      expect(() => calc.validateWeight('40.5.5'), throwsA(isA<ValidationFailure>()));
+      expect(
+        () => calc.validateWeight('   '),
+        throwsA(isA<ValidationFailure>()),
+      );
+      expect(
+        () => calc.validateWeight('fourty'),
+        throwsA(isA<ValidationFailure>()),
+      );
+      expect(
+        () => calc.validateWeight('40.5.5'),
+        throwsA(isA<ValidationFailure>()),
+      );
 
       expect(() => calc.validateRate(''), throwsA(isA<ValidationFailure>()));
       expect(() => calc.validateRate('   '), throwsA(isA<ValidationFailure>()));
       expect(() => calc.validateRate('N/A'), throwsA(isA<ValidationFailure>()));
-      expect(() => calc.validateRate('35000.25.50'), throwsA(isA<ValidationFailure>()));
+      expect(
+        () => calc.validateRate('35000.25.50'),
+        throwsA(isA<ValidationFailure>()),
+      );
     });
   });
 
@@ -118,76 +166,121 @@ void main() {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       service = DealService(database: db, uuidService: const UuidService());
 
-      await db.into(db.parties).insert(PartiesCompanion.insert(
-            id: validSupplierId.value,
-            dealerId: '00000000-0000-0000-0000-000000000001',
-            name: 'Valid Supplier',
-            normalizedName: 'valid supplier',
-            createdAt: DateTime.now(),
-            updatedAt: DateTime.now(),
-          ));
-      await db.into(db.trucks).insert(TrucksCompanion.insert(
-            id: validTruckId.value,
-            plateNumber: 'TK-1234',
-            createdAt: DateTime.now(),
-          ));
-      await db.into(db.drivers).insert(DriversCompanion.insert(
-            id: validDriverId.value,
-            name: 'Valid Driver',
-            createdAt: DateTime.now(),
-          ));
+      await db
+          .into(db.parties)
+          .insert(
+            PartiesCompanion.insert(
+              id: validSupplierId.value,
+              dealerId: '00000000-0000-0000-0000-000000000001',
+              name: 'Valid Supplier',
+              normalizedName: 'valid supplier',
+              createdAt: DateTime.now(),
+              updatedAt: DateTime.now(),
+            ),
+          );
+      await db
+          .into(db.trucks)
+          .insert(
+            TrucksCompanion.insert(
+              id: validTruckId.value,
+              plateNumber: 'TK-1234',
+              createdAt: DateTime.now(),
+            ),
+          );
+      await db
+          .into(db.drivers)
+          .insert(
+            DriversCompanion.insert(
+              id: validDriverId.value,
+              name: 'Valid Driver',
+              createdAt: DateTime.now(),
+            ),
+          );
     });
 
     tearDown(() => db.close());
 
-    test('rejects recording purchase with non-existent supplier party', () async {
-      final deal = await service.createDraftDeal(devicePrefix: 'DSK', localSequence: 1);
-      final bogusSupplier = PartyId('99999999-9999-4999-8999-999999999999');
+    test(
+      'rejects recording purchase with non-existent supplier party',
+      () async {
+        final deal = await service.createDraftDeal(
+          devicePrefix: 'DSK',
+          localSequence: 1,
+        );
+        final bogusSupplier = PartyId('99999999-9999-4999-8999-999999999999');
 
-      expect(
-        () => service.recordPurchase(
-          dealId: deal.id,
-          supplierPartyId: bogusSupplier,
-          purchaseDate: BusinessDate(2026, 10, 27),
-          purchasedWeight: WeightMt.fromMt(40),
-          ratePaisaPerMt: 3000000,
-        ),
-        throwsA(isA<ValidationFailure>().having((e) => e.message, 'message', contains('does not exist in master records'))),
-      );
-    });
+        expect(
+          () => service.recordPurchase(
+            dealId: deal.id,
+            supplierPartyId: bogusSupplier,
+            purchaseDate: BusinessDate(2026, 10, 27),
+            purchasedWeight: WeightMt.fromMt(40),
+            ratePaisaPerMt: 3000000,
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('does not exist in master records'),
+            ),
+          ),
+        );
+      },
+    );
 
-    test('rejects recording purchase with non-existent truck or driver', () async {
-      final deal = await service.createDraftDeal(devicePrefix: 'DSK', localSequence: 2);
-      final bogusTruck = TruckId('99999999-9999-4999-8999-999999999999');
-      final bogusDriver = DriverId('88888888-8888-4888-8888-888888888888');
+    test(
+      'rejects recording purchase with non-existent truck or driver',
+      () async {
+        final deal = await service.createDraftDeal(
+          devicePrefix: 'DSK',
+          localSequence: 2,
+        );
+        final bogusTruck = TruckId('99999999-9999-4999-8999-999999999999');
+        final bogusDriver = DriverId('88888888-8888-4888-8888-888888888888');
 
-      expect(
-        () => service.recordPurchase(
-          dealId: deal.id,
-          supplierPartyId: validSupplierId,
-          truckId: bogusTruck,
-          purchaseDate: BusinessDate(2026, 10, 27),
-          purchasedWeight: WeightMt.fromMt(40),
-          ratePaisaPerMt: 3000000,
-        ),
-        throwsA(isA<ValidationFailure>().having((e) => e.message, 'message', contains('Truck'))),
-      );
+        expect(
+          () => service.recordPurchase(
+            dealId: deal.id,
+            supplierPartyId: validSupplierId,
+            truckId: bogusTruck,
+            purchaseDate: BusinessDate(2026, 10, 27),
+            purchasedWeight: WeightMt.fromMt(40),
+            ratePaisaPerMt: 3000000,
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('Truck'),
+            ),
+          ),
+        );
 
-      expect(
-        () => service.recordPurchase(
-          dealId: deal.id,
-          supplierPartyId: validSupplierId,
-          driverId: bogusDriver,
-          purchaseDate: BusinessDate(2026, 10, 27),
-          purchasedWeight: WeightMt.fromMt(40),
-          ratePaisaPerMt: 3000000,
-        ),
-        throwsA(isA<ValidationFailure>().having((e) => e.message, 'message', contains('Driver'))),
-      );
-    });
+        expect(
+          () => service.recordPurchase(
+            dealId: deal.id,
+            supplierPartyId: validSupplierId,
+            driverId: bogusDriver,
+            purchaseDate: BusinessDate(2026, 10, 27),
+            purchasedWeight: WeightMt.fromMt(40),
+            ratePaisaPerMt: 3000000,
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('Driver'),
+            ),
+          ),
+        );
+      },
+    );
 
     test('records purchase with valid master data references and deterministic total', () async {
-      final deal = await service.createDraftDeal(devicePrefix: 'DSK', localSequence: 3);
+      final deal = await service.createDraftDeal(
+        devicePrefix: 'DSK',
+        localSequence: 3,
+      );
       final purchase = await service.recordPurchase(
         dealId: deal.id,
         supplierPartyId: validSupplierId,

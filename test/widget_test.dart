@@ -13,7 +13,9 @@ import 'package:afridicoaldealererp/features/authentication/ui/check_email_scree
 import 'package:afridicoaldealererp/features/authentication/ui/create_new_password_screen.dart';
 
 void main() {
-  testWidgets('first Stitch screen renders the desktop login UI', (tester) async {
+  testWidgets('first Stitch screen renders the desktop login UI', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -27,19 +29,29 @@ void main() {
     );
 
     expect(find.text('Welcome Back'), findsOneWidget);
-    expect(find.text('Sign in to access your business workspace.'), findsOneWidget);
-    expect(find.textContaining('Every Trade. Every Transaction.'), findsOneWidget);
+    expect(
+      find.text('Sign in to access your business workspace.'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Every Trade. Every Transaction.'),
+      findsOneWidget,
+    );
     expect(find.text('Sign In'), findsOneWidget);
     expect(find.text('Unlock with PIN'), findsNothing);
     expect(find.byType(TextFormField), findsNWidgets(2));
   });
 
-  testWidgets('login screen validates empty and malformed email inputs', (tester) async {
+  testWidgets('login screen validates empty and malformed email inputs', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: LoginScreen())));
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: LoginScreen())),
+    );
 
     // Tap submit on empty form
     await tester.tap(find.text('Sign In'));
@@ -70,10 +82,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: PinSetupScreen())));
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: PinSetupScreen())),
+    );
 
     expect(find.text('Secure Your Device'), findsOneWidget);
-    expect(find.text('Create a 6-digit PIN for quick access to your app.'), findsOneWidget);
+    expect(
+      find.text('Create a 6-digit PIN for quick access to your app.'),
+      findsOneWidget,
+    );
     expect(find.text('Create PIN'), findsOneWidget);
     expect(find.text('Confirm PIN'), findsOneWidget);
     expect(find.text('Save PIN'), findsOneWidget);
@@ -85,22 +102,31 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: PinUnlockScreen())));
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: PinUnlockScreen())),
+    );
 
     expect(find.text('Welcome Back'), findsOneWidget);
-    expect(find.text('Enter your 6-digit PIN to unlock the application.'), findsOneWidget);
+    expect(
+      find.text('Enter your 6-digit PIN to unlock the application.'),
+      findsOneWidget,
+    );
     expect(find.text('Unlock'), findsOneWidget);
     expect(find.text('Sign In with Password'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(find.text('0'), findsOneWidget);
   });
 
-  testWidgets('fourth Stitch screen renders password recovery form', (tester) async {
+  testWidgets('fourth Stitch screen renders password recovery form', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: ForgotPasswordScreen())));
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: ForgotPasswordScreen())),
+    );
 
     expect(find.text('Forgot Your Password?'), findsOneWidget);
     expect(find.text('Send Reset Link'), findsOneWidget);
@@ -113,7 +139,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: CheckEmailScreen())));
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: CheckEmailScreen())),
+    );
 
     expect(find.text('Check Your Email'), findsOneWidget);
     expect(find.textContaining('If an account exists'), findsOneWidget);
@@ -126,7 +154,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: CreateNewPasswordScreen())));
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: CreateNewPasswordScreen())),
+    );
 
     expect(find.text('Create New Password'), findsOneWidget);
     expect(find.text('Update Password'), findsOneWidget);

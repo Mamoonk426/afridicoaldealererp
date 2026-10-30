@@ -21,46 +21,46 @@ sealed class AppResult<T> {
 
   /// Returns the underlying data if successful, or null if failed.
   T? get dataOrNull => switch (this) {
-        Success(:final data) => data,
-        Failure() => null,
-      };
+    Success(:final data) => data,
+    Failure() => null,
+  };
 
   /// Returns the underlying failure if failed, or null if successful.
   AppFailure? get failureOrNull => switch (this) {
-        Success() => null,
-        Failure(:final failure) => failure,
-      };
+    Success() => null,
+    Failure(:final failure) => failure,
+  };
 
   /// Unwraps the data or throws the failure.
   T getOrThrow() => switch (this) {
-        Success(:final data) => data,
-        Failure(:final failure) => throw failure,
-      };
+    Success(:final data) => data,
+    Failure(:final failure) => throw failure,
+  };
 
   /// Returns the data if successful, or [defaultValue] if failed.
   T getOrElse(T defaultValue) => switch (this) {
-        Success(:final data) => data,
-        Failure() => defaultValue,
-      };
+    Success(:final data) => data,
+    Failure() => defaultValue,
+  };
 
   /// Functional pattern matching over the success and failure states.
   R fold<R>(
     R Function(T data) onSuccess,
     R Function(AppFailure failure) onFailure,
-  ) =>
-      switch (this) {
-        Success(:final data) => onSuccess(data),
-        Failure(:final failure) => onFailure(failure),
-      };
+  ) => switch (this) {
+    Success(:final data) => onSuccess(data),
+    Failure(:final failure) => onFailure(failure),
+  };
 
   /// Transforms the success value [T] into [R].
   AppResult<R> map<R>(R Function(T data) transform) => switch (this) {
-        Success(:final data) => AppResult.success(transform(data)),
-        Failure(:final failure) => AppResult.failure(failure),
-      };
+    Success(:final data) => AppResult.success(transform(data)),
+    Failure(:final failure) => AppResult.failure(failure),
+  };
 
   /// Flat-maps this result into another [AppResult].
-  AppResult<R> flatMap<R>(AppResult<R> Function(T data) transform) => switch (this) {
+  AppResult<R> flatMap<R>(AppResult<R> Function(T data) transform) =>
+      switch (this) {
         Success(:final data) => transform(data),
         Failure(:final failure) => AppResult.failure(failure),
       };
@@ -91,8 +91,7 @@ final class Failure<T> extends AppResult<T> {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is Failure<T> && other.failure == failure;
+      identical(this, other) || other is Failure<T> && other.failure == failure;
 
   @override
   int get hashCode => failure.hashCode;

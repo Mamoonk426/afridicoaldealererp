@@ -28,7 +28,9 @@ final backupExportServiceProvider = Provider<BackupExportService>((ref) {
 });
 
 /// Provider for [BackupValidationService].
-final backupValidationServiceProvider = Provider<BackupValidationService>((ref) {
+final backupValidationServiceProvider = Provider<BackupValidationService>((
+  ref,
+) {
   return const BackupValidationService();
 });
 
@@ -58,8 +60,8 @@ class BackupExportNotifier extends AsyncNotifier<BackupPackage?> {
 
 final backupExportStateProvider =
     AsyncNotifierProvider<BackupExportNotifier, BackupPackage?>(
-  BackupExportNotifier.new,
-);
+      BackupExportNotifier.new,
+    );
 
 /// Controller managing backup validation inspection state.
 class BackupValidationNotifier extends Notifier<BackupValidationResult?> {
@@ -67,7 +69,10 @@ class BackupValidationNotifier extends Notifier<BackupValidationResult?> {
   BackupValidationResult? build() => null;
 
   /// Performs dry-run validation against raw backup JSON string.
-  BackupValidationResult validateRawJson(String rawJson, {bool enforceCurrentDealer = true}) {
+  BackupValidationResult validateRawJson(
+    String rawJson, {
+    bool enforceCurrentDealer = true,
+  }) {
     final validator = ref.read(backupValidationServiceProvider);
     String? expectedDealerId;
     if (enforceCurrentDealer) {
@@ -84,7 +89,10 @@ class BackupValidationNotifier extends Notifier<BackupValidationResult?> {
   }
 
   /// Performs dry-run validation on an existing [BackupPackage].
-  BackupValidationResult validatePackage(BackupPackage package, {bool enforceCurrentDealer = true}) {
+  BackupValidationResult validatePackage(
+    BackupPackage package, {
+    bool enforceCurrentDealer = true,
+  }) {
     final validator = ref.read(backupValidationServiceProvider);
     String? expectedDealerId;
     if (enforceCurrentDealer) {
@@ -107,5 +115,5 @@ class BackupValidationNotifier extends Notifier<BackupValidationResult?> {
 
 final backupValidationStateProvider =
     NotifierProvider<BackupValidationNotifier, BackupValidationResult?>(
-  BackupValidationNotifier.new,
-);
+      BackupValidationNotifier.new,
+    );

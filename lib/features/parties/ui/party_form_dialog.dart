@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -108,10 +109,18 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
       if (widget.party == null) {
         await service.createParty(
           name: _nameController.text.trim(),
-          phone: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
-          email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
-          address: _addressController.text.trim().isEmpty ? null : _addressController.text.trim(),
-          notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+          phone: _phoneController.text.trim().isEmpty
+              ? null
+              : _phoneController.text.trim(),
+          email: _emailController.text.trim().isEmpty
+              ? null
+              : _emailController.text.trim(),
+          address: _addressController.text.trim().isEmpty
+              ? null
+              : _addressController.text.trim(),
+          notes: _notesController.text.trim().isEmpty
+              ? null
+              : _notesController.text.trim(),
           isSupplier: _isSupplier,
           isCustomer: _isCustomer,
           isTransporter: _isTransporter,
@@ -121,10 +130,18 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
         await service.updateParty(
           id: widget.party!.id,
           name: _nameController.text.trim(),
-          phone: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
-          email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
-          address: _addressController.text.trim().isEmpty ? null : _addressController.text.trim(),
-          notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+          phone: _phoneController.text.trim().isEmpty
+              ? null
+              : _phoneController.text.trim(),
+          email: _emailController.text.trim().isEmpty
+              ? null
+              : _emailController.text.trim(),
+          address: _addressController.text.trim().isEmpty
+              ? null
+              : _addressController.text.trim(),
+          notes: _notesController.text.trim().isEmpty
+              ? null
+              : _notesController.text.trim(),
           isSupplier: _isSupplier,
           isCustomer: _isCustomer,
           isTransporter: _isTransporter,
@@ -180,7 +197,9 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(
-                        isEditing ? LucideIcons.userCheck : LucideIcons.userPlus,
+                        isEditing
+                            ? LucideIcons.userCheck
+                            : LucideIcons.userPlus,
                         color: ErpColors.amber,
                         size: 20,
                       ),
@@ -188,7 +207,9 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        isEditing ? 'Edit Trading Party' : 'Add New Trading Party',
+                        isEditing
+                            ? 'Edit Trading Party'
+                            : 'Add New Trading Party',
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -212,9 +233,17 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
                     decoration: BoxDecoration(
                       color: ErpColors.errorSurface,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: ErpColors.error.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: ErpColors.error.withValues(alpha: 0.3),
+                      ),
                     ),
-                    child: Text(_errorMessage!, style: const TextStyle(color: ErpColors.error, fontSize: 13)),
+                    child: Text(
+                      _errorMessage!,
+                      style: const TextStyle(
+                        color: ErpColors.error,
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
                 ],
                 const SizedBox(height: 20),
@@ -310,7 +339,8 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
                   maxLines: 2,
                   decoration: const InputDecoration(
                     labelText: 'Internal Notes / Remarks *',
-                    hintText: 'e.g. Reliable local supplier, payment terms 7 days',
+                    hintText:
+                        'e.g. Reliable local supplier, payment terms 7 days',
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -322,7 +352,11 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
                 const SizedBox(height: 20),
                 const Text(
                   'Trading Roles (Both buying & selling permitted)',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: ErpColors.charcoal,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -358,12 +392,18 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
                   runSpacing: 8,
                   children: [
                     TextButton(
-                      onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       child: const Text('Cancel'),
                     ),
                     ElevatedButton(
                       onPressed: _isSubmitting ? null : _submit,
-                      child: Text(_isSubmitting ? 'Saving...' : (isEditing ? 'Save Changes' : 'Create Party')),
+                      child: Text(
+                        _isSubmitting
+                            ? 'Saving...'
+                            : (isEditing ? 'Save Changes' : 'Create Party'),
+                      ),
                     ),
                   ],
                 ),
@@ -389,7 +429,11 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.alertTriangle, color: ErpColors.amber, size: 18),
+              const Icon(
+                LucideIcons.alertTriangle,
+                color: ErpColors.amber,
+                size: 18,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -414,11 +458,18 @@ class _PartyFormDialogState extends ConsumerState<PartyFormDialog> {
               padding: const EdgeInsets.only(top: 4),
               child: Row(
                 children: [
-                  const Text('• ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const Text(
+                    '• ',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
                   Expanded(
                     child: Text(
                       '${p.name} (${p.phone ?? "No phone"}${p.address != null ? ", ${p.address}" : ""})',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ErpColors.charcoal,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

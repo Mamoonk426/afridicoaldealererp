@@ -62,73 +62,82 @@ void main() {
         dealerProfileProvider.overrideWith(
           () => FakeDealerProfileNotifier(profile ?? testProfile),
         ),
-        currentDeviceProvider.overrideWith(
-          (ref) async => device ?? testDevice,
-        ),
+        currentDeviceProvider.overrideWith((ref) async => device ?? testDevice),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(
-          body: SettingsScreen(),
-        ),
+        home: const Scaffold(body: SettingsScreen()),
       ),
     );
   }
 
   group('SettingsScreen Widget Tests (CT-021)', () {
-    testWidgets('renders dealer business profile, fixed baselines, and device prefix',
-        (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders dealer business profile, fixed baselines, and device prefix',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      expect(find.text('Settings & Preferences'), findsOneWidget);
-      expect(find.text('Afridi Coal Traders'), findsOneWidget);
-      expect(find.textContaining('Peshawar'), findsOneWidget);
-      expect(find.text('Currency: PKR'), findsOneWidget);
-      expect(find.text('Weight Unit: MT'), findsOneWidget);
+        expect(find.text('Settings & Preferences'), findsOneWidget);
+        expect(find.text('Afridi Coal Traders'), findsOneWidget);
+        expect(find.textContaining('Peshawar'), findsOneWidget);
+        expect(find.text('Currency: PKR'), findsOneWidget);
+        expect(find.text('Weight Unit: MT'), findsOneWidget);
 
-      // Verify active device installation details
-      expect(find.text('Device Prefix: DSK'), findsOneWidget);
-      expect(find.textContaining('Deal Format: D-DSK-000001'), findsOneWidget);
+        // Verify active device installation details
+        expect(find.text('Device Prefix: DSK'), findsOneWidget);
+        expect(
+          find.textContaining('Deal Format: D-DSK-000001'),
+          findsOneWidget,
+        );
 
-      // Verify Local Security PIN section
-      expect(find.text('Local Security PIN'), findsOneWidget);
-      expect(find.text('Change PIN'), findsOneWidget);
-    });
+        // Verify Local Security PIN section
+        expect(find.text('Local Security PIN'), findsOneWidget);
+        expect(find.text('Change PIN'), findsOneWidget);
+      },
+    );
 
-    testWidgets('editing business profile updates business name and reflects in UI',
-        (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'editing business profile updates business name and reflects in UI',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      // Tap Edit Profile button
-      await tester.tap(find.text('Edit Profile'));
-      await tester.pumpAndSettle();
+        // Tap Edit Profile button
+        await tester.tap(find.text('Edit Profile'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Edit Business Profile'), findsOneWidget);
-      expect(find.text('Save Changes'), findsOneWidget);
+        expect(find.text('Edit Business Profile'), findsOneWidget);
+        expect(find.text('Save Changes'), findsOneWidget);
 
-      // Edit name field
-      final nameField = find.widgetWithText(TextFormField, 'Business Trading Name *');
-      expect(nameField, findsOneWidget);
-      await tester.enterText(nameField, 'Afridi Global Coal Corporation');
-      await tester.pumpAndSettle();
+        // Edit name field
+        final nameField = find.widgetWithText(
+          TextFormField,
+          'Business Trading Name *',
+        );
+        expect(nameField, findsOneWidget);
+        await tester.enterText(nameField, 'Afridi Global Coal Corporation');
+        await tester.pumpAndSettle();
 
-      // Tap Save Changes
-      await tester.tap(find.text('Save Changes'));
-      await tester.pumpAndSettle();
+        // Tap Save Changes
+        await tester.tap(find.text('Save Changes'));
+        await tester.pumpAndSettle();
 
-      // Verify updated name is now rendered on Settings screen
-      expect(find.text('Afridi Global Coal Corporation'), findsOneWidget);
-      expect(find.text('Business profile updated successfully.'), findsOneWidget);
-    });
+        // Verify updated name is now rendered on Settings screen
+        expect(find.text('Afridi Global Coal Corporation'), findsOneWidget);
+        expect(
+          find.text('Business profile updated successfully.'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

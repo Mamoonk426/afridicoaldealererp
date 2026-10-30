@@ -1,4 +1,5 @@
 import 'dart:developer' as developer;
+
 import 'package:drift/drift.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -20,9 +21,9 @@ class PartyService {
     required this.uuidService,
     SupabaseClient? supabaseClient,
     String? dealerId,
-  })  : _db = database,
-        _supabase = supabaseClient,
-        _dealerId = dealerId ?? '00000000-0000-0000-0000-000000000001';
+  }) : _db = database,
+       _supabase = supabaseClient,
+       _dealerId = dealerId ?? '00000000-0000-0000-0000-000000000001';
 
   final AppDatabase _db;
   final UuidService uuidService;
@@ -56,7 +57,9 @@ class PartyService {
 
   /// Fetches a single party by its UUID.
   Future<Party?> getPartyById(PartyId id) async {
-    final rows = await (_db.select(_db.parties)..where((tbl) => tbl.id.equals(id.value))).get();
+    final rows = await (_db.select(
+      _db.parties,
+    )..where((tbl) => tbl.id.equals(id.value))).get();
     if (rows.isEmpty) return null;
     return _mapRowToModel(rows.first);
   }
@@ -115,14 +118,17 @@ class PartyService {
             if (it == pt) {
               matchedTokens++;
               break;
-            } else if (it.length >= 4 && pt.length >= 4 && (it.contains(pt) || pt.contains(it))) {
+            } else if (it.length >= 4 &&
+                pt.length >= 4 &&
+                (it.contains(pt) || pt.contains(it))) {
               matchedTokens++;
               break;
             }
           }
         }
 
-        if (matchedTokens >= 2 || (inputTokens.length <= 2 && matchedTokens >= 1)) {
+        if (matchedTokens >= 2 ||
+            (inputTokens.length <= 2 && matchedTokens >= 1)) {
           return true;
         }
       }
@@ -145,7 +151,9 @@ class PartyService {
   }) async {
     final cleanName = name.trim();
     if (cleanName.isEmpty) {
-      throw const ValidationFailure(message: 'Party name is mandatory and cannot be empty.');
+      throw const ValidationFailure(
+        message: 'Party name is mandatory and cannot be empty.',
+      );
     }
 
     final id = uuidService.generatePartyId();
@@ -171,7 +179,9 @@ class PartyService {
     party.validate();
 
     // 1. Local SQLite insertion
-    await _db.into(_db.parties).insert(
+    await _db
+        .into(_db.parties)
+        .insert(
           PartiesCompanion(
             id: Value(party.id.value),
             dealerId: Value(party.dealerId),
@@ -235,7 +245,9 @@ class PartyService {
     );
     updated.validate();
 
-    await (_db.update(_db.parties)..where((tbl) => tbl.id.equals(id.value))).write(
+    await (_db.update(
+      _db.parties,
+    )..where((tbl) => tbl.id.equals(id.value))).write(
       PartiesCompanion(
         name: Value(updated.name),
         normalizedName: Value(updated.normalizedName),
@@ -258,31 +270,35 @@ class PartyService {
   /// Checks whether this party is referenced in historical deals, purchases, sales, or vouchers.
   Future<bool> isPartyInUse(PartyId id) async {
     // 1. Check purchases
-    final purchases = await (_db.select(_db.purchases)
-          ..where((tbl) => tbl.supplierPartyId.equals(id.value))
-          ..limit(1))
-        .get();
+    final purchases =
+        await (_db.select(_db.purchases)
+              ..where((tbl) => tbl.supplierPartyId.equals(id.value))
+              ..limit(1))
+            .get();
     if (purchases.isNotEmpty) return true;
 
     // 2. Check sales
-    final sales = await (_db.select(_db.sales)
-          ..where((tbl) => tbl.customerPartyId.equals(id.value))
-          ..limit(1))
-        .get();
+    final sales =
+        await (_db.select(_db.sales)
+              ..where((tbl) => tbl.customerPartyId.equals(id.value))
+              ..limit(1))
+            .get();
     if (sales.isNotEmpty) return true;
 
     // 3. Check payment vouchers
-    final vouchers = await (_db.select(_db.paymentVouchers)
-          ..where((tbl) => tbl.partyId.equals(id.value))
-          ..limit(1))
-        .get();
+    final vouchers =
+        await (_db.select(_db.paymentVouchers)
+              ..where((tbl) => tbl.partyId.equals(id.value))
+              ..limit(1))
+            .get();
     if (vouchers.isNotEmpty) return true;
 
     // 4. Check journal lines
-    final lines = await (_db.select(_db.journalLines)
-          ..where((tbl) => tbl.partyId.equals(id.value))
-          ..limit(1))
-        .get();
+    final lines =
+        await (_db.select(_db.journalLines)
+              ..where((tbl) => tbl.partyId.equals(id.value))
+              ..limit(1))
+            .get();
     if (lines.isNotEmpty) return true;
 
     return false;
@@ -297,13 +313,16 @@ class PartyService {
     final inUse = await isPartyInUse(id);
     if (inUse) {
       throw ValidationFailure(
-        message: 'Cannot delete party "${party.name}" because it is referenced in historical transactions. '
+        message:
+            'Cannot delete party "${party.name}" because it is referenced in historical transactions. '
             'Archive the party instead to hide it from selection while preserving accounting integrity.',
       );
     }
 
     // Delete from local SQLite
-    await (_db.delete(_db.parties)..where((tbl) => tbl.id.equals(id.value))).go();
+    await (_db.delete(
+      _db.parties,
+    )..where((tbl) => tbl.id.equals(id.value))).go();
 
     // Delete from Supabase if online
     if (_supabase != null && _supabase.auth.currentUser != null) {
@@ -318,12 +337,8 @@ class PartyService {
   /// Soft-archives a party, hiding it from active pickers while preserving all transaction history.
   Future<Party> archiveParty(PartyId id) async {
     final now = DateTime.now();
-    await (_db.update(_db.parties)..where((tbl) => tbl.id.equals(id.value))).write(
-      PartiesCompanion(
-        archivedAt: Value(now),
-        updatedAt: Value(now),
-      ),
-    );
+    await (_db.update(_db.parties)..where((tbl) => tbl.id.equals(id.value)))
+        .write(PartiesCompanion(archivedAt: Value(now), updatedAt: Value(now)));
 
     final updated = (await getPartyById(id))!;
     await _syncPartyRemote(updated);
@@ -333,11 +348,10 @@ class PartyService {
   /// Unarchives an archived party, restoring it to active selection.
   Future<Party> unarchiveParty(PartyId id) async {
     final now = DateTime.now();
-    await (_db.update(_db.parties)..where((tbl) => tbl.id.equals(id.value))).write(
-      PartiesCompanion(
-        archivedAt: const Value(null),
-        updatedAt: Value(now),
-      ),
+    await (_db.update(
+      _db.parties,
+    )..where((tbl) => tbl.id.equals(id.value))).write(
+      PartiesCompanion(archivedAt: const Value(null), updatedAt: Value(now)),
     );
 
     final updated = (await getPartyById(id))!;

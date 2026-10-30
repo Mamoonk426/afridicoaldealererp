@@ -1,5 +1,6 @@
 import 'dart:collection';
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
 
 import 'backup_manifest.dart';
@@ -7,10 +8,7 @@ import 'backup_payload.dart';
 
 /// Complete versioned database backup package combining metadata manifest and business data payload.
 class BackupPackage {
-  const BackupPackage({
-    required this.manifest,
-    required this.payload,
-  });
+  const BackupPackage({required this.manifest, required this.payload});
 
   final BackupManifest manifest;
   final BackupPayload payload;
@@ -44,10 +42,7 @@ class BackupPackage {
 
   /// Serializes this package to a map.
   Map<String, dynamic> toJson() {
-    return {
-      'manifest': manifest.toJson(),
-      'payload': payload.toJson(),
-    };
+    return {'manifest': manifest.toJson(), 'payload': payload.toJson()};
   }
 
   /// Serializes to formatted JSON string.
@@ -62,7 +57,9 @@ class BackupPackage {
   /// Deserializes a [BackupPackage] from a JSON map.
   factory BackupPackage.fromJson(Map<String, dynamic> json) {
     if (!json.containsKey('manifest') || !json.containsKey('payload')) {
-      throw const FormatException('Invalid backup package: missing manifest or payload');
+      throw const FormatException(
+        'Invalid backup package: missing manifest or payload',
+      );
     }
 
     final manifestMap = Map<String, dynamic>.from(json['manifest'] as Map);
@@ -78,7 +75,9 @@ class BackupPackage {
   factory BackupPackage.fromJsonString(String jsonString) {
     final dynamic decoded = jsonDecode(jsonString);
     if (decoded is! Map) {
-      throw const FormatException('Invalid backup package: root JSON must be an object');
+      throw const FormatException(
+        'Invalid backup package: root JSON must be an object',
+      );
     }
     return BackupPackage.fromJson(Map<String, dynamic>.from(decoded));
   }

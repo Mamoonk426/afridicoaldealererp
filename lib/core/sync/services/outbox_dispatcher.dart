@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../../database/app_database.dart';
@@ -15,19 +16,19 @@ class OutboxDispatchResult {
     this.isDuplicate = false,
     this.processedAt,
     this.rawResponse,
-  })  : isSuccess = true,
-        errorMessage = null,
-        isTransient = false;
+  }) : isSuccess = true,
+       errorMessage = null,
+       isTransient = false;
 
   const OutboxDispatchResult.failure(
     this.errorMessage, {
     this.isTransient = true,
     this.isDuplicate = false,
-  })  : isSuccess = false,
-        remoteCommitId = null,
-        message = null,
-        processedAt = null,
-        rawResponse = null;
+  }) : isSuccess = false,
+       remoteCommitId = null,
+       message = null,
+       processedAt = null,
+       rawResponse = null;
 
   final bool isSuccess;
   final bool isDuplicate;
@@ -46,9 +47,7 @@ abstract class OutboxDispatcher {
 
 /// Default implementation dispatching events to Supabase PostgreSQL RPC (CT-078 / CT-079).
 class SupabaseOutboxDispatcher implements OutboxDispatcher {
-  const SupabaseOutboxDispatcher({
-    this.rpcService,
-  });
+  const SupabaseOutboxDispatcher({this.rpcService});
 
   final FinancialOperationRpcService? rpcService;
 
@@ -69,8 +68,8 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
               // Safe parse or fallback
               record.payloadJson.startsWith('{')
                   ? (DateTime.tryParse(record.payloadJson) == null
-                      ? _safeJsonMap(record.payloadJson)
-                      : {})
+                        ? _safeJsonMap(record.payloadJson)
+                        : {})
                   : {},
             )
           : <String, dynamic>{};
@@ -95,7 +94,8 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
         // Idempotent duplicate: server already recorded this operation
         return OutboxDispatchResult.success(
           remoteCommitId: result.journalEntryId ?? result.operationId,
-          message: result.message ?? 'Acknowledged existing operation on server',
+          message:
+              result.message ?? 'Acknowledged existing operation on server',
           isDuplicate: true,
           processedAt: result.processedAt,
           rawResponse: result.rawResponse,
@@ -107,15 +107,9 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
         );
       }
     } on FinancialRpcException catch (e) {
-      return OutboxDispatchResult.failure(
-        e.message,
-        isTransient: true,
-      );
+      return OutboxDispatchResult.failure(e.message, isTransient: true);
     } catch (e) {
-      return OutboxDispatchResult.failure(
-        e.toString(),
-        isTransient: true,
-      );
+      return OutboxDispatchResult.failure(e.toString(), isTransient: true);
     }
   }
 

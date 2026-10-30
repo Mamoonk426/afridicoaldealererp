@@ -22,7 +22,9 @@ void main() {
       );
 
       // Seed dealer profile
-      await db.into(db.dealerProfiles).insert(
+      await db
+          .into(db.dealerProfiles)
+          .insert(
             DealerProfilesCompanion.insert(
               id: testDealerId,
               businessName: 'Afridi Coal Traders',
@@ -34,7 +36,9 @@ void main() {
           );
 
       // Seed device
-      await db.into(db.devices).insert(
+      await db
+          .into(db.devices)
+          .insert(
             DevicesCompanion.insert(
               id: 'dev_1',
               deviceUuid: '22222222-2222-4222-8222-222222222222',
@@ -44,7 +48,9 @@ void main() {
           );
 
       // Seed party
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: 'party_1',
               dealerId: testDealerId,
@@ -57,7 +63,9 @@ void main() {
           );
 
       // Seed bank account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: 'bank_1',
               dealerId: testDealerId,
@@ -68,7 +76,9 @@ void main() {
           );
 
       // Seed balanced journal entry and lines (Rs 200,000 = 20,000,000 paisas)
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: 'je_1',
               operationId: 'op_purchase_101',
@@ -78,7 +88,9 @@ void main() {
             ),
           );
 
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'jl_1',
               entryId: 'je_1',
@@ -88,7 +100,9 @@ void main() {
             ),
           );
 
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'jl_2',
               entryId: 'je_1',
@@ -120,7 +134,9 @@ void main() {
       expect(manifest.payloadChecksumSha256.length, equals(64));
 
       // Check stored in adapter
-      final storedList = await storageAdapter.listSnapshots(dealerId: testDealerId);
+      final storedList = await storageAdapter.listSnapshots(
+        dealerId: testDealerId,
+      );
       expect(storedList.length, equals(1));
       expect(storedList.first.snapshotId, equals(manifest.snapshotId));
 
@@ -130,45 +146,67 @@ void main() {
       );
       expect(fetchedPkg, isNotNull);
       expect(fetchedPkg!.payload.parties.length, equals(1));
-      expect(fetchedPkg.payload.parties.first['name'], equals('Baloch Mining Group'));
-    });
-
-    test('listSnapshots returns multiple snapshots in chronological order', () async {
-      final pkg1 = await service.createSnapshot(dealerId: testDealerId, retentionTier: 'manual');
-      await Future.delayed(const Duration(milliseconds: 10));
-      final pkg2 = await service.createSnapshot(dealerId: testDealerId, retentionTier: 'weekly');
-
-      final list = await service.listSnapshots(dealerId: testDealerId);
-      expect(list.length, equals(2));
-      expect(list.first.snapshotId, equals(pkg2.manifest.snapshotId));
-      expect(list.last.snapshotId, equals(pkg1.manifest.snapshotId));
-    });
-
-    test('createSnapshot throws StateError if general ledger is unbalanced', () async {
-      // Insert unbalanced line
-      await db.into(db.journalLines).insert(
-            JournalLinesCompanion.insert(
-              id: 'jl_unbalanced',
-              entryId: 'je_1',
-              accountType: 'asset',
-              debitPaisa: const drift.Value(5000000),
-              creditPaisa: const drift.Value(0),
-            ),
-          );
-
       expect(
-        () => service.createSnapshot(dealerId: testDealerId),
-        throwsA(isA<StateError>().having(
-          (e) => e.message,
-          'message',
-          contains('UnbalancedJournalException'),
-        )),
+        fetchedPkg.payload.parties.first['name'],
+        equals('Baloch Mining Group'),
       );
     });
 
+    test(
+      'listSnapshots returns multiple snapshots in chronological order',
+      () async {
+        final pkg1 = await service.createSnapshot(
+          dealerId: testDealerId,
+          retentionTier: 'manual',
+        );
+        await Future.delayed(const Duration(milliseconds: 10));
+        final pkg2 = await service.createSnapshot(
+          dealerId: testDealerId,
+          retentionTier: 'weekly',
+        );
+
+        final list = await service.listSnapshots(dealerId: testDealerId);
+        expect(list.length, equals(2));
+        expect(list.first.snapshotId, equals(pkg2.manifest.snapshotId));
+        expect(list.last.snapshotId, equals(pkg1.manifest.snapshotId));
+      },
+    );
+
+    test(
+      'createSnapshot throws StateError if general ledger is unbalanced',
+      () async {
+        // Insert unbalanced line
+        await db
+            .into(db.journalLines)
+            .insert(
+              JournalLinesCompanion.insert(
+                id: 'jl_unbalanced',
+                entryId: 'je_1',
+                accountType: 'asset',
+                debitPaisa: const drift.Value(5000000),
+                creditPaisa: const drift.Value(0),
+              ),
+            );
+
+        expect(
+          () => service.createSnapshot(dealerId: testDealerId),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('UnbalancedJournalException'),
+            ),
+          ),
+        );
+      },
+    );
+
     test('deleteSnapshot removes snapshot from remote storage', () async {
       final pkg = await service.createSnapshot(dealerId: testDealerId);
-      expect((await service.listSnapshots(dealerId: testDealerId)).length, equals(1));
+      expect(
+        (await service.listSnapshots(dealerId: testDealerId)).length,
+        equals(1),
+      );
 
       final deleted = await service.deleteSnapshot(
         dealerId: testDealerId,

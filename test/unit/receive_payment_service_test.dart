@@ -33,13 +33,19 @@ void main() {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       uuidService = const UuidService();
       uow = UnitOfWork(db: db, uuidService: uuidService);
-      paymentService = PaymentService(db: db, unitOfWork: uow, uuidService: uuidService);
+      paymentService = PaymentService(
+        db: db,
+        unitOfWork: uow,
+        uuidService: uuidService,
+      );
       projections = ProjectionsService(db);
 
       final now = DateTime(2026, 10, 25);
 
       // Seed bank account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: accountId.value,
               dealerId: 'dealer-1',
@@ -52,7 +58,9 @@ void main() {
           );
 
       // Seed party (Customer)
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: partyId.value,
               dealerId: 'dealer-1',
@@ -65,7 +73,9 @@ void main() {
           );
 
       // Seed a completed deal
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: dealId.value,
               dealerId: 'dealer-1',
@@ -93,10 +103,15 @@ void main() {
         notes: 'Online transfer via Meezan Bank Ref #992182',
       );
 
-      final voucher = await paymentService.postReceivePaymentVoucher(draft: draft);
+      final voucher = await paymentService.postReceivePaymentVoucher(
+        draft: draft,
+      );
 
       expect(voucher.id.value, isNotEmpty);
-      expect(voucher.voucherType, equals(PaymentVoucherType.partyReceiptReceived));
+      expect(
+        voucher.voucherType,
+        equals(PaymentVoucherType.partyReceiptReceived),
+      );
       expect(voucher.amount.paisa, equals(50000000));
       expect(voucher.dealId, equals(dealId));
       expect(voucher.notes, contains('Ref #992182'));
@@ -108,7 +123,9 @@ void main() {
       expect(entry.operationId, equals(voucher.operationId.value));
 
       // 2. Verify journal lines: Debit Account, Credit Party
-      final lines = await (db.select(db.journalLines)..where((l) => l.entryId.equals(entry.id))).get();
+      final lines = await (db.select(
+        db.journalLines,
+      )..where((l) => l.entryId.equals(entry.id))).get();
       expect(lines, hasLength(2));
 
       final debitLine = lines.firstWhere((l) => l.debitPaisa > 0);
@@ -137,7 +154,9 @@ void main() {
     });
 
     test('missing deal reference (FN-04) updates party and account but leaves deal untouched', () async {
-      final initialDeal = await (db.select(db.deals)..where((d) => d.id.equals(dealId.value))).getSingle();
+      final initialDeal = await (db.select(
+        db.deals,
+      )..where((d) => d.id.equals(dealId.value))).getSingle();
       expect(initialDeal.status, equals(DealStatus.completed.name));
 
       final unreferencedDraft = ReceivePaymentDraft(
@@ -148,13 +167,17 @@ void main() {
         paymentDate: BusinessDate(2026, 10, 27),
       );
 
-      final voucher = await paymentService.postReceivePaymentVoucher(draft: unreferencedDraft);
+      final voucher = await paymentService.postReceivePaymentVoucher(
+        draft: unreferencedDraft,
+      );
 
       expect(voucher.hasDealReference, isFalse);
       expect(voucher.dealId, isNull);
 
       // Verify deal status remains completely unchanged
-      final dealAfter = await (db.select(db.deals)..where((d) => d.id.equals(dealId.value))).getSingle();
+      final dealAfter = await (db.select(
+        db.deals,
+      )..where((d) => d.id.equals(dealId.value))).getSingle();
       expect(dealAfter.status, equals(DealStatus.completed.name));
 
       // But party and account are updated
@@ -175,7 +198,9 @@ void main() {
         notes: 'Advance booking deposit',
       );
 
-      final voucher = await paymentService.postReceivePaymentVoucher(draft: advanceDraft);
+      final voucher = await paymentService.postReceivePaymentVoucher(
+        draft: advanceDraft,
+      );
       expect(voucher.amount.paisa, equals(100000000));
 
       // Party balance becomes negative (dealer owes coal/refund to customer)
@@ -194,17 +219,20 @@ void main() {
 
       expect(
         () => paymentService.postReceivePaymentVoucher(draft: zeroDraft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('greater than zero'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('greater than zero'),
+          ),
+        ),
       );
     });
 
     test('rejects payment for archived account or party', () async {
       // Archive account
-      await (db.update(db.bankAccounts)..where((a) => a.id.equals(accountId.value)))
+      await (db.update(db.bankAccounts)
+            ..where((a) => a.id.equals(accountId.value)))
           .write(BankAccountsCompanion(archivedAt: Value(DateTime.now())));
 
       final draft = ReceivePaymentDraft(
@@ -216,11 +244,13 @@ void main() {
 
       expect(
         () => paymentService.postReceivePaymentVoucher(draft: draft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('archived account'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('archived account'),
+          ),
+        ),
       );
     });
 
@@ -262,11 +292,17 @@ void main() {
       );
 
       // First execution succeeds
-      await paymentService.postReceivePaymentVoucher(draft: draft, operationId: opId);
+      await paymentService.postReceivePaymentVoucher(
+        draft: draft,
+        operationId: opId,
+      );
 
       // Second execution with same operationId throws DuplicateOperationException
       expect(
-        () => paymentService.postReceivePaymentVoucher(draft: draft, operationId: opId),
+        () => paymentService.postReceivePaymentVoucher(
+          draft: draft,
+          operationId: opId,
+        ),
         throwsA(isA<DuplicateOperationException>()),
       );
     });

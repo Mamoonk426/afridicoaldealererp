@@ -2,7 +2,8 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide DealerProfile;
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/features/reports/models/bank_cash_report_models.dart';
@@ -15,7 +16,9 @@ void main() {
     late BankCashReportService service;
 
     final cashAccountId = AccountId('11111111-1111-4111-8111-111111111111');
-    final meezanBankAccountId = AccountId('22222222-2222-4222-8222-222222222222');
+    final meezanBankAccountId = AccountId(
+      '22222222-2222-4222-8222-222222222222',
+    );
     final customerId = PartyId('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
     final supplierId = PartyId('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
     final deal1Id = DealId('dddddddd-dddd-4ddd-8ddd-dddddddddddd');
@@ -28,7 +31,9 @@ void main() {
       final now = DateTime(2026, 10, 20);
 
       // Seed Owned Accounts: Cash in Hand & Meezan Bank
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: cashAccountId.value,
               dealerId: 'dealer-1',
@@ -39,7 +44,9 @@ void main() {
             ),
           );
 
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: meezanBankAccountId.value,
               dealerId: 'dealer-1',
@@ -52,7 +59,9 @@ void main() {
           );
 
       // Seed Parties
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerId.value,
               dealerId: 'dealer-1',
@@ -64,7 +73,9 @@ void main() {
             ),
           );
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierId.value,
               dealerId: 'dealer-1',
@@ -77,7 +88,9 @@ void main() {
           );
 
       // Seed Deal
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: deal1Id.value,
               dealerId: 'dealer-1',
@@ -94,7 +107,9 @@ void main() {
 
       // Transaction 1 (Opening Window: 2026-09-15):
       // Opening Capital Deposit into Meezan Bank: 500,000 PKR (Debit to Bank)
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: 'entry-open-1',
               operationId: 'op-open-1',
@@ -103,7 +118,9 @@ void main() {
               createdAt: DateTime(2026, 9, 15),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'line-open-1',
               entryId: 'entry-open-1',
@@ -117,7 +134,9 @@ void main() {
 
       // Transaction 2 (Opening Window: 2026-09-20):
       // Customer Receipt into Meezan Bank: 200,000 PKR (Debit to Bank)
-      await db.into(db.paymentVouchers).insert(
+      await db
+          .into(db.paymentVouchers)
+          .insert(
             PaymentVouchersCompanion.insert(
               id: 'pv-rec-1',
               operationId: 'op-rec-1',
@@ -131,7 +150,9 @@ void main() {
               createdAt: DateTime(2026, 9, 20),
             ),
           );
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: 'entry-rec-1',
               operationId: 'op-rec-1',
@@ -140,7 +161,9 @@ void main() {
               createdAt: DateTime(2026, 9, 20),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'line-rec-1a',
               entryId: 'entry-rec-1',
@@ -155,7 +178,9 @@ void main() {
 
       // Transaction 3 (In-Window: 2026-10-05):
       // Supplier Payment Made from Meezan Bank: 150,000 PKR (Credit to Bank)
-      await db.into(db.paymentVouchers).insert(
+      await db
+          .into(db.paymentVouchers)
+          .insert(
             PaymentVouchersCompanion.insert(
               id: 'pv-pay-1',
               operationId: 'op-pay-1',
@@ -169,7 +194,9 @@ void main() {
               createdAt: DateTime(2026, 10, 5),
             ),
           );
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: 'entry-pay-1',
               operationId: 'op-pay-1',
@@ -178,7 +205,9 @@ void main() {
               createdAt: DateTime(2026, 10, 5),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'line-pay-1a',
               entryId: 'entry-pay-1',
@@ -195,7 +224,9 @@ void main() {
       // Internal Transfer: 100,000 PKR from Meezan Bank to Cash in Hand
       // Meezan Bank: Credit 100,000 PKR (Money Out)
       // Cash in Hand: Debit 100,000 PKR (Money In)
-      await db.into(db.paymentVouchers).insert(
+      await db
+          .into(db.paymentVouchers)
+          .insert(
             PaymentVouchersCompanion.insert(
               id: 'pv-xfer-1',
               operationId: 'op-xfer-1',
@@ -208,7 +239,9 @@ void main() {
               createdAt: DateTime(2026, 10, 10),
             ),
           );
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: 'entry-xfer-1',
               operationId: 'op-xfer-1',
@@ -217,7 +250,9 @@ void main() {
               createdAt: DateTime(2026, 10, 10),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'line-xfer-1a',
               entryId: 'entry-xfer-1',
@@ -228,7 +263,9 @@ void main() {
               memo: const Value('Bank ATM Withdrawal Leg'),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'line-xfer-1b',
               entryId: 'entry-xfer-1',
@@ -242,7 +279,9 @@ void main() {
 
       // Transaction 5 (In-Window: 2026-10-15):
       // Owner Drawing: 30,000 PKR from Cash in Hand (Credit to Cash)
-      await db.into(db.ownerDrawings).insert(
+      await db
+          .into(db.ownerDrawings)
+          .insert(
             OwnerDrawingsCompanion.insert(
               id: 'draw-1',
               operationId: 'op-draw-1',
@@ -254,7 +293,9 @@ void main() {
               createdAt: DateTime(2026, 10, 15),
             ),
           );
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: 'entry-draw-1',
               operationId: 'op-draw-1',
@@ -263,7 +304,9 @@ void main() {
               createdAt: DateTime(2026, 10, 15),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'line-draw-1a',
               entryId: 'entry-draw-1',
@@ -371,7 +414,9 @@ void main() {
       expect(cash.closingBalance.inRupees, 70000.0);
 
       // Meezan Bank closing: 450,000 PKR
-      final bank = accounts.firstWhere((a) => a.accountId == meezanBankAccountId);
+      final bank = accounts.firstWhere(
+        (a) => a.accountId == meezanBankAccountId,
+      );
       expect(bank.closingBalance.inRupees, 450000.0);
 
       // Total liquid funds = 70,000 + 450,000 = 520,000 PKR
@@ -402,7 +447,10 @@ void main() {
         dealerName: 'Afridi Coal Traders',
       );
 
-      expect(detailedCsv, contains('AUTHORITATIVE BANK & CASH ACCOUNT STATEMENT'));
+      expect(
+        detailedCsv,
+        contains('AUTHORITATIVE BANK & CASH ACCOUNT STATEMENT'),
+      );
       expect(detailedCsv, contains('Meezan Current'));
       expect(detailedCsv, contains('Opening Balance'));
       expect(detailedCsv, contains('Cheque to Quetta Mining D-001'));
@@ -415,7 +463,10 @@ void main() {
         dealerName: 'Afridi Coal Traders',
       );
 
-      expect(consolidatedCsv, contains('CONSOLIDATED DEALERSHIP LIQUID FUNDS REPORT'));
+      expect(
+        consolidatedCsv,
+        contains('CONSOLIDATED DEALERSHIP LIQUID FUNDS REPORT'),
+      );
       expect(consolidatedCsv, contains('Total Liquid Funds (All Accounts)'));
       expect(consolidatedCsv, contains('Cash in Hand'));
       expect(consolidatedCsv, contains('Meezan Current'));

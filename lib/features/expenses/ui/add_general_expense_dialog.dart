@@ -24,7 +24,8 @@ class AddGeneralExpenseDialog extends ConsumerStatefulWidget {
   const AddGeneralExpenseDialog({super.key});
 
   @override
-  ConsumerState<AddGeneralExpenseDialog> createState() => _AddGeneralExpenseDialogState();
+  ConsumerState<AddGeneralExpenseDialog> createState() =>
+      _AddGeneralExpenseDialogState();
 }
 
 class _LineItemForm {
@@ -38,7 +39,8 @@ class _LineItemForm {
   }
 }
 
-class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialog> {
+class _AddGeneralExpenseDialogState
+    extends ConsumerState<AddGeneralExpenseDialog> {
   final _formKey = GlobalKey<FormState>();
 
   AccountId? _selectedAccountId;
@@ -66,7 +68,9 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
 
   void _addLine() {
     final line = _LineItemForm();
-    line.category = _lines.isEmpty ? ExpenseCategory.officeRent : ExpenseCategory.generalOverhead;
+    line.category = _lines.isEmpty
+        ? ExpenseCategory.officeRent
+        : ExpenseCategory.generalOverhead;
     line.amountController.addListener(() => setState(() {}));
     setState(() {
       _lines.add(line);
@@ -134,14 +138,18 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
         return ExpenseLineDraft(
           category: l.category,
           amount: PkrAmount.fromRupees(rupees),
-          notes: l.notesController.text.trim().isEmpty ? null : l.notesController.text.trim(),
+          notes: l.notesController.text.trim().isEmpty
+              ? null
+              : l.notesController.text.trim(),
         );
       }).toList();
 
       final draft = ExpenseVoucherDraft(
         accountId: _selectedAccountId!,
         expenseDate: _expenseDate,
-        description: _descController.text.trim().isEmpty ? null : _descController.text.trim(),
+        description: _descController.text.trim().isEmpty
+            ? null
+            : _descController.text.trim(),
         lines: lineDrafts,
       );
 
@@ -152,7 +160,9 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
         Navigator.of(context).pop(true);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Successfully posted general expense voucher (${total.formatPkr()}).'),
+            content: Text(
+              'Successfully posted general expense voucher (${total.formatPkr()}).',
+            ),
             backgroundColor: ErpColors.navy,
           ),
         );
@@ -180,7 +190,9 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
     final accountsAsync = ref.watch(ownedAccountsStreamProvider);
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ErpRadii.card)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ErpRadii.card),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 780, maxHeight: 820),
         child: Padding(
@@ -199,7 +211,11 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
                         color: ErpColors.navy.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(LucideIcons.receipt, color: ErpColors.navy, size: 22),
+                      child: const Icon(
+                        LucideIcons.receipt,
+                        color: ErpColors.navy,
+                        size: 22,
+                      ),
                     ),
                     const SizedBox(width: 14),
                     const Expanded(
@@ -208,12 +224,19 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
                         children: [
                           Text(
                             'Record General Expense',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           SizedBox(height: 2),
                           Text(
                             'Itemized operating overhead (rent, utilities, tea, salaries) without deal attribution (CT-052).',
-                            style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: ErpColors.muted,
+                            ),
                           ),
                         ],
                       ),
@@ -232,16 +255,26 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
                     decoration: BoxDecoration(
                       color: ErpColors.error.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(ErpRadii.control),
-                      border: Border.all(color: ErpColors.error.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: ErpColors.error.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(LucideIcons.alertCircle, color: ErpColors.error, size: 18),
+                        const Icon(
+                          LucideIcons.alertCircle,
+                          color: ErpColors.error,
+                          size: 18,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             _errorMessage!,
-                            style: const TextStyle(color: ErpColors.error, fontSize: 13, fontWeight: FontWeight.w500),
+                            style: const TextStyle(
+                              color: ErpColors.error,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],
@@ -262,16 +295,15 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
                             Expanded(
                               flex: 3,
                               child: accountsAsync.when(
-                                data: (accounts) => _buildAccountField(accounts),
+                                data: (accounts) =>
+                                    _buildAccountField(accounts),
                                 loading: () => const LinearProgressIndicator(),
-                                error: (err, _) => Text('Error loading accounts: $err'),
+                                error: (err, _) =>
+                                    Text('Error loading accounts: $err'),
                               ),
                             ),
                             const SizedBox(width: 16),
-                            Expanded(
-                              flex: 2,
-                              child: _buildDateField(),
-                            ),
+                            Expanded(flex: 2, child: _buildDateField()),
                           ],
                         ),
                         const SizedBox(height: 14),
@@ -281,7 +313,8 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
                           controller: _descController,
                           decoration: const InputDecoration(
                             labelText: 'Overall Memo / Description (Optional)',
-                            hintText: 'e.g. October utilities and office stationery',
+                            hintText:
+                                'e.g. October utilities and office stationery',
                             prefixIcon: Icon(LucideIcons.fileText, size: 18),
                           ),
                         ),
@@ -293,7 +326,11 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
                           children: [
                             const Text(
                               'Itemized Overhead Lines',
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: ErpColors.charcoal,
+                              ),
                             ),
                             TextButton.icon(
                               onPressed: _addLine,
@@ -309,7 +346,8 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           itemCount: _lines.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
                           itemBuilder: (ctx, index) => _buildLineCard(index),
                         ),
                       ],
@@ -331,10 +369,20 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Total General Expense:', style: TextStyle(fontSize: 12, color: ErpColors.muted)),
+                        const Text(
+                          'Total General Expense:',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: ErpColors.muted,
+                          ),
+                        ),
                         Text(
                           _totalAmount.formatPkr(),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ErpColors.navy),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: ErpColors.navy,
+                          ),
                         ),
                       ],
                     ),
@@ -343,19 +391,35 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
                       runSpacing: 8,
                       children: [
                         TextButton(
-                          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+                          onPressed: _isSubmitting
+                              ? null
+                              : () => Navigator.of(context).pop(),
                           child: const Text('Cancel'),
                         ),
                         ElevatedButton.icon(
                           onPressed: _isSubmitting ? null : _handleSubmit,
                           icon: _isSubmitting
-                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
                               : const Icon(LucideIcons.check, size: 16),
-                          label: Text(_isSubmitting ? 'Posting...' : 'Post General Expense'),
+                          label: Text(
+                            _isSubmitting
+                                ? 'Posting...'
+                                : 'Post General Expense',
+                          ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: ErpColors.navy,
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
                           ),
                         ),
                       ],
@@ -382,7 +446,9 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
             prefixIcon: Icon(LucideIcons.wallet, size: 18),
           ),
           items: accounts.map((acc) {
-            final typeLabel = acc.type == OwnedAccountType.cash ? 'Cash' : 'Bank';
+            final typeLabel = acc.type == OwnedAccountType.cash
+                ? 'Cash'
+                : 'Bank';
             return DropdownMenuItem<AccountId>(
               value: acc.id,
               child: Text(
@@ -396,13 +462,16 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
               _selectedAccountId = val;
             });
           },
-          validator: (val) => val == null ? 'Please select paying account' : null,
+          validator: (val) =>
+              val == null ? 'Please select paying account' : null,
         ),
         if (_selectedAccountId != null) ...[
           const SizedBox(height: 4),
           Consumer(
             builder: (context, ref, _) {
-              final balanceAsync = ref.watch(accountBalanceProvider(_selectedAccountId!));
+              final balanceAsync = ref.watch(
+                accountBalanceProvider(_selectedAccountId!),
+              );
               return balanceAsync.when(
                 data: (bal) => Padding(
                   padding: const EdgeInsets.only(left: 4),
@@ -462,12 +531,20 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
             children: [
               Text(
                 'Line #${index + 1}',
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: ErpColors.navy),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: ErpColors.navy,
+                ),
               ),
               const Spacer(),
               if (_lines.length > 1)
                 IconButton(
-                  icon: const Icon(LucideIcons.trash2, size: 16, color: ErpColors.error),
+                  icon: const Icon(
+                    LucideIcons.trash2,
+                    size: 16,
+                    color: ErpColors.error,
+                  ),
                   visualDensity: VisualDensity.compact,
                   tooltip: 'Remove line',
                   onPressed: () => _removeLine(index),
@@ -491,7 +568,10 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
                   items: generalCats.map((cat) {
                     return DropdownMenuItem(
                       value: cat,
-                      child: Text(cat.displayName, overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        cat.displayName,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     );
                   }).toList(),
                   onChanged: (cat) {
@@ -509,9 +589,13 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
                 flex: 2,
                 child: TextFormField(
                   controller: line.amountController,
-                  keyboardType: const TextInputKeypadNumberWithOptions(decimal: true),
+                  keyboardType: const TextInputKeypadNumberWithOptions(
+                    decimal: true,
+                  ),
                   inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
+                    FilteringTextInputFormatter.allow(
+                      RegExp(r'^\d+\.?\d{0,2}'),
+                    ),
                   ],
                   decoration: const InputDecoration(
                     labelText: 'Amount (PKR) *',
@@ -551,5 +635,5 @@ class _AddGeneralExpenseDialogState extends ConsumerState<AddGeneralExpenseDialo
 
 class TextInputKeypadNumberWithOptions extends TextInputType {
   const TextInputKeypadNumberWithOptions({bool decimal = false})
-      : super.numberWithOptions(decimal: decimal);
+    : super.numberWithOptions(decimal: decimal);
 }

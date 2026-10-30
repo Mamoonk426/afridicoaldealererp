@@ -65,9 +65,17 @@ void main() {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       uuidService = const UuidService();
       periodService = PeriodManagementService(db);
-      uow = UnitOfWork(db: db, uuidService: uuidService, periodService: periodService);
+      uow = UnitOfWork(
+        db: db,
+        uuidService: uuidService,
+        periodService: periodService,
+      );
       projections = ProjectionsService(db);
-      dealService = DealService(database: db, uuidService: uuidService, unitOfWork: uow);
+      dealService = DealService(
+        database: db,
+        uuidService: uuidService,
+        unitOfWork: uow,
+      );
       paymentService = PaymentService(
         db: db,
         unitOfWork: uow,
@@ -96,7 +104,9 @@ void main() {
       );
 
       // Seed Dealer Profile
-      await db.into(db.dealerProfiles).insert(
+      await db
+          .into(db.dealerProfiles)
+          .insert(
             DealerProfilesCompanion.insert(
               id: dealerId,
               businessName: 'Afridi Coal Traders',
@@ -106,7 +116,9 @@ void main() {
           );
 
       // Seed Device
-      await db.into(db.devices).insert(
+      await db
+          .into(db.devices)
+          .insert(
             DevicesCompanion.insert(
               id: '88888888-8888-4888-8888-888888888888',
               deviceUuid: '99999999-9999-4999-8999-999999999999',
@@ -116,7 +128,9 @@ void main() {
           );
 
       // Seed Supplier Party
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierPartyId.value,
               dealerId: dealerId,
@@ -129,7 +143,9 @@ void main() {
           );
 
       // Seed Customer Party
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerPartyId.value,
               dealerId: dealerId,
@@ -142,7 +158,9 @@ void main() {
           );
 
       // Seed Bank Account (Initial Capital: Rs. 10,000,000)
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: bankAccountId.value,
               dealerId: dealerId,
@@ -153,7 +171,9 @@ void main() {
           );
 
       // Seed Cash Account (Initial Capital: Rs. 2,000,000)
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: cashAccountId.value,
               dealerId: dealerId,
@@ -165,7 +185,9 @@ void main() {
 
       // Fund accounts with initial capital entries
       final fundJeId = uuidService.generate();
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: fundJeId,
               operationId: 'op_initial_capital',
@@ -174,7 +196,9 @@ void main() {
             ),
           );
 
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: fundJeId,
@@ -185,7 +209,9 @@ void main() {
             ),
           );
 
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: fundJeId,
@@ -196,18 +222,24 @@ void main() {
             ),
           );
 
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: fundJeId,
               accountType: 'equity',
               debitPaisa: const drift.Value(0),
-              creditPaisa: const drift.Value(1200000000), // Rs. 12,000,000 Capital
+              creditPaisa: const drift.Value(
+                1200000000,
+              ), // Rs. 12,000,000 Capital
             ),
           );
 
       // Seed Logistics
-      await db.into(db.trucks).insert(
+      await db
+          .into(db.trucks)
+          .insert(
             TrucksCompanion.insert(
               id: truckId.value,
               plateNumber: 'TK-7788',
@@ -215,7 +247,9 @@ void main() {
             ),
           );
 
-      await db.into(db.drivers).insert(
+      await db
+          .into(db.drivers)
+          .insert(
             DriversCompanion.insert(
               id: driverId.value,
               name: 'Khan Muhammad',
@@ -231,23 +265,28 @@ void main() {
 
     /// Automated assertion verifying that sum of debits strictly equals sum of credits across all lines in SQLite.
     Future<void> assertGlobalGeneralLedgerIsBalanced() async {
-      final rows = await db.customSelect(
-        'SELECT COALESCE(SUM(debit_paisa), 0) AS total_debits, '
-        '       COALESCE(SUM(credit_paisa), 0) AS total_credits '
-        'FROM journal_lines;',
-      ).getSingle();
+      final rows = await db
+          .customSelect(
+            'SELECT COALESCE(SUM(debit_paisa), 0) AS total_debits, '
+            '       COALESCE(SUM(credit_paisa), 0) AS total_credits '
+            'FROM journal_lines;',
+          )
+          .getSingle();
 
       final debits = rows.read<int>('total_debits');
       final credits = rows.read<int>('total_credits');
       expect(
         debits,
         equals(credits),
-        reason: 'Double-entry invariant violated: debits ($debits) != credits ($credits)',
+        reason:
+            'Double-entry invariant violated: debits ($debits) != credits ($credits)',
       );
     }
 
     test('Matrix Row 1: Confirmed purchase debits Virtual Inventory, credits Supplier Payable, and mutates party balance exactly once', () async {
-      final initialSupplierBal = await projections.getPartyBalance(supplierPartyId);
+      final initialSupplierBal = await projections.getPartyBalance(
+        supplierPartyId,
+      );
       final initialBankBal = await projections.getAccountBalance(bankAccountId);
 
       // 1. Create deal & record draft purchase
@@ -258,7 +297,9 @@ void main() {
       );
 
       final weightMt = WeightMt.fromMt(40.0);
-      final ratePerMt = RatePerMt.fromRupees(35000); // Rs. 35,000 / MT -> Rs. 1,400,000
+      final ratePerMt = RatePerMt.fromRupees(
+        35000,
+      ); // Rs. 35,000 / MT -> Rs. 1,400,000
       final expectedPurchasePaisa = (40.0 * 35000 * 100).toInt();
 
       await dealService.recordPurchase(
@@ -274,17 +315,25 @@ void main() {
       );
 
       // Verify zero financial movement while draft
-      expect(await projections.getPartyBalance(supplierPartyId), equals(initialSupplierBal));
+      expect(
+        await projections.getPartyBalance(supplierPartyId),
+        equals(initialSupplierBal),
+      );
 
       // 2. Confirm purchase
       final opId = uuidService.generateOperationId();
-      await dealService.confirmPurchasePosting(dealId: deal.id, operationId: opId);
+      await dealService.confirmPurchasePosting(
+        dealId: deal.id,
+        operationId: opId,
+      );
 
       // 3. Automated Assertion: Global General Ledger Balanced
       await assertGlobalGeneralLedgerIsBalanced();
 
       // 4. Automated Assertion: Cash unchanged, Supplier balance decreased exactly once
-      final postSupplierBal = await projections.getPartyBalance(supplierPartyId);
+      final postSupplierBal = await projections.getPartyBalance(
+        supplierPartyId,
+      );
       final postBankBal = await projections.getAccountBalance(bankAccountId);
 
       // Cash changed 0 times
@@ -293,15 +342,23 @@ void main() {
       // Supplier payable increased by Rs. 1,400,000 (signed balance: -Rs. 1,400,000)
       expect(
         postSupplierBal.signedNetBalance.paisa,
-        equals(initialSupplierBal.signedNetBalance.paisa - expectedPurchasePaisa),
+        equals(
+          initialSupplierBal.signedNetBalance.paisa - expectedPurchasePaisa,
+        ),
       );
 
       // 5. Automated Assertion: Idempotency (retry mutates zero additional times)
       expect(
-        () => dealService.confirmPurchasePosting(dealId: deal.id, operationId: opId),
+        () => dealService.confirmPurchasePosting(
+          dealId: deal.id,
+          operationId: opId,
+        ),
         throwsA(isA<DuplicateOperationException>()),
       );
-      expect((await projections.getPartyBalance(supplierPartyId)).signedNetBalance, equals(postSupplierBal.signedNetBalance));
+      expect(
+        (await projections.getPartyBalance(supplierPartyId)).signedNetBalance,
+        equals(postSupplierBal.signedNetBalance),
+      );
     });
 
     test('Matrix Row 2 & 3: Finalized sale debits Customer Receivable, credits Revenue, releases Virtual Inventory to COGS, and mutates party exactly once', () async {
@@ -323,7 +380,9 @@ void main() {
       );
       await dealService.confirmPurchasePosting(dealId: deal.id);
 
-      final initialCustomerBal = await projections.getPartyBalance(customerPartyId);
+      final initialCustomerBal = await projections.getPartyBalance(
+        customerPartyId,
+      );
       final initialInventory = await projections.getVirtualInventoryPosition();
 
       // 2. Finalize Sale: 40 MT @ Rs. 42,000 / MT = Rs. 1,680,000
@@ -344,7 +403,9 @@ void main() {
       await assertGlobalGeneralLedgerIsBalanced();
 
       // 4. Automated Assertion: Customer signed net balance increased exactly once (+Rs. 1,680,000)
-      final postCustomerBal = await projections.getPartyBalance(customerPartyId);
+      final postCustomerBal = await projections.getPartyBalance(
+        customerPartyId,
+      );
       expect(
         postCustomerBal.signedNetBalance.paisa,
         equals(initialCustomerBal.signedNetBalance.paisa + expectedSalePaisa),
@@ -352,8 +413,14 @@ void main() {
 
       // 5. Automated Assertion: Virtual Inventory released to COGS
       final postInventory = await projections.getVirtualInventoryPosition();
-      expect(postInventory.totalWeight.inMt, equals(initialInventory.totalWeight.inMt - 40.0));
-      expect(postInventory.activeLotsCount, equals(initialInventory.activeLotsCount - 1));
+      expect(
+        postInventory.totalWeight.inMt,
+        equals(initialInventory.totalWeight.inMt - 40.0),
+      );
+      expect(
+        postInventory.activeLotsCount,
+        equals(initialInventory.activeLotsCount - 1),
+      );
 
       // Operating Profit: Revenue (1,680,000) - COGS (1,400,000) = Rs. 280,000
       final pnl = await projections.getBusinessProfitAndLoss(
@@ -368,7 +435,9 @@ void main() {
     test('Matrix Row 4: Payment received debits Bank, credits Customer Receivable, and mutates cash/party exactly once', () async {
       // 1. Establish initial customer receivable of Rs. 1,000,000
       final customerJeId = uuidService.generate();
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: customerJeId,
               operationId: 'op_setup_cust_receivable',
@@ -376,17 +445,23 @@ void main() {
               createdAt: DateTime.utc(2026, 10, 20),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: customerJeId,
               partyId: drift.Value(customerPartyId.value),
               accountType: 'asset',
-              debitPaisa: const drift.Value(100000000), // Rs. 1,000,000 Receivable
+              debitPaisa: const drift.Value(
+                100000000,
+              ), // Rs. 1,000,000 Receivable
               creditPaisa: const drift.Value(0),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: customerJeId,
@@ -419,10 +494,18 @@ void main() {
 
       // 4. Automated Assertion: Bank increased exactly once, Customer balance decreased exactly once
       final postBankBal = await projections.getAccountBalance(bankAccountId);
-      final postCustomerBal = await projections.getPartyBalance(customerPartyId);
+      final postCustomerBal = await projections.getPartyBalance(
+        customerPartyId,
+      );
 
-      expect(postBankBal.currentBalance.paisa, equals(preBankBal.currentBalance.paisa + receiptAmount.paisa));
-      expect(postCustomerBal.signedNetBalance.paisa, equals(preCustomerBal.signedNetBalance.paisa - receiptAmount.paisa));
+      expect(
+        postBankBal.currentBalance.paisa,
+        equals(preBankBal.currentBalance.paisa + receiptAmount.paisa),
+      );
+      expect(
+        postCustomerBal.signedNetBalance.paisa,
+        equals(preCustomerBal.signedNetBalance.paisa - receiptAmount.paisa),
+      );
 
       // 5. Automated Assertion: Idempotency (duplicate operationId mutates zero times)
       expect(
@@ -437,14 +520,22 @@ void main() {
         ),
         throwsA(isA<DuplicateOperationException>()),
       );
-      expect((await projections.getAccountBalance(bankAccountId)).currentBalance, equals(postBankBal.currentBalance));
-      expect((await projections.getPartyBalance(customerPartyId)).signedNetBalance, equals(postCustomerBal.signedNetBalance));
+      expect(
+        (await projections.getAccountBalance(bankAccountId)).currentBalance,
+        equals(postBankBal.currentBalance),
+      );
+      expect(
+        (await projections.getPartyBalance(customerPartyId)).signedNetBalance,
+        equals(postCustomerBal.signedNetBalance),
+      );
     });
 
     test('Matrix Row 5: Payment made debits Supplier Payable, credits Bank, and mutates cash/party exactly once', () async {
       // 1. Establish initial supplier payable of Rs. 800,000
       final suppJeId = uuidService.generate();
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: suppJeId,
               operationId: 'op_setup_supp_payable',
@@ -452,7 +543,9 @@ void main() {
               createdAt: DateTime.utc(2026, 10, 20),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: suppJeId,
@@ -461,7 +554,9 @@ void main() {
               creditPaisa: const drift.Value(0),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: suppJeId,
@@ -497,9 +592,18 @@ void main() {
       final postBankBal = await projections.getAccountBalance(bankAccountId);
       final postSuppBal = await projections.getPartyBalance(supplierPartyId);
 
-      expect(postBankBal.currentBalance.paisa, equals(preBankBal.currentBalance.paisa - payAmount.paisa));
-      expect(postSuppBal.signedNetBalance.paisa, equals(preSuppBal.signedNetBalance.paisa + payAmount.paisa));
-      expect(postSuppBal.signedNetBalance.paisa, equals(-30000000)); // Rs. -300,000 remaining
+      expect(
+        postBankBal.currentBalance.paisa,
+        equals(preBankBal.currentBalance.paisa - payAmount.paisa),
+      );
+      expect(
+        postSuppBal.signedNetBalance.paisa,
+        equals(preSuppBal.signedNetBalance.paisa + payAmount.paisa),
+      );
+      expect(
+        postSuppBal.signedNetBalance.paisa,
+        equals(-30000000),
+      ); // Rs. -300,000 remaining
     });
 
     test('Matrix Row 6: General operating expense debits Expense, credits Cash/Bank, and mutates cash exactly once while party changes zero', () async {
@@ -530,11 +634,20 @@ void main() {
       await assertGlobalGeneralLedgerIsBalanced();
 
       final postCashBal = await projections.getAccountBalance(cashAccountId);
-      expect(postCashBal.currentBalance.paisa, equals(preCashBal.currentBalance.paisa - expenseAmount.paisa));
+      expect(
+        postCashBal.currentBalance.paisa,
+        equals(preCashBal.currentBalance.paisa - expenseAmount.paisa),
+      );
 
       // Party balances strictly unaffected (0 change)
-      expect(await projections.getPartyBalance(supplierPartyId), equals(preSuppBal));
-      expect(await projections.getPartyBalance(customerPartyId), equals(preCustBal));
+      expect(
+        await projections.getPartyBalance(supplierPartyId),
+        equals(preSuppBal),
+      );
+      expect(
+        await projections.getPartyBalance(customerPartyId),
+        equals(preCustBal),
+      );
     });
 
     test('Matrix Row 7: Direct landed cost on unsold coal capitalizes to Virtual Inventory and reduces Cash without party movement', () async {
@@ -584,11 +697,17 @@ void main() {
 
       // Cash reduced exactly once
       final postCashBal = await projections.getAccountBalance(cashAccountId);
-      expect(postCashBal.currentBalance.paisa, equals(preCashBal.currentBalance.paisa - freightAmount.paisa));
+      expect(
+        postCashBal.currentBalance.paisa,
+        equals(preCashBal.currentBalance.paisa - freightAmount.paisa),
+      );
 
       // Deal landed cost tracks direct capitalized expense (purchase + freight)
       final dealProfitability = await projections.getDealProfitability(deal.id);
-      expect(dealProfitability.directExpenses.paisa, equals(freightAmount.paisa));
+      expect(
+        dealProfitability.directExpenses.paisa,
+        equals(freightAmount.paisa),
+      );
       expect(
         dealProfitability.totalLandedCogs.paisa,
         equals(dealProfitability.purchaseCost.paisa + freightAmount.paisa),
@@ -598,7 +717,8 @@ void main() {
     test('Matrix Row 8: Internal transfer debits destination, credits source, preserves total liquid funds, and mutates party zero times', () async {
       final preBankBal = await projections.getAccountBalance(bankAccountId);
       final preCashBal = await projections.getAccountBalance(cashAccountId);
-      final preTotalLiquid = preBankBal.currentBalance.paisa + preCashBal.currentBalance.paisa;
+      final preTotalLiquid =
+          preBankBal.currentBalance.paisa + preCashBal.currentBalance.paisa;
 
       final transferAmount = PkrAmount.fromRupees(250000);
       final opId = uuidService.generateOperationId();
@@ -621,11 +741,20 @@ void main() {
       final postBankBal = await projections.getAccountBalance(bankAccountId);
       final postCashBal = await projections.getAccountBalance(cashAccountId);
 
-      expect(postBankBal.currentBalance.paisa, equals(preBankBal.currentBalance.paisa - transferAmount.paisa));
-      expect(postCashBal.currentBalance.paisa, equals(preCashBal.currentBalance.paisa + transferAmount.paisa));
+      expect(
+        postBankBal.currentBalance.paisa,
+        equals(preBankBal.currentBalance.paisa - transferAmount.paisa),
+      );
+      expect(
+        postCashBal.currentBalance.paisa,
+        equals(preCashBal.currentBalance.paisa + transferAmount.paisa),
+      );
 
       // Consolidated liquid funds completely unchanged (0 net delta)
-      expect(postBankBal.currentBalance.paisa + postCashBal.currentBalance.paisa, equals(preTotalLiquid));
+      expect(
+        postBankBal.currentBalance.paisa + postCashBal.currentBalance.paisa,
+        equals(preTotalLiquid),
+      );
     });
 
     test('Matrix Row 9: Owner personal withdrawal (Drawings) reduces Cash/Bank and Equity, NEVER altering operating profit or party ledgers (FN-11)', () async {
@@ -651,11 +780,20 @@ void main() {
 
       // Bank reduced exactly once
       final postBankBal = await projections.getAccountBalance(bankAccountId);
-      expect(postBankBal.currentBalance.paisa, equals(preBankBal.currentBalance.paisa - drawingAmount.paisa));
+      expect(
+        postBankBal.currentBalance.paisa,
+        equals(preBankBal.currentBalance.paisa - drawingAmount.paisa),
+      );
 
       // Party ledgers strictly unaffected
-      expect(await projections.getPartyBalance(supplierPartyId), equals(preSuppBal));
-      expect(await projections.getPartyBalance(customerPartyId), equals(preCustBal));
+      expect(
+        await projections.getPartyBalance(supplierPartyId),
+        equals(preSuppBal),
+      );
+      expect(
+        await projections.getPartyBalance(customerPartyId),
+        equals(preCustBal),
+      );
 
       // HARD INVARIANT: Operating Net Profit is NOT reduced by owner personal drawings!
       final pnl = await projections.getBusinessProfitAndLoss(
@@ -669,7 +807,9 @@ void main() {
 
     test('Matrix Row 10: Opening balances migration creates balanced journals with opening equity clearing', () async {
       final newPartyId = PartyId('99999999-9999-4999-8999-999999999999');
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: newPartyId.value,
               dealerId: dealerId,
@@ -737,13 +877,21 @@ void main() {
       // Verify mid-state
       final midBankBal = await projections.getAccountBalance(bankAccountId);
       final midSuppBal = await projections.getPartyBalance(supplierPartyId);
-      expect(midBankBal.currentBalance.paisa, equals(initialBankBal.currentBalance.paisa - payAmount.paisa));
-      expect(midSuppBal.signedNetBalance.paisa, equals(initialSuppBal.signedNetBalance.paisa + payAmount.paisa));
+      expect(
+        midBankBal.currentBalance.paisa,
+        equals(initialBankBal.currentBalance.paisa - payAmount.paisa),
+      );
+      expect(
+        midSuppBal.signedNetBalance.paisa,
+        equals(initialSuppBal.signedNetBalance.paisa + payAmount.paisa),
+      );
 
       // Find original journal entry
-      final originalJe = await (db.select(db.journalEntries)
-            ..where((t) => t.operationId.equals(originalOpId.value.toLowerCase())))
-          .getSingle();
+      final originalJe =
+          await (db.select(db.journalEntries)..where(
+                (t) => t.operationId.equals(originalOpId.value.toLowerCase()),
+              ))
+              .getSingle();
 
       // 2. Post Linked Reversal
       final reversalResult = await reversalService.reverseAndReissue(
@@ -759,13 +907,21 @@ void main() {
       // 4. Automated Assertion: Reversal restored original balances exactly (delta cancelled exactly once)
       final finalBankBal = await projections.getAccountBalance(bankAccountId);
       final finalSuppBal = await projections.getPartyBalance(supplierPartyId);
-      expect(finalBankBal.currentBalance, equals(initialBankBal.currentBalance));
-      expect(finalSuppBal.signedNetBalance, equals(initialSuppBal.signedNetBalance));
+      expect(
+        finalBankBal.currentBalance,
+        equals(initialBankBal.currentBalance),
+      );
+      expect(
+        finalSuppBal.signedNetBalance,
+        equals(initialSuppBal.signedNetBalance),
+      );
 
       // 5. Automated Assertion: Reversal is linked to original entry ID
-      final reversalJe = await (db.select(db.journalEntries)
-            ..where((t) => t.id.equals(reversalResult.reversalEntryId.value)))
-          .getSingle();
+      final reversalJe =
+          await (db.select(db.journalEntries)..where(
+                (t) => t.id.equals(reversalResult.reversalEntryId.value),
+              ))
+              .getSingle();
       expect(reversalJe.reversalOfEntryId, equals(originalJe.id));
 
       // 6. Automated Assertion: Reversing an already-reversed voucher is strictly rejected
@@ -781,11 +937,16 @@ void main() {
 
       // 7. Automated Assertion: SQLite Delete-Prevention Triggers block direct deletion on posted journals
       expect(
-        () => db.customStatement('DELETE FROM journal_entries WHERE id = ?;', [originalJe.id]),
+        () => db.customStatement('DELETE FROM journal_entries WHERE id = ?;', [
+          originalJe.id,
+        ]),
         throwsA(anything),
       );
       expect(
-        () => db.customStatement('DELETE FROM journal_lines WHERE entry_id = ?;', [originalJe.id]),
+        () => db.customStatement(
+          'DELETE FROM journal_lines WHERE entry_id = ?;',
+          [originalJe.id],
+        ),
         throwsA(anything),
       );
     });

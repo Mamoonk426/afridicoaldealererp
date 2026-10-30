@@ -32,7 +32,9 @@ class MockAuthServiceForPasswordReset implements AuthenticationService {
   @override
   Future<User> updatePassword({required String newPassword}) async {
     if (shouldThrowOnUpdate) {
-      throw const AuthException('Password must be different or session expired');
+      throw const AuthException(
+        'Password must be different or session expired',
+      );
     }
     lastUpdatedPassword = newPassword;
     return const User(
@@ -53,8 +55,10 @@ class MockAuthServiceForPasswordReset implements AuthenticationService {
   @override
   bool get isAuthenticated => false;
   @override
-  Future<User> signIn({required String email, required String password}) async =>
-      throw UnimplementedError();
+  Future<User> signIn({
+    required String email,
+    required String password,
+  }) async => throw UnimplementedError();
   @override
   Future<void> signOut() async {}
   @override
@@ -71,9 +75,7 @@ void main() {
     setUp(() {
       mockAuth = MockAuthServiceForPasswordReset();
       container = ProviderContainer(
-        overrides: [
-          authenticationServiceProvider.overrideWithValue(mockAuth),
-        ],
+        overrides: [authenticationServiceProvider.overrideWithValue(mockAuth)],
       );
     });
 
@@ -131,31 +133,32 @@ void main() {
     setUp(() {
       mockAuth = MockAuthServiceForPasswordReset();
       container = ProviderContainer(
-        overrides: [
-          authenticationServiceProvider.overrideWithValue(mockAuth),
-        ],
+        overrides: [authenticationServiceProvider.overrideWithValue(mockAuth)],
       );
     });
 
     tearDown(() => container.dispose());
 
-    test('validates minimum 8 characters and password confirmation match', () async {
-      final notifier = container.read(newPasswordProvider.notifier);
+    test(
+      'validates minimum 8 characters and password confirmation match',
+      () async {
+        final notifier = container.read(newPasswordProvider.notifier);
 
-      // Too short
-      notifier.setPassword('short');
-      notifier.setConfirmPassword('short');
-      expect(container.read(newPasswordProvider).isValid, isFalse);
+        // Too short
+        notifier.setPassword('short');
+        notifier.setConfirmPassword('short');
+        expect(container.read(newPasswordProvider).isValid, isFalse);
 
-      // Mismatch
-      notifier.setPassword('ValidPass123!');
-      notifier.setConfirmPassword('Different123!');
-      expect(container.read(newPasswordProvider).isValid, isFalse);
+        // Mismatch
+        notifier.setPassword('ValidPass123!');
+        notifier.setConfirmPassword('Different123!');
+        expect(container.read(newPasswordProvider).isValid, isFalse);
 
-      // Valid match
-      notifier.setConfirmPassword('ValidPass123!');
-      expect(container.read(newPasswordProvider).isValid, isTrue);
-    });
+        // Valid match
+        notifier.setConfirmPassword('ValidPass123!');
+        expect(container.read(newPasswordProvider).isValid, isTrue);
+      },
+    );
 
     test('calls updatePassword on successful submit', () async {
       final notifier = container.read(newPasswordProvider.notifier);

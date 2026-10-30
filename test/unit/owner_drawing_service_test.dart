@@ -24,7 +24,9 @@ void main() {
     late PaymentService paymentService;
     late ProjectionsService projections;
 
-    final accountId = AccountId('11111111-1111-4111-8111-111111111111'); // Meezan Bank
+    final accountId = AccountId(
+      '11111111-1111-4111-8111-111111111111',
+    ); // Meezan Bank
     final partyId = PartyId('22222222-2222-4222-8222-222222222222');
 
     setUp(() async {
@@ -43,7 +45,9 @@ void main() {
       final now = DateTime(2026, 10, 25);
 
       // Seed bank account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: accountId.value,
               dealerId: 'dealer-1',
@@ -56,7 +60,9 @@ void main() {
           );
 
       // Seed a party to ensure zero party ledger interference
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: partyId.value,
               dealerId: 'dealer-1',
@@ -113,7 +119,9 @@ void main() {
         notes: 'Monthly personal household draw',
       );
 
-      final voucher = await paymentService.postOwnerDrawingVoucher(draft: draft);
+      final voucher = await paymentService.postOwnerDrawingVoucher(
+        draft: draft,
+      );
 
       // 1. Verify Voucher fields
       expect(voucher.id.value, isNotEmpty);
@@ -129,12 +137,18 @@ void main() {
       expect(balAfter.currentBalance.paisa, equals(65000000));
 
       // 3. Acceptance Criteria: Owner equity contra increases (Debit Equity, Credit Asset)
-      final journalEntries = await (db.select(db.journalEntries)
-            ..where((e) => e.operationId.equals(voucher.operationId.value.toLowerCase())))
-          .get();
+      final journalEntries =
+          await (db.select(db.journalEntries)..where(
+                (e) => e.operationId.equals(
+                  voucher.operationId.value.toLowerCase(),
+                ),
+              ))
+              .get();
       expect(journalEntries, hasLength(1));
 
-      final lines = await (db.select(db.journalLines)..where((l) => l.entryId.equals(journalEntries.first.id))).get();
+      final lines = await (db.select(
+        db.journalLines,
+      )..where((l) => l.entryId.equals(journalEntries.first.id))).get();
       expect(lines, hasLength(2));
 
       // Debit line: Equity (Owner Drawings contra)
@@ -151,9 +165,9 @@ void main() {
       expect(creditLine.partyId, isNull);
 
       // 4. Acceptance Criteria: NEVER an expense or profit reduction
-      final expenseLines = await (db.select(db.journalLines)
-            ..where((l) => l.accountType.equals(AccountType.expense.name)))
-          .get();
+      final expenseLines = await (db.select(
+        db.journalLines,
+      )..where((l) => l.accountType.equals(AccountType.expense.name))).get();
       expect(expenseLines, isEmpty);
 
       // 5. Acceptance Criteria: Party ledger completely unchanged
@@ -161,9 +175,13 @@ void main() {
       expect(partyBalAfter.signedNetBalance.paisa, equals(0));
 
       // 6. Outbox sync event recorded atomically
-      final outboxEvents = await (db.select(db.syncOutbox)
-            ..where((o) => o.operationId.equals(voucher.operationId.value.toLowerCase())))
-          .get();
+      final outboxEvents =
+          await (db.select(db.syncOutbox)..where(
+                (o) => o.operationId.equals(
+                  voucher.operationId.value.toLowerCase(),
+                ),
+              ))
+              .get();
       expect(outboxEvents, hasLength(1));
       expect(outboxEvents.first.eventType, equals('OWNER_DRAWING_POSTED'));
     });
@@ -178,20 +196,29 @@ void main() {
 
       expect(
         () => paymentService.postOwnerDrawingVoucher(draft: overDraw),
-        throwsA(isA<InsufficientFundsFailure>().having(
-          (e) => e.availableFunds.paisa,
-          'availableFunds',
-          equals(100000000),
-        )),
+        throwsA(
+          isA<InsufficientFundsFailure>().having(
+            (e) => e.availableFunds.paisa,
+            'availableFunds',
+            equals(100000000),
+          ),
+        ),
       );
 
       // Balance unchanged
-      expect((await projections.getAccountBalance(accountId)).currentBalance.paisa, equals(100000000));
+      expect(
+        (await projections.getAccountBalance(accountId)).currentBalance.paisa,
+        equals(100000000),
+      );
 
       // Zero vouchers created
-      final vouchers = await (db.select(db.paymentVouchers)
-            ..where((v) => v.voucherType.equals(PaymentVoucherType.ownerDrawing.dbValue)))
-          .get();
+      final vouchers =
+          await (db.select(db.paymentVouchers)..where(
+                (v) => v.voucherType.equals(
+                  PaymentVoucherType.ownerDrawing.dbValue,
+                ),
+              ))
+              .get();
       expect(vouchers, isEmpty);
     });
 
@@ -204,16 +231,19 @@ void main() {
 
       expect(
         () => paymentService.postOwnerDrawingVoucher(draft: zeroDraft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('greater than zero'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('greater than zero'),
+          ),
+        ),
       );
     });
 
     test('rejects withdrawal from archived account', () async {
-      await (db.update(db.bankAccounts)..where((a) => a.id.equals(accountId.value)))
+      await (db.update(db.bankAccounts)
+            ..where((a) => a.id.equals(accountId.value)))
           .write(BankAccountsCompanion(archivedAt: Value(DateTime.now())));
 
       final draft = OwnerDrawingDraft(
@@ -224,11 +254,13 @@ void main() {
 
       expect(
         () => paymentService.postOwnerDrawingVoucher(draft: draft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('archived account'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('archived account'),
+          ),
+        ),
       );
     });
 
@@ -241,10 +273,16 @@ void main() {
         drawingDate: BusinessDate(2026, 10, 26),
       );
 
-      await paymentService.postOwnerDrawingVoucher(draft: draft, operationId: opId);
+      await paymentService.postOwnerDrawingVoucher(
+        draft: draft,
+        operationId: opId,
+      );
 
       expect(
-        () => paymentService.postOwnerDrawingVoucher(draft: draft, operationId: opId),
+        () => paymentService.postOwnerDrawingVoucher(
+          draft: draft,
+          operationId: opId,
+        ),
         throwsA(isA<DuplicateOperationException>()),
       );
     });

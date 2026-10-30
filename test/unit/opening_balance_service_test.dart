@@ -53,7 +53,9 @@ void main() {
       final now = DateTime(2026, 9, 30);
 
       // Seed bank accounts
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: cashAccountId.value,
               dealerId: 'dealer-1',
@@ -63,7 +65,9 @@ void main() {
             ),
           );
 
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: bankAccountId.value,
               dealerId: 'dealer-1',
@@ -76,7 +80,9 @@ void main() {
           );
 
       // Seed parties
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerPartyId.value,
               dealerId: 'dealer-1',
@@ -88,7 +94,9 @@ void main() {
             ),
           );
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierPartyId.value,
               dealerId: 'dealer-1',
@@ -151,14 +159,18 @@ void main() {
             partyName: 'Lucky Cement Industries',
             isSupplier: false,
             isCustomer: true,
-            signedNetBalance: PkrAmount.fromRupees(500000), // Rs. 500,000 customer receivable (+)
+            signedNetBalance: PkrAmount.fromRupees(
+              500000,
+            ), // Rs. 500,000 customer receivable (+)
           ),
           PartyOpeningBalanceDraft(
             partyId: supplierPartyId,
             partyName: 'Balochistan Mines Corp',
             isSupplier: true,
             isCustomer: false,
-            signedNetBalance: PkrAmount.fromRupees(-300000), // Rs. 300,000 supplier payable (-)
+            signedNetBalance: PkrAmount.fromRupees(
+              -300000,
+            ), // Rs. 300,000 supplier payable (-)
           ),
         ],
         inventoryLots: [
@@ -200,10 +212,16 @@ void main() {
 
       // 2. Verify Signed Party Balances in Projections
       final customerBal = await projections.getPartyBalance(customerPartyId);
-      expect(customerBal.signedNetBalance, PkrAmount.fromRupees(500000)); // Positive = Receivable
+      expect(
+        customerBal.signedNetBalance,
+        PkrAmount.fromRupees(500000),
+      ); // Positive = Receivable
 
       final supplierBal = await projections.getPartyBalance(supplierPartyId);
-      expect(supplierBal.signedNetBalance, PkrAmount.fromRupees(-300000)); // Negative = Payable
+      expect(
+        supplierBal.signedNetBalance,
+        PkrAmount.fromRupees(-300000),
+      ); // Negative = Payable
 
       // 3. Verify Virtual Inventory Lot in Projections
       final invPos = await projections.getVirtualInventoryPosition();
@@ -218,11 +236,17 @@ void main() {
 
       for (final entry in allEntries) {
         expect(entry.accountingDate, '2026-10-01');
-        final lines = await (db.select(db.journalLines)..where((l) => l.entryId.equals(entry.id))).get();
+        final lines = await (db.select(
+          db.journalLines,
+        )..where((l) => l.entryId.equals(entry.id))).get();
         expect(lines, hasLength(2));
         final debit = lines.fold<int>(0, (sum, l) => sum + l.debitPaisa);
         final credit = lines.fold<int>(0, (sum, l) => sum + l.creditPaisa);
-        expect(debit, credit, reason: 'Journal entry ${entry.id} must be balanced');
+        expect(
+          debit,
+          credit,
+          reason: 'Journal entry ${entry.id} must be balanced',
+        );
       }
     });
 
@@ -247,7 +271,8 @@ void main() {
           operationId: uuidService.generateOperationId(),
           aggregateType: 'payment',
           aggregateId: 'pay-1',
-          eventType: 'PAYMENT_RECORDED', // Standard routine voucher, not OPENING
+          eventType:
+              'PAYMENT_RECORDED', // Standard routine voucher, not OPENING
           accountingDate: const BusinessDate(2026, 9, 28), // Before 2026-10-01!
           payload: {},
           action: (_) async {},
@@ -275,11 +300,13 @@ void main() {
       // Second attempt is rejected
       expect(
         () => openingBalanceService.postOpeningBalances(setup),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('already been established'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('already been established'),
+          ),
+        ),
       );
     });
   });

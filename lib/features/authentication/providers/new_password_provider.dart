@@ -27,23 +27,24 @@ class NewPasswordState {
     String? errorMessage,
     bool? isSuccess,
     bool clearError = false,
-  }) =>
-      NewPasswordState(
-        password: password ?? this.password,
-        confirmPassword: confirmPassword ?? this.confirmPassword,
-        isSubmitting: isSubmitting ?? this.isSubmitting,
-        errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-        isSuccess: isSuccess ?? this.isSuccess,
-      );
+  }) => NewPasswordState(
+    password: password ?? this.password,
+    confirmPassword: confirmPassword ?? this.confirmPassword,
+    isSubmitting: isSubmitting ?? this.isSubmitting,
+    errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    isSuccess: isSuccess ?? this.isSuccess,
+  );
 }
 
 class NewPasswordNotifier extends Notifier<NewPasswordState> {
   @override
   NewPasswordState build() => const NewPasswordState();
 
-  void setPassword(String value) => state = state.copyWith(password: value, clearError: true);
+  void setPassword(String value) =>
+      state = state.copyWith(password: value, clearError: true);
 
-  void setConfirmPassword(String value) => state = state.copyWith(confirmPassword: value, clearError: true);
+  void setConfirmPassword(String value) =>
+      state = state.copyWith(confirmPassword: value, clearError: true);
 
   /// Submits genuine password update request to Supabase Auth (CT-017).
   Future<bool> submit() async {
@@ -72,6 +73,9 @@ class NewPasswordNotifier extends Notifier<NewPasswordState> {
   }
 }
 
-final newPasswordProvider = NotifierProvider<NewPasswordNotifier, NewPasswordState>(NewPasswordNotifier.new);
+final newPasswordProvider =
+    NotifierProvider<NewPasswordNotifier, NewPasswordState>(
+      NewPasswordNotifier.new,
+    );
 final newPasswordObscuredProvider = StateProvider<bool>((ref) => true);
 final confirmPasswordObscuredProvider = StateProvider<bool>((ref) => true);

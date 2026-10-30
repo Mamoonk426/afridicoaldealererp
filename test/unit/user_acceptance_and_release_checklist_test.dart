@@ -1,5 +1,8 @@
 import 'dart:convert';
-import 'package:drift/drift.dart' as drift show Value, Variable, driftRuntimeOptions;
+
+import 'package:drift/drift.dart'
+    as drift
+    show Value, Variable, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +11,8 @@ import 'package:afridicoaldealererp/app/shell/navigation_provider.dart';
 import 'package:afridicoaldealererp/core/accounting/financial_reversal_service.dart';
 import 'package:afridicoaldealererp/core/accounting/period_management_service.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_service.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide Party, Truck, Driver, DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide Party, Truck, Driver, DealerProfile;
 import 'package:afridicoaldealererp/core/database/unit_of_work.dart';
 import 'package:afridicoaldealererp/core/errors/app_failure.dart';
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
@@ -117,9 +121,17 @@ void main() {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       uuidService = const UuidService();
       periodService = PeriodManagementService(db);
-      uow = UnitOfWork(db: db, uuidService: uuidService, periodService: periodService);
+      uow = UnitOfWork(
+        db: db,
+        uuidService: uuidService,
+        periodService: periodService,
+      );
       projections = ProjectionsService(db);
-      dealService = DealService(database: db, uuidService: uuidService, unitOfWork: uow);
+      dealService = DealService(
+        database: db,
+        uuidService: uuidService,
+        unitOfWork: uow,
+      );
       paymentService = PaymentService(
         db: db,
         unitOfWork: uow,
@@ -146,10 +158,16 @@ void main() {
         periodService: periodService,
         today: () => const BusinessDate(2026, 10, 29),
       );
-      deliveryService = DeliveryService(db: db, unitOfWork: uow, uuidService: uuidService);
+      deliveryService = DeliveryService(
+        db: db,
+        unitOfWork: uow,
+        uuidService: uuidService,
+      );
 
       // Seed Dealer Profile
-      await db.into(db.dealerProfiles).insert(
+      await db
+          .into(db.dealerProfiles)
+          .insert(
             DealerProfilesCompanion.insert(
               id: dealerId,
               businessName: testProfile.businessName,
@@ -161,7 +179,9 @@ void main() {
           );
 
       // Seed Device
-      await db.into(db.devices).insert(
+      await db
+          .into(db.devices)
+          .insert(
             DevicesCompanion.insert(
               id: '88888888-8888-4888-8888-888888888888',
               deviceUuid: '99999999-9999-4999-8999-999999999999',
@@ -171,7 +191,9 @@ void main() {
           );
 
       // Seed Supplier Party
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierPartyId.value,
               dealerId: dealerId,
@@ -194,7 +216,9 @@ void main() {
       );
 
       // Seed Customer Party
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerPartyId.value,
               dealerId: dealerId,
@@ -217,7 +241,9 @@ void main() {
       );
 
       // Seed Bank Account (Initial Balance: Rs 10,000,000)
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: bankAccountId.value,
               dealerId: dealerId,
@@ -228,7 +254,9 @@ void main() {
           );
 
       // Seed Cash Account (Initial Balance: Rs 5,000,000)
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: cashAccountId.value,
               dealerId: dealerId,
@@ -240,7 +268,9 @@ void main() {
 
       // Capital injection journal entry
       final capitalJeId = uuidService.generate();
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: capitalJeId,
               operationId: 'op_initial_capital',
@@ -248,7 +278,9 @@ void main() {
               createdAt: DateTime.utc(2026, 1, 1),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: capitalJeId,
@@ -258,7 +290,9 @@ void main() {
               creditPaisa: const drift.Value(0),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: capitalJeId,
@@ -268,27 +302,39 @@ void main() {
               creditPaisa: const drift.Value(0),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: capitalJeId,
               accountType: 'equity',
               debitPaisa: const drift.Value(0),
-              creditPaisa: const drift.Value(1500000000), // Rs 15,000,000 Capital
+              creditPaisa: const drift.Value(
+                1500000000,
+              ), // Rs 15,000,000 Capital
             ),
           );
 
       // Seed Logistics
-      await db.into(db.trucks).insert(
+      await db
+          .into(db.trucks)
+          .insert(
             TrucksCompanion.insert(
               id: truckId.value,
               plateNumber: 'TK-8899',
               createdAt: DateTime.utc(2026, 1, 1),
             ),
           );
-      truck = Truck(id: truckId, plateNumber: 'TK-8899', createdAt: DateTime.utc(2026, 1, 1));
+      truck = Truck(
+        id: truckId,
+        plateNumber: 'TK-8899',
+        createdAt: DateTime.utc(2026, 1, 1),
+      );
 
-      await db.into(db.drivers).insert(
+      await db
+          .into(db.drivers)
+          .insert(
             DriversCompanion.insert(
               id: driverId.value,
               name: 'Sher Muhammad',
@@ -296,7 +342,12 @@ void main() {
               createdAt: DateTime.utc(2026, 1, 1),
             ),
           );
-      driver = Driver(id: driverId, name: 'Sher Muhammad', phone: '03009988776', createdAt: DateTime.utc(2026, 1, 1));
+      driver = Driver(
+        id: driverId,
+        name: 'Sher Muhammad',
+        phone: '03009988776',
+        createdAt: DateTime.utc(2026, 1, 1),
+      );
     });
 
     tearDown(() async {
@@ -305,18 +356,21 @@ void main() {
 
     /// Global assertion verifying debits strictly equal credits across all SQLite journal lines.
     Future<void> assertGlobalLedgerIsBalanced() async {
-      final rows = await db.customSelect(
-        'SELECT COALESCE(SUM(debit_paisa), 0) AS total_debits, '
-        '       COALESCE(SUM(credit_paisa), 0) AS total_credits '
-        'FROM journal_lines;',
-      ).getSingle();
+      final rows = await db
+          .customSelect(
+            'SELECT COALESCE(SUM(debit_paisa), 0) AS total_debits, '
+            '       COALESCE(SUM(credit_paisa), 0) AS total_credits '
+            'FROM journal_lines;',
+          )
+          .getSingle();
 
       final debits = rows.read<int>('total_debits');
       final credits = rows.read<int>('total_credits');
       expect(
         debits,
         equals(credits),
-        reason: 'Double-entry invariant violated: debits ($debits) != credits ($credits)',
+        reason:
+            'Double-entry invariant violated: debits ($debits) != credits ($credits)',
       );
     }
 
@@ -325,8 +379,10 @@ void main() {
     // =========================================================================
     group('Source v5 Confirmed Acceptance Scenarios (AC-01 to AC-24)', () {
       test('AC-01: Save draft purchase; delete draft -> zero ledger, inventory, or account changes', () async {
-        final initialJournalCount = (await db.select(db.journalEntries).get()).length;
-        final initialOutboxCount = (await db.select(db.syncOutbox).get()).length;
+        final initialJournalCount =
+            (await db.select(db.journalEntries).get()).length;
+        final initialOutboxCount =
+            (await db.select(db.syncOutbox).get()).length;
 
         // Create draft deal
         final deal = await dealService.createDraftDeal(
@@ -347,16 +403,26 @@ void main() {
         );
 
         // Delete draft deal
-        await db.customUpdate('DELETE FROM purchases WHERE deal_id = ?', variables: [drift.Variable.withString(deal.id.value)]);
-        await db.customUpdate('DELETE FROM deals WHERE id = ?', variables: [drift.Variable.withString(deal.id.value)]);
+        await db.customUpdate(
+          'DELETE FROM purchases WHERE deal_id = ?',
+          variables: [drift.Variable.withString(deal.id.value)],
+        );
+        await db.customUpdate(
+          'DELETE FROM deals WHERE id = ?',
+          variables: [drift.Variable.withString(deal.id.value)],
+        );
 
-        final postDeleteJournalCount = (await db.select(db.journalEntries).get()).length;
-        final postDeleteOutboxCount = (await db.select(db.syncOutbox).get()).length;
+        final postDeleteJournalCount =
+            (await db.select(db.journalEntries).get()).length;
+        final postDeleteOutboxCount =
+            (await db.select(db.syncOutbox).get()).length;
 
         expect(postDeleteJournalCount, equals(initialJournalCount));
         expect(postDeleteOutboxCount, equals(initialOutboxCount));
 
-        final supplierBalance = await projections.getPartyBalance(supplierPartyId);
+        final supplierBalance = await projections.getPartyBalance(
+          supplierPartyId,
+        );
         expect(supplierBalance.signedNetBalance.paisa, equals(0));
       });
 
@@ -436,7 +502,10 @@ void main() {
         );
         expect(pnl.totalCogs.paisa, equals(98000000));
         expect(pnl.totalRevenue.paisa, equals(117600000));
-        expect(pnl.netOperatingProfit.paisa, equals(19600000)); // Rs 196,000 profit
+        expect(
+          pnl.netOperatingProfit.paisa,
+          equals(19600000),
+        ); // Rs 196,000 profit
         await assertGlobalLedgerIsBalanced();
       });
 
@@ -477,8 +546,13 @@ void main() {
           dealId: deal.id,
         );
 
-        final postFreightBank = await projections.getAccountBalance(bankAccountId);
-        expect(postFreightBank.currentBalance.paisa, equals(initialBank.currentBalance.paisa - 5000000));
+        final postFreightBank = await projections.getAccountBalance(
+          bankAccountId,
+        );
+        expect(
+          postFreightBank.currentBalance.paisa,
+          equals(initialBank.currentBalance.paisa - 5000000),
+        );
 
         // Direct freight expenses capitalizes into deal landed inventory cost (Rs 980,000 + Rs 50,000 = Rs 1,030,000)
         final profit = await projections.getDealProfitability(deal.id);
@@ -551,7 +625,8 @@ void main() {
           customerPartyId: customerPartyId,
           saleDate: const BusinessDate(2026, 10, 16),
           soldWeight: WeightMt.fromMt(20.0),
-          ratePaisaPerMt: 4000000, // Rs 800,000 (No immediate receipt -> unpaid)
+          ratePaisaPerMt:
+              4000000, // Rs 800,000 (No immediate receipt -> unpaid)
         );
 
         // Unreferenced receipt from customer: Rs 400,000 into Bank (NO deal reference provided)
@@ -601,8 +676,14 @@ void main() {
         final postBank = await projections.getAccountBalance(bankAccountId);
         final postCash = await projections.getAccountBalance(cashAccountId);
 
-        expect(postBank.currentBalance.paisa, equals(initialBank.currentBalance.paisa - 60000000));
-        expect(postCash.currentBalance.paisa, equals(initialCash.currentBalance.paisa - 40000000));
+        expect(
+          postBank.currentBalance.paisa,
+          equals(initialBank.currentBalance.paisa - 60000000),
+        );
+        expect(
+          postCash.currentBalance.paisa,
+          equals(initialCash.currentBalance.paisa - 40000000),
+        );
 
         // Supplier balance received exactly Rs 1,000,000 credit (payment made +)
         final supBal = await projections.getPartyBalance(supplierPartyId);
@@ -611,7 +692,9 @@ void main() {
       });
 
       test('AC-08: Attempt payment larger than available account balance; block posting and leave balances unchanged', () async {
-        final initialCash = await projections.getAccountBalance(cashAccountId); // Rs 5,000,000
+        final initialCash = await projections.getAccountBalance(
+          cashAccountId,
+        ); // Rs 5,000,000
 
         // Attempt to pay Rs 6,000,000 from Cash in Hand (exceeding Rs 5,000,000)
         expect(
@@ -628,7 +711,10 @@ void main() {
 
         // Cash and party balances completely unchanged
         final postCash = await projections.getAccountBalance(cashAccountId);
-        expect(postCash.currentBalance.paisa, equals(initialCash.currentBalance.paisa));
+        expect(
+          postCash.currentBalance.paisa,
+          equals(initialCash.currentBalance.paisa),
+        );
 
         final supBal = await projections.getPartyBalance(supplierPartyId);
         expect(supBal.signedNetBalance.paisa, equals(0));
@@ -673,9 +759,13 @@ void main() {
         final initialBank = await projections.getAccountBalance(bankAccountId);
 
         // Cheque bounces -> reverse the receipt transaction
-        final journal = await (db.select(db.journalEntries)
-              ..where((j) => j.operationId.equals(receipt.operationId.value.toLowerCase())))
-            .getSingle();
+        final journal =
+            await (db.select(db.journalEntries)..where(
+                  (j) => j.operationId.equals(
+                    receipt.operationId.value.toLowerCase(),
+                  ),
+                ))
+                .getSingle();
 
         await reversalService.reverseAndReissue(
           FinancialReversalRequest(
@@ -686,8 +776,13 @@ void main() {
         );
 
         // Bank balance restored (-Rs 300,000)
-        final postReversalBank = await projections.getAccountBalance(bankAccountId);
-        expect(postReversalBank.currentBalance.paisa, equals(initialBank.currentBalance.paisa - 30000000));
+        final postReversalBank = await projections.getAccountBalance(
+          bankAccountId,
+        );
+        expect(
+          postReversalBank.currentBalance.paisa,
+          equals(initialBank.currentBalance.paisa - 30000000),
+        );
 
         // Customer balance restored (credit removed, net balance back to Rs 0)
         final custBal = await projections.getPartyBalance(customerPartyId);
@@ -720,13 +815,16 @@ void main() {
           ratePaisaPerMt: 4000000, // Rs 1,000,000
         );
 
-        final saleOutboxList = await (db.select(db.syncOutbox)
-              ..where((o) => o.aggregateId.equals(deal.id.value)))
-            .get();
-        final saleOutbox = saleOutboxList.firstWhere((o) => o.eventType == 'SALE_FINALIZED');
-        final originalJournal = await (db.select(db.journalEntries)
-              ..where((j) => j.operationId.equals(saleOutbox.operationId)))
-            .getSingle();
+        final saleOutboxList = await (db.select(
+          db.syncOutbox,
+        )..where((o) => o.aggregateId.equals(deal.id.value))).get();
+        final saleOutbox = saleOutboxList.firstWhere(
+          (o) => o.eventType == 'SALE_FINALIZED',
+        );
+        final originalJournal =
+            await (db.select(db.journalEntries)
+                  ..where((j) => j.operationId.equals(saleOutbox.operationId)))
+                .getSingle();
 
         // Price renegotiated: reverse original sale posting
         final result = await reversalService.reverseAndReissue(
@@ -741,10 +839,12 @@ void main() {
         expect(result.isClosedPeriodAdjustment, isFalse);
 
         // Original journal entry remains immutable in SQLite, and reversal row references it
-        final origJournal = await db.customSelect(
-          'SELECT COUNT(*) as c FROM journal_entries WHERE id = ?;',
-          variables: [drift.Variable.withString(originalJournal.id)],
-        ).getSingle();
+        final origJournal = await db
+            .customSelect(
+              'SELECT COUNT(*) as c FROM journal_entries WHERE id = ?;',
+              variables: [drift.Variable.withString(originalJournal.id)],
+            )
+            .getSingle();
         expect(origJournal.read<int>('c'), equals(1));
 
         await assertGlobalLedgerIsBalanced();
@@ -752,21 +852,33 @@ void main() {
 
       test('AC-12: Correct a prior closed-month sale; post adjustment to open period while preserving historic reports', () async {
         // Provision September 2026 period and close it
-        await periodService.getOrCreatePeriodForDate(const BusinessDate(2026, 9, 15));
+        await periodService.getOrCreatePeriodForDate(
+          const BusinessDate(2026, 9, 15),
+        );
         await periodService.closePeriod('2026-09', closedBy: 'Dealer Admin');
 
-        expect(await periodService.isPeriodClosed(const BusinessDate(2026, 9, 30)), isTrue);
-        expect(await periodService.isPeriodClosed(const BusinessDate(2026, 10, 1)), isFalse);
+        expect(
+          await periodService.isPeriodClosed(const BusinessDate(2026, 9, 30)),
+          isTrue,
+        );
+        expect(
+          await periodService.isPeriodClosed(const BusinessDate(2026, 10, 1)),
+          isFalse,
+        );
 
         // Attempting to post to closed September period fails with LockedPeriodFailure
         expect(
-          () => periodService.validatePostingDate(const BusinessDate(2026, 9, 15)),
+          () => periodService.validatePostingDate(
+            const BusinessDate(2026, 9, 15),
+          ),
           throwsA(isA<LockedPeriodFailure>()),
         );
 
         // Posting adjustment to current open October period succeeds
         expect(
-          () => periodService.validatePostingDate(const BusinessDate(2026, 10, 25)),
+          () => periodService.validatePostingDate(
+            const BusinessDate(2026, 10, 25),
+          ),
           returnsNormally,
         );
       });
@@ -806,7 +918,10 @@ void main() {
 
         // Invariant AC-13: Supplier and Customer ledgers MUST NOT be automatically altered without explicit review
         final supBal = await projections.getPartyBalance(supplierPartyId);
-        expect(supBal.signedNetBalance.paisa, equals(-90000000)); // Still exact agreed 30 MT purchase payable
+        expect(
+          supBal.signedNetBalance.paisa,
+          equals(-90000000),
+        ); // Still exact agreed 30 MT purchase payable
       });
 
       test('AC-14: Multi-device offline purchase/sale: UUIDs and document numbers remain unique upon sync', () async {
@@ -853,10 +968,12 @@ void main() {
           );
         }
 
-        final countResult = await db.customSelect(
-          'SELECT COUNT(*) as cnt FROM sync_outbox WHERE id = ?',
-          variables: [drift.Variable.withString(paymentId)],
-        ).getSingle();
+        final countResult = await db
+            .customSelect(
+              'SELECT COUNT(*) as cnt FROM sync_outbox WHERE id = ?',
+              variables: [drift.Variable.withString(paymentId)],
+            )
+            .getSingle();
 
         expect(countResult.read<int>('cnt'), equals(1));
       });
@@ -913,10 +1030,12 @@ void main() {
           ],
         );
 
-        final queuedCount = await db.customSelect(
-          'SELECT COUNT(*) as cnt FROM sync_outbox WHERE id = ?',
-          variables: [drift.Variable.withString(outboxId)],
-        ).getSingle();
+        final queuedCount = await db
+            .customSelect(
+              'SELECT COUNT(*) as cnt FROM sync_outbox WHERE id = ?',
+              variables: [drift.Variable.withString(outboxId)],
+            )
+            .getSingle();
         expect(queuedCount.read<int>('cnt'), equals(1));
       });
 
@@ -933,14 +1052,18 @@ void main() {
                 partyName: 'Chamalang Mines Co',
                 isSupplier: true,
                 isCustomer: false,
-                signedNetBalance: PkrAmount.fromRupees(-200000), // AP: Rs 200,000
+                signedNetBalance: PkrAmount.fromRupees(
+                  -200000,
+                ), // AP: Rs 200,000
               ),
               PartyOpeningBalanceDraft(
                 partyId: customerPartyId,
                 partyName: 'Lucky Cement Industries',
                 isSupplier: false,
                 isCustomer: true,
-                signedNetBalance: PkrAmount.fromRupees(500000), // AR: Rs 500,000
+                signedNetBalance: PkrAmount.fromRupees(
+                  500000,
+                ), // AR: Rs 500,000
               ),
             ],
             accountBalances: [
@@ -964,7 +1087,9 @@ void main() {
 
         // Subsequent transaction prior to go-live date is strictly blocked
         expect(
-          () => periodService.validatePostingDate(const BusinessDate(2026, 9, 20)),
+          () => periodService.validatePostingDate(
+            const BusinessDate(2026, 9, 20),
+          ),
           throwsA(isA<PreCutoffPostingException>()),
         );
 
@@ -1045,8 +1170,10 @@ void main() {
         final aggregate = await dealService.getDealAggregate(deal.id);
         expect(aggregate, isNotNull);
 
-        final initialJournalCount = (await db.select(db.journalEntries).get()).length;
-        final initialOutboxCount = (await db.select(db.syncOutbox).get()).length;
+        final initialJournalCount =
+            (await db.select(db.journalEntries).get()).length;
+        final initialOutboxCount =
+            (await db.select(db.syncOutbox).get()).length;
 
         // Generate 5 print documents across all three variants
         final currentAggregate = aggregate!;
@@ -1095,18 +1222,28 @@ void main() {
         }
 
         // Pure read invariant: Exactly 0 journal/outbox mutations
-        final postJournalCount = (await db.select(db.journalEntries).get()).length;
+        final postJournalCount =
+            (await db.select(db.journalEntries).get()).length;
         final postOutboxCount = (await db.select(db.syncOutbox).get()).length;
         expect(postJournalCount, equals(initialJournalCount));
         expect(postOutboxCount, equals(initialOutboxCount));
       });
 
       test('AC-21: Multi-device provisioning: unique device prefixes produce zero collisions in human deal numbers', () async {
-        final dskNums = List.generate(5, (i) => 'D-DSK1-${(i + 1).toString().padLeft(6, '0')}');
-        final mobNums = List.generate(5, (i) => 'D-MOB1-${(i + 1).toString().padLeft(6, '0')}');
+        final dskNums = List.generate(
+          5,
+          (i) => 'D-DSK1-${(i + 1).toString().padLeft(6, '0')}',
+        );
+        final mobNums = List.generate(
+          5,
+          (i) => 'D-MOB1-${(i + 1).toString().padLeft(6, '0')}',
+        );
 
         final allNums = {...dskNums, ...mobNums};
-        expect(allNums.length, equals(10)); // Exactly 10 distinct, non-colliding human deal numbers
+        expect(
+          allNums.length,
+          equals(10),
+        ); // Exactly 10 distinct, non-colliding human deal numbers
       });
 
       test('AC-22: Owner Drawings reduces cash/bank and reduces equity; never counted in general operating expenses', () async {
@@ -1123,7 +1260,10 @@ void main() {
         );
 
         final postCash = await projections.getAccountBalance(cashAccountId);
-        expect(postCash.currentBalance.paisa, equals(initialCash.currentBalance.paisa - 20000000));
+        expect(
+          postCash.currentBalance.paisa,
+          equals(initialCash.currentBalance.paisa - 20000000),
+        );
 
         // Invariant AC-22: Operating expenses and EBITDA completely unpolluted
         final pnl = await projections.getBusinessProfitAndLoss(
@@ -1192,10 +1332,12 @@ void main() {
           ),
         );
 
-        final vouchers = await db.customSelect(
-          'SELECT COUNT(*) as c FROM payment_vouchers WHERE deal_id = ?',
-          variables: [drift.Variable.withString(deal.id.value)],
-        ).getSingle();
+        final vouchers = await db
+            .customSelect(
+              'SELECT COUNT(*) as c FROM payment_vouchers WHERE deal_id = ?',
+              variables: [drift.Variable.withString(deal.id.value)],
+            )
+            .getSingle();
         expect(vouchers.read<int>('c'), greaterThan(0));
         await assertGlobalLedgerIsBalanced();
       });
@@ -1267,17 +1409,24 @@ void main() {
     // =========================================================================
     group('Release Checklist Sign-Off & System Invariants', () {
       test('Security Invariant: service_role key must NEVER exist in client config or memory', () {
-        dotenv.testLoad(fileInput: '''
+        dotenv.testLoad(
+          fileInput: '''
 SUPABASE_URL=https://test-erp.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
-''');
-        expect(() => SupabaseEnvironment.validateSecurityInvariants(), returnsNormally);
+''',
+        );
+        expect(
+          () => SupabaseEnvironment.validateSecurityInvariants(),
+          returnsNormally,
+        );
 
-        dotenv.testLoad(fileInput: '''
+        dotenv.testLoad(
+          fileInput: '''
 SUPABASE_URL=https://test-erp.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_key
 SUPABASE_SERVICE_ROLE_KEY=secret_service_role_key
-''');
+''',
+        );
         expect(
           () => SupabaseEnvironment.validateSecurityInvariants(),
           throwsA(isA<SecurityException>()),
@@ -1315,15 +1464,26 @@ SUPABASE_SERVICE_ROLE_KEY=secret_service_role_key
         // Scenario: Sale 1,000, Purchase 800, Receipt 600, Payment 500
         // Net: 1000 - 800 - 600 + 500 = +100 (Party owes dealer 100)
         expect(
-          signedBalance(sales: 1000, purchases: 800, receipts: 600, paymentsMade: 500),
+          signedBalance(
+            sales: 1000,
+            purchases: 800,
+            receipts: 600,
+            paymentsMade: 500,
+          ),
           equals(100),
         );
       });
 
       test('PIN Security & Inactivity Invariant: 10-minute auto-lock timeout and 5 failed attempts lockout', () {
-        expect(SessionInactivityService.defaultTimeout, equals(const Duration(minutes: 10)));
+        expect(
+          SessionInactivityService.defaultTimeout,
+          equals(const Duration(minutes: 10)),
+        );
         expect(PinStorageService.maxFailedAttempts, equals(5));
-        expect(PinStorageService.lockoutDuration, equals(const Duration(minutes: 10)));
+        expect(
+          PinStorageService.lockoutDuration,
+          equals(const Duration(minutes: 10)),
+        );
 
         var locked = false;
         var now = DateTime.utc(2026, 10, 30, 10, 0, 0);
@@ -1344,9 +1504,12 @@ SUPABASE_SERVICE_ROLE_KEY=secret_service_role_key
         service.dispose();
       });
 
-      test('General Accounting Invariant: Ledger is balanced after all operations', () async {
-        await assertGlobalLedgerIsBalanced();
-      });
+      test(
+        'General Accounting Invariant: Ledger is balanced after all operations',
+        () async {
+          await assertGlobalLedgerIsBalanced();
+        },
+      );
     });
   });
 }

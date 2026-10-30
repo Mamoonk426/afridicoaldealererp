@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/google_drive_models.dart';
@@ -13,12 +14,16 @@ export '../services/google_drive_adapter.dart';
 export '../services/google_drive_backup_service.dart';
 
 /// Provider for [BackupEncryptionService].
-final backupEncryptionServiceProvider = Provider<BackupEncryptionService>((ref) {
+final backupEncryptionServiceProvider = Provider<BackupEncryptionService>((
+  ref,
+) {
   return const BackupEncryptionService();
 });
 
 /// Provider for [GoogleDriveBackupService].
-final googleDriveBackupServiceProvider = Provider<GoogleDriveBackupService>((ref) {
+final googleDriveBackupServiceProvider = Provider<GoogleDriveBackupService>((
+  ref,
+) {
   final exportService = ref.watch(backupExportServiceProvider);
   final encryptionService = ref.watch(backupEncryptionServiceProvider);
   return GoogleDriveBackupService(
@@ -28,7 +33,8 @@ final googleDriveBackupServiceProvider = Provider<GoogleDriveBackupService>((ref
 });
 
 /// Controller managing the live Google Drive connection and authorization status.
-class GoogleDriveConnectionNotifier extends AsyncNotifier<GoogleDriveConnectionStatus> {
+class GoogleDriveConnectionNotifier
+    extends AsyncNotifier<GoogleDriveConnectionStatus> {
   @override
   FutureOr<GoogleDriveConnectionStatus> build() async {
     final service = ref.watch(googleDriveBackupServiceProvider);
@@ -77,23 +83,25 @@ class GoogleDriveConnectionNotifier extends AsyncNotifier<GoogleDriveConnectionS
 }
 
 final googleDriveConnectionStateProvider =
-    AsyncNotifierProvider<GoogleDriveConnectionNotifier, GoogleDriveConnectionStatus>(
-  GoogleDriveConnectionNotifier.new,
-);
+    AsyncNotifierProvider<
+      GoogleDriveConnectionNotifier,
+      GoogleDriveConnectionStatus
+    >(GoogleDriveConnectionNotifier.new);
 
 /// Provider listing all backup files residing in Google Drive.
 final googleDriveBackupsListProvider =
     FutureProvider<List<GoogleDriveBackupFile>>((ref) async {
-  final status = ref.watch(googleDriveConnectionStateProvider).valueOrNull;
-  if (status != GoogleDriveConnectionStatus.connected) {
-    return const [];
-  }
-  final service = ref.watch(googleDriveBackupServiceProvider);
-  return service.listCloudBackups();
-});
+      final status = ref.watch(googleDriveConnectionStateProvider).valueOrNull;
+      if (status != GoogleDriveConnectionStatus.connected) {
+        return const [];
+      }
+      final service = ref.watch(googleDriveBackupServiceProvider);
+      return service.listCloudBackups();
+    });
 
 /// Controller managing upload execution to Google Drive.
-class GoogleDriveUploadNotifier extends AsyncNotifier<GoogleDriveUploadResult?> {
+class GoogleDriveUploadNotifier
+    extends AsyncNotifier<GoogleDriveUploadResult?> {
   @override
   FutureOr<GoogleDriveUploadResult?> build() => null;
 
@@ -102,7 +110,9 @@ class GoogleDriveUploadNotifier extends AsyncNotifier<GoogleDriveUploadResult?> 
     state = const AsyncLoading();
     try {
       final service = ref.read(googleDriveBackupServiceProvider);
-      final result = await service.createAndUploadBackup(passphrase: passphrase);
+      final result = await service.createAndUploadBackup(
+        passphrase: passphrase,
+      );
       state = AsyncData(result);
       if (result.isSuccess) {
         ref.invalidate(googleDriveBackupsListProvider);
@@ -121,5 +131,5 @@ class GoogleDriveUploadNotifier extends AsyncNotifier<GoogleDriveUploadResult?> 
 
 final googleDriveUploadStateProvider =
     AsyncNotifierProvider<GoogleDriveUploadNotifier, GoogleDriveUploadResult?>(
-  GoogleDriveUploadNotifier.new,
-);
+      GoogleDriveUploadNotifier.new,
+    );

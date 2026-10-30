@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+
 import 'deal_tables.dart';
 import 'master_data_tables.dart';
 
@@ -12,9 +13,11 @@ class PaymentVouchers extends Table {
   TextColumn get accountId => text().references(BankAccounts, #id)();
 
   @ReferenceName('destinationVouchers')
-  TextColumn get destinationAccountId => text().nullable().references(BankAccounts, #id)();
+  TextColumn get destinationAccountId =>
+      text().nullable().references(BankAccounts, #id)();
   TextColumn get partyId => text().nullable().references(Parties, #id)();
-  TextColumn get dealId => text().nullable().references(Deals, #id)(); // Optional deal reference
+  TextColumn get dealId =>
+      text().nullable().references(Deals, #id)(); // Optional deal reference
   IntColumn get amountPaisa => integer()();
   TextColumn get paymentDate => text()(); // YYYY-MM-DD
   TextColumn get notes => text().nullable()();
@@ -91,7 +94,8 @@ class JournalLines extends Table {
   TextColumn get entryId => text().references(JournalEntries, #id)();
   TextColumn get accountId => text().nullable().references(BankAccounts, #id)();
   TextColumn get partyId => text().nullable().references(Parties, #id)();
-  TextColumn get accountType => text()(); // 'asset', 'liability', 'equity', 'revenue', 'expense'
+  TextColumn get accountType =>
+      text()(); // 'asset', 'liability', 'equity', 'revenue', 'expense'
   IntColumn get debitPaisa => integer().withDefault(const Constant(0))();
   IntColumn get creditPaisa => integer().withDefault(const Constant(0))();
   TextColumn get memo => text().nullable()();

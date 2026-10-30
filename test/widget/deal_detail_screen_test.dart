@@ -62,16 +62,24 @@ void main() {
   }) {
     return ProviderScope(
       overrides: [
-        dealAggregateStreamProvider(dealId).overrideWith((ref) => Stream.value(aggregate)),
-        partiesStreamProvider.overrideWith((ref) => Stream.value([supplierParty, customerParty])),
+        dealAggregateStreamProvider(dealId)
+            .overrideWith((ref) => Stream.value(aggregate)),
+        partiesStreamProvider.overrideWith(
+          (ref) => Stream.value([supplierParty, customerParty]),
+        ),
         trucksStreamProvider.overrideWith((ref) => Stream.value([truck])),
         driversStreamProvider.overrideWith((ref) => Stream.value([driver])),
-        weighmentsForDealProvider(dealId).overrideWith((ref) => Stream.value([])),
-        deliveryForDealStreamProvider(dealId).overrideWith((ref) => Stream.value(delivery)),
-        dealDirectExpensesStreamProvider(dealId).overrideWith((ref) => Stream.value([])),
-        dealFreightExpensesStreamProvider(dealId).overrideWith((ref) => Stream.value([])),
+        weighmentsForDealProvider(dealId)
+            .overrideWith((ref) => Stream.value([])),
+        deliveryForDealStreamProvider(dealId)
+            .overrideWith((ref) => Stream.value(delivery)),
+        dealDirectExpensesStreamProvider(dealId)
+            .overrideWith((ref) => Stream.value([])),
+        dealFreightExpensesStreamProvider(dealId)
+            .overrideWith((ref) => Stream.value([])),
         if (settlement != null)
-          dealSettlementStreamProvider(dealId).overrideWith((ref) => Stream.value(settlement)),
+          dealSettlementStreamProvider(dealId)
+              .overrideWith((ref) => Stream.value(settlement)),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
@@ -81,174 +89,196 @@ void main() {
   }
 
   group('DealDetailScreen Widget Tests (CT-039)', () {
-    testWidgets('renders pending_sale deal with financial breakdown, purchase details, and no fabricated profit',
-        (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders pending_sale deal with financial breakdown, purchase details, and no fabricated profit',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final dealId = DealId('11111111-1111-4111-8111-111111111111');
-      final deal = Deal(
-        id: dealId,
-        dealerId: 'dealer-1',
-        dealNumber: 'D-DSK-000001',
-        devicePrefix: 'DSK',
-        localSequence: 1,
-        status: DealStatus.pendingSale,
-        isReversed: false,
-        createdAt: DateTime(2026, 10, 25, 10, 0),
-        updatedAt: DateTime(2026, 10, 25, 10, 30),
-      );
+        final dealId = DealId('11111111-1111-4111-8111-111111111111');
+        final deal = Deal(
+          id: dealId,
+          dealerId: 'dealer-1',
+          dealNumber: 'D-DSK-000001',
+          devicePrefix: 'DSK',
+          localSequence: 1,
+          status: DealStatus.pendingSale,
+          isReversed: false,
+          createdAt: DateTime(2026, 10, 25, 10, 0),
+          updatedAt: DateTime(2026, 10, 25, 10, 30),
+        );
 
-      final purchase = DealPurchase(
-        id: PurchaseId('55555555-5555-4555-8555-555555555551'),
-        dealId: dealId,
-        supplierPartyId: supplierParty.id,
-        truckId: truck.id,
-        driverId: driver.id,
-        purchaseDate: BusinessDate(2026, 10, 25),
-        purchasedWeight: WeightMt.fromMt(40.5),
-        ratePaisaPerMt: 3500000,
-        totalAmount: PkrAmount.fromRupees(1417500),
-        mineName: 'Pit 7 Chamalang',
-        status: 'posted',
-        createdAt: DateTime(2026, 10, 25, 10, 0),
-      );
+        final purchase = DealPurchase(
+          id: PurchaseId('55555555-5555-4555-8555-555555555551'),
+          dealId: dealId,
+          supplierPartyId: supplierParty.id,
+          truckId: truck.id,
+          driverId: driver.id,
+          purchaseDate: BusinessDate(2026, 10, 25),
+          purchasedWeight: WeightMt.fromMt(40.5),
+          ratePaisaPerMt: 3500000,
+          totalAmount: PkrAmount.fromRupees(1417500),
+          mineName: 'Pit 7 Chamalang',
+          status: 'posted',
+          createdAt: DateTime(2026, 10, 25, 10, 0),
+        );
 
-      final aggregate = DealAggregate(
-        deal: deal,
-        purchase: purchase,
-        sale: null,
-      );
+        final aggregate = DealAggregate(
+          deal: deal,
+          purchase: purchase,
+          sale: null,
+        );
 
-      await tester.pumpWidget(createWidget(dealId: dealId, aggregate: aggregate));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          createWidget(dealId: dealId, aggregate: aggregate),
+        );
+        await tester.pumpAndSettle();
 
-      // Verify Header & Context Banner
-      expect(find.text('Deal: D-DSK-000001'), findsOneWidget);
-      expect(find.textContaining('Pending Sale: Purchase posted'), findsOneWidget);
-      expect(find.text('Finalize Sale'), findsOneWidget);
+        // Verify Header & Context Banner
+        expect(find.text('Deal: D-DSK-000001'), findsOneWidget);
+        expect(
+          find.textContaining('Pending Sale: Purchase posted'),
+          findsOneWidget,
+        );
+        expect(find.text('Finalize Sale'), findsOneWidget);
 
-      // Verify Tab 1: Financial Breakdown
-      expect(find.text('Purchase Cost Basis'), findsOneWidget);
-      expect(find.text('Rs 1,417,500.00'), findsWidgets);
-      // Hard Invariant: strictly NO fabricated sale revenue or profit
-      expect(find.text('Pending Finalization'), findsOneWidget);
-      expect(find.text('Pending Sale'), findsOneWidget);
+        // Verify Tab 1: Financial Breakdown
+        expect(find.text('Purchase Cost Basis'), findsOneWidget);
+        expect(find.text('Rs 1,417,500.00'), findsWidgets);
+        // Hard Invariant: strictly NO fabricated sale revenue or profit
+        expect(find.text('Pending Finalization'), findsOneWidget);
+        expect(find.text('Pending Sale'), findsOneWidget);
 
-      // Switch to Tab 2: Purchase & Sale
-      await tester.tap(find.text('Purchase & Sale'));
-      await tester.pumpAndSettle();
+        // Switch to Tab 2: Purchase & Sale
+        await tester.tap(find.text('Purchase & Sale'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Purchase Record (Inbound)'), findsOneWidget);
-      expect(find.text('Balochistan Mines Corp'), findsOneWidget);
-      expect(find.text('40.500 MT (40500 kg)'), findsOneWidget);
-      expect(find.text('Awaiting Customer Finalization'), findsOneWidget);
+        expect(find.text('Purchase Record (Inbound)'), findsOneWidget);
+        expect(find.text('Balochistan Mines Corp'), findsOneWidget);
+        expect(find.text('40.500 MT (40500 kg)'), findsOneWidget);
+        expect(find.text('Awaiting Customer Finalization'), findsOneWidget);
 
-      // Switch to Tab 3: Payments & Collections
-      await tester.tap(find.text('Payments & Collections'));
-      await tester.pumpAndSettle();
+        // Switch to Tab 3: Payments & Collections
+        await tester.tap(find.text('Payments & Collections'));
+        await tester.pumpAndSettle();
 
-      // Verify Acceptance Hard Rule Notice
-      expect(
-        find.textContaining('Customer collection status is determined exclusively from explicitly linked customer receipts and is NEVER inferred from supplier payments'),
-        findsOneWidget,
-      );
-      expect(find.text('Supplier Payable Position'), findsOneWidget);
-      expect(find.text('Customer Collection Position'), findsOneWidget);
+        // Verify Acceptance Hard Rule Notice
+        expect(
+          find.textContaining(
+            'Customer collection status is determined exclusively from explicitly linked customer receipts and is NEVER inferred from supplier payments',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Supplier Payable Position'), findsOneWidget);
+        expect(find.text('Customer Collection Position'), findsOneWidget);
 
-      // Switch to Tab 4: Operations & Logistics
-      await tester.tap(find.text('Operations & Logistics'));
-      await tester.pumpAndSettle();
+        // Switch to Tab 4: Operations & Logistics
+        await tester.tap(find.text('Operations & Logistics'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('TK-7744'), findsOneWidget);
-      expect(find.text('Gul Muhammad'), findsOneWidget);
-      expect(find.text('Pit 7 Chamalang'), findsOneWidget);
+        expect(find.text('TK-7744'), findsOneWidget);
+        expect(find.text('Gul Muhammad'), findsOneWidget);
+        expect(find.text('Pit 7 Chamalang'), findsOneWidget);
 
-      // Switch to Tab 5: Audit & System
-      await tester.tap(find.text('Audit & System'));
-      await tester.pumpAndSettle();
+        // Switch to Tab 5: Audit & System
+        await tester.tap(find.text('Audit & System'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Permanent Deal Display Number'), findsOneWidget);
-      expect(find.text('D-DSK-000001'), findsWidgets);
-      expect(find.text('Normal Active Deal'), findsOneWidget);
-    });
+        expect(find.text('Permanent Deal Display Number'), findsOneWidget);
+        expect(find.text('D-DSK-000001'), findsWidgets);
+        expect(find.text('Normal Active Deal'), findsOneWidget);
+      },
+    );
 
-    testWidgets('renders completed deal with finalized sale, revenue, COGS, gross margin, and delivery shortage',
-        (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders completed deal with finalized sale, revenue, COGS, gross margin, and delivery shortage',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final dealId = DealId('22222222-2222-4222-8222-222222222222');
-      final deal = Deal(
-        id: dealId,
-        dealerId: 'dealer-1',
-        dealNumber: 'D-DSK-000002',
-        devicePrefix: 'DSK',
-        localSequence: 2,
-        status: DealStatus.completed,
-        isReversed: false,
-        createdAt: DateTime(2026, 10, 25, 10, 0),
-        updatedAt: DateTime(2026, 10, 27, 14, 0),
-        closedAt: DateTime(2026, 10, 27, 14, 0),
-      );
+        final dealId = DealId('22222222-2222-4222-8222-222222222222');
+        final deal = Deal(
+          id: dealId,
+          dealerId: 'dealer-1',
+          dealNumber: 'D-DSK-000002',
+          devicePrefix: 'DSK',
+          localSequence: 2,
+          status: DealStatus.completed,
+          isReversed: false,
+          createdAt: DateTime(2026, 10, 25, 10, 0),
+          updatedAt: DateTime(2026, 10, 27, 14, 0),
+          closedAt: DateTime(2026, 10, 27, 14, 0),
+        );
 
-      final purchase = DealPurchase(
-        id: PurchaseId('55555555-5555-4555-8555-555555555552'),
-        dealId: dealId,
-        supplierPartyId: supplierParty.id,
-        truckId: truck.id,
-        driverId: driver.id,
-        purchaseDate: BusinessDate(2026, 10, 25),
-        purchasedWeight: WeightMt.fromMt(40.5),
-        ratePaisaPerMt: 3500000,
-        totalAmount: PkrAmount.fromRupees(1417500),
-        mineName: 'Pit 7 Chamalang',
-        status: 'posted',
-        createdAt: DateTime(2026, 10, 25, 10, 0),
-      );
+        final purchase = DealPurchase(
+          id: PurchaseId('55555555-5555-4555-8555-555555555552'),
+          dealId: dealId,
+          supplierPartyId: supplierParty.id,
+          truckId: truck.id,
+          driverId: driver.id,
+          purchaseDate: BusinessDate(2026, 10, 25),
+          purchasedWeight: WeightMt.fromMt(40.5),
+          ratePaisaPerMt: 3500000,
+          totalAmount: PkrAmount.fromRupees(1417500),
+          mineName: 'Pit 7 Chamalang',
+          status: 'posted',
+          createdAt: DateTime(2026, 10, 25, 10, 0),
+        );
 
-      final sale = DealSale(
-        id: SaleId('66666666-6666-4666-8666-666666666662'),
-        dealId: dealId,
-        customerPartyId: customerParty.id,
-        saleDate: BusinessDate(2026, 10, 27),
-        soldWeight: WeightMt.fromMt(40.2), // 300 kg shortage
-        ratePaisaPerMt: 4200000,
-        totalAmount: PkrAmount.fromRupees(1688400),
-        mineNo: 'Pit 4 Chamalang',
-        status: 'finalized',
-        paymentStatus: 'unpaid',
-        createdAt: DateTime(2026, 10, 27, 14, 0),
-      );
+        final sale = DealSale(
+          id: SaleId('66666666-6666-4666-8666-666666666662'),
+          dealId: dealId,
+          customerPartyId: customerParty.id,
+          saleDate: BusinessDate(2026, 10, 27),
+          soldWeight: WeightMt.fromMt(40.2), // 300 kg shortage
+          ratePaisaPerMt: 4200000,
+          totalAmount: PkrAmount.fromRupees(1688400),
+          mineNo: 'Pit 4 Chamalang',
+          status: 'finalized',
+          paymentStatus: 'unpaid',
+          createdAt: DateTime(2026, 10, 27, 14, 0),
+        );
 
-      final aggregate = DealAggregate(
-        deal: deal,
-        purchase: purchase,
-        sale: sale,
-      );
+        final aggregate = DealAggregate(
+          deal: deal,
+          purchase: purchase,
+          sale: sale,
+        );
 
-      await tester.pumpWidget(createWidget(dealId: dealId, aggregate: aggregate));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          createWidget(dealId: dealId, aggregate: aggregate),
+        );
+        await tester.pumpAndSettle();
 
-      // Verify Completed state context
-      expect(find.textContaining('Completed Deal: Customer sale finalized'), findsOneWidget);
-      // Finalize Sale button should not be present since already finalized
-      expect(find.text('Finalize Sale'), findsNothing);
+        // Verify Completed state context
+        expect(
+          find.textContaining('Completed Deal: Customer sale finalized'),
+          findsOneWidget,
+        );
+        // Finalize Sale button should not be present since already finalized
+        expect(find.text('Finalize Sale'), findsNothing);
 
-      // Verify Financial Breakdown Tab
-      expect(find.text('Rs 1,417,500.00'), findsWidgets); // Purchase Cost
-      expect(find.text('Rs 1,688,400.00'), findsWidgets); // Sales Revenue
-      expect(find.text('Rs 270,900.00'), findsOneWidget); // Gross Profit (1,688,400 - 1,417,500)
-      expect(find.text('Margin: 16.0%'), findsOneWidget);
+        // Verify Financial Breakdown Tab
+        expect(find.text('Rs 1,417,500.00'), findsWidgets); // Purchase Cost
+        expect(find.text('Rs 1,688,400.00'), findsWidgets); // Sales Revenue
+        expect(
+          find.text('Rs 270,900.00'),
+          findsOneWidget,
+        ); // Gross Profit (1,688,400 - 1,417,500)
+        expect(find.text('Margin: 16.0%'), findsOneWidget);
 
-      // Switch to Operations Tab to check Shortage
-      await tester.tap(find.text('Operations & Logistics'));
-      await tester.pumpAndSettle();
+        // Switch to Operations Tab to check Shortage
+        await tester.tap(find.text('Operations & Logistics'));
+        await tester.pumpAndSettle();
 
-      expect(find.textContaining('Transit Shortage: -0.300 MT (-300 kg)'), findsOneWidget);
-    });
+        expect(
+          find.textContaining('Transit Shortage: -0.300 MT (-300 kg)'),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('renders draft deal with edit draft action', (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
@@ -268,154 +298,186 @@ void main() {
         updatedAt: DateTime(2026, 10, 25, 10, 0),
       );
 
-      final aggregate = DealAggregate(
-        deal: deal,
-        purchase: null,
-        sale: null,
-      );
+      final aggregate = DealAggregate(deal: deal, purchase: null, sale: null);
 
-      await tester.pumpWidget(createWidget(dealId: dealId, aggregate: aggregate));
+      await tester.pumpWidget(
+        createWidget(dealId: dealId, aggregate: aggregate),
+      );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Draft State: Zero financial ledger postings'), findsOneWidget);
+      expect(
+        find.textContaining('Draft State: Zero financial ledger postings'),
+        findsOneWidget,
+      );
       expect(find.text('Edit Draft'), findsOneWidget);
     });
 
-    testWidgets('renders Payments & Collections tab with live settlement projection and actions (CT-046)',
-        (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders Payments & Collections tab with live settlement projection and actions (CT-046)',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final dealId = DealId('11111111-1111-4111-8111-111111111111');
-      final deal = Deal(
-        id: dealId,
-        dealerId: 'dealer-1',
-        dealNumber: 'D-DSK-000001',
-        devicePrefix: 'DSK',
-        localSequence: 1,
-        status: DealStatus.completed,
-        isReversed: false,
-        createdAt: DateTime(2026, 10, 25, 10, 0),
-        updatedAt: DateTime(2026, 10, 25, 12, 0),
-      );
+        final dealId = DealId('11111111-1111-4111-8111-111111111111');
+        final deal = Deal(
+          id: dealId,
+          dealerId: 'dealer-1',
+          dealNumber: 'D-DSK-000001',
+          devicePrefix: 'DSK',
+          localSequence: 1,
+          status: DealStatus.completed,
+          isReversed: false,
+          createdAt: DateTime(2026, 10, 25, 10, 0),
+          updatedAt: DateTime(2026, 10, 25, 12, 0),
+        );
 
-      final purchase = DealPurchase(
-        id: PurchaseId('55555555-5555-4555-8555-555555555551'),
-        dealId: dealId,
-        supplierPartyId: supplierParty.id,
-        purchaseDate: BusinessDate(2026, 10, 25),
-        purchasedWeight: WeightMt.fromMt(40.0),
-        ratePaisaPerMt: 2500000,
-        totalAmount: PkrAmount.fromRupees(1000000),
-        status: 'confirmed',
-        createdAt: DateTime(2026, 10, 25, 10, 0),
-      );
+        final purchase = DealPurchase(
+          id: PurchaseId('55555555-5555-4555-8555-555555555551'),
+          dealId: dealId,
+          supplierPartyId: supplierParty.id,
+          purchaseDate: BusinessDate(2026, 10, 25),
+          purchasedWeight: WeightMt.fromMt(40.0),
+          ratePaisaPerMt: 2500000,
+          totalAmount: PkrAmount.fromRupees(1000000),
+          status: 'confirmed',
+          createdAt: DateTime(2026, 10, 25, 10, 0),
+        );
 
-      final sale = DealSale(
-        id: SaleId('66666666-6666-4666-8666-666666666661'),
-        dealId: dealId,
-        customerPartyId: customerParty.id,
-        saleDate: BusinessDate(2026, 10, 25),
-        soldWeight: WeightMt.fromMt(40.0),
-        ratePaisaPerMt: 3750000,
-        totalAmount: PkrAmount.fromRupees(1500000),
-        paymentStatus: 'partial',
-        status: 'finalized',
-        createdAt: DateTime(2026, 10, 25, 12, 0),
-      );
+        final sale = DealSale(
+          id: SaleId('66666666-6666-4666-8666-666666666661'),
+          dealId: dealId,
+          customerPartyId: customerParty.id,
+          saleDate: BusinessDate(2026, 10, 25),
+          soldWeight: WeightMt.fromMt(40.0),
+          ratePaisaPerMt: 3750000,
+          totalAmount: PkrAmount.fromRupees(1500000),
+          paymentStatus: 'partial',
+          status: 'finalized',
+          createdAt: DateTime(2026, 10, 25, 12, 0),
+        );
 
-      final aggregate = DealAggregate(
-        deal: deal,
-        purchase: purchase,
-        sale: sale,
-      );
+        final aggregate = DealAggregate(
+          deal: deal,
+          purchase: purchase,
+          sale: sale,
+        );
 
-      final settlement = DealSettlementProjection(
-        dealId: dealId,
-        purchasePayable: PkrAmount.fromRupees(1000000),
-        supplierPaidAmount: PkrAmount.fromRupees(400000),
-        supplierPaymentStatus: DealPaymentStatus.partial,
-        saleReceivable: PkrAmount.fromRupees(1500000),
-        customerCollectedAmount: PkrAmount.fromRupees(500000),
-        customerCollectionStatus: DealPaymentStatus.partial,
-      );
+        final settlement = DealSettlementProjection(
+          dealId: dealId,
+          purchasePayable: PkrAmount.fromRupees(1000000),
+          supplierPaidAmount: PkrAmount.fromRupees(400000),
+          supplierPaymentStatus: DealPaymentStatus.partial,
+          saleReceivable: PkrAmount.fromRupees(1500000),
+          customerCollectedAmount: PkrAmount.fromRupees(500000),
+          customerCollectionStatus: DealPaymentStatus.partial,
+        );
 
-      await tester.pumpWidget(createWidget(dealId: dealId, aggregate: aggregate, settlement: settlement));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          createWidget(
+            dealId: dealId,
+            aggregate: aggregate,
+            settlement: settlement,
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // Tap on Tab 3: Payments & Collections
-      await tester.tap(find.text('Payments & Collections'));
-      await tester.pumpAndSettle();
+        // Tap on Tab 3: Payments & Collections
+        await tester.tap(find.text('Payments & Collections'));
+        await tester.pumpAndSettle();
 
-      // Verify invariant banner
-      expect(find.textContaining('Independent Ledger Invariant'), findsOneWidget);
+        // Verify invariant banner
+        expect(
+          find.textContaining('Independent Ledger Invariant'),
+          findsOneWidget,
+        );
 
-      // Verify Supplier Payable Position
-      expect(find.text('Supplier Payable Position'), findsOneWidget);
-      expect(find.text('Make Payment to Supplier'), findsOneWidget);
+        // Verify Supplier Payable Position
+        expect(find.text('Supplier Payable Position'), findsOneWidget);
+        expect(find.text('Make Payment to Supplier'), findsOneWidget);
 
-      // Verify Customer Collection Position
-      expect(find.text('Customer Collection Position'), findsOneWidget);
-      expect(find.text('Receive Customer Payment'), findsOneWidget);
+        // Verify Customer Collection Position
+        expect(find.text('Customer Collection Position'), findsOneWidget);
+        expect(find.text('Receive Customer Payment'), findsOneWidget);
 
-      // Verify projected amounts
-      expect(find.text(PkrAmount.fromRupees(400000).format()), findsOneWidget); // Linked Payments Made
-      expect(find.text(PkrAmount.fromRupees(600000).format()), findsOneWidget); // Outstanding Supplier Balance
-      expect(find.text(PkrAmount.fromRupees(500000).format()), findsOneWidget); // Linked Receipts Collected
-      expect(find.text(PkrAmount.fromRupees(1000000).format()), findsNWidgets(2)); // Total purchase payable & Outstanding customer receivable
-    });
+        // Verify projected amounts
+        expect(
+          find.text(PkrAmount.fromRupees(400000).format()),
+          findsOneWidget,
+        ); // Linked Payments Made
+        expect(
+          find.text(PkrAmount.fromRupees(600000).format()),
+          findsOneWidget,
+        ); // Outstanding Supplier Balance
+        expect(
+          find.text(PkrAmount.fromRupees(500000).format()),
+          findsOneWidget,
+        ); // Linked Receipts Collected
+        expect(
+          find.text(PkrAmount.fromRupees(1000000).format()),
+          findsNWidgets(2),
+        ); // Total purchase payable & Outstanding customer receivable
+      },
+    );
 
-    testWidgets('renders Operations tab with destination delivery confirmation card (CT-062)',
-        (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders Operations tab with destination delivery confirmation card (CT-062)',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final dealId = DealId('11111111-1111-4111-8111-111111111111');
-      final deal = Deal(
-        id: dealId,
-        dealerId: 'dealer-1',
-        dealNumber: 'D-DSK-000001',
-        devicePrefix: 'DSK',
-        localSequence: 1,
-        status: DealStatus.pendingSale,
-        isReversed: false,
-        createdAt: DateTime(2026, 10, 25, 10, 0),
-        updatedAt: DateTime(2026, 10, 25, 10, 30),
-      );
+        final dealId = DealId('11111111-1111-4111-8111-111111111111');
+        final deal = Deal(
+          id: dealId,
+          dealerId: 'dealer-1',
+          dealNumber: 'D-DSK-000001',
+          devicePrefix: 'DSK',
+          localSequence: 1,
+          status: DealStatus.pendingSale,
+          isReversed: false,
+          createdAt: DateTime(2026, 10, 25, 10, 0),
+          updatedAt: DateTime(2026, 10, 25, 10, 30),
+        );
 
-      final purchase = DealPurchase(
-        id: PurchaseId('55555555-5555-4555-8555-555555555551'),
-        dealId: dealId,
-        supplierPartyId: supplierParty.id,
-        truckId: truck.id,
-        driverId: driver.id,
-        purchaseDate: const BusinessDate(2026, 10, 25),
-        purchasedWeight: WeightMt.fromMt(40.5),
-        ratePaisaPerMt: 3500000,
-        totalAmount: PkrAmount.fromRupees(1417500),
-        mineName: 'Pit 7 Chamalang',
-        status: 'posted',
-        createdAt: DateTime(2026, 10, 25, 10, 0),
-      );
+        final purchase = DealPurchase(
+          id: PurchaseId('55555555-5555-4555-8555-555555555551'),
+          dealId: dealId,
+          supplierPartyId: supplierParty.id,
+          truckId: truck.id,
+          driverId: driver.id,
+          purchaseDate: const BusinessDate(2026, 10, 25),
+          purchasedWeight: WeightMt.fromMt(40.5),
+          ratePaisaPerMt: 3500000,
+          totalAmount: PkrAmount.fromRupees(1417500),
+          mineName: 'Pit 7 Chamalang',
+          status: 'posted',
+          createdAt: DateTime(2026, 10, 25, 10, 0),
+        );
 
-      final aggregate = DealAggregate(deal: deal, purchase: purchase, sale: null);
+        final aggregate = DealAggregate(
+          deal: deal,
+          purchase: purchase,
+          sale: null,
+        );
 
-      await tester.pumpWidget(createWidget(
-        dealId: dealId,
-        aggregate: aggregate,
-      ));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          createWidget(dealId: dealId, aggregate: aggregate),
+        );
+        await tester.pumpAndSettle();
 
-      // Switch to Operations & Logistics tab
-      await tester.tap(find.text('Operations & Logistics'));
-      await tester.pumpAndSettle();
+        // Switch to Operations & Logistics tab
+        await tester.tap(find.text('Operations & Logistics'));
+        await tester.pumpAndSettle();
 
-      // Check Destination Delivery Confirmation Card
-      expect(find.text('Destination Delivery Confirmation'), findsOneWidget);
-      expect(find.text('Awaiting Destination Delivery Confirmation'), findsOneWidget);
-      expect(find.text('Confirm Delivery'), findsOneWidget);
-    });
+        // Check Destination Delivery Confirmation Card
+        expect(find.text('Destination Delivery Confirmation'), findsOneWidget);
+        expect(
+          find.text('Awaiting Destination Delivery Confirmation'),
+          findsOneWidget,
+        );
+        expect(find.text('Confirm Delivery'), findsOneWidget);
+      },
+    );
   });
 }

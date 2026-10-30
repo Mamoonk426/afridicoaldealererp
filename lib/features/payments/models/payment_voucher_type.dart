@@ -12,8 +12,14 @@ enum PaymentVoucherType {
 
   static PaymentVoucherType parse(String value) {
     return PaymentVoucherType.values.firstWhere(
-      (e) => e.dbValue.toLowerCase() == value.toLowerCase() || e.name.toLowerCase() == value.toLowerCase(),
-      orElse: () => throw ArgumentError.value(value, 'PaymentVoucherType', 'Unknown voucher type: $value'),
+      (e) =>
+          e.dbValue.toLowerCase() == value.toLowerCase() ||
+          e.name.toLowerCase() == value.toLowerCase(),
+      orElse: () => throw ArgumentError.value(
+        value,
+        'PaymentVoucherType',
+        'Unknown voucher type: $value',
+      ),
     );
   }
 }

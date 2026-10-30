@@ -32,7 +32,9 @@ void main() {
       final now = DateTime.now();
 
       // Pre-create party in database
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: partyId.value,
               dealerId: 'dealer-1',
@@ -76,7 +78,9 @@ void main() {
           'amountPaisa': 147000000,
         },
         action: (ctx) async {
-          await ctx.db.into(ctx.db.deals).insert(
+          await ctx.db
+              .into(ctx.db.deals)
+              .insert(
                 DealsCompanion.insert(
                   id: dealId.value,
                   dealerId: 'dealer-1',
@@ -89,7 +93,9 @@ void main() {
                 ),
               );
 
-          await ctx.db.into(ctx.db.purchases).insert(
+          await ctx.db
+              .into(ctx.db.purchases)
+              .insert(
                 PurchasesCompanion.insert(
                   id: ctx.uuidService.generate(),
                   dealId: dealId.value,
@@ -110,16 +116,22 @@ void main() {
       expect(returnedDealNumber, 'D-DSK-000001');
 
       // 1. Verify Deal was committed
-      final deal = await (db.select(db.deals)..where((tbl) => tbl.id.equals(dealId.value))).getSingle();
+      final deal = await (db.select(
+        db.deals,
+      )..where((tbl) => tbl.id.equals(dealId.value))).getSingle();
       expect(deal.dealNumber, 'D-DSK-000001');
       expect(deal.status, 'pending_sale');
 
       // 2. Verify Journal entry and lines were committed with matching operation_id
-      final je = await (db.select(db.journalEntries)..where((tbl) => tbl.operationId.equals(opId.value))).getSingle();
+      final je = await (db.select(
+        db.journalEntries,
+      )..where((tbl) => tbl.operationId.equals(opId.value))).getSingle();
       expect(je.operationId, opId.value);
       expect(je.accountingDate, '2026-10-27');
 
-      final lines = await (db.select(db.journalLines)..where((tbl) => tbl.entryId.equals(je.id))).get();
+      final lines = await (db.select(
+        db.journalLines,
+      )..where((tbl) => tbl.entryId.equals(je.id))).get();
       expect(lines.length, 2);
       expect(lines[0].debitPaisa, 147000000);
       expect(lines[0].creditPaisa, 0);
@@ -127,14 +139,18 @@ void main() {
       expect(lines[1].creditPaisa, 147000000);
 
       // 3. Verify Sync Outbox was committed with matching operation_id
-      final outbox = await (db.select(db.syncOutbox)..where((tbl) => tbl.operationId.equals(opId.value))).getSingle();
+      final outbox = await (db.select(
+        db.syncOutbox,
+      )..where((tbl) => tbl.operationId.equals(opId.value))).getSingle();
       expect(outbox.aggregateType, 'DEAL');
       expect(outbox.aggregateId, dealId.value);
       expect(outbox.eventType, 'DEAL_PURCHASE_CONFIRMED');
       expect(outbox.status, 'pending');
 
       // 4. Verify Inbox Dedup was committed with matching operation_id
-      final dedup = await (db.select(db.inboxDedup)..where((tbl) => tbl.operationId.equals(opId.value))).getSingle();
+      final dedup = await (db.select(
+        db.inboxDedup,
+      )..where((tbl) => tbl.operationId.equals(opId.value))).getSingle();
       expect(dedup.operationId, opId.value);
     });
 
@@ -159,49 +175,58 @@ void main() {
       );
 
       // Attempt command that throws halfway through
-      expect(
-        () async {
-          await uow.executeCommand<void>(
-            operationId: opId,
-            aggregateType: 'DEAL',
-            aggregateId: dealId.value,
-            eventType: 'DEAL_PURCHASE_CONFIRMED',
-            journalEntry: journal,
-            payload: {'dealId': dealId.value},
-            action: (ctx) async {
-              // Write a row
-              await ctx.db.into(ctx.db.deals).insert(
-                    DealsCompanion.insert(
-                      id: dealId.value,
-                      dealerId: 'dealer-1',
-                      dealNumber: 'D-DSK-000002',
-                      devicePrefix: 'DSK',
-                      localSequence: 2,
-                      status: 'pending_sale',
-                      createdAt: now,
-                      updatedAt: now,
-                    ),
-                  );
+      expect(() async {
+        await uow.executeCommand<void>(
+          operationId: opId,
+          aggregateType: 'DEAL',
+          aggregateId: dealId.value,
+          eventType: 'DEAL_PURCHASE_CONFIRMED',
+          journalEntry: journal,
+          payload: {'dealId': dealId.value},
+          action: (ctx) async {
+            // Write a row
+            await ctx.db
+                .into(ctx.db.deals)
+                .insert(
+                  DealsCompanion.insert(
+                    id: dealId.value,
+                    dealerId: 'dealer-1',
+                    dealNumber: 'D-DSK-000002',
+                    devicePrefix: 'DSK',
+                    localSequence: 2,
+                    status: 'pending_sale',
+                    createdAt: now,
+                    updatedAt: now,
+                  ),
+                );
 
-              // Force failure
-              throw const FormatException('Simulated crash during write operation');
-            },
-          );
-        },
-        throwsA(isA<FormatException>()),
-      );
+            // Force failure
+            throw const FormatException(
+              'Simulated crash during write operation',
+            );
+          },
+        );
+      }, throwsA(isA<FormatException>()));
 
       // Verify that NO partial state exists anywhere in the database
-      final deals = await (db.select(db.deals)..where((tbl) => tbl.id.equals(dealId.value))).get();
+      final deals = await (db.select(
+        db.deals,
+      )..where((tbl) => tbl.id.equals(dealId.value))).get();
       expect(deals, isEmpty);
 
-      final journalEntries = await (db.select(db.journalEntries)..where((tbl) => tbl.operationId.equals(opId.value))).get();
+      final journalEntries = await (db.select(
+        db.journalEntries,
+      )..where((tbl) => tbl.operationId.equals(opId.value))).get();
       expect(journalEntries, isEmpty);
 
-      final outboxEntries = await (db.select(db.syncOutbox)..where((tbl) => tbl.operationId.equals(opId.value))).get();
+      final outboxEntries = await (db.select(
+        db.syncOutbox,
+      )..where((tbl) => tbl.operationId.equals(opId.value))).get();
       expect(outboxEntries, isEmpty);
 
-      final dedupEntries = await (db.select(db.inboxDedup)..where((tbl) => tbl.operationId.equals(opId.value))).get();
+      final dedupEntries = await (db.select(
+        db.inboxDedup,
+      )..where((tbl) => tbl.operationId.equals(opId.value))).get();
       expect(dedupEntries, isEmpty);
     });
 
@@ -222,20 +247,17 @@ void main() {
         ],
       );
 
-      expect(
-        () async {
-          await uow.executeCommand<void>(
-            operationId: opId,
-            aggregateType: 'EXPENSE',
-            aggregateId: 'exp-1',
-            eventType: 'EXPENSE_POSTED',
-            journalEntry: unbalancedJournal,
-            payload: {},
-            action: (ctx) async {},
-          );
-        },
-        throwsA(isA<UnbalancedJournalException>()),
-      );
+      expect(() async {
+        await uow.executeCommand<void>(
+          operationId: opId,
+          aggregateType: 'EXPENSE',
+          aggregateId: 'exp-1',
+          eventType: 'EXPENSE_POSTED',
+          journalEntry: unbalancedJournal,
+          payload: {},
+          action: (ctx) async {},
+        );
+      }, throwsA(isA<UnbalancedJournalException>()));
     });
 
     test('duplicate operation execution is blocked idempotently', () async {
@@ -252,19 +274,16 @@ void main() {
       );
 
       // Second run with the same OperationId is rejected
-      expect(
-        () async {
-          await uow.executeCommand<void>(
-            operationId: opId,
-            aggregateType: 'EXPENSE',
-            aggregateId: 'exp-1',
-            eventType: 'EXPENSE_POSTED',
-            payload: {},
-            action: (ctx) async {},
-          );
-        },
-        throwsA(isA<DuplicateOperationException>()),
-      );
+      expect(() async {
+        await uow.executeCommand<void>(
+          operationId: opId,
+          aggregateType: 'EXPENSE',
+          aggregateId: 'exp-1',
+          eventType: 'EXPENSE_POSTED',
+          payload: {},
+          action: (ctx) async {},
+        );
+      }, throwsA(isA<DuplicateOperationException>()));
     });
   });
 }

@@ -14,70 +14,191 @@ class TrucksDriversScreen extends ConsumerWidget {
       length: 2,
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(ErpSpacing.page),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Trucks & Drivers', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-              SizedBox(height: 4),
-              Text('Reusable transport records for purchases and dispatches.', style: TextStyle(color: ErpColors.muted)),
-            ])),
-            ElevatedButton.icon(onPressed: () => _showCreateTruck(context, ref), icon: const Icon(LucideIcons.plus, size: 16), label: const Text('Add Truck')),
-            const SizedBox(width: 10),
-            OutlinedButton.icon(onPressed: () => _showCreateDriver(context, ref), icon: const Icon(LucideIcons.userPlus, size: 16), label: const Text('Add Driver')),
-          ]),
-          const SizedBox(height: 20),
-          Card(child: Column(children: [
-            const TabBar(tabs: [Tab(text: 'Trucks'), Tab(text: 'Drivers')]),
-            SizedBox(height: 420, child: TabBarView(children: [
-              _TruckList(onEdit: _editTruck, onDelete: _deleteTruck),
-              _DriverList(onEdit: _editDriver, onDelete: _deleteDriver),
-            ])),
-          ])),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Trucks & Drivers',
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Reusable transport records for purchases and dispatches.',
+                        style: TextStyle(color: ErpColors.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () => _showCreateTruck(context, ref),
+                  icon: const Icon(LucideIcons.plus, size: 16),
+                  label: const Text('Add Truck'),
+                ),
+                const SizedBox(width: 10),
+                OutlinedButton.icon(
+                  onPressed: () => _showCreateDriver(context, ref),
+                  icon: const Icon(LucideIcons.userPlus, size: 16),
+                  label: const Text('Add Driver'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Card(
+              child: Column(
+                children: [
+                  const TabBar(
+                    tabs: [
+                      Tab(text: 'Trucks'),
+                      Tab(text: 'Drivers'),
+                    ],
+                  ),
+                  SizedBox(
+                    height: 420,
+                    child: TabBarView(
+                      children: [
+                        _TruckList(onEdit: _editTruck, onDelete: _deleteTruck),
+                        _DriverList(
+                          onEdit: _editDriver,
+                          onDelete: _deleteDriver,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Future<void> _showCreateTruck(BuildContext context, WidgetRef ref) async {
-    final values = await _textDialog(context, title: 'Add Truck', fields: const [('Plate number', true), ('Notes', false)]);
+    final values = await _textDialog(
+      context,
+      title: 'Add Truck',
+      fields: const [('Plate number', true), ('Notes', false)],
+    );
     if (values == null) return;
     try {
-      await ref.read(truckDriverServiceProvider).createTruck(plateNumber: values[0], notes: values[1]);
+      await ref
+          .read(truckDriverServiceProvider)
+          .createTruck(plateNumber: values[0], notes: values[1]);
     } catch (e) {
       if (context.mounted) _error(context, e);
     }
   }
 
   Future<void> _showCreateDriver(BuildContext context, WidgetRef ref) async {
-    final values = await _textDialog(context, title: 'Add Driver', fields: const [('Name', true), ('Phone', false), ('CNIC', false), ('Notes', false)]);
+    final values = await _textDialog(
+      context,
+      title: 'Add Driver',
+      fields: const [
+        ('Name', true),
+        ('Phone', false),
+        ('CNIC', false),
+        ('Notes', false),
+      ],
+    );
     if (values == null) return;
     try {
-      await ref.read(truckDriverServiceProvider).createDriver(name: values[0], phone: values[1], cnic: values[2], notes: values[3]);
+      await ref
+          .read(truckDriverServiceProvider)
+          .createDriver(
+            name: values[0],
+            phone: values[1],
+            cnic: values[2],
+            notes: values[3],
+          );
     } catch (e) {
       if (context.mounted) _error(context, e);
     }
   }
 
-  Future<void> _editTruck(BuildContext context, WidgetRef ref, Truck truck) async {
-    final values = await _textDialog(context, title: 'Edit Truck', fields: const [('Plate number', true), ('Notes', false)], initialValues: [truck.plateNumber, truck.notes ?? '']);
+  Future<void> _editTruck(
+    BuildContext context,
+    WidgetRef ref,
+    Truck truck,
+  ) async {
+    final values = await _textDialog(
+      context,
+      title: 'Edit Truck',
+      fields: const [('Plate number', true), ('Notes', false)],
+      initialValues: [truck.plateNumber, truck.notes ?? ''],
+    );
     if (values == null) return;
-    try { await ref.read(truckDriverServiceProvider).updateTruck(id: truck.id, plateNumber: values[0], notes: values[1]); } catch (e) { if (context.mounted) _error(context, e); }
+    try {
+      await ref
+          .read(truckDriverServiceProvider)
+          .updateTruck(id: truck.id, plateNumber: values[0], notes: values[1]);
+    } catch (e) {
+      if (context.mounted) _error(context, e);
+    }
   }
 
-  Future<void> _editDriver(BuildContext context, WidgetRef ref, Driver driver) async {
-    final values = await _textDialog(context, title: 'Edit Driver', fields: const [('Name', true), ('Phone', false), ('CNIC', false), ('Notes', false)], initialValues: [driver.name, driver.phone ?? '', driver.cnic ?? '', driver.notes ?? '']);
+  Future<void> _editDriver(
+    BuildContext context,
+    WidgetRef ref,
+    Driver driver,
+  ) async {
+    final values = await _textDialog(
+      context,
+      title: 'Edit Driver',
+      fields: const [
+        ('Name', true),
+        ('Phone', false),
+        ('CNIC', false),
+        ('Notes', false),
+      ],
+      initialValues: [
+        driver.name,
+        driver.phone ?? '',
+        driver.cnic ?? '',
+        driver.notes ?? '',
+      ],
+    );
     if (values == null) return;
-    try { await ref.read(truckDriverServiceProvider).updateDriver(id: driver.id, name: values[0], phone: values[1], cnic: values[2], notes: values[3]); } catch (e) { if (context.mounted) _error(context, e); }
+    try {
+      await ref
+          .read(truckDriverServiceProvider)
+          .updateDriver(
+            id: driver.id,
+            name: values[0],
+            phone: values[1],
+            cnic: values[2],
+            notes: values[3],
+          );
+    } catch (e) {
+      if (context.mounted) _error(context, e);
+    }
   }
 
-  Future<void> _deleteTruck(BuildContext context, WidgetRef ref, Truck truck) async {
+  Future<void> _deleteTruck(
+    BuildContext context,
+    WidgetRef ref,
+    Truck truck,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Truck?'),
-        content: Text('Are you sure you want to delete truck "${truck.plateNumber}"? This cannot be undone.'),
+        content: Text(
+          'Are you sure you want to delete truck "${truck.plateNumber}"? This cannot be undone.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: ErpColors.error),
             onPressed: () => Navigator.pop(ctx, true),
@@ -91,7 +212,10 @@ class TrucksDriversScreen extends ConsumerWidget {
       await ref.read(truckDriverServiceProvider).deleteTruck(truck.id);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Truck deleted successfully.'), backgroundColor: ErpColors.success),
+          const SnackBar(
+            content: Text('Truck deleted successfully.'),
+            backgroundColor: ErpColors.success,
+          ),
         );
       }
     } catch (e) {
@@ -99,14 +223,23 @@ class TrucksDriversScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _deleteDriver(BuildContext context, WidgetRef ref, Driver driver) async {
+  Future<void> _deleteDriver(
+    BuildContext context,
+    WidgetRef ref,
+    Driver driver,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Driver?'),
-        content: Text('Are you sure you want to delete driver "${driver.name}"? This cannot be undone.'),
+        content: Text(
+          'Are you sure you want to delete driver "${driver.name}"? This cannot be undone.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: ErpColors.error),
             onPressed: () => Navigator.pop(ctx, true),
@@ -120,7 +253,10 @@ class TrucksDriversScreen extends ConsumerWidget {
       await ref.read(truckDriverServiceProvider).deleteDriver(driver.id);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Driver deleted successfully.'), backgroundColor: ErpColors.success),
+          const SnackBar(
+            content: Text('Driver deleted successfully.'),
+            backgroundColor: ErpColors.success,
+          ),
         );
       }
     } catch (e) {
@@ -135,21 +271,56 @@ class _TruckList extends ConsumerWidget {
   final Future<void> Function(BuildContext, WidgetRef, Truck) onDelete;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref.watch(trucksStreamProvider).when(
+  Widget build(BuildContext context, WidgetRef ref) => ref
+      .watch(trucksStreamProvider)
+      .when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Unable to load trucks: $e')),
-        data: (items) => items.isEmpty ? const Center(child: Text('No trucks configured.')) : ListView(
-              children: items.map((truck) => ListTile(
-                leading: const Icon(LucideIcons.truck), title: Text(truck.plateNumber), subtitle: Text(truck.notes ?? 'No notes'),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(tooltip: 'Edit', icon: const Icon(LucideIcons.pencil, size: 18), onPressed: () => onEdit(context, ref, truck)),
-                  IconButton(tooltip: 'Archive', icon: const Icon(LucideIcons.archive, size: 18), onPressed: () async {
-                    try { await ref.read(truckDriverServiceProvider).archiveTruck(truck.id); } catch (e) { if (context.mounted) _error(context, e); }
-                  }),
-                  IconButton(tooltip: 'Delete', icon: const Icon(LucideIcons.trash2, size: 18, color: ErpColors.error), onPressed: () => onDelete(context, ref, truck)),
-                ]),
-              )).toList(),
-            ),
+        data: (items) => items.isEmpty
+            ? const Center(child: Text('No trucks configured.'))
+            : ListView(
+                children: items
+                    .map(
+                      (truck) => ListTile(
+                        leading: const Icon(LucideIcons.truck),
+                        title: Text(truck.plateNumber),
+                        subtitle: Text(truck.notes ?? 'No notes'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'Edit',
+                              icon: const Icon(LucideIcons.pencil, size: 18),
+                              onPressed: () => onEdit(context, ref, truck),
+                            ),
+                            IconButton(
+                              tooltip: 'Archive',
+                              icon: const Icon(LucideIcons.archive, size: 18),
+                              onPressed: () async {
+                                try {
+                                  await ref
+                                      .read(truckDriverServiceProvider)
+                                      .archiveTruck(truck.id);
+                                } catch (e) {
+                                  if (context.mounted) _error(context, e);
+                                }
+                              },
+                            ),
+                            IconButton(
+                              tooltip: 'Delete',
+                              icon: const Icon(
+                                LucideIcons.trash2,
+                                size: 18,
+                                color: ErpColors.error,
+                              ),
+                              onPressed: () => onDelete(context, ref, truck),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
       );
 }
 
@@ -159,21 +330,56 @@ class _DriverList extends ConsumerWidget {
   final Future<void> Function(BuildContext, WidgetRef, Driver) onDelete;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref.watch(driversStreamProvider).when(
+  Widget build(BuildContext context, WidgetRef ref) => ref
+      .watch(driversStreamProvider)
+      .when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Unable to load drivers: $e')),
-        data: (items) => items.isEmpty ? const Center(child: Text('No drivers configured.')) : ListView(
-              children: items.map((driver) => ListTile(
-                leading: const Icon(LucideIcons.userRound), title: Text(driver.name), subtitle: Text(driver.phone ?? 'No phone'),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(tooltip: 'Edit', icon: const Icon(LucideIcons.pencil, size: 18), onPressed: () => onEdit(context, ref, driver)),
-                  IconButton(tooltip: 'Archive', icon: const Icon(LucideIcons.archive, size: 18), onPressed: () async {
-                    try { await ref.read(truckDriverServiceProvider).archiveDriver(driver.id); } catch (e) { if (context.mounted) _error(context, e); }
-                  }),
-                  IconButton(tooltip: 'Delete', icon: const Icon(LucideIcons.trash2, size: 18, color: ErpColors.error), onPressed: () => onDelete(context, ref, driver)),
-                ]),
-              )).toList(),
-            ),
+        data: (items) => items.isEmpty
+            ? const Center(child: Text('No drivers configured.'))
+            : ListView(
+                children: items
+                    .map(
+                      (driver) => ListTile(
+                        leading: const Icon(LucideIcons.userRound),
+                        title: Text(driver.name),
+                        subtitle: Text(driver.phone ?? 'No phone'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'Edit',
+                              icon: const Icon(LucideIcons.pencil, size: 18),
+                              onPressed: () => onEdit(context, ref, driver),
+                            ),
+                            IconButton(
+                              tooltip: 'Archive',
+                              icon: const Icon(LucideIcons.archive, size: 18),
+                              onPressed: () async {
+                                try {
+                                  await ref
+                                      .read(truckDriverServiceProvider)
+                                      .archiveDriver(driver.id);
+                                } catch (e) {
+                                  if (context.mounted) _error(context, e);
+                                }
+                              },
+                            ),
+                            IconButton(
+                              tooltip: 'Delete',
+                              icon: const Icon(
+                                LucideIcons.trash2,
+                                size: 18,
+                                color: ErpColors.error,
+                              ),
+                              onPressed: () => onDelete(context, ref, driver),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
       );
 }
 
@@ -216,7 +422,11 @@ class _TextEntryDialogState extends State<_TextEntryDialog> {
     super.initState();
     _controllers = widget.fields.map((_) => TextEditingController()).toList();
     if (widget.initialValues != null) {
-      for (var i = 0; i < _controllers.length && i < widget.initialValues!.length; i++) {
+      for (
+        var i = 0;
+        i < _controllers.length && i < widget.initialValues!.length;
+        i++
+      ) {
         _controllers[i].text = widget.initialValues![i];
       }
     }
@@ -258,7 +468,9 @@ class _TextEntryDialogState extends State<_TextEntryDialog> {
         ),
         ElevatedButton(
           onPressed: () {
-            if (widget.fields.asMap().entries.any((e) => e.value.$2 && _controllers[e.key].text.trim().isEmpty)) {
+            if (widget.fields.asMap().entries.any(
+              (e) => e.value.$2 && _controllers[e.key].text.trim().isEmpty,
+            )) {
               return;
             }
             Navigator.pop(context, _controllers.map((c) => c.text).toList());
@@ -270,4 +482,10 @@ class _TextEntryDialogState extends State<_TextEntryDialog> {
   }
 }
 
-void _error(BuildContext context, Object error) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString()), backgroundColor: ErpColors.error));
+void _error(BuildContext context, Object error) => ScaffoldMessenger.of(context)
+    .showSnackBar(
+      SnackBar(
+        content: Text(error.toString()),
+        backgroundColor: ErpColors.error,
+      ),
+    );

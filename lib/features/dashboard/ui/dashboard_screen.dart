@@ -30,16 +30,25 @@ class DashboardScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: ErpColors.amberSurface,
                     borderRadius: BorderRadius.circular(ErpRadii.control),
-                    border: Border.all(color: ErpColors.amber.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: ErpColors.amber.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(LucideIcons.calendar, size: 14, color: ErpColors.amberDark),
+                      Icon(
+                        LucideIcons.calendar,
+                        size: 14,
+                        color: ErpColors.amberDark,
+                      ),
                       SizedBox(width: 6),
                       Flexible(
                         child: Text(
@@ -79,16 +88,25 @@ class DashboardScreen extends StatelessWidget {
                 ),
                 const SizedBox(width: 16),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: ErpColors.amberSurface,
                     borderRadius: BorderRadius.circular(ErpRadii.control),
-                    border: Border.all(color: ErpColors.amber.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: ErpColors.amber.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(LucideIcons.calendar, size: 14, color: ErpColors.amberDark),
+                      Icon(
+                        LucideIcons.calendar,
+                        size: 14,
+                        color: ErpColors.amberDark,
+                      ),
                       SizedBox(width: 6),
                       Flexible(
                         child: Text(
@@ -169,7 +187,11 @@ class DashboardScreen extends StatelessWidget {
                           color: ErpColors.surfaceLow,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(LucideIcons.activity, color: ErpColors.amber, size: 20),
+                        child: const Icon(
+                          LucideIcons.activity,
+                          color: ErpColors.amber,
+                          size: 20,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       const Expanded(
@@ -197,7 +219,11 @@ class DashboardScreen extends StatelessWidget {
                     ),
                     child: Column(
                       children: [
-                        const Icon(LucideIcons.folderOpen, size: 40, color: ErpColors.muted),
+                        const Icon(
+                          LucideIcons.folderOpen,
+                          size: 40,
+                          color: ErpColors.muted,
+                        ),
                         const SizedBox(height: 12),
                         const Text(
                           'No coal transactions recorded yet',
@@ -210,7 +236,10 @@ class DashboardScreen extends StatelessWidget {
                         const SizedBox(height: 4),
                         const Text(
                           'Create a new coal deal to record your first purchase position.',
-                          style: TextStyle(fontSize: 13, color: ErpColors.muted),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: ErpColors.muted,
+                          ),
                         ),
                       ],
                     ),
@@ -284,10 +313,7 @@ class _KpiCard extends StatelessWidget {
             ),
             Text(
               subtitle,
-              style: const TextStyle(
-                fontSize: 12,
-                color: ErpColors.muted,
-              ),
+              style: const TextStyle(fontSize: 12, color: ErpColors.muted),
             ),
           ],
         ),

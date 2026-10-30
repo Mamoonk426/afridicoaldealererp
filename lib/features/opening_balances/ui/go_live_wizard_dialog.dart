@@ -48,8 +48,10 @@ class _InventoryLotForm {
     rateController.dispose();
   }
 
-  WeightMt get weight => WeightMt.fromMt(double.tryParse(weightController.text.trim()) ?? 0.0);
-  RatePerMt get rate => RatePerMt.fromRupees(double.tryParse(rateController.text.trim()) ?? 0.0);
+  WeightMt get weight =>
+      WeightMt.fromMt(double.tryParse(weightController.text.trim()) ?? 0.0);
+  RatePerMt get rate =>
+      RatePerMt.fromRupees(double.tryParse(rateController.text.trim()) ?? 0.0);
   PkrAmount get costBasis => PkrAmount.fromRupees(weight.inMt * rate.inRupees);
 }
 
@@ -62,7 +64,8 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
 
   // Step 3: Party balances
   final Map<String, TextEditingController> _partyControllers = {};
-  final Map<String, bool> _partyIsReceivable = {}; // true = Receivable (+), false = Payable (-)
+  final Map<String, bool> _partyIsReceivable =
+      {}; // true = Receivable (+), false = Payable (-)
 
   // Step 4: Inventory lots
   final List<_InventoryLotForm> _inventoryLots = [];
@@ -100,7 +103,8 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
 
   void _addInventoryLot() {
     final lot = _InventoryLotForm();
-    lot.dealNumberController.text = 'D-OPEN-${(_inventoryLots.length + 1).toString().padLeft(3, '0')}';
+    lot.dealNumberController.text =
+        'D-OPEN-${(_inventoryLots.length + 1).toString().padLeft(3, '0')}';
     lot.weightController.addListener(() => setState(() {}));
     lot.rateController.addListener(() => setState(() {}));
     setState(() {
@@ -157,7 +161,10 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
     return PkrAmount.fromRupees(sum);
   }
 
-  Future<void> _handleSubmit(List<OwnedAccount> accounts, List<Party> parties) async {
+  Future<void> _handleSubmit(
+    List<OwnedAccount> accounts,
+    List<Party> parties,
+  ) async {
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
@@ -186,7 +193,9 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
         final isRec = _partyIsReceivable[p.id.value] ?? true;
         final val = double.tryParse(c?.text.trim() ?? '') ?? 0.0;
         if (val > 0) {
-          final signedAmount = isRec ? PkrAmount.fromRupees(val) : PkrAmount.fromRupees(-val);
+          final signedAmount = isRec
+              ? PkrAmount.fromRupees(val)
+              : PkrAmount.fromRupees(-val);
           partyDrafts.add(
             PartyOpeningBalanceDraft(
               partyId: p.id,
@@ -205,7 +214,9 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
           lotDrafts.add(
             InventoryOpeningLotDraft.create(
               dealNumber: lot.dealNumberController.text.trim(),
-              mineName: lot.mineNameController.text.trim().isEmpty ? null : lot.mineNameController.text.trim(),
+              mineName: lot.mineNameController.text.trim().isEmpty
+                  ? null
+                  : lot.mineNameController.text.trim(),
               weightMt: lot.weight,
               ratePerMt: lot.rate,
             ),
@@ -231,7 +242,9 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
         Navigator.of(context).pop(true);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Go-Live Opening Balances established for ${_goLiveDate.formatHuman()}!'),
+            content: Text(
+              'Go-Live Opening Balances established for ${_goLiveDate.formatHuman()}!',
+            ),
             backgroundColor: ErpColors.navy,
           ),
         );
@@ -255,7 +268,9 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
     final partiesAsync = ref.watch(partiesStreamProvider);
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ErpRadii.card)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ErpRadii.card),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 820, maxHeight: 860),
         child: Padding(
@@ -272,7 +287,11 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                       color: ErpColors.navy.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(LucideIcons.flag, color: ErpColors.navy, size: 22),
+                    child: const Icon(
+                      LucideIcons.flag,
+                      color: ErpColors.navy,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   const Expanded(
@@ -281,12 +300,19 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                       children: [
                         Text(
                           'Go-Live Opening-Balance Wizard',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: ErpColors.charcoal,
+                          ),
                         ),
                         SizedBox(height: 2),
                         Text(
                           'One-time migration setup: establish cutoff date, starting balances, and virtual inventory (CT-054).',
-                          style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: ErpColors.muted,
+                          ),
                         ),
                       ],
                     ),
@@ -309,16 +335,26 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                   decoration: BoxDecoration(
                     color: ErpColors.error.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(ErpRadii.control),
-                    border: Border.all(color: ErpColors.error.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: ErpColors.error.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(LucideIcons.alertCircle, color: ErpColors.error, size: 18),
+                      const Icon(
+                        LucideIcons.alertCircle,
+                        color: ErpColors.error,
+                        size: 18,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           _errorMessage!,
-                          style: const TextStyle(color: ErpColors.error, fontSize: 13, fontWeight: FontWeight.w500),
+                          style: const TextStyle(
+                            color: ErpColors.error,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ],
@@ -332,10 +368,12 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                 child: accountsAsync.when(
                   data: (accounts) => partiesAsync.when(
                     data: (parties) => _buildCurrentStep(accounts, parties),
-                    loading: () => const Center(child: CircularProgressIndicator()),
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
                     error: (e, _) => Text('Error loading parties: $e'),
                   ),
-                  loading: () => const Center(child: CircularProgressIndicator()),
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
                   error: (e, _) => Text('Error loading accounts: $e'),
                 ),
               ),
@@ -384,8 +422,8 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
               color: isActive
                   ? ErpColors.navy
                   : isDone
-                      ? ErpColors.navy.withValues(alpha: 0.12)
-                      : ErpColors.canvas,
+                  ? ErpColors.navy.withValues(alpha: 0.12)
+                  : ErpColors.canvas,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: isActive ? ErpColors.navy : ErpColors.border,
@@ -446,7 +484,11 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
         children: [
           const Text(
             'Step 1: Set Go-Live Accounting Cutoff Date',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: ErpColors.charcoal,
+            ),
           ),
           const SizedBox(height: 8),
           const Text(
@@ -467,21 +509,36 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
               ),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.calendar, size: 24, color: ErpColors.navy),
+                  const Icon(
+                    LucideIcons.calendar,
+                    size: 24,
+                    color: ErpColors.navy,
+                  ),
                   const SizedBox(width: 14),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Go-Live Cutoff Date', style: TextStyle(fontSize: 12, color: ErpColors.muted)),
+                      const Text(
+                        'Go-Live Cutoff Date',
+                        style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         _goLiveDate.formatHuman(),
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: ErpColors.charcoal,
+                        ),
                       ),
                     ],
                   ),
                   const Spacer(),
-                  const Icon(LucideIcons.chevronRight, size: 18, color: ErpColors.muted),
+                  const Icon(
+                    LucideIcons.chevronRight,
+                    size: 18,
+                    color: ErpColors.muted,
+                  ),
                 ],
               ),
             ),
@@ -493,7 +550,10 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
 
   Widget _buildStep2Accounts(List<OwnedAccount> accounts) {
     for (final acc in accounts) {
-      _accountControllers.putIfAbsent(acc.id.value, () => TextEditingController());
+      _accountControllers.putIfAbsent(
+        acc.id.value,
+        () => TextEditingController(),
+      );
     }
 
     return SingleChildScrollView(
@@ -511,21 +571,34 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                 children: [
                   Text(
                     'Step 2: Bank & Cash Starting Balances',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: ErpColors.charcoal,
+                    ),
                   ),
                   SizedBox(height: 4),
-                  Text('Enter starting funds for each account at go-live.', style: TextStyle(fontSize: 12, color: ErpColors.muted)),
+                  Text(
+                    'Enter starting funds for each account at go-live.',
+                    style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                  ),
                 ],
               ),
               Text(
                 'Total: ${_computeTotalAccountFunds().formatPkr()}',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ErpColors.navy),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: ErpColors.navy,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 16),
           if (accounts.isEmpty)
-            const Text('No bank or cash accounts found. Create them in Banking first.')
+            const Text(
+              'No bank or cash accounts found. Create them in Banking first.',
+            )
           else
             ListView.separated(
               shrinkWrap: true,
@@ -546,7 +619,9 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                   child: Row(
                     children: [
                       Icon(
-                        acc.type == OwnedAccountType.cash ? LucideIcons.wallet : LucideIcons.landmark,
+                        acc.type == OwnedAccountType.cash
+                            ? LucideIcons.wallet
+                            : LucideIcons.landmark,
                         color: ErpColors.navy,
                         size: 20,
                       ),
@@ -555,10 +630,21 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(acc.label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                             Text(
-                              acc.type == OwnedAccountType.cash ? 'Cash Register' : (acc.bankName ?? 'Bank'),
-                              style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                              acc.label,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
+                            ),
+                            Text(
+                              acc.type == OwnedAccountType.cash
+                                  ? 'Cash Register'
+                                  : (acc.bankName ?? 'Bank'),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.muted,
+                              ),
                             ),
                           ],
                         ),
@@ -567,8 +653,14 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                         width: 180,
                         child: TextFormField(
                           controller: controller,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}'))],
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d+\.?\d{0,2}'),
+                            ),
+                          ],
                           onChanged: (_) => setState(() {}),
                           decoration: const InputDecoration(
                             hintText: '0',
@@ -611,24 +703,47 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                 children: [
                   Text(
                     'Step 3: Supplier & Customer Signed Balances',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: ErpColors.charcoal,
+                    ),
                   ),
                   SizedBox(height: 4),
-                  Text('Receivable (+) = Customer owes dealer. Payable (-) = Dealer owes supplier.', style: TextStyle(fontSize: 12, color: ErpColors.muted)),
+                  Text(
+                    'Receivable (+) = Customer owes dealer. Payable (-) = Dealer owes supplier.',
+                    style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                  ),
                 ],
               ),
               Wrap(
                 spacing: 12,
                 children: [
-                  Text('Receivables: ${totalRec.formatPkr()}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ErpColors.success)),
-                  Text('Payables: ${totalPay.formatPkr()}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ErpColors.error)),
+                  Text(
+                    'Receivables: ${totalRec.formatPkr()}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: ErpColors.success,
+                    ),
+                  ),
+                  Text(
+                    'Payables: ${totalPay.formatPkr()}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: ErpColors.error,
+                    ),
+                  ),
                 ],
               ),
             ],
           ),
           const SizedBox(height: 16),
           if (parties.isEmpty)
-            const Text('No parties found. Create suppliers and customers first.')
+            const Text(
+              'No parties found. Create suppliers and customers first.',
+            )
           else
             ListView.separated(
               shrinkWrap: true,
@@ -650,8 +765,12 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                   child: Row(
                     children: [
                       Icon(
-                        party.isCustomer ? LucideIcons.userCheck : LucideIcons.truck,
-                        color: isReceivable ? ErpColors.success : ErpColors.error,
+                        party.isCustomer
+                            ? LucideIcons.userCheck
+                            : LucideIcons.truck,
+                        color: isReceivable
+                            ? ErpColors.success
+                            : ErpColors.error,
                         size: 20,
                       ),
                       const SizedBox(width: 12),
@@ -659,14 +778,23 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(party.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                            Text(
+                              party.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
+                            ),
                             Text(
                               party.isCustomer && party.isSupplier
                                   ? 'Customer & Supplier'
                                   : party.isCustomer
-                                      ? 'Customer'
-                                      : 'Supplier',
-                              style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                                  ? 'Customer'
+                                  : 'Supplier',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.muted,
+                              ),
                             ),
                           ],
                         ),
@@ -674,8 +802,20 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                       // Receivable vs Payable toggle
                       SegmentedButton<bool>(
                         segments: const [
-                          ButtonSegment(value: true, label: Text('+ Rec', style: TextStyle(fontSize: 11))),
-                          ButtonSegment(value: false, label: Text('- Pay', style: TextStyle(fontSize: 11))),
+                          ButtonSegment(
+                            value: true,
+                            label: Text(
+                              '+ Rec',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: false,
+                            label: Text(
+                              '- Pay',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
                         ],
                         selected: {isReceivable},
                         onSelectionChanged: (set) {
@@ -689,8 +829,14 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                         width: 150,
                         child: TextFormField(
                           controller: controller,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}'))],
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d+\.?\d{0,2}'),
+                            ),
+                          ],
                           onChanged: (_) => setState(() {}),
                           decoration: const InputDecoration(
                             hintText: '0',
@@ -727,10 +873,17 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                 children: [
                   Text(
                     'Step 4: Legacy Unsold Coal Inventory',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: ErpColors.charcoal,
+                    ),
                   ),
                   SizedBox(height: 4),
-                  Text('Coal physically in stock or in transit awaiting sale at go-live.', style: TextStyle(fontSize: 12, color: ErpColors.muted)),
+                  Text(
+                    'Coal physically in stock or in transit awaiting sale at go-live.',
+                    style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                  ),
                 ],
               ),
               OutlinedButton.icon(
@@ -746,7 +899,11 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 'Total Opening Inventory Valuation: ${totalValuation.formatPkr()}',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ErpColors.navy),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: ErpColors.navy,
+                ),
               ),
             ),
           if (_inventoryLots.isEmpty)
@@ -782,23 +939,39 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                     children: [
                       Row(
                         children: [
-                          Text('Lot #${index + 1}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          Text(
+                            'Lot #${index + 1}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: TextFormField(
                               controller: lot.dealNumberController,
-                              decoration: const InputDecoration(labelText: 'Deal Number', isDense: true),
+                              decoration: const InputDecoration(
+                                labelText: 'Deal Number',
+                                isDense: true,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: TextFormField(
                               controller: lot.mineNameController,
-                              decoration: const InputDecoration(labelText: 'Mine / Source', isDense: true),
+                              decoration: const InputDecoration(
+                                labelText: 'Mine / Source',
+                                isDense: true,
+                              ),
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(LucideIcons.trash2, size: 16, color: ErpColors.error),
+                            icon: const Icon(
+                              LucideIcons.trash2,
+                              size: 16,
+                              color: ErpColors.error,
+                            ),
                             onPressed: () => _removeInventoryLot(index),
                           ),
                         ],
@@ -809,25 +982,45 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                           Expanded(
                             child: TextFormField(
                               controller: lot.weightController,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              decoration: const InputDecoration(labelText: 'Weight (MT)', suffixText: 'MT', isDense: true),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              decoration: const InputDecoration(
+                                labelText: 'Weight (MT)',
+                                suffixText: 'MT',
+                                isDense: true,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: TextFormField(
                               controller: lot.rateController,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              decoration: const InputDecoration(labelText: 'Rate / MT', prefixText: 'Rs ', isDense: true),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              decoration: const InputDecoration(
+                                labelText: 'Rate / MT',
+                                prefixText: 'Rs ',
+                                isDense: true,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: InputDecorator(
-                              decoration: const InputDecoration(labelText: 'Cost Basis Valuation', isDense: true),
+                              decoration: const InputDecoration(
+                                labelText: 'Cost Basis Valuation',
+                                isDense: true,
+                              ),
                               child: Text(
                                 lot.costBasis.formatPkr(),
-                                style: const TextStyle(fontWeight: FontWeight.w700, color: ErpColors.navy),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: ErpColors.navy,
+                                ),
                               ),
                             ),
                           ),
@@ -849,9 +1042,13 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
     final totalPayables = _computeTotalPayables(parties);
     final totalInventory = _computeTotalInventoryValuation();
 
-    final totalAssets = PkrAmount.fromPaisa(totalAccounts.paisa + totalReceivables.paisa + totalInventory.paisa);
+    final totalAssets = PkrAmount.fromPaisa(
+      totalAccounts.paisa + totalReceivables.paisa + totalInventory.paisa,
+    );
     final totalLiabilities = totalPayables;
-    final netEquity = PkrAmount.fromPaisa(totalAssets.paisa - totalLiabilities.paisa);
+    final netEquity = PkrAmount.fromPaisa(
+      totalAssets.paisa - totalLiabilities.paisa,
+    );
 
     return SingleChildScrollView(
       child: Column(
@@ -859,7 +1056,11 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
         children: [
           const Text(
             'Step 5: Review Opening Trial Balance & Equity',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: ErpColors.charcoal,
+            ),
           ),
           const SizedBox(height: 4),
           const Text(
@@ -878,15 +1079,37 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
             ),
             child: Column(
               children: [
-                _buildReviewRow('Go-Live Date Cutoff:', _goLiveDate.formatHuman(), isBold: true),
+                _buildReviewRow(
+                  'Go-Live Date Cutoff:',
+                  _goLiveDate.formatHuman(),
+                  isBold: true,
+                ),
                 const Divider(),
-                _buildReviewRow('Cash & Bank Starting Funds (Asset):', totalAccounts.formatPkr()),
-                _buildReviewRow('Customer Receivables (Asset):', totalReceivables.formatPkr()),
-                _buildReviewRow('Legacy Coal Inventory (Asset):', totalInventory.formatPkr()),
+                _buildReviewRow(
+                  'Cash & Bank Starting Funds (Asset):',
+                  totalAccounts.formatPkr(),
+                ),
+                _buildReviewRow(
+                  'Customer Receivables (Asset):',
+                  totalReceivables.formatPkr(),
+                ),
+                _buildReviewRow(
+                  'Legacy Coal Inventory (Asset):',
+                  totalInventory.formatPkr(),
+                ),
                 const Divider(),
-                _buildReviewRow('Total Opening Assets:', totalAssets.formatPkr(), isBold: true, color: ErpColors.navy),
+                _buildReviewRow(
+                  'Total Opening Assets:',
+                  totalAssets.formatPkr(),
+                  isBold: true,
+                  color: ErpColors.navy,
+                ),
                 const SizedBox(height: 8),
-                _buildReviewRow('Supplier Payables (Liability):', totalPayables.formatPkr(), color: ErpColors.error),
+                _buildReviewRow(
+                  'Supplier Payables (Liability):',
+                  totalPayables.formatPkr(),
+                  color: ErpColors.error,
+                ),
                 const Divider(),
                 _buildReviewRow(
                   'Net Owner Opening Equity:',
@@ -908,13 +1131,21 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
             ),
             child: const Row(
               children: [
-                Icon(LucideIcons.alertTriangle, size: 20, color: ErpColors.amberDark),
+                Icon(
+                  LucideIcons.alertTriangle,
+                  size: 20,
+                  color: ErpColors.amberDark,
+                ),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Once established, go-live opening balances cannot be overwritten directly. '
                     'Any subsequent adjustments require Opening-Balance Adjustment Vouchers (CT-055).',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: ErpColors.charcoal),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: ErpColors.charcoal,
+                    ),
                   ),
                 ),
               ],
@@ -925,7 +1156,12 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
     );
   }
 
-  Widget _buildReviewRow(String label, String value, {bool isBold = false, Color? color}) {
+  Widget _buildReviewRow(
+    String label,
+    String value, {
+    bool isBold = false,
+    Color? color,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -961,7 +1197,9 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
       children: [
         if (_currentStep > 0)
           OutlinedButton.icon(
-            onPressed: _isSubmitting ? null : () => setState(() => _currentStep--),
+            onPressed: _isSubmitting
+                ? null
+                : () => setState(() => _currentStep--),
             icon: const Icon(LucideIcons.chevronLeft, size: 16),
             label: const Text('Back'),
           )
@@ -982,11 +1220,22 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
           )
         else
           ElevatedButton.icon(
-            onPressed: _isSubmitting ? null : () => _handleSubmit(accounts, parties),
+            onPressed: _isSubmitting
+                ? null
+                : () => _handleSubmit(accounts, parties),
             icon: _isSubmitting
-                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
                 : const Icon(LucideIcons.checkCheck, size: 16),
-            label: Text(_isSubmitting ? 'Establishing...' : 'Establish Go-Live Balances'),
+            label: Text(
+              _isSubmitting ? 'Establishing...' : 'Establish Go-Live Balances',
+            ),
             style: ElevatedButton.styleFrom(
               backgroundColor: ErpColors.navy,
               foregroundColor: Colors.white,

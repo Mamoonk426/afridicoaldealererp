@@ -1,14 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 /// Representation of the overall sync state for UI indicators (CT-082 / Frontend Spec §5).
-enum SyncIndicatorState {
-  offline,
-  syncing,
-  conflict,
-  error,
-  queued,
-  synced,
-}
+enum SyncIndicatorState { offline, syncing, conflict, error, queued, synced }
 
 /// Aggregate metrics from the local outbox, conflict queue, and connectivity status (CT-082).
 @immutable
@@ -25,13 +18,13 @@ class SyncSummaryStats {
   });
 
   const SyncSummaryStats.empty({this.isOnline = true})
-      : pendingCount = 0,
-        inFlightCount = 0,
-        syncedCount = 0,
-        failedCount = 0,
-        openConflictsCount = 0,
-        dependencyQueueCount = 0,
-        lastSyncedAt = null;
+    : pendingCount = 0,
+      inFlightCount = 0,
+      syncedCount = 0,
+      failedCount = 0,
+      openConflictsCount = 0,
+      dependencyQueueCount = 0,
+      lastSyncedAt = null;
 
   final int pendingCount;
   final int inFlightCount;
@@ -59,7 +52,9 @@ class SyncSummaryStats {
   String get indicatorLabel {
     switch (indicatorState) {
       case SyncIndicatorState.offline:
-        return totalUnsynced > 0 ? 'Offline ($totalUnsynced Queued)' : 'Offline (Local DB)';
+        return totalUnsynced > 0
+            ? 'Offline ($totalUnsynced Queued)'
+            : 'Offline (Local DB)';
       case SyncIndicatorState.syncing:
         return 'Syncing...';
       case SyncIndicatorState.conflict:

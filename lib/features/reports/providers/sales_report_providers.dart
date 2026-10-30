@@ -14,9 +14,11 @@ final salesReportServiceProvider = Provider<SalesReportService>((ref) {
 });
 
 /// Reactive stream provider for the filtered sales report.
-final salesReportStreamProvider = StreamProvider.autoDispose.family<
-    ({List<SalesReportItem> items, SalesReportSummary summary}),
-    SalesReportFilter>((ref, filter) {
-  final service = ref.watch(salesReportServiceProvider);
-  return service.watchSalesReport(filter);
-});
+final salesReportStreamProvider = StreamProvider.autoDispose
+    .family<
+      ({List<SalesReportItem> items, SalesReportSummary summary}),
+      SalesReportFilter
+    >((ref, filter) {
+      final service = ref.watch(salesReportServiceProvider);
+      return service.watchSalesReport(filter);
+    });

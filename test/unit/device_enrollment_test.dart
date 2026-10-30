@@ -87,30 +87,33 @@ void main() {
       await db2.close();
     });
 
-    test('first device enrollment provisions persistent device ID and DSK prefix', () async {
-      final storage1 = const FlutterSecureStorage();
-      final service = DeviceEnrollmentService(
-        database: db1,
-        uuidService: uuidService,
-        secureStorage: storage1,
-      );
+    test(
+      'first device enrollment provisions persistent device ID and DSK prefix',
+      () async {
+        final storage1 = const FlutterSecureStorage();
+        final service = DeviceEnrollmentService(
+          database: db1,
+          uuidService: uuidService,
+          secureStorage: storage1,
+        );
 
-      final device = await service.getOrEnrollDevice(
-        targetPlatform: DevicePlatform.desktop,
-      );
+        final device = await service.getOrEnrollDevice(
+          targetPlatform: DevicePlatform.desktop,
+        );
 
-      expect(device.devicePrefix, equals('DSK'));
-      expect(device.nextDealSeq, equals(1));
-      expect(device.isActive, isTrue);
-      expect(uuidService.isValid(device.id.value), isTrue);
-      expect(uuidService.isValid(device.deviceUuid), isTrue);
+        expect(device.devicePrefix, equals('DSK'));
+        expect(device.nextDealSeq, equals(1));
+        expect(device.isActive, isTrue);
+        expect(uuidService.isValid(device.id.value), isTrue);
+        expect(uuidService.isValid(device.deviceUuid), isTrue);
 
-      // Verify row in SQLite
-      final rows = await db1.select(db1.devices).get();
-      expect(rows.length, equals(1));
-      expect(rows.first.devicePrefix, equals('DSK'));
-      expect(rows.first.nextDealSeq, equals(1));
-    });
+        // Verify row in SQLite
+        final rows = await db1.select(db1.devices).get();
+        expect(rows.length, equals(1));
+        expect(rows.first.devicePrefix, equals('DSK'));
+        expect(rows.first.nextDealSeq, equals(1));
+      },
+    );
 
     test('two same-platform devices obtain different prefixes (DSK and DSK2)', () async {
       final storage1 = const FlutterSecureStorage();
@@ -182,9 +185,15 @@ void main() {
         secureStorage: storage,
       );
 
-      final d1 = await service.allocateNextDealNumber(targetPlatform: DevicePlatform.desktop);
-      final d2 = await service.allocateNextDealNumber(targetPlatform: DevicePlatform.desktop);
-      final d3 = await service.allocateNextDealNumber(targetPlatform: DevicePlatform.desktop);
+      final d1 = await service.allocateNextDealNumber(
+        targetPlatform: DevicePlatform.desktop,
+      );
+      final d2 = await service.allocateNextDealNumber(
+        targetPlatform: DevicePlatform.desktop,
+      );
+      final d3 = await service.allocateNextDealNumber(
+        targetPlatform: DevicePlatform.desktop,
+      );
 
       expect(d1, equals(DealNumber.parse('D-DSK-000001')));
       expect(d2, equals(DealNumber.parse('D-DSK-000002')));
@@ -195,22 +204,25 @@ void main() {
       expect(rows.first.nextDealSeq, equals(4));
     });
 
-    test('remote prefix fetcher fallback seamlessly handles offline provisioning', () async {
-      final storage = const FlutterSecureStorage();
-      final service = DeviceEnrollmentService(
-        database: db1,
-        uuidService: uuidService,
-        secureStorage: storage,
-        remotePrefixFetcher: (dealerId) async => {'DSK', 'DSK2'},
-      );
+    test(
+      'remote prefix fetcher fallback seamlessly handles offline provisioning',
+      () async {
+        final storage = const FlutterSecureStorage();
+        final service = DeviceEnrollmentService(
+          database: db1,
+          uuidService: uuidService,
+          secureStorage: storage,
+          remotePrefixFetcher: (dealerId) async => {'DSK', 'DSK2'},
+        );
 
-      final device = await service.getOrEnrollDevice(
-        targetPlatform: DevicePlatform.desktop,
-        dealerId: 'dealer-123',
-      );
+        final device = await service.getOrEnrollDevice(
+          targetPlatform: DevicePlatform.desktop,
+          dealerId: 'dealer-123',
+        );
 
-      // Allocates next available prefix: DSK3
-      expect(device.devicePrefix, equals('DSK3'));
-    });
+        // Allocates next available prefix: DSK3
+        expect(device.devicePrefix, equals('DSK3'));
+      },
+    );
   });
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,11 +11,7 @@ import 'outbox_dispatcher.dart';
 import 'outbox_retry_policy.dart';
 
 /// Status of an individual cloud push operation (CT-079 / Architecture §7).
-enum CloudPushStatus {
-  applied,
-  duplicate,
-  failed,
-}
+enum CloudPushStatus { applied, duplicate, failed }
 
 /// Result of pushing a domain event to the remote cloud store.
 @immutable
@@ -24,27 +21,27 @@ class CloudPushResult {
     this.remoteCommitId,
     this.message,
     this.processedAt,
-  })  : status = CloudPushStatus.applied,
-        errorMessage = null,
-        isTransient = false;
+  }) : status = CloudPushStatus.applied,
+       errorMessage = null,
+       isTransient = false;
 
   const CloudPushResult.duplicate({
     required this.operationId,
     this.remoteCommitId,
     this.message,
     this.processedAt,
-  })  : status = CloudPushStatus.duplicate,
-        errorMessage = null,
-        isTransient = false;
+  }) : status = CloudPushStatus.duplicate,
+       errorMessage = null,
+       isTransient = false;
 
   const CloudPushResult.failed({
     required this.operationId,
     required this.errorMessage,
     this.isTransient = true,
-  })  : status = CloudPushStatus.failed,
-        remoteCommitId = null,
-        message = null,
-        processedAt = null;
+  }) : status = CloudPushStatus.failed,
+       remoteCommitId = null,
+       message = null,
+       processedAt = null;
 
   final CloudPushStatus status;
   final String operationId;
@@ -54,7 +51,8 @@ class CloudPushResult {
   final bool isTransient;
   final DateTime? processedAt;
 
-  bool get isSuccess => status == CloudPushStatus.applied || status == CloudPushStatus.duplicate;
+  bool get isSuccess =>
+      status == CloudPushStatus.applied || status == CloudPushStatus.duplicate;
   bool get isDuplicate => status == CloudPushStatus.duplicate;
   bool get isApplied => status == CloudPushStatus.applied;
 }
@@ -71,8 +69,9 @@ class CloudPushService {
     required this.dispatcher,
     NetworkConnectivityService? connectivityService,
     OutboxRetryPolicy? retryPolicy,
-  })  : _connectivity = connectivityService ?? ControllableNetworkConnectivityService(),
-        _retryPolicy = retryPolicy ?? const OutboxRetryPolicy();
+  }) : _connectivity =
+           connectivityService ?? ControllableNetworkConnectivityService(),
+       _retryPolicy = retryPolicy ?? const OutboxRetryPolicy();
 
   final AppDatabase db;
   final OutboxDispatcher dispatcher;
@@ -91,19 +90,22 @@ class CloudPushService {
     }
 
     // 2. Mark in-flight
-    await (db.update(db.syncOutbox)..where((tbl) => tbl.id.equals(record.id))).write(
-      const SyncOutboxCompanion(status: Value('in_flight')),
-    );
+    await (db.update(db.syncOutbox)..where((tbl) => tbl.id.equals(record.id)))
+        .write(const SyncOutboxCompanion(status: Value('in_flight')));
 
     // 3. Dispatch to remote
     final result = await dispatcher.dispatch(record);
 
     if (result.isSuccess) {
-      final ackJson = result.rawResponse != null ? jsonEncode(result.rawResponse) : null;
+      final ackJson = result.rawResponse != null
+          ? jsonEncode(result.rawResponse)
+          : null;
       final now = DateTime.now();
 
       // Step A: Record per-operation ack on outbox table
-      await (db.update(db.syncOutbox)..where((tbl) => tbl.id.equals(record.id))).write(
+      await (db.update(
+        db.syncOutbox,
+      )..where((tbl) => tbl.id.equals(record.id))).write(
         SyncOutboxCompanion(
           status: const Value('synced'),
           syncedAt: Value(now),
@@ -115,7 +117,9 @@ class CloudPushService {
       );
 
       // Step B: Record per-operation cursor / watermark
-      await db.into(db.syncWatermarks).insertOnConflictUpdate(
+      await db
+          .into(db.syncWatermarks)
+          .insertOnConflictUpdate(
             SyncWatermarksCompanion.insert(
               streamName: 'cloud_push',
               lastAckOperationId: Value(record.operationId),
@@ -147,7 +151,9 @@ class CloudPushService {
         from: DateTime.now(),
       );
 
-      await (db.update(db.syncOutbox)..where((tbl) => tbl.id.equals(record.id))).write(
+      await (db.update(
+        db.syncOutbox,
+      )..where((tbl) => tbl.id.equals(record.id))).write(
         SyncOutboxCompanion(
           status: const Value('failed'),
           retryCount: Value(nextRetryCount),
@@ -166,9 +172,9 @@ class CloudPushService {
 
   /// Retrieves the latest push cursor watermark recorded for the device.
   Future<SyncWatermark?> getPushWatermark() async {
-    return (db.select(db.syncWatermarks)
-          ..where((tbl) => tbl.streamName.equals('cloud_push')))
-        .getSingleOrNull();
+    return (db.select(
+      db.syncWatermarks,
+    )..where((tbl) => tbl.streamName.equals('cloud_push'))).getSingleOrNull();
   }
 }
 

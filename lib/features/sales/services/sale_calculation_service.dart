@@ -56,7 +56,8 @@ class SaleCalculationResult {
           purchasedWeight == other.purchasedWeight;
 
   @override
-  int get hashCode => Object.hash(soldWeight, rate, totalAmount, purchasedWeight);
+  int get hashCode =>
+      Object.hash(soldWeight, rate, totalAmount, purchasedWeight);
 
   @override
   String toString() =>
@@ -86,12 +87,15 @@ class SaleCalculationService {
         .trim();
     final numVal = double.tryParse(cleaned);
     if (numVal != null && numVal <= 0) {
-      throw const ValidationFailure(message: 'Sold weight must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Sold weight must be greater than zero.',
+      );
     }
     final weight = WeightMt.tryParse(raw);
     if (weight == null || !weight.isPositive) {
       throw ValidationFailure(
-        message: 'Invalid weight format: "$raw". Must be a valid numeric quantity in Metric Tons.',
+        message:
+            'Invalid weight format: "$raw". Must be a valid numeric quantity in Metric Tons.',
       );
     }
     return weight;
@@ -113,12 +117,15 @@ class SaleCalculationService {
         .trim();
     final numVal = double.tryParse(cleaned);
     if (numVal != null && numVal <= 0) {
-      throw const ValidationFailure(message: 'Sale rate must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Sale rate must be greater than zero.',
+      );
     }
     final rate = RatePerMt.tryParse(cleaned) ?? RatePerMt.tryParse(raw);
     if (rate == null || !rate.isPositive) {
       throw ValidationFailure(
-        message: 'Invalid rate format: "$raw". Must be a valid positive rate in PKR/MT.',
+        message:
+            'Invalid rate format: "$raw". Must be a valid positive rate in PKR/MT.',
       );
     }
     return rate;
@@ -139,10 +146,14 @@ class SaleCalculationService {
     WeightMt? purchasedWeight,
   }) {
     if (!soldWeight.isPositive) {
-      throw const ValidationFailure(message: 'Sold weight must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Sold weight must be greater than zero.',
+      );
     }
     if (!rate.isPositive) {
-      throw const ValidationFailure(message: 'Sale rate must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Sale rate must be greater than zero.',
+      );
     }
 
     final total = rate.calculateTotal(soldWeight);

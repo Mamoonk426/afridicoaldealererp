@@ -3,11 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../settings/models/dealer_profile.dart';
 
 /// Text and numerical alignment for report table columns and cells (CT-076).
-enum ReportColumnAlignment {
-  left,
-  center,
-  right,
-}
+enum ReportColumnAlignment { left, center, right }
 
 /// A summary KPI metric displayed in report banners and spreadsheet headers (CT-076).
 @immutable
@@ -41,8 +37,7 @@ class ReportExportMetadata {
     DateTime? generatedAt,
     this.filterParameters = const {},
     this.kpis = const [],
-    this.legalDisclaimer =
-        'Pure read-only report. Scoped strictly by recorded transactions. Zero financial side effects.',
+    this.legalDisclaimer = 'Pure read-only report. Scoped strictly by recorded transactions. Zero financial side effects.',
   }) : generatedAt = generatedAt ?? DateTime.now();
 
   final String title;
@@ -119,10 +114,7 @@ class ReportCell {
 /// A single row of table cells.
 @immutable
 class ReportTableRow {
-  const ReportTableRow({
-    required this.cells,
-    this.isTotal = false,
-  });
+  const ReportTableRow({required this.cells, this.isTotal = false});
 
   final List<ReportCell> cells;
   final bool isTotal;

@@ -35,7 +35,9 @@ class SupabaseAuthService {
 
     final user = response.user;
     if (user == null) {
-      throw const AuthException('Unable to authenticate with provided credentials.');
+      throw const AuthException(
+        'Unable to authenticate with provided credentials.',
+      );
     }
     return user;
   }
@@ -57,9 +59,7 @@ class SupabaseAuthService {
   }
 
   /// Updates the current authenticated user's password in Supabase Auth (CT-017).
-  Future<User> updatePassword({
-    required String newPassword,
-  }) async {
+  Future<User> updatePassword({required String newPassword}) async {
     final response = await _client.auth.updateUser(
       UserAttributes(password: newPassword),
     );

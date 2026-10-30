@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide Deal, Party, PaymentVoucher;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide Deal, Party, PaymentVoucher;
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
 import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart';
@@ -27,7 +28,8 @@ class FakePaymentService extends PaymentService {
     lastDraft = draft;
     return PaymentVoucher(
       id: VoucherId('99999999-9999-4999-8999-999999999999'),
-      operationId: operationId ?? OperationId('88888888-8888-4888-8888-888888888888'),
+      operationId:
+          operationId ?? OperationId('88888888-8888-4888-8888-888888888888'),
       dealerId: 'dealer-1',
       voucherType: PaymentVoucherType.partyReceiptReceived,
       accountId: draft.accountId,
@@ -96,14 +98,17 @@ void main() {
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
         paymentServiceProvider.overrideWithValue(fakePaymentService),
-        ownedAccountsStreamProvider.overrideWith((ref) => Stream.value([testAccount])),
+        ownedAccountsStreamProvider.overrideWith(
+          (ref) => Stream.value([testAccount]),
+        ),
         partiesStreamProvider.overrideWith((ref) => Stream.value([testParty])),
         dealsStreamProvider.overrideWith((ref) => Stream.value([testDeal])),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(
-          body: child ??
+          body:
+              child ??
               Builder(
                 builder: (context) => ElevatedButton(
                   onPressed: () => ReceivePaymentDialog.show(
@@ -132,126 +137,156 @@ void main() {
       await db.close();
     });
 
-    testWidgets('renders all form fields and unreferenced payment information badge', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders all form fields and unreferenced payment information badge',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final fakeService = FakePaymentService(db);
-      await tester.pumpWidget(createWidget(fakePaymentService: fakeService, database: db));
+        final fakeService = FakePaymentService(db);
+        await tester.pumpWidget(
+          createWidget(fakePaymentService: fakeService, database: db),
+        );
 
-      await tester.tap(find.text('Open Dialog'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open Dialog'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Receive Payment Voucher'), findsOneWidget);
-      expect(find.text('Receiving Account *'), findsOneWidget);
-      expect(find.text('Paying Customer / Party *'), findsOneWidget);
-      expect(find.text('Amount (PKR) *'), findsOneWidget);
-      expect(find.text('Payment Date *'), findsOneWidget);
-      expect(find.text('Deal Reference (Optional)'), findsOneWidget);
+        expect(find.text('Receive Payment Voucher'), findsOneWidget);
+        expect(find.text('Receiving Account *'), findsOneWidget);
+        expect(find.text('Paying Customer / Party *'), findsOneWidget);
+        expect(find.text('Amount (PKR) *'), findsOneWidget);
+        expect(find.text('Payment Date *'), findsOneWidget);
+        expect(find.text('Deal Reference (Optional)'), findsOneWidget);
 
-      // FN-04 Information badge
-      expect(
-        find.textContaining('Unreferenced payment: Updates party balance and account only'),
-        findsOneWidget,
-      );
-      expect(find.text('Post Receive Voucher'), findsOneWidget);
-    });
+        // FN-04 Information badge
+        expect(
+          find.textContaining(
+            'Unreferenced payment: Updates party balance and account only',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Post Receive Voucher'), findsOneWidget);
+      },
+    );
 
-    testWidgets('validates positive amount when submitting empty or zero amount', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'validates positive amount when submitting empty or zero amount',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final fakeService = FakePaymentService(db);
-      await tester.pumpWidget(createWidget(fakePaymentService: fakeService, database: db));
+        final fakeService = FakePaymentService(db);
+        await tester.pumpWidget(
+          createWidget(fakePaymentService: fakeService, database: db),
+        );
 
-      await tester.tap(find.text('Open Dialog'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open Dialog'));
+        await tester.pumpAndSettle();
 
-      // Tap Post without entering amount
-      await tester.tap(find.text('Post Receive Voucher'));
-      await tester.pumpAndSettle();
+        // Tap Post without entering amount
+        await tester.tap(find.text('Post Receive Voucher'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Enter amount'), findsOneWidget);
-      expect(fakeService.lastDraft, isNull);
-    });
+        expect(find.text('Enter amount'), findsOneWidget);
+        expect(fakeService.lastDraft, isNull);
+      },
+    );
 
-    testWidgets('successfully posts unreferenced receive payment voucher (FN-04)', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'successfully posts unreferenced receive payment voucher (FN-04)',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final fakeService = FakePaymentService(db);
-      await tester.pumpWidget(createWidget(
-        fakePaymentService: fakeService,
-        database: db,
-        preselectedPartyId: partyId,
-        preselectedAccountId: accountId,
-      ));
+        final fakeService = FakePaymentService(db);
+        await tester.pumpWidget(
+          createWidget(
+            fakePaymentService: fakeService,
+            database: db,
+            preselectedPartyId: partyId,
+            preselectedAccountId: accountId,
+          ),
+        );
 
-      await tester.tap(find.text('Open Dialog'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open Dialog'));
+        await tester.pumpAndSettle();
 
-      // Enter amount: 350000
-      await tester.enterText(find.byType(TextFormField).first, '350000');
-      await tester.pump();
+        // Enter amount: 350000
+        await tester.enterText(find.byType(TextFormField).first, '350000');
+        await tester.pump();
 
-      // Enter notes
-      await tester.enterText(find.byType(TextFormField).last, 'Cheque #881920');
-      await tester.pump();
+        // Enter notes
+        await tester.enterText(
+          find.byType(TextFormField).last,
+          'Cheque #881920',
+        );
+        await tester.pump();
 
-      // Submit
-      await tester.tap(find.text('Post Receive Voucher'));
-      await tester.pumpAndSettle();
+        // Submit
+        await tester.tap(find.text('Post Receive Voucher'));
+        await tester.pumpAndSettle();
 
-      // Verify draft captured by service
-      expect(fakeService.lastDraft, isNotNull);
-      final draft = fakeService.lastDraft!;
-      expect(draft.accountId, equals(accountId));
-      expect(draft.partyId, equals(partyId));
-      expect(draft.dealId, isNull); // FN-04: unreferenced
-      expect(draft.amount.paisa, equals(35000000));
-      expect(draft.notes, equals('Cheque #881920'));
+        // Verify draft captured by service
+        expect(fakeService.lastDraft, isNotNull);
+        final draft = fakeService.lastDraft!;
+        expect(draft.accountId, equals(accountId));
+        expect(draft.partyId, equals(partyId));
+        expect(draft.dealId, isNull); // FN-04: unreferenced
+        expect(draft.amount.paisa, equals(35000000));
+        expect(draft.notes, equals('Cheque #881920'));
 
-      // Verify dialog dismissed and success message shown
-      expect(find.text('Receive Payment Voucher'), findsNothing);
-      expect(find.textContaining('Payment voucher posted successfully!'), findsOneWidget);
-    });
+        // Verify dialog dismissed and success message shown
+        expect(find.text('Receive Payment Voucher'), findsNothing);
+        expect(
+          find.textContaining('Payment voucher posted successfully!'),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('successfully posts deal-referenced receive payment voucher (FN-05)', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'successfully posts deal-referenced receive payment voucher (FN-05)',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final fakeService = FakePaymentService(db);
-      await tester.pumpWidget(createWidget(
-        fakePaymentService: fakeService,
-        database: db,
-        preselectedPartyId: partyId,
-        preselectedDealId: dealId,
-        preselectedAccountId: accountId,
-        initialAmount: PkrAmount.fromRupees(500000),
-      ));
+        final fakeService = FakePaymentService(db);
+        await tester.pumpWidget(
+          createWidget(
+            fakePaymentService: fakeService,
+            database: db,
+            preselectedPartyId: partyId,
+            preselectedDealId: dealId,
+            preselectedAccountId: accountId,
+            initialAmount: PkrAmount.fromRupees(500000),
+          ),
+        );
 
-      await tester.tap(find.text('Open Dialog'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open Dialog'));
+        await tester.pumpAndSettle();
 
-      // Deal reference badge shows FN-05 message
-      expect(
-        find.textContaining('Deal-referenced payment: Directly links collection to the selected deal (FN-05)'),
-        findsOneWidget,
-      );
+        // Deal reference badge shows FN-05 message
+        expect(
+          find.textContaining(
+            'Deal-referenced payment: Directly links collection to the selected deal (FN-05)',
+          ),
+          findsOneWidget,
+        );
 
-      // Submit
-      await tester.tap(find.text('Post Receive Voucher'));
-      await tester.pumpAndSettle();
+        // Submit
+        await tester.tap(find.text('Post Receive Voucher'));
+        await tester.pumpAndSettle();
 
-      // Verify draft has deal reference
-      expect(fakeService.lastDraft, isNotNull);
-      final draft = fakeService.lastDraft!;
-      expect(draft.dealId, equals(dealId));
-      expect(draft.amount.paisa, equals(50000000));
-    });
+        // Verify draft has deal reference
+        expect(fakeService.lastDraft, isNotNull);
+        final draft = fakeService.lastDraft!;
+        expect(draft.dealId, equals(dealId));
+        expect(draft.amount.paisa, equals(50000000));
+      },
+    );
   });
 }

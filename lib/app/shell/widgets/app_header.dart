@@ -8,11 +8,7 @@ import '../../theme/app_theme.dart';
 import '../navigation_provider.dart';
 
 class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
-  const AppHeader({
-    super.key,
-    required this.isCompact,
-    this.onMenuPressed,
-  });
+  const AppHeader({super.key, required this.isCompact, this.onMenuPressed});
 
   final bool isCompact;
   final VoidCallback? onMenuPressed;
@@ -28,9 +24,7 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
       height: preferredSize.height,
       decoration: const BoxDecoration(
         color: ErpColors.surface,
-        border: Border(
-          bottom: BorderSide(color: ErpColors.border, width: 1),
-        ),
+        border: Border(bottom: BorderSide(color: ErpColors.border, width: 1)),
       ),
       padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 20),
       child: Row(
@@ -85,7 +79,11 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
                 MaterialPageRoute(builder: (_) => const PinUnlockScreen()),
               );
             },
-            icon: const Icon(LucideIcons.lock, size: 18, color: ErpColors.slate),
+            icon: const Icon(
+              LucideIcons.lock,
+              size: 18,
+              color: ErpColors.slate,
+            ),
             tooltip: 'Lock terminal (Switch to PIN)',
           ),
         ],

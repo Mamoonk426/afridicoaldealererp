@@ -71,7 +71,8 @@ class DeliveryRecord {
   bool get isShortageApproved => status == DeliveryStatus.shortageApproved;
 
   /// True if a shortage occurred and still requires commercial review and approval by dealer.
-  bool get requiresShortageReview => hasShortage && status != DeliveryStatus.shortageApproved;
+  bool get requiresShortageReview =>
+      hasShortage && status != DeliveryStatus.shortageApproved;
 
   @override
   bool operator ==(Object other) =>

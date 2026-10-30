@@ -18,10 +18,7 @@ import '../models/party.dart';
 /// - Every transaction row displays date, description, debit (+), credit (-), signed effect, and running signed balance.
 /// - Unreferenced vouchers and deal-referenced vouchers both contribute to the party's unified signed ledger (FN-04).
 class PartyLedgerDialog extends ConsumerWidget {
-  const PartyLedgerDialog({
-    super.key,
-    required this.party,
-  });
+  const PartyLedgerDialog({super.key, required this.party});
 
   final Party party;
 
@@ -35,10 +32,14 @@ class PartyLedgerDialog extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final statementAsync = ref.watch(partyLedgerStatementStreamProvider(party.id));
+    final statementAsync = ref.watch(
+      partyLedgerStatementStreamProvider(party.id),
+    );
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ErpRadii.card)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ErpRadii.card),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(
           maxWidth: 960,
@@ -57,7 +58,10 @@ class PartyLedgerDialog extends ConsumerWidget {
               // Summary KPI Cards
               statementAsync.when(
                 loading: () => const Center(child: LinearProgressIndicator()),
-                error: (err, _) => Text('Error loading ledger: $err', style: const TextStyle(color: ErpColors.error)),
+                error: (err, _) => Text(
+                  'Error loading ledger: $err',
+                  style: const TextStyle(color: ErpColors.error),
+                ),
                 data: (statement) => _buildSummaryCards(statement),
               ),
               const SizedBox(height: 20),
@@ -65,9 +69,13 @@ class PartyLedgerDialog extends ConsumerWidget {
               // Ledger Transactions Table
               Expanded(
                 child: statementAsync.when(
-                  loading: () => const Center(child: CircularProgressIndicator()),
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
                   error: (err, _) => Center(
-                    child: Text('Failed to load ledger: $err', style: const TextStyle(color: ErpColors.error)),
+                    child: Text(
+                      'Failed to load ledger: $err',
+                      style: const TextStyle(color: ErpColors.error),
+                    ),
                   ),
                   data: (statement) => _buildTransactionsView(statement),
                 ),
@@ -108,12 +116,20 @@ class PartyLedgerDialog extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  const Icon(LucideIcons.bookOpen, size: 22, color: ErpColors.navy),
+                  const Icon(
+                    LucideIcons.bookOpen,
+                    size: 22,
+                    color: ErpColors.navy,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       party.name,
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: ErpColors.charcoal,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -129,14 +145,26 @@ class PartyLedgerDialog extends ConsumerWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(LucideIcons.phone, size: 13, color: ErpColors.slate),
+                        const Icon(
+                          LucideIcons.phone,
+                          size: 13,
+                          color: ErpColors.slate,
+                        ),
                         const SizedBox(width: 4),
-                        Text(party.phone!, style: const TextStyle(fontSize: 13, color: ErpColors.slate)),
+                        Text(
+                          party.phone!,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: ErpColors.slate,
+                          ),
+                        ),
                       ],
                     ),
                   if (party.isSupplier) _buildTag('Supplier', ErpColors.info),
-                  if (party.isCustomer) _buildTag('Customer', ErpColors.success),
-                  if (party.isTransporter) _buildTag('Transporter', ErpColors.amber),
+                  if (party.isCustomer)
+                    _buildTag('Customer', ErpColors.success),
+                  if (party.isTransporter)
+                    _buildTag('Transporter', ErpColors.amber),
                   if (party.isMiner) _buildTag('Miner', ErpColors.slate),
                 ],
               ),
@@ -159,7 +187,10 @@ class PartyLedgerDialog extends ConsumerWidget {
                   side: const BorderSide(color: ErpColors.success),
                 ),
                 onPressed: () {
-                  ReceivePaymentDialog.show(context, preselectedPartyId: party.id);
+                  ReceivePaymentDialog.show(
+                    context,
+                    preselectedPartyId: party.id,
+                  );
                 },
               ),
             if (party.isSupplier || !party.isCustomer)
@@ -193,14 +224,14 @@ class PartyLedgerDialog extends ConsumerWidget {
     final balanceColor = isPositive
         ? ErpColors.success
         : isNegative
-            ? ErpColors.error
-            : ErpColors.charcoal;
+        ? ErpColors.error
+        : ErpColors.charcoal;
 
     final statusText = isPositive
         ? 'Receivable (Party owes dealer)'
         : isNegative
-            ? 'Payable / Advance (Dealer owes party)'
-            : 'Settled (Zero balance)';
+        ? 'Payable / Advance (Dealer owes party)'
+        : 'Settled (Zero balance)';
 
     final formattedBalance = isPositive
         ? '+${balance.format()}'
@@ -250,11 +281,19 @@ class PartyLedgerDialog extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.fileSpreadsheet, size: 48, color: ErpColors.slate.withValues(alpha: 0.4)),
+            Icon(
+              LucideIcons.fileSpreadsheet,
+              size: 48,
+              color: ErpColors.slate.withValues(alpha: 0.4),
+            ),
             const SizedBox(height: 12),
             const Text(
               'No posted ledger transactions found for this party.',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: ErpColors.slate),
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: ErpColors.slate,
+              ),
             ),
             const SizedBox(height: 4),
             const Text(
@@ -281,100 +320,183 @@ class PartyLedgerDialog extends ConsumerWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 720),
               child: DataTable(
-            headingRowColor: WidgetStateProperty.all(ErpColors.surfaceLow),
-            horizontalMargin: 16,
-            columnSpacing: 20,
-            columns: const [
-              DataColumn(label: Text('Date', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-              DataColumn(label: Text('Description', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-              DataColumn(label: Text('Debit (+)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), numeric: true),
-              DataColumn(label: Text('Credit (-)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), numeric: true),
-              DataColumn(label: Text('Net Effect', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), numeric: true),
-              DataColumn(label: Text('Running Balance', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), numeric: true),
-            ],
-            rows: statement.entries.map((entry) {
-              final effect = entry.signedEffect;
-              final isPositiveEffect = entry.isPositiveEffect;
-              final isNegativeEffect = entry.isNegativeEffect;
+                headingRowColor: WidgetStateProperty.all(ErpColors.surfaceLow),
+                horizontalMargin: 16,
+                columnSpacing: 20,
+                columns: const [
+                  DataColumn(
+                    label: Text(
+                      'Date',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Description',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Debit (+)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    numeric: true,
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Credit (-)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    numeric: true,
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Net Effect',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    numeric: true,
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Running Balance',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    numeric: true,
+                  ),
+                ],
+                rows: statement.entries.map((entry) {
+                  final effect = entry.signedEffect;
+                  final isPositiveEffect = entry.isPositiveEffect;
+                  final isNegativeEffect = entry.isNegativeEffect;
 
-              final effectColor = isPositiveEffect
-                  ? ErpColors.success
-                  : isNegativeEffect
+                  final effectColor = isPositiveEffect
+                      ? ErpColors.success
+                      : isNegativeEffect
                       ? ErpColors.error
                       : ErpColors.slate;
 
-              final effectLabel = isPositiveEffect
-                  ? '+${effect.format()}'
-                  : effect.format();
+                  final effectLabel = isPositiveEffect
+                      ? '+${effect.format()}'
+                      : effect.format();
 
-              final runningBal = entry.runningSignedBalance;
-              final runningColor = runningBal.isPositive
-                  ? ErpColors.success
-                  : runningBal.isNegative
+                  final runningBal = entry.runningSignedBalance;
+                  final runningColor = runningBal.isPositive
+                      ? ErpColors.success
+                      : runningBal.isNegative
                       ? ErpColors.error
                       : ErpColors.charcoal;
 
-              final runningLabel = runningBal.isPositive
-                  ? '+${runningBal.format()}'
-                  : runningBal.format();
+                  final runningLabel = runningBal.isPositive
+                      ? '+${runningBal.format()}'
+                      : runningBal.format();
 
-              return DataRow(
-                cells: [
-                  DataCell(Text(entry.accountingDate, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500))),
-                  DataCell(
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                  return DataRow(
+                    cells: [
+                      DataCell(
                         Text(
-                          entry.entryMemo,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (entry.lineMemo != null && entry.lineMemo!.isNotEmpty)
-                          Text(
-                            entry.lineMemo!,
-                            style: const TextStyle(fontSize: 11, color: ErpColors.muted),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          entry.accountingDate,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
                           ),
-                      ],
-                    ),
-                  ),
-                  DataCell(
-                    Text(
-                      entry.debit.isPositive ? entry.debit.format() : '—',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.navy),
-                    ),
-                  ),
-                  DataCell(
-                    Text(
-                      entry.credit.isPositive ? entry.credit.format() : '—',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.slate),
-                    ),
-                  ),
-                  DataCell(
-                    Text(
-                      effectLabel,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: effectColor),
-                    ),
-                  ),
-                  DataCell(
-                    Text(
-                      runningLabel,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: runningColor),
-                    ),
-                  ),
-                ],
-              );
-            }).toList(),
+                        ),
+                      ),
+                      DataCell(
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              entry.entryMemo,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (entry.lineMemo != null &&
+                                entry.lineMemo!.isNotEmpty)
+                              Text(
+                                entry.lineMemo!,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: ErpColors.muted,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                          ],
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          entry.debit.isPositive ? entry.debit.format() : '—',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: ErpColors.navy,
+                          ),
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          entry.credit.isPositive ? entry.credit.format() : '—',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: ErpColors.slate,
+                          ),
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          effectLabel,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: effectColor,
+                          ),
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          runningLabel,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: runningColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }).toList(),
+              ),
+            ),
           ),
         ),
       ),
-    ),
-  ),
-);
+    );
   }
 
   Widget _buildTag(String label, Color color) {
@@ -386,7 +508,14 @@ class PartyLedgerDialog extends ConsumerWidget {
         borderRadius: BorderRadius.circular(4),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
-      child: Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color)),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
     );
   }
 }
@@ -411,18 +540,33 @@ class _SummaryBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isHighlight ? color.withValues(alpha: 0.05) : ErpColors.surfaceLow,
+        color: isHighlight
+            ? color.withValues(alpha: 0.05)
+            : ErpColors.surfaceLow,
         borderRadius: BorderRadius.circular(ErpRadii.control),
-        border: Border.all(color: isHighlight ? color.withValues(alpha: 0.3) : ErpColors.border),
+        border: Border.all(
+          color: isHighlight ? color.withValues(alpha: 0.3) : ErpColors.border,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ErpColors.muted)),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: ErpColors.muted,
+            ),
+          ),
           const SizedBox(height: 4),
           Text(
             value,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

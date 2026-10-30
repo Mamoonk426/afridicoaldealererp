@@ -104,13 +104,20 @@ void main() {
   Widget createSubject() {
     return ProviderScope(
       overrides: [
-        dispatchReportServiceProvider.overrideWithValue(FakeDispatchReportService()),
-        dealerProfileServiceProvider.overrideWithValue(FakeDealerProfileService()),
+        dispatchReportServiceProvider.overrideWithValue(
+          FakeDispatchReportService(),
+        ),
+        dealerProfileServiceProvider.overrideWithValue(
+          FakeDealerProfileService(),
+        ),
         dispatchReportStreamProvider.overrideWith((ref, filter) {
           var items = [testItem1, testItem2];
 
-          if (filter.dealNumberQuery != null && filter.dealNumberQuery!.isNotEmpty) {
-            items = items.where((i) => i.dealNumber.contains(filter.dealNumberQuery!)).toList();
+          if (filter.dealNumberQuery != null &&
+              filter.dealNumberQuery!.isNotEmpty) {
+            items = items
+                .where((i) => i.dealNumber.contains(filter.dealNumberQuery!))
+                .toList();
           }
 
           if (filter.shortageOnly) {
@@ -125,43 +132,50 @@ void main() {
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(
-          body: DispatchReportScreen(),
-        ),
+        home: const Scaffold(body: DispatchReportScreen()),
       ),
     );
   }
 
-  testWidgets('renders screen header, guidance banner, and KPI summary metrics', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'renders screen header, guidance banner, and KPI summary metrics',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(createSubject());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
 
-    expect(find.text('Dispatch & Delivery Report (CT-066 / CT-075)'), findsOneWidget);
-    expect(find.textContaining('PRD-OPS-02 & CT-075 Invariant'), findsOneWidget);
+      expect(
+        find.text('Dispatch & Delivery Report (CT-066 / CT-075)'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('PRD-OPS-02 & CT-075 Invariant'),
+        findsOneWidget,
+      );
 
-    // KPI Cards
-    expect(find.text('TOTAL DISPATCHES'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
-    expect(find.text('LOADING WEIGHT'), findsOneWidget);
-    expect(find.text('75.000 MT'), findsOneWidget);
-    expect(find.text('DELIVERED WEIGHT'), findsOneWidget);
-    expect(find.text('39.500 MT'), findsOneWidget);
-    expect(find.text('TRANSIT SHORTAGE'), findsOneWidget);
-    expect(find.text('-0.500 MT'), findsOneWidget);
+      // KPI Cards
+      expect(find.text('TOTAL DISPATCHES'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('LOADING WEIGHT'), findsOneWidget);
+      expect(find.text('75.000 MT'), findsOneWidget);
+      expect(find.text('DELIVERED WEIGHT'), findsOneWidget);
+      expect(find.text('39.500 MT'), findsOneWidget);
+      expect(find.text('TRANSIT SHORTAGE'), findsOneWidget);
+      expect(find.text('-0.500 MT'), findsOneWidget);
 
-    // Items list
-    expect(find.text('D-DSK-000001'), findsOneWidget);
-    expect(find.text('D-DSK-000002'), findsOneWidget);
-    expect(find.text('TL-9021'), findsOneWidget);
-    expect(find.text('KHI-7722'), findsOneWidget);
-    expect(find.textContaining('Rashid Khan'), findsOneWidget);
-    expect(find.text('Pezu Cement Plant Yard 2'), findsOneWidget);
-    expect(find.text('In Transit (Pending)'), findsOneWidget);
-  });
+      // Items list
+      expect(find.text('D-DSK-000001'), findsOneWidget);
+      expect(find.text('D-DSK-000002'), findsOneWidget);
+      expect(find.text('TL-9021'), findsOneWidget);
+      expect(find.text('KHI-7722'), findsOneWidget);
+      expect(find.textContaining('Rashid Khan'), findsOneWidget);
+      expect(find.text('Pezu Cement Plant Yard 2'), findsOneWidget);
+      expect(find.text('In Transit (Pending)'), findsOneWidget);
+    },
+  );
 
   testWidgets('filters dispatches by shortage only toggle', (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
@@ -199,7 +213,9 @@ void main() {
     expect(find.text('D-DSK-000002'), findsOneWidget);
   });
 
-  testWidgets('export CSV button shows snackbar confirmation without errors', (tester) async {
+  testWidgets('export CSV button shows snackbar confirmation without errors', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -213,18 +229,24 @@ void main() {
     await tester.tap(exportBtn);
     await tester.pump();
 
-    expect(find.textContaining('Exported 2 dispatch logistics records to CSV'), findsOneWidget);
+    expect(
+      find.textContaining('Exported 2 dispatch logistics records to CSV'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('print/export PDF button is present in AppBar actions (pure read)', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'print/export PDF button is present in AppBar actions (pure read)',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(createSubject());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
 
-    final printBtn = find.byTooltip('Print / Export PDF (Pure Read)');
-    expect(printBtn, findsOneWidget);
-  });
+      final printBtn = find.byTooltip('Print / Export PDF (Pure Read)');
+      expect(printBtn, findsOneWidget);
+    },
+  );
 }

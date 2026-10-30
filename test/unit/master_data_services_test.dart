@@ -14,7 +14,10 @@ void main() {
 
   setUp(() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
-    transport = TruckDriverService(database: db, uuidService: const UuidService());
+    transport = TruckDriverService(
+      database: db,
+      uuidService: const UuidService(),
+    );
     accounts = OwnedAccountService(
       database: db,
       uuidService: const UuidService(),
@@ -25,8 +28,14 @@ void main() {
   tearDown(() => db.close());
 
   test('CT-024/025 create reusable truck and driver records', () async {
-    final truck = await transport.createTruck(plateNumber: ' pks-123 ', notes: 'Tipper');
-    final driver = await transport.createDriver(name: 'Ali Khan', phone: '0300-1234567');
+    final truck = await transport.createTruck(
+      plateNumber: ' pks-123 ',
+      notes: 'Tipper',
+    );
+    final driver = await transport.createDriver(
+      name: 'Ali Khan',
+      phone: '0300-1234567',
+    );
 
     expect(truck.plateNumber, 'PKS-123');
     expect(driver.name, 'Ali Khan');
@@ -42,22 +51,30 @@ void main() {
     );
   });
 
-  test('CT-026 validates bank account and creates no opening posting', () async {
-    expect(
-      () => accounts.createBankAccount(
-        label: 'Main', bankName: 'Meezan Bank', accountNumber: '0012', iban: 'PK00INVALID',
-      ),
-      throwsA(isA<ValidationFailure>()),
-    );
+  test(
+    'CT-026 validates bank account and creates no opening posting',
+    () async {
+      expect(
+        () => accounts.createBankAccount(
+          label: 'Main',
+          bankName: 'Meezan Bank',
+          accountNumber: '0012',
+          iban: 'PK00INVALID',
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
 
-    final account = await accounts.createBankAccount(
-      label: 'Main', bankName: 'Meezan Bank', accountNumber: '0012',
-      iban: 'PK81MEZN0000000101010101',
-    );
-    expect(account.isSystemCash, isFalse);
-    expect(await db.select(db.journalEntries).get(), isEmpty);
-    expect(await accounts.watchAccounts().first, hasLength(1));
-  });
+      final account = await accounts.createBankAccount(
+        label: 'Main',
+        bankName: 'Meezan Bank',
+        accountNumber: '0012',
+        iban: 'PK81MEZN0000000101010101',
+      );
+      expect(account.isSystemCash, isFalse);
+      expect(await db.select(db.journalEntries).get(), isEmpty);
+      expect(await accounts.watchAccounts().first, hasLength(1));
+    },
+  );
 
   test('CT-027 creates exactly one Cash in Hand account', () async {
     final first = await accounts.ensureCashInHand();
@@ -73,7 +90,13 @@ void main() {
     final cash = await accounts.ensureCashInHand();
     expect(
       () => accounts.deleteAccount(cash.id),
-      throwsA(isA<ValidationFailure>().having((e) => e.message, 'message', contains('system account and cannot be deleted'))),
+      throwsA(
+        isA<ValidationFailure>().having(
+          (e) => e.message,
+          'message',
+          contains('system account and cannot be deleted'),
+        ),
+      ),
     );
   });
 
@@ -97,30 +120,44 @@ void main() {
     expect(remaining.any((a) => a.id == tempBank.id), isFalse);
 
     // Link bank to payment voucher
-    await db.into(db.parties).insert(PartiesCompanion.insert(
-          id: 'party-v1',
-          dealerId: 'dealer-1',
-          name: 'Target Party',
-          normalizedName: 'target party',
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        ));
-    await db.into(db.paymentVouchers).insert(PaymentVouchersCompanion.insert(
-          id: 'voucher-1',
-          operationId: 'op-1',
-          dealerId: 'dealer-1',
-          partyId: const Value('party-v1'),
-          accountId: bank.id.value,
-          voucherType: 'PAYMENT',
-          amountPaisa: 500000,
-          paymentDate: '2026-10-27',
-          createdAt: DateTime.now(),
-        ));
+    await db
+        .into(db.parties)
+        .insert(
+          PartiesCompanion.insert(
+            id: 'party-v1',
+            dealerId: 'dealer-1',
+            name: 'Target Party',
+            normalizedName: 'target party',
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          ),
+        );
+    await db
+        .into(db.paymentVouchers)
+        .insert(
+          PaymentVouchersCompanion.insert(
+            id: 'voucher-1',
+            operationId: 'op-1',
+            dealerId: 'dealer-1',
+            partyId: const Value('party-v1'),
+            accountId: bank.id.value,
+            voucherType: 'PAYMENT',
+            amountPaisa: 500000,
+            paymentDate: '2026-10-27',
+            createdAt: DateTime.now(),
+          ),
+        );
 
     // Deletion must be strictly prevented
     expect(
       () => accounts.deleteAccount(bank.id),
-      throwsA(isA<ValidationFailure>().having((e) => e.message, 'message', contains('linked to transactions'))),
+      throwsA(
+        isA<ValidationFailure>().having(
+          (e) => e.message,
+          'message',
+          contains('linked to transactions'),
+        ),
+      ),
     );
   });
 }

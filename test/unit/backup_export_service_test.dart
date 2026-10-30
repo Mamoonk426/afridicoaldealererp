@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,7 +37,9 @@ void main() {
     );
 
     // 1. Seed Dealer Profile
-    await db.into(db.dealerProfiles).insert(
+    await db
+        .into(db.dealerProfiles)
+        .insert(
           DealerProfilesCompanion.insert(
             id: testDealerId,
             businessName: 'Afridi Coal Traders',
@@ -48,7 +51,9 @@ void main() {
         );
 
     // 2. Seed Device
-    await db.into(db.devices).insert(
+    await db
+        .into(db.devices)
+        .insert(
           DevicesCompanion.insert(
             id: testDeviceRowId,
             deviceUuid: testDeviceId,
@@ -60,7 +65,9 @@ void main() {
         );
 
     // 3. Seed Master Data (Parties, Bank Accounts)
-    await db.into(db.parties).insert(
+    await db
+        .into(db.parties)
+        .insert(
           PartiesCompanion.insert(
             id: 'party_1',
             dealerId: testDealerId,
@@ -74,7 +81,9 @@ void main() {
           ),
         );
 
-    await db.into(db.bankAccounts).insert(
+    await db
+        .into(db.bankAccounts)
+        .insert(
           BankAccountsCompanion.insert(
             id: 'acc_1',
             dealerId: testDealerId,
@@ -88,7 +97,9 @@ void main() {
         );
 
     // 4. Seed Double-Entry Journal Entry and Lines (Debits = Credits = Rs 500,000 = 50,000,000 paisas)
-    await db.into(db.journalEntries).insert(
+    await db
+        .into(db.journalEntries)
+        .insert(
           JournalEntriesCompanion.insert(
             id: 'je_1',
             operationId: 'op_purchase_1',
@@ -98,7 +109,9 @@ void main() {
           ),
         );
 
-    await db.into(db.journalLines).insert(
+    await db
+        .into(db.journalLines)
+        .insert(
           JournalLinesCompanion.insert(
             id: 'jl_1',
             entryId: 'je_1',
@@ -108,7 +121,9 @@ void main() {
           ),
         );
 
-    await db.into(db.journalLines).insert(
+    await db
+        .into(db.journalLines)
+        .insert(
           JournalLinesCompanion.insert(
             id: 'jl_2',
             entryId: 'je_1',
@@ -130,7 +145,10 @@ void main() {
       expect(package.manifest.schemaVersion, equals(db.schemaVersion));
       expect(package.manifest.manifestVersion, equals(1));
       expect(package.manifest.dealerId, equals(testDealerId));
-      expect(package.manifest.dealerBusinessName, equals('Afridi Coal Traders'));
+      expect(
+        package.manifest.dealerBusinessName,
+        equals('Afridi Coal Traders'),
+      );
       expect(package.manifest.exportId, isNotEmpty);
       expect(package.manifest.exportedAt, isNotNull);
 
@@ -147,7 +165,9 @@ void main() {
     test('payload checksum matches cryptographic SHA-256 of canonical payload JSON', () async {
       final package = await exportService.createBackupPackage();
 
-      final recomputed = BackupPackage.calculatePayloadChecksum(package.payload);
+      final recomputed = BackupPackage.calculatePayloadChecksum(
+        package.payload,
+      );
       expect(package.manifest.payloadChecksumSha256, equals(recomputed));
       expect(package.manifest.payloadChecksumSha256, hasLength(64));
     });
@@ -161,18 +181,21 @@ void main() {
       expect(totals.totalCredits, equals(50000000));
     });
 
-    test('serializes to formatted JSON string and deserializes without loss', () async {
-      final jsonString = await exportService.exportToJsonString(pretty: true);
-      expect(jsonString, contains('"manifest"'));
-      expect(jsonString, contains('"payload"'));
-      expect(jsonString, contains('"payloadChecksumSha256"'));
+    test(
+      'serializes to formatted JSON string and deserializes without loss',
+      () async {
+        final jsonString = await exportService.exportToJsonString(pretty: true);
+        expect(jsonString, contains('"manifest"'));
+        expect(jsonString, contains('"payload"'));
+        expect(jsonString, contains('"payloadChecksumSha256"'));
 
-      final restoredPackage = BackupPackage.fromJsonString(jsonString);
-      expect(restoredPackage.manifest.exportId, isNotEmpty);
-      expect(restoredPackage.manifest.dealerId, equals(testDealerId));
-      expect(restoredPackage.payload.parties, hasLength(1));
-      expect(restoredPackage.payload.journalLines, hasLength(2));
-    });
+        final restoredPackage = BackupPackage.fromJsonString(jsonString);
+        expect(restoredPackage.manifest.exportId, isNotEmpty);
+        expect(restoredPackage.manifest.dealerId, equals(testDealerId));
+        expect(restoredPackage.payload.parties, hasLength(1));
+        expect(restoredPackage.payload.journalLines, hasLength(2));
+      },
+    );
 
     test('exportToBytes produces valid UTF-8 encoded byte array', () async {
       final bytes = await exportService.exportToBytes();
@@ -180,7 +203,10 @@ void main() {
 
       final decoded = utf8.decode(bytes);
       final package = BackupPackage.fromJsonString(decoded);
-      expect(package.manifest.dealerBusinessName, equals('Afridi Coal Traders'));
+      expect(
+        package.manifest.dealerBusinessName,
+        equals('Afridi Coal Traders'),
+      );
     });
   });
 }

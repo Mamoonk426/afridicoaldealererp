@@ -27,23 +27,23 @@ class CloudPullResult {
   });
 
   const CloudPullResult.offline()
-      : eventsPulled = 0,
-        eventsApplied = 0,
-        eventsSkippedDuplicate = 0,
-        eventsConflictFlagged = 0,
-        eventsRequeued = 0,
-        lastCursor = null,
-        errorMessage = 'Device is currently offline.',
-        isSuccess = false;
+    : eventsPulled = 0,
+      eventsApplied = 0,
+      eventsSkippedDuplicate = 0,
+      eventsConflictFlagged = 0,
+      eventsRequeued = 0,
+      lastCursor = null,
+      errorMessage = 'Device is currently offline.',
+      isSuccess = false;
 
   const CloudPullResult.failure(this.errorMessage)
-      : eventsPulled = 0,
-        eventsApplied = 0,
-        eventsSkippedDuplicate = 0,
-        eventsConflictFlagged = 0,
-        eventsRequeued = 0,
-        lastCursor = null,
-        isSuccess = false;
+    : eventsPulled = 0,
+      eventsApplied = 0,
+      eventsSkippedDuplicate = 0,
+      eventsConflictFlagged = 0,
+      eventsRequeued = 0,
+      lastCursor = null,
+      isSuccess = false;
 
   final int eventsPulled;
   final int eventsApplied;
@@ -72,9 +72,11 @@ class CloudPullService {
     DependencyOrderingService? dependencyService,
     SyncConflictPolicy? conflictPolicy,
     NetworkConnectivityService? connectivityService,
-  })  : _dependencyService = dependencyService ?? DependencyOrderingService(db: db),
-        _conflictPolicy = conflictPolicy ?? SyncConflictPolicy(db: db),
-        _connectivity = connectivityService ?? ControllableNetworkConnectivityService();
+  }) : _dependencyService =
+           dependencyService ?? DependencyOrderingService(db: db),
+       _conflictPolicy = conflictPolicy ?? SyncConflictPolicy(db: db),
+       _connectivity =
+           connectivityService ?? ControllableNetworkConnectivityService();
 
   final AppDatabase db;
   final CloudPullClient pullClient;
@@ -125,9 +127,9 @@ class CloudPullService {
         final opId = event.operationId.toLowerCase();
 
         // Check local inbox_dedup
-        final existing = await (db.select(db.inboxDedup)
-              ..where((tbl) => tbl.operationId.equals(opId)))
-            .getSingleOrNull();
+        final existing = await (db.select(
+          db.inboxDedup,
+        )..where((tbl) => tbl.operationId.equals(opId))).getSingleOrNull();
 
         if (existing != null) {
           // Event already applied or authored locally
@@ -139,7 +141,9 @@ class CloudPullService {
         }
 
         // 1. Conflict Evaluation: No Financial Last-Write-Wins (CT-081 / SEC-FIN-04)
-        final conflictEval = await _conflictPolicy.evaluateFinancialMutation(event);
+        final conflictEval = await _conflictPolicy.evaluateFinancialMutation(
+          event,
+        );
         if (conflictEval.hasConflict) {
           conflictCount++;
           latestCursor = event.cursor;
@@ -167,7 +171,9 @@ class CloudPullService {
           // A. Insert Double-Entry Journal Entry & Lines (if present)
           final je = event.journalEntry;
           if (je != null) {
-            await db.into(db.journalEntries).insert(
+            await db
+                .into(db.journalEntries)
+                .insert(
                   JournalEntriesCompanion.insert(
                     id: je.id,
                     operationId: opId,
@@ -180,7 +186,9 @@ class CloudPullService {
                 );
 
             for (final line in je.lines) {
-              await db.into(db.journalLines).insert(
+              await db
+                  .into(db.journalLines)
+                  .insert(
                     JournalLinesCompanion.insert(
                       id: line.id,
                       entryId: je.id,
@@ -199,7 +207,9 @@ class CloudPullService {
           await _applyDomainPayload(event);
 
           // C. Record in local inbox_dedup
-          await db.into(db.inboxDedup).insert(
+          await db
+              .into(db.inboxDedup)
+              .insert(
                 InboxDedupCompanion.insert(
                   operationId: opId,
                   processedAt: DateTime.now(),
@@ -211,7 +221,10 @@ class CloudPullService {
         });
 
         // 3. Process any child events that were waiting for this parent aggregate
-        await _processResolvedDependencies(event.aggregateType, event.aggregateId);
+        await _processResolvedDependencies(
+          event.aggregateType,
+          event.aggregateId,
+        );
 
         latestCursor = event.cursor;
         appliedCount++;
@@ -232,7 +245,9 @@ class CloudPullService {
 
   /// Updates the stream cursor in sync_watermarks.
   Future<void> _updatePullWatermark(String opId, String cursor) async {
-    await db.into(db.syncWatermarks).insertOnConflictUpdate(
+    await db
+        .into(db.syncWatermarks)
+        .insertOnConflictUpdate(
           SyncWatermarksCompanion.insert(
             streamName: 'cloud_pull',
             lastAckOperationId: Value(opId),
@@ -249,19 +264,26 @@ class CloudPullService {
 
     final type = event.aggregateType.toUpperCase();
 
-    if (type == 'PAYMENT_VOUCHER' || event.eventType == 'PAYMENT_RECEIVED' || event.eventType == 'PAYMENT_MADE') {
+    if (type == 'PAYMENT_VOUCHER' ||
+        event.eventType == 'PAYMENT_RECEIVED' ||
+        event.eventType == 'PAYMENT_MADE') {
       final voucherId = payload['voucher_id']?.toString() ?? event.aggregateId;
-      final existingVoucher = await (db.select(db.paymentVouchers)
-            ..where((tbl) => tbl.id.equals(voucherId)))
-          .getSingleOrNull();
+      final existingVoucher = await (db.select(
+        db.paymentVouchers,
+      )..where((tbl) => tbl.id.equals(voucherId))).getSingleOrNull();
 
-      if (existingVoucher == null && payload.containsKey('account_id') && payload.containsKey('amount_paisa')) {
-        await db.into(db.paymentVouchers).insert(
+      if (existingVoucher == null &&
+          payload.containsKey('account_id') &&
+          payload.containsKey('amount_paisa')) {
+        await db
+            .into(db.paymentVouchers)
+            .insert(
               PaymentVouchersCompanion.insert(
                 id: voucherId,
                 operationId: event.operationId.toLowerCase(),
                 dealerId: payload['dealer_id']?.toString() ?? event.dealerId,
-                voucherType: payload['voucher_type']?.toString() ??
+                voucherType:
+                    payload['voucher_type']?.toString() ??
                     (event.eventType == 'PAYMENT_RECEIVED'
                         ? 'party_receipt_received'
                         : 'party_payment_made'),
@@ -269,7 +291,8 @@ class CloudPullService {
                 partyId: Value(payload['party_id']?.toString()),
                 dealId: Value(payload['deal_id']?.toString()),
                 amountPaisa: (payload['amount_paisa'] as num).toInt(),
-                paymentDate: payload['payment_date']?.toString() ??
+                paymentDate:
+                    payload['payment_date']?.toString() ??
                     event.createdAt.toIso8601String().substring(0, 10),
                 notes: Value(payload['notes']?.toString()),
                 createdAt: event.createdAt,
@@ -278,49 +301,64 @@ class CloudPullService {
       }
     } else if (type == 'DEAL') {
       final dealId = payload['deal_id']?.toString() ?? event.aggregateId;
-      final existingDeal = await (db.select(db.deals)..where((tbl) => tbl.id.equals(dealId))).getSingleOrNull();
+      final existingDeal = await (db.select(
+        db.deals,
+      )..where((tbl) => tbl.id.equals(dealId))).getSingleOrNull();
 
-      final dealNumber = payload['deal_number']?.toString() ?? 'D-REMOTE-$dealId';
+      final dealNumber =
+          payload['deal_number']?.toString() ?? 'D-REMOTE-$dealId';
       final parts = dealNumber.split('-');
       final devicePrefix = parts.length >= 2 ? parts[1] : 'REM';
       final localSeq = parts.length >= 3 ? int.tryParse(parts[2]) ?? 0 : 0;
 
       if (existingDeal == null) {
-        await db.into(db.deals).insert(
+        await db
+            .into(db.deals)
+            .insert(
               DealsCompanion.insert(
                 id: dealId,
                 dealerId: payload['dealer_id']?.toString() ?? event.dealerId,
                 dealNumber: dealNumber,
                 devicePrefix: devicePrefix,
                 localSequence: localSeq,
-                status: event.eventType == 'SALE_FINALIZED' ? 'completed' : 'pending_sale',
+                status: event.eventType == 'SALE_FINALIZED'
+                    ? 'completed'
+                    : 'pending_sale',
                 createdAt: event.createdAt,
                 updatedAt: event.createdAt,
               ),
             );
       } else if (event.eventType == 'SALE_FINALIZED') {
-        await (db.update(db.deals)..where((tbl) => tbl.id.equals(dealId))).write(
-          const DealsCompanion(status: Value('completed')),
-        );
+        await (db.update(db.deals)..where((tbl) => tbl.id.equals(dealId)))
+            .write(const DealsCompanion(status: Value('completed')));
       }
 
-      if (event.eventType == 'PURCHASE_CONFIRMED' || payload.containsKey('purchase_id')) {
+      if (event.eventType == 'PURCHASE_CONFIRMED' ||
+          payload.containsKey('purchase_id')) {
         final purchaseId = payload['purchase_id']?.toString() ?? 'pur_$dealId';
-        final existingPurchase =
-            await (db.select(db.purchases)..where((tbl) => tbl.id.equals(purchaseId))).getSingleOrNull();
-        if (existingPurchase == null && payload.containsKey('supplier_party_id')) {
-          await db.into(db.purchases).insert(
+        final existingPurchase = await (db.select(
+          db.purchases,
+        )..where((tbl) => tbl.id.equals(purchaseId))).getSingleOrNull();
+        if (existingPurchase == null &&
+            payload.containsKey('supplier_party_id')) {
+          await db
+              .into(db.purchases)
+              .insert(
                 PurchasesCompanion.insert(
                   id: purchaseId,
                   dealId: dealId,
                   supplierPartyId: payload['supplier_party_id'].toString(),
                   truckId: Value(payload['truck_id']?.toString()),
                   driverId: Value(payload['driver_id']?.toString()),
-                  purchaseDate: payload['purchase_date']?.toString() ??
+                  purchaseDate:
+                      payload['purchase_date']?.toString() ??
                       event.createdAt.toIso8601String().substring(0, 10),
-                  purchasedWeightKg: (payload['purchased_weight_kg'] as num?)?.toInt() ?? 0,
-                  ratePaisaPerMt: (payload['rate_paisa_per_mt'] as num?)?.toInt() ?? 0,
-                  totalAmountPaisa: (payload['total_amount_paisa'] as num?)?.toInt() ?? 0,
+                  purchasedWeightKg:
+                      (payload['purchased_weight_kg'] as num?)?.toInt() ?? 0,
+                  ratePaisaPerMt:
+                      (payload['rate_paisa_per_mt'] as num?)?.toInt() ?? 0,
+                  totalAmountPaisa:
+                      (payload['total_amount_paisa'] as num?)?.toInt() ?? 0,
                   mineName: Value(payload['mine_name']?.toString()),
                   status: 'posted',
                   createdAt: event.createdAt,
@@ -329,24 +367,33 @@ class CloudPullService {
         }
       }
 
-      if (event.eventType == 'SALE_FINALIZED' || payload.containsKey('sale_id')) {
+      if (event.eventType == 'SALE_FINALIZED' ||
+          payload.containsKey('sale_id')) {
         final saleId = payload['sale_id']?.toString() ?? 'sale_$dealId';
-        final existingSale =
-            await (db.select(db.sales)..where((tbl) => tbl.id.equals(saleId))).getSingleOrNull();
+        final existingSale = await (db.select(
+          db.sales,
+        )..where((tbl) => tbl.id.equals(saleId))).getSingleOrNull();
         if (existingSale == null && payload.containsKey('customer_party_id')) {
-          await db.into(db.sales).insert(
+          await db
+              .into(db.sales)
+              .insert(
                 SalesCompanion.insert(
                   id: saleId,
                   dealId: dealId,
                   customerPartyId: payload['customer_party_id'].toString(),
-                  saleDate: payload['sale_date']?.toString() ??
+                  saleDate:
+                      payload['sale_date']?.toString() ??
                       event.createdAt.toIso8601String().substring(0, 10),
-                  soldWeightKg: (payload['sold_weight_kg'] as num?)?.toInt() ?? 0,
-                  ratePaisaPerMt: (payload['rate_paisa_per_mt'] as num?)?.toInt() ?? 0,
-                  totalAmountPaisa: (payload['total_amount_paisa'] as num?)?.toInt() ?? 0,
+                  soldWeightKg:
+                      (payload['sold_weight_kg'] as num?)?.toInt() ?? 0,
+                  ratePaisaPerMt:
+                      (payload['rate_paisa_per_mt'] as num?)?.toInt() ?? 0,
+                  totalAmountPaisa:
+                      (payload['total_amount_paisa'] as num?)?.toInt() ?? 0,
                   mineNo: Value(payload['mine_no']?.toString()),
                   status: 'finalized',
-                  paymentStatus: payload['payment_status']?.toString() ?? 'unpaid',
+                  paymentStatus:
+                      payload['payment_status']?.toString() ?? 'unpaid',
                   createdAt: event.createdAt,
                 ),
               );
@@ -356,17 +403,27 @@ class CloudPullService {
   }
 
   /// Processes any child events that were held in the dependency queue awaiting this parent aggregate (CT-081).
-  Future<void> _processResolvedDependencies(String parentType, String parentId) async {
-    final waitingEvents = await _dependencyService.getPendingEventsForParent(parentType, parentId);
+  Future<void> _processResolvedDependencies(
+    String parentType,
+    String parentId,
+  ) async {
+    final waitingEvents = await _dependencyService.getPendingEventsForParent(
+      parentType,
+      parentId,
+    );
     for (final childEvent in waitingEvents) {
       final check = await _dependencyService.checkDependencies(childEvent);
       if (check.isSatisfied) {
-        final conflict = await _conflictPolicy.evaluateFinancialMutation(childEvent);
+        final conflict = await _conflictPolicy.evaluateFinancialMutation(
+          childEvent,
+        );
         if (!conflict.hasConflict) {
           await db.transaction(() async {
             final je = childEvent.journalEntry;
             if (je != null) {
-              await db.into(db.journalEntries).insert(
+              await db
+                  .into(db.journalEntries)
+                  .insert(
                     JournalEntriesCompanion.insert(
                       id: je.id,
                       operationId: childEvent.operationId.toLowerCase(),
@@ -378,7 +435,9 @@ class CloudPullService {
                     ),
                   );
               for (final line in je.lines) {
-                await db.into(db.journalLines).insert(
+                await db
+                    .into(db.journalLines)
+                    .insert(
                       JournalLinesCompanion.insert(
                         id: line.id,
                         entryId: je.id,
@@ -393,7 +452,9 @@ class CloudPullService {
               }
             }
             await _applyDomainPayload(childEvent);
-            await db.into(db.inboxDedup).insert(
+            await db
+                .into(db.inboxDedup)
+                .insert(
                   InboxDedupCompanion.insert(
                     operationId: childEvent.operationId.toLowerCase(),
                     processedAt: DateTime.now(),
@@ -408,14 +469,16 @@ class CloudPullService {
 
   /// Retrieves the current pull watermark record.
   Future<SyncWatermark?> getPullWatermark() async {
-    return (db.select(db.syncWatermarks)
-          ..where((tbl) => tbl.streamName.equals('cloud_pull')))
-        .getSingleOrNull();
+    return (db.select(
+      db.syncWatermarks,
+    )..where((tbl) => tbl.streamName.equals('cloud_pull'))).getSingleOrNull();
   }
 }
 
 /// Provider for DependencyOrderingService.
-final dependencyOrderingServiceProvider = Provider<DependencyOrderingService>((ref) {
+final dependencyOrderingServiceProvider = Provider<DependencyOrderingService>((
+  ref,
+) {
   final db = ref.watch(appDatabaseProvider);
   return DependencyOrderingService(db: db);
 });

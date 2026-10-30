@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+
 import 'master_data_tables.dart';
 
 /// Root deal transaction aggregate.
@@ -8,7 +9,8 @@ class Deals extends Table {
   TextColumn get dealNumber => text().unique()(); // Permanent e.g. D-DSK-000001
   TextColumn get devicePrefix => text()();
   IntColumn get localSequence => integer()();
-  TextColumn get status => text()(); // 'draft', 'pending_sale', 'completed', 'reversed'
+  TextColumn get status =>
+      text()(); // 'draft', 'pending_sale', 'completed', 'reversed'
   BoolColumn get isReversed => boolean().withDefault(const Constant(false))();
   TextColumn get reversalReason => text().nullable()();
   TextColumn get reversalDealId => text().nullable()();
@@ -81,7 +83,8 @@ class Deliveries extends Table {
   IntColumn get deliveredWeightKg => integer()();
   IntColumn get shortageKg => integer().withDefault(const Constant(0))();
   TextColumn get deliveryDate => text()(); // YYYY-MM-DD
-  TextColumn get status => text()(); // 'confirmed', 'delivered_with_shortage', 'partial', 'rejected'
+  TextColumn get status =>
+      text()(); // 'confirmed', 'delivered_with_shortage', 'partial', 'rejected'
   TextColumn get receiverName => text().nullable()();
   TextColumn get destinationLocation => text().nullable()();
   TextColumn get receivingSlipNumber => text().nullable()();

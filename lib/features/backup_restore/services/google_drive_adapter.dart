@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
@@ -136,7 +137,10 @@ class GoogleDriveFolderAdapter implements GoogleDriveAdapter {
   Future<Uint8List> downloadFile(String fileId) async {
     final file = File(fileId);
     if (!await file.exists()) {
-      throw PathNotFoundException(fileId, const OSError('Backup file not found in Google Drive folder.'));
+      throw PathNotFoundException(
+        fileId,
+        const OSError('Backup file not found in Google Drive folder.'),
+      );
     }
     return file.readAsBytes();
   }

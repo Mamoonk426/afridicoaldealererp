@@ -3,7 +3,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide DealerProfile;
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/features/reports/services/profitability_report_service.dart';
@@ -29,7 +30,9 @@ void main() {
       final now = DateTime(2026, 10, 20);
 
       // Seed Parties
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierId.value,
               dealerId: 'dealer-1',
@@ -41,7 +44,9 @@ void main() {
             ),
           );
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerId.value,
               dealerId: 'dealer-1',
@@ -54,7 +59,9 @@ void main() {
           );
 
       // Seed Bank Account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: bankAccountId.value,
               dealerId: 'dealer-1',
@@ -70,7 +77,9 @@ void main() {
       // Direct Landed Freight: PKR 50,000 (5,000,000 paisa)
       // Landed COGS = PKR 850,000
       // Sale: 2026-10-10, 40 MT @ PKR 27,500 = PKR 1,100,000 (110,000,000 paisa)
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: deal1Id.value,
               dealerId: 'dealer-1',
@@ -82,7 +91,9 @@ void main() {
               updatedAt: DateTime(2026, 10, 10),
             ),
           );
-      await db.into(db.purchases).insert(
+      await db
+          .into(db.purchases)
+          .insert(
             PurchasesCompanion.insert(
               id: 'p-1',
               dealId: deal1Id.value,
@@ -95,7 +106,9 @@ void main() {
               createdAt: DateTime(2026, 9, 15),
             ),
           );
-      await db.into(db.expenseVouchers).insert(
+      await db
+          .into(db.expenseVouchers)
+          .insert(
             ExpenseVouchersCompanion.insert(
               id: 'ev-1',
               operationId: 'op-fr-1',
@@ -106,7 +119,9 @@ void main() {
               createdAt: DateTime(2026, 9, 16),
             ),
           );
-      await db.into(db.expenseLines).insert(
+      await db
+          .into(db.expenseLines)
+          .insert(
             ExpenseLinesCompanion.insert(
               id: 'el-1',
               expenseVoucherId: 'ev-1',
@@ -115,7 +130,9 @@ void main() {
               amountPaisa: 5000000,
             ),
           );
-      await db.into(db.sales).insert(
+      await db
+          .into(db.sales)
+          .insert(
             SalesCompanion.insert(
               id: 's-1',
               dealId: deal1Id.value,
@@ -132,7 +149,9 @@ void main() {
 
       // Deal 2: Pending Sale Deal in October 2026 (Unsold virtual inventory)
       // Purchase: 30 MT @ PKR 22,000 = PKR 660,000
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: deal2Id.value,
               dealerId: 'dealer-1',
@@ -144,7 +163,9 @@ void main() {
               updatedAt: DateTime(2026, 10, 12),
             ),
           );
-      await db.into(db.purchases).insert(
+      await db
+          .into(db.purchases)
+          .insert(
             PurchasesCompanion.insert(
               id: 'p-2',
               dealId: deal2Id.value,
@@ -157,7 +178,9 @@ void main() {
               createdAt: DateTime(2026, 10, 12),
             ),
           );
-      await db.into(db.virtualInventoryLots).insert(
+      await db
+          .into(db.virtualInventoryLots)
+          .insert(
             VirtualInventoryLotsCompanion.insert(
               id: 'lot-2',
               dealId: deal2Id.value,
@@ -168,7 +191,9 @@ void main() {
           );
 
       // General Operating Expense in October 2026: Office Rent PKR 30,000 (3,000,000 paisa)
-      await db.into(db.expenseVouchers).insert(
+      await db
+          .into(db.expenseVouchers)
+          .insert(
             ExpenseVouchersCompanion.insert(
               id: 'ev-gen-1',
               operationId: 'op-rent-1',
@@ -179,7 +204,9 @@ void main() {
               createdAt: DateTime(2026, 10, 1),
             ),
           );
-      await db.into(db.expenseLines).insert(
+      await db
+          .into(db.expenseLines)
+          .insert(
             ExpenseLinesCompanion.insert(
               id: 'el-gen-1',
               expenseVoucherId: 'ev-gen-1',
@@ -191,7 +218,9 @@ void main() {
 
       // Owner Drawing in October 2026: PKR 100,000 (10,000,000 paisa)
       // STRICT INVARIANT: Equity reduction, must NEVER be deducted from operating profit!
-      await db.into(db.paymentVouchers).insert(
+      await db
+          .into(db.paymentVouchers)
+          .insert(
             PaymentVouchersCompanion.insert(
               id: 'pv-draw-1',
               operationId: 'op-draw-1',
@@ -234,9 +263,18 @@ void main() {
 
       // In October: September purchase cost (800,000) + freight (50,000) is recognized in COGS
       expect(octReport.pnl.finalizedDealsCount, equals(1));
-      expect(octReport.pnl.totalRevenue.paisa, equals(110000000)); // PKR 1,100,000
-      expect(octReport.pnl.coalPurchaseCogs.paisa, equals(80000000)); // PKR 800,000
-      expect(octReport.pnl.directExpensesCogs.paisa, equals(5000000)); // PKR 50,000
+      expect(
+        octReport.pnl.totalRevenue.paisa,
+        equals(110000000),
+      ); // PKR 1,100,000
+      expect(
+        octReport.pnl.coalPurchaseCogs.paisa,
+        equals(80000000),
+      ); // PKR 800,000
+      expect(
+        octReport.pnl.directExpensesCogs.paisa,
+        equals(5000000),
+      ); // PKR 50,000
       expect(octReport.pnl.totalCogs.paisa, equals(85000000)); // PKR 850,000
       expect(octReport.pnl.grossProfit.paisa, equals(25000000)); // PKR 250,000
       expect(octReport.pnl.grossMarginPercent, closeTo(22.727, 0.01));
@@ -254,11 +292,17 @@ void main() {
       // Net operating profit = 250,000 - 30,000 = 220,000 PKR
       expect(report.pnl.grossProfit.paisa, equals(25000000));
       expect(report.pnl.generalOperatingExpenses.paisa, equals(3000000));
-      expect(report.pnl.netOperatingProfit.paisa, equals(22000000)); // PKR 220,000
+      expect(
+        report.pnl.netOperatingProfit.paisa,
+        equals(22000000),
+      ); // PKR 220,000
 
       // Owner drawings of 100,000 PKR must NOT reduce net operating profit!
       expect(report.pnl.ownerDrawings.paisa, equals(10000000)); // PKR 100,000
-      expect(report.pnl.netOperatingProfit.paisa, isNot(equals(12000000))); // NOT 220k - 100k
+      expect(
+        report.pnl.netOperatingProfit.paisa,
+        isNot(equals(12000000)),
+      ); // NOT 220k - 100k
     });
 
     test('Pending sales remain virtual inventory and are excluded from revenue and net profit', () async {
@@ -276,30 +320,37 @@ void main() {
       expect(report.pnl.finalizedDealsCount, equals(1));
     });
 
-    test('Generates pure-read CSV export with Income Statement and Deal Ledger', () async {
-      final report = await service.getProfitabilityReport(const PeriodDateFilter());
-      final csv = service.generateCsvReport(
-        pnl: report.pnl,
-        deals: report.deals,
-      );
+    test(
+      'Generates pure-read CSV export with Income Statement and Deal Ledger',
+      () async {
+        final report = await service.getProfitabilityReport(
+          const PeriodDateFilter(),
+        );
+        final csv = service.generateCsvReport(
+          pnl: report.pnl,
+          deals: report.deals,
+        );
 
-      expect(csv, contains('PERIOD INCOME STATEMENT'));
-      expect(csv, contains('Operating Sales Revenue'));
-      expect(csv, contains('Coal Purchase Cost Basis'));
-      expect(csv, contains('Direct Landed Expenses'));
-      expect(csv, contains('Total Cost of Goods Sold'));
-      expect(csv, contains('Realized Gross Profit'));
-      expect(csv, contains('General Operating Expenses'));
-      expect(csv, contains('Net Operating Profit'));
-      expect(csv, contains('Owner Drawings (Equity Distribution)'));
-      expect(csv, contains('Unsold Virtual Inventory Cost Basis'));
-      expect(csv, contains('ITEMIZED DEAL PROFITABILITY LEDGER'));
-      expect(csv, contains('D-DSK-000001'));
-      expect(csv, contains('D-DSK-000002'));
-    });
+        expect(csv, contains('PERIOD INCOME STATEMENT'));
+        expect(csv, contains('Operating Sales Revenue'));
+        expect(csv, contains('Coal Purchase Cost Basis'));
+        expect(csv, contains('Direct Landed Expenses'));
+        expect(csv, contains('Total Cost of Goods Sold'));
+        expect(csv, contains('Realized Gross Profit'));
+        expect(csv, contains('General Operating Expenses'));
+        expect(csv, contains('Net Operating Profit'));
+        expect(csv, contains('Owner Drawings (Equity Distribution)'));
+        expect(csv, contains('Unsold Virtual Inventory Cost Basis'));
+        expect(csv, contains('ITEMIZED DEAL PROFITABILITY LEDGER'));
+        expect(csv, contains('D-DSK-000001'));
+        expect(csv, contains('D-DSK-000002'));
+      },
+    );
 
     test('Generates high-fidelity PDF report bytes without error', () async {
-      final report = await service.getProfitabilityReport(const PeriodDateFilter());
+      final report = await service.getProfitabilityReport(
+        const PeriodDateFilter(),
+      );
       final profile = DealerProfile(
         id: 'dp-1',
         businessName: 'Afridi Coal Traders',

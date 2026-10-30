@@ -79,81 +79,99 @@ void main() {
       return ProviderScope(
         overrides: [
           allWeighmentsProvider.overrideWith((ref) => Stream.value(weighments)),
-          allDeliveriesStreamProvider.overrideWith((ref) => Stream.value(deliveries)),
+          allDeliveriesStreamProvider.overrideWith(
+            (ref) => Stream.value(deliveries),
+          ),
           dealsStreamProvider.overrideWith((ref) => Stream.value([testDeal1])),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
-          home: const Scaffold(
-            body: DispatchesScreen(),
-          ),
+          home: const Scaffold(body: DispatchesScreen()),
         ),
       );
     }
 
-    testWidgets('renders empty state illustration and CTA when zero weighments or deliveries exist', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1200, 900));
-      await tester.pumpWidget(createSubject(weighments: [], deliveries: []));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'renders empty state illustration and CTA when zero weighments or deliveries exist',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1200, 900));
+        await tester.pumpWidget(createSubject(weighments: [], deliveries: []));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Dispatches & Weighbridge Receipts'), findsOneWidget);
-      expect(find.text('No weighbridge slips or deliveries recorded yet'), findsOneWidget);
-      expect(find.text('Record First Weighment Slip'), findsOneWidget);
-    });
+        expect(find.text('Dispatches & Weighbridge Receipts'), findsOneWidget);
+        expect(
+          find.text('No weighbridge slips or deliveries recorded yet'),
+          findsOneWidget,
+        );
+        expect(find.text('Record First Weighment Slip'), findsOneWidget);
+      },
+    );
 
-    testWidgets('renders list of weighbridge slips, KPI totals, and shortage badges', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1200, 900));
-      await tester.pumpWidget(createSubject(
-        weighments: [weighment1, weighment2],
-        deliveries: [delivery1],
-      ));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'renders list of weighbridge slips, KPI totals, and shortage badges',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1200, 900));
+        await tester.pumpWidget(
+          createSubject(
+            weighments: [weighment1, weighment2],
+            deliveries: [delivery1],
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // Header and KPI summaries
-      expect(find.text('Weighbridge Slips'), findsWidgets);
-      expect(find.text('Destination Deliveries'), findsWidgets);
-      expect(find.text('Total Verified / Delivered Coal'), findsOneWidget);
-      expect(find.text('Total Transit Shortage'), findsOneWidget);
+        // Header and KPI summaries
+        expect(find.text('Weighbridge Slips'), findsWidgets);
+        expect(find.text('Destination Deliveries'), findsWidgets);
+        expect(find.text('Total Verified / Delivered Coal'), findsOneWidget);
+        expect(find.text('Total Transit Shortage'), findsOneWidget);
 
-      // Weighment 1 details in Tab 0
-      expect(find.text('D-DSK-000001'), findsWidgets);
-      expect(find.text('Slip #WB-1001'), findsOneWidget);
-      expect(find.text('Quetta Central Scale'), findsOneWidget);
-      expect(find.text('Net: 28.500 MT (28500 kg)'), findsOneWidget);
-      expect(find.text('No Transit Shortage'), findsOneWidget);
+        // Weighment 1 details in Tab 0
+        expect(find.text('D-DSK-000001'), findsWidgets);
+        expect(find.text('Slip #WB-1001'), findsOneWidget);
+        expect(find.text('Quetta Central Scale'), findsOneWidget);
+        expect(find.text('Net: 28.500 MT (28500 kg)'), findsOneWidget);
+        expect(find.text('No Transit Shortage'), findsOneWidget);
 
-      // Weighment 2 details
-      expect(find.text('D-DSK-000002'), findsOneWidget);
-      expect(find.text('Slip #WB-1002'), findsOneWidget);
-      expect(find.text('Chamalang Station'), findsOneWidget);
-      expect(find.text('Net: 28.000 MT (28000 kg)'), findsOneWidget);
-      expect(find.text('Shortage: -0.500 MT'), findsOneWidget);
-    });
+        // Weighment 2 details
+        expect(find.text('D-DSK-000002'), findsOneWidget);
+        expect(find.text('Slip #WB-1002'), findsOneWidget);
+        expect(find.text('Chamalang Station'), findsOneWidget);
+        expect(find.text('Net: 28.000 MT (28000 kg)'), findsOneWidget);
+        expect(find.text('Shortage: -0.500 MT'), findsOneWidget);
+      },
+    );
 
-    testWidgets('switches to Destination Deliveries segment and shows delivery confirmations (CT-062)', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1200, 900));
-      await tester.pumpWidget(createSubject(
-        weighments: [weighment1],
-        deliveries: [delivery1],
-      ));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'switches to Destination Deliveries segment and shows delivery confirmations (CT-062)',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1200, 900));
+        await tester.pumpWidget(
+          createSubject(weighments: [weighment1], deliveries: [delivery1]),
+        );
+        await tester.pumpAndSettle();
 
-      // Switch to Destination Deliveries
-      await tester.tap(find.text('Destination Deliveries (1)'));
-      await tester.pumpAndSettle();
+        // Switch to Destination Deliveries
+        await tester.tap(find.text('Destination Deliveries (1)'));
+        await tester.pumpAndSettle();
 
-      // Verify Destination Deliveries content
-      expect(find.text('Destination Delivery Confirmations (1)'), findsOneWidget);
-      expect(find.text('GRN #GRN-8844'), findsOneWidget);
-      expect(find.text('Lucky Cement Plant No. 2, Pezu'), findsOneWidget);
-      expect(find.text('Receiver: Tariq Mehmood'), findsOneWidget);
-      expect(find.text('Delivered: 28.200 MT (28200 kg)'), findsOneWidget);
-      expect(find.text('Shortage: -0.300 MT'), findsOneWidget);
-    });
+        // Verify Destination Deliveries content
+        expect(
+          find.text('Destination Delivery Confirmations (1)'),
+          findsOneWidget,
+        );
+        expect(find.text('GRN #GRN-8844'), findsOneWidget);
+        expect(find.text('Lucky Cement Plant No. 2, Pezu'), findsOneWidget);
+        expect(find.text('Receiver: Tariq Mehmood'), findsOneWidget);
+        expect(find.text('Delivered: 28.200 MT (28200 kg)'), findsOneWidget);
+        expect(find.text('Shortage: -0.300 MT'), findsOneWidget);
+      },
+    );
 
     testWidgets('filters weighment records by search query', (tester) async {
       await tester.binding.setSurfaceSize(const Size(1200, 900));
-      await tester.pumpWidget(createSubject(weighments: [weighment1, weighment2]));
+      await tester.pumpWidget(
+        createSubject(weighments: [weighment1, weighment2]),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('D-DSK-000001'), findsOneWidget);
@@ -167,7 +185,9 @@ void main() {
       expect(find.text('D-DSK-000002'), findsOneWidget);
     });
 
-    testWidgets('tapping Record Weighment Slip opens RecordWeighmentDialog', (tester) async {
+    testWidgets('tapping Record Weighment Slip opens RecordWeighmentDialog', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(1200, 900));
       await tester.pumpWidget(createSubject(weighments: [], deliveries: []));
       await tester.pumpAndSettle();

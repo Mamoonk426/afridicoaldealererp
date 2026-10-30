@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:drift/drift.dart' as drift show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -156,7 +157,9 @@ void main() {
       tempSafetyDir = await Directory.systemTemp.createTemp('ct087_safety_');
 
       // Seed initial local database state (Current live state)
-      await db.into(db.dealerProfiles).insert(
+      await db
+          .into(db.dealerProfiles)
+          .insert(
             DealerProfilesCompanion.insert(
               id: testDealerId,
               businessName: 'Afridi Coal Traders',
@@ -165,7 +168,9 @@ void main() {
             ),
           );
 
-      await db.into(db.devices).insert(
+      await db
+          .into(db.devices)
+          .insert(
             DevicesCompanion.insert(
               id: '33333333-3333-4333-8333-333333333333',
               deviceUuid: '22222222-2222-4222-8222-222222222222',
@@ -174,7 +179,9 @@ void main() {
             ),
           );
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: 'party_current_1',
               dealerId: testDealerId,
@@ -187,7 +194,9 @@ void main() {
           );
 
       // Initial balanced journal in local DB
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: 'je_current_1',
               operationId: 'op_initial',
@@ -196,7 +205,9 @@ void main() {
             ),
           );
 
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'jl_current_1',
               entryId: 'je_current_1',
@@ -206,7 +217,9 @@ void main() {
             ),
           );
 
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'jl_current_2',
               entryId: 'je_current_1',
@@ -219,96 +232,122 @@ void main() {
 
     tearDown(() async {
       await db.close();
-      if (await tempSafetyDir.exists()) await tempSafetyDir.delete(recursive: true);
+      if (await tempSafetyDir.exists()) {
+        await tempSafetyDir.delete(recursive: true);
+      }
     });
 
-    test('calculateImpact computes record deltas and detects data-loss risks', () async {
-      // Add a pending event to sync_outbox to simulate unsynced offline work
-      await db.into(db.syncOutbox).insert(
-            SyncOutboxCompanion.insert(
-              id: 'outbox_1',
-              operationId: 'op_offline_1',
-              aggregateType: 'deal',
-              aggregateId: 'deal_1',
-              eventType: 'deal.created',
-              schemaVersion: const drift.Value(1),
-              dealerId: const drift.Value(testDealerId),
-              deviceId: const drift.Value('22222222-2222-4222-8222-222222222222'),
-              payloadJson: '{}',
-              status: const drift.Value('pending'),
-              createdAt: DateTime.utc(2026, 1, 25),
+    test(
+      'calculateImpact computes record deltas and detects data-loss risks',
+      () async {
+        // Add a pending event to sync_outbox to simulate unsynced offline work
+        await db
+            .into(db.syncOutbox)
+            .insert(
+              SyncOutboxCompanion.insert(
+                id: 'outbox_1',
+                operationId: 'op_offline_1',
+                aggregateType: 'deal',
+                aggregateId: 'deal_1',
+                eventType: 'deal.created',
+                schemaVersion: const drift.Value(1),
+                dealerId: const drift.Value(testDealerId),
+                deviceId: const drift.Value(
+                  '22222222-2222-4222-8222-222222222222',
+                ),
+                payloadJson: '{}',
+                status: const drift.Value('pending'),
+                createdAt: DateTime.utc(2026, 1, 25),
+              ),
+            );
+
+        final package = createTestPackage(dealCount: 3);
+
+        final impact = await restoreService.calculateImpact(
+          package: package,
+          currentDealerId: testDealerId,
+        );
+
+        expect(impact.currentDealerId, equals(testDealerId));
+        expect(impact.unsyncedOutboxCount, equals(1));
+        expect(impact.hasDataLossRisk, isTrue);
+        expect(
+          impact.warningMessages.any(
+            (w) => w.contains('pending offline operation(s)'),
+          ),
+          isTrue,
+        );
+
+        final dealsDelta = impact.tableDeltas.firstWhere(
+          (td) => td.tableName == 'deals',
+        );
+        expect(dealsDelta.currentCount, equals(0));
+        expect(dealsDelta.incomingCount, equals(3));
+        expect(dealsDelta.delta, equals(3));
+      },
+    );
+
+    test(
+      'ACCEPTANCE: Corrupt/tampered backup cannot replace local state',
+      () async {
+        final package = createTestPackage();
+        final tamperedManifest = package.manifest.copyWith(
+          payloadChecksumSha256: '0' * 64, // Tampered checksum
+        );
+        final tamperedPkg = BackupPackage(
+          manifest: tamperedManifest,
+          payload: package.payload,
+        );
+
+        expect(
+          () => restoreService.executeRestore(
+            package: tamperedPkg,
+            currentDealerId: testDealerId,
+            userConfirmed: true,
+            safetyBackupDir: tempSafetyDir,
+          ),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('Restore rejected: Invariant validation failed'),
             ),
-          );
+          ),
+        );
 
-      final package = createTestPackage(dealCount: 3);
+        // Verify local database was NOT altered
+        final parties = await db.select(db.parties).get();
+        expect(parties.length, equals(1));
+        expect(parties.first.name, equals('Original Local Supplier'));
+      },
+    );
 
-      final impact = await restoreService.calculateImpact(
-        package: package,
-        currentDealerId: testDealerId,
-      );
+    test(
+      'ACCEPTANCE: Foreign dealer backup cannot replace local state',
+      () async {
+        final foreignPkg = createTestPackage(dealerId: foreignDealerId);
 
-      expect(impact.currentDealerId, equals(testDealerId));
-      expect(impact.unsyncedOutboxCount, equals(1));
-      expect(impact.hasDataLossRisk, isTrue);
-      expect(impact.warningMessages.any((w) => w.contains('pending offline operation(s)')), isTrue);
+        expect(
+          () => restoreService.executeRestore(
+            package: foreignPkg,
+            currentDealerId: testDealerId,
+            userConfirmed: true,
+            safetyBackupDir: tempSafetyDir,
+          ),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('Restore rejected: Invariant validation failed'),
+            ),
+          ),
+        );
 
-      final dealsDelta = impact.tableDeltas.firstWhere((td) => td.tableName == 'deals');
-      expect(dealsDelta.currentCount, equals(0));
-      expect(dealsDelta.incomingCount, equals(3));
-      expect(dealsDelta.delta, equals(3));
-    });
-
-    test('ACCEPTANCE: Corrupt/tampered backup cannot replace local state', () async {
-      final package = createTestPackage();
-      final tamperedManifest = package.manifest.copyWith(
-        payloadChecksumSha256: '0' * 64, // Tampered checksum
-      );
-      final tamperedPkg = BackupPackage(
-        manifest: tamperedManifest,
-        payload: package.payload,
-      );
-
-      expect(
-        () => restoreService.executeRestore(
-          package: tamperedPkg,
-          currentDealerId: testDealerId,
-          userConfirmed: true,
-          safetyBackupDir: tempSafetyDir,
-        ),
-        throwsA(isA<StateError>().having(
-          (e) => e.message,
-          'message',
-          contains('Restore rejected: Invariant validation failed'),
-        )),
-      );
-
-      // Verify local database was NOT altered
-      final parties = await db.select(db.parties).get();
-      expect(parties.length, equals(1));
-      expect(parties.first.name, equals('Original Local Supplier'));
-    });
-
-    test('ACCEPTANCE: Foreign dealer backup cannot replace local state', () async {
-      final foreignPkg = createTestPackage(dealerId: foreignDealerId);
-
-      expect(
-        () => restoreService.executeRestore(
-          package: foreignPkg,
-          currentDealerId: testDealerId,
-          userConfirmed: true,
-          safetyBackupDir: tempSafetyDir,
-        ),
-        throwsA(isA<StateError>().having(
-          (e) => e.message,
-          'message',
-          contains('Restore rejected: Invariant validation failed'),
-        )),
-      );
-
-      // Verify local database was NOT altered
-      final parties = await db.select(db.parties).get();
-      expect(parties.first.name, equals('Original Local Supplier'));
-    });
+        // Verify local database was NOT altered
+        final parties = await db.select(db.parties).get();
+        expect(parties.first.name, equals('Original Local Supplier'));
+      },
+    );
 
     test('ACCEPTANCE: Missing user confirmation rejects restore and leaves state intact', () async {
       final package = createTestPackage();
@@ -320,11 +359,13 @@ void main() {
           userConfirmed: false, // NOT confirmed!
           safetyBackupDir: tempSafetyDir,
         ),
-        throwsA(isA<StateError>().having(
-          (e) => e.message,
-          'message',
-          contains('Explicit deliberate confirmation is required'),
-        )),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('Explicit deliberate confirmation is required'),
+          ),
+        ),
       );
 
       // Verify local database was NOT altered
@@ -333,7 +374,10 @@ void main() {
     });
 
     test('ACCEPTANCE: Valid confirmed restore replaces local database and creates safety copy', () async {
-      final package = createTestPackage(partyName: 'Incoming Restored Supplier', dealCount: 2);
+      final package = createTestPackage(
+        partyName: 'Incoming Restored Supplier',
+        dealCount: 2,
+      );
 
       final result = await restoreService.executeRestore(
         package: package,
@@ -382,11 +426,13 @@ void main() {
           userConfirmed: true,
           safetyBackupDir: tempSafetyDir,
         ),
-        throwsA(isA<StateError>().having(
-          (e) => e.message,
-          'message',
-          contains('Double-entry balance check failed'),
-        )),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('Double-entry balance check failed'),
+          ),
+        ),
       );
 
       // Verify local state was preserved
@@ -395,7 +441,10 @@ void main() {
     });
 
     test('ACCEPTANCE: Safety backup failure aborts restore and leaves local state intact (CT-087)', () async {
-      final package = createTestPackage(partyName: 'Incoming Restored Supplier', dealCount: 2);
+      final package = createTestPackage(
+        partyName: 'Incoming Restored Supplier',
+        dealCount: 2,
+      );
 
       // Pass an invalid / unwritable directory to force safety backup write failure
       final invalidDir = Directory('/non_existent_root_dir_12345/safety');
@@ -407,11 +456,13 @@ void main() {
           userConfirmed: true,
           safetyBackupDir: invalidDir,
         ),
-        throwsA(isA<StateError>().having(
-          (e) => e.message,
-          'message',
-          contains('Failed to create pre-restore safety snapshot'),
-        )),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('Failed to create pre-restore safety snapshot'),
+          ),
+        ),
       );
 
       // Verify local database was NOT altered

@@ -23,33 +23,32 @@ void main() {
 
     Widget createWidget() {
       return ProviderScope(
-        overrides: [
-          pinStorageServiceProvider.overrideWithValue(pinService),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: const PinSetupScreen(),
-        ),
+        overrides: [pinStorageServiceProvider.overrideWithValue(pinService)],
+        child: MaterialApp(theme: AppTheme.light, home: const PinSetupScreen()),
       );
     }
 
-    testWidgets('shows validation error when attempting to save with fewer than 6 digits',
-        (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'shows validation error when attempting to save with fewer than 6 digits',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      // Tap Save PIN without entering digits
-      await tester.tap(find.text('Save PIN'));
-      await tester.pumpAndSettle();
+        // Tap Save PIN without entering digits
+        await tester.tap(find.text('Save PIN'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Please enter a 6-digit PIN.'), findsOneWidget);
-    });
+        expect(find.text('Please enter a 6-digit PIN.'), findsOneWidget);
+      },
+    );
 
-    testWidgets('shows validation error when PINs do not match', (tester) async {
+    testWidgets('shows validation error when PINs do not match', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -71,8 +70,9 @@ void main() {
       expect(find.text('PINs do not match. Please re-enter.'), findsOneWidget);
     });
 
-    testWidgets('saves 6-digit PIN successfully and confirms device security',
-        (tester) async {
+    testWidgets('saves 6-digit PIN successfully and confirms device security', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -94,7 +94,10 @@ void main() {
       expect(verify, equals(PinVerificationResult.success));
 
       // Verify success snackbar appears
-      expect(find.text('PIN successfully configured! Device secured.'), findsOneWidget);
+      expect(
+        find.text('PIN successfully configured! Device secured.'),
+        findsOneWidget,
+      );
     });
   });
 }

@@ -28,14 +28,14 @@ class SalesReportService {
   final AppDatabase db;
 
   /// Fetches the sales report items and summary according to the specified filter.
-  Future<({List<SalesReportItem> items, SalesReportSummary summary})> getSalesReport(
-    SalesReportFilter filter,
-  ) async {
+  Future<({List<SalesReportItem> items, SalesReportSummary summary})>
+  getSalesReport(SalesReportFilter filter) async {
     // 1. Fetch completed deals only (strictly exclude draft, pending_sale, reversed)
-    final deals = await (db.select(db.deals)
-          ..where((tbl) => tbl.status.equals('completed'))
-          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
-        .get();
+    final deals =
+        await (db.select(db.deals)
+              ..where((tbl) => tbl.status.equals('completed'))
+              ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
+            .get();
 
     if (deals.isEmpty) {
       return (
@@ -47,9 +47,13 @@ class SalesReportService {
     final completedDealIds = deals.map((d) => d.id).toSet();
 
     // 2. Fetch finalized sales for these completed deals
-    final sales = await (db.select(db.sales)
-          ..where((tbl) => tbl.status.equals('finalized') & tbl.dealId.isIn(completedDealIds)))
-        .get();
+    final sales =
+        await (db.select(db.sales)..where(
+              (tbl) =>
+                  tbl.status.equals('finalized') &
+                  tbl.dealId.isIn(completedDealIds),
+            ))
+            .get();
 
     if (sales.isEmpty) {
       return (
@@ -61,9 +65,9 @@ class SalesReportService {
     final dealMap = {for (final d in deals) d.id: d};
 
     // 3. Fetch purchases for these deals (for purchase cost and purchased loading weight)
-    final purchases = await (db.select(db.purchases)
-          ..where((tbl) => tbl.dealId.isIn(completedDealIds)))
-        .get();
+    final purchases = await (db.select(
+      db.purchases,
+    )..where((tbl) => tbl.dealId.isIn(completedDealIds))).get();
     final purchaseMap = {for (final p in purchases) p.dealId: p};
 
     // 4. Fetch master parties (customers & suppliers)
@@ -78,31 +82,37 @@ class SalesReportService {
     final driverMap = {for (final d in drivers) d.id: d};
 
     // 6. Fetch direct expenses / landed costs attributed to deals (CT-051 / CT-065)
-    final directExpenseLines = await (db.select(db.expenseLines)
-          ..where((tbl) =>
-              tbl.category.isNotValue('general') &
-              tbl.dealId.isNotNull() &
-              tbl.dealId.isIn(completedDealIds)))
-        .get();
+    final directExpenseLines =
+        await (db.select(db.expenseLines)..where(
+              (tbl) =>
+                  tbl.category.isNotValue('general') &
+                  tbl.dealId.isNotNull() &
+                  tbl.dealId.isIn(completedDealIds),
+            ))
+            .get();
     final directExpensesByDeal = <String, int>{};
     for (final el in directExpenseLines) {
       final dId = el.dealId!;
-      directExpensesByDeal[dId] = (directExpensesByDeal[dId] ?? 0) + el.amountPaisa;
+      directExpensesByDeal[dId] =
+          (directExpensesByDeal[dId] ?? 0) + el.amountPaisa;
     }
 
     // 7. Fetch unreversed customer receipts linked explicitly to deals (CT-046 / FN-05)
     // Strictly NO customer receipt inferred: unreferenced vouchers do not update deal collection status!
-    final paymentVouchers = await (db.select(db.paymentVouchers)
-          ..where((tbl) =>
-              tbl.voucherType.equals('party_receipt_received') &
-              tbl.dealId.isNotNull() &
-              tbl.dealId.isIn(completedDealIds) &
-              tbl.isReversed.equals(false)))
-        .get();
+    final paymentVouchers =
+        await (db.select(db.paymentVouchers)..where(
+              (tbl) =>
+                  tbl.voucherType.equals('party_receipt_received') &
+                  tbl.dealId.isNotNull() &
+                  tbl.dealId.isIn(completedDealIds) &
+                  tbl.isReversed.equals(false),
+            ))
+            .get();
     final customerCollectedByDeal = <String, int>{};
     for (final pv in paymentVouchers) {
       final dId = pv.dealId!;
-      customerCollectedByDeal[dId] = (customerCollectedByDeal[dId] ?? 0) + pv.amountPaisa;
+      customerCollectedByDeal[dId] =
+          (customerCollectedByDeal[dId] ?? 0) + pv.amountPaisa;
     }
 
     // 8. Assemble raw sales report items
@@ -118,8 +128,12 @@ class SalesReportService {
           ? (partyMap[purchase.supplierPartyId] ?? 'Unknown Supplier')
           : 'Unknown Supplier';
 
-      final truckPlate = purchase?.truckId != null ? truckMap[purchase!.truckId] : null;
-      final driver = purchase?.driverId != null ? driverMap[purchase!.driverId] : null;
+      final truckPlate = purchase?.truckId != null
+          ? truckMap[purchase!.truckId]
+          : null;
+      final driver = purchase?.driverId != null
+          ? driverMap[purchase!.driverId]
+          : null;
 
       final saleDate = BusinessDate.parse(sale.saleDate);
       final purchaseDate = purchase != null
@@ -154,27 +168,29 @@ class SalesReportService {
         collectionStatus = DealPaymentStatus.unpaid;
       }
 
-      rawItems.add(SalesReportItem(
-        dealId: DealId(deal.id),
-        dealNumber: deal.dealNumber,
-        saleDate: saleDate,
-        purchaseDate: purchaseDate,
-        customerPartyId: PartyId(sale.customerPartyId),
-        customerName: customerName,
-        supplierName: supplierName,
-        soldWeight: soldWeight,
-        purchasedWeight: purchasedWeight,
-        saleRate: saleRate,
-        revenue: revenue,
-        purchaseCost: purchaseCost,
-        directExpenses: directExpenses,
-        truckPlate: truckPlate,
-        driverName: driver?.name,
-        driverPhone: driver?.phone,
-        mineNo: sale.mineNo ?? purchase?.mineName,
-        customerCollectedAmount: customerCollectedAmount,
-        customerCollectionStatus: collectionStatus,
-      ));
+      rawItems.add(
+        SalesReportItem(
+          dealId: DealId(deal.id),
+          dealNumber: deal.dealNumber,
+          saleDate: saleDate,
+          purchaseDate: purchaseDate,
+          customerPartyId: PartyId(sale.customerPartyId),
+          customerName: customerName,
+          supplierName: supplierName,
+          soldWeight: soldWeight,
+          purchasedWeight: purchasedWeight,
+          saleRate: saleRate,
+          revenue: revenue,
+          purchaseCost: purchaseCost,
+          directExpenses: directExpenses,
+          truckPlate: truckPlate,
+          driverName: driver?.name,
+          driverPhone: driver?.phone,
+          mineNo: sale.mineNo ?? purchase?.mineName,
+          customerCollectedAmount: customerCollectedAmount,
+          customerCollectionStatus: collectionStatus,
+        ),
+      );
     }
 
     // 9. Apply filters
@@ -188,7 +204,8 @@ class SalesReportService {
       }
 
       // Customer party filter
-      if (filter.customerPartyId != null && item.customerPartyId != filter.customerPartyId) {
+      if (filter.customerPartyId != null &&
+          item.customerPartyId != filter.customerPartyId) {
         return false;
       }
 
@@ -212,7 +229,12 @@ class SalesReportService {
         final mineMatch = item.mineNo?.toLowerCase().contains(q) ?? false;
         final plateMatch = item.truckPlate?.toLowerCase().contains(q) ?? false;
         final driverMatch = item.driverName?.toLowerCase().contains(q) ?? false;
-        if (!dealMatch && !custMatch && !suppMatch && !mineMatch && !plateMatch && !driverMatch) {
+        if (!dealMatch &&
+            !custMatch &&
+            !suppMatch &&
+            !mineMatch &&
+            !plateMatch &&
+            !driverMatch) {
           return false;
         }
       }
@@ -233,9 +255,8 @@ class SalesReportService {
   }
 
   /// Streams reactive updates to the sales report whenever deals or sales change.
-  Stream<({List<SalesReportItem> items, SalesReportSummary summary})> watchSalesReport(
-    SalesReportFilter filter,
-  ) {
+  Stream<({List<SalesReportItem> items, SalesReportSummary summary})>
+  watchSalesReport(SalesReportFilter filter) {
     return db.select(db.sales).watch().asyncMap((_) => getSalesReport(filter));
   }
 
@@ -311,7 +332,9 @@ class SalesReportService {
   }) async {
     final pdf = pw.Document(
       title: 'Coal Sales & Margin Report',
-      author: profile.businessName.isNotEmpty ? profile.businessName : 'Afridi Coal Traders',
+      author: profile.businessName.isNotEmpty
+          ? profile.businessName
+          : 'Afridi Coal Traders',
     );
 
     final businessName = profile.businessName.trim().isNotEmpty
@@ -325,7 +348,8 @@ class SalesReportService {
     String scopeText = 'All-Time Finalized Sales';
     final f = filter;
     if (f != null && f.fromDate != null && f.toDate != null) {
-      scopeText = 'Scope: ${f.fromDate!.formatIso()} to ${f.toDate!.formatIso()} (by sale_date)';
+      scopeText =
+          'Scope: ${f.fromDate!.formatIso()} to ${f.toDate!.formatIso()} (by sale_date)';
     } else if (f != null && f.fromDate != null) {
       scopeText = 'Scope: From ${f.fromDate!.formatIso()} (by sale_date)';
     } else if (f != null && f.toDate != null) {
@@ -347,12 +371,19 @@ class SalesReportService {
                   children: [
                     pw.Text(
                       businessName,
-                      style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900),
+                      style: pw.TextStyle(
+                        fontSize: 16,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey900,
+                      ),
                     ),
                     if (address.isNotEmpty || phone.isNotEmpty)
                       pw.Text(
                         [address, phone].where((s) => s.isNotEmpty).join(' | '),
-                        style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                   ],
                 ),
@@ -361,11 +392,18 @@ class SalesReportService {
                   children: [
                     pw.Text(
                       'COAL SALES & MARGIN REPORT',
-                      style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey800),
+                      style: pw.TextStyle(
+                        fontSize: 13,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey800,
+                      ),
                     ),
                     pw.Text(
                       scopeText,
-                      style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey600),
+                      style: const pw.TextStyle(
+                        fontSize: 8.5,
+                        color: PdfColors.grey600,
+                      ),
                     ),
                   ],
                 ),
@@ -380,11 +418,17 @@ class SalesReportService {
           children: [
             pw.Text(
               'Afridi Coal ERP | Pure Read-Only Sales & Landed COGS Report | Zero Financial Mutations',
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey500,
+              ),
             ),
             pw.Text(
               'Page ${context.pageNumber} of ${context.pagesCount}',
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey500,
+              ),
             ),
           ],
         ),
@@ -456,8 +500,14 @@ class SalesReportService {
               'Margin',
               'Collection Status',
             ],
-            headerStyle: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-            headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xff141b2b)),
+            headerStyle: pw.TextStyle(
+              fontSize: 8,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.white,
+            ),
+            headerDecoration: const pw.BoxDecoration(
+              color: PdfColor.fromInt(0xff141b2b),
+            ),
             cellStyle: const pw.TextStyle(fontSize: 7.5),
             cellAlignment: pw.Alignment.centerLeft,
             data: items.map((item) {
@@ -488,11 +538,24 @@ class SalesReportService {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.center,
       children: [
-        pw.Text(title, style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700)),
+        pw.Text(
+          title,
+          style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
+        ),
         pw.SizedBox(height: 2),
-        pw.Text(value, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900)),
+        pw.Text(
+          value,
+          style: pw.TextStyle(
+            fontSize: 10,
+            fontWeight: pw.FontWeight.bold,
+            color: PdfColors.blueGrey900,
+          ),
+        ),
         pw.SizedBox(height: 1),
-        pw.Text(subtitle, style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey600)),
+        pw.Text(
+          subtitle,
+          style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey600),
+        ),
       ],
     );
   }

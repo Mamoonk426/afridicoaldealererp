@@ -33,7 +33,9 @@ class GenericReportExportEngine {
         ? 'Phone: ${doc.metadata.profile.contactPhone}'
         : '';
 
-    final pageFormat = doc.isLandscape ? PdfPageFormat.a4.landscape : PdfPageFormat.a4;
+    final pageFormat = doc.isLandscape
+        ? PdfPageFormat.a4.landscape
+        : PdfPageFormat.a4;
 
     pdf.addPage(
       pw.MultiPage(
@@ -60,12 +62,18 @@ class GenericReportExportEngine {
                     if (address.isNotEmpty)
                       pw.Text(
                         address,
-                        style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                     if (phone.isNotEmpty)
                       pw.Text(
                         phone,
-                        style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                   ],
                 ),
@@ -82,11 +90,17 @@ class GenericReportExportEngine {
                     ),
                     pw.Text(
                       doc.metadata.dateScopeLabel,
-                      style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+                      style: const pw.TextStyle(
+                        fontSize: 9,
+                        color: PdfColors.grey600,
+                      ),
                     ),
                     pw.Text(
                       'Generated: ${_formatTimestamp(doc.metadata.generatedAt)}',
-                      style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey500),
+                      style: const pw.TextStyle(
+                        fontSize: 8,
+                        color: PdfColors.grey500,
+                      ),
                     ),
                   ],
                 ),
@@ -104,9 +118,15 @@ class GenericReportExportEngine {
           if (doc.metadata.kpis.isNotEmpty) {
             widgets.add(
               pw.Container(
-                padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const pw.EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 decoration: pw.BoxDecoration(
-                  border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
+                  border: pw.TableBorder.all(
+                    color: PdfColors.grey300,
+                    width: 0.5,
+                  ),
                   borderRadius: pw.BorderRadius.circular(4),
                   color: PdfColors.grey50,
                 ),
@@ -117,7 +137,10 @@ class GenericReportExportEngine {
                       children: [
                         pw.Text(
                           kpi.label.toUpperCase(),
-                          style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600),
+                          style: const pw.TextStyle(
+                            fontSize: 7.5,
+                            color: PdfColors.grey600,
+                          ),
                         ),
                         pw.SizedBox(height: 2),
                         pw.Text(
@@ -128,11 +151,15 @@ class GenericReportExportEngine {
                             color: PdfColors.blueGrey900,
                           ),
                         ),
-                        if (kpi.subtitle != null && kpi.subtitle!.isNotEmpty) ...[
+                        if (kpi.subtitle != null &&
+                            kpi.subtitle!.isNotEmpty) ...[
                           pw.SizedBox(height: 1),
                           pw.Text(
                             kpi.subtitle!,
-                            style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey600),
+                            style: const pw.TextStyle(
+                              fontSize: 7,
+                              color: PdfColors.grey600,
+                            ),
                           ),
                         ],
                       ],
@@ -153,7 +180,9 @@ class GenericReportExportEngine {
           }
 
           if (doc.totalsRow != null) {
-            tableData.add(doc.totalsRow!.cells.map((c) => c.displayText).toList());
+            tableData.add(
+              doc.totalsRow!.cells.map((c) => c.displayText).toList(),
+            );
           }
 
           final columnAlignments = <int, pw.Alignment>{};
@@ -179,12 +208,17 @@ class GenericReportExportEngine {
                 fontWeight: pw.FontWeight.bold,
                 color: PdfColors.white,
               ),
-              headerDecoration: const pw.BoxDecoration(color: PdfColors.blueGrey800),
+              headerDecoration: const pw.BoxDecoration(
+                color: PdfColors.blueGrey800,
+              ),
               headerAlignment: pw.Alignment.centerLeft,
               cellStyle: const pw.TextStyle(fontSize: 7.5),
               cellAlignment: pw.Alignment.centerLeft,
               cellAlignments: columnAlignments,
-              cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+              cellPadding: const pw.EdgeInsets.symmetric(
+                horizontal: 4,
+                vertical: 3,
+              ),
               headers: headers,
               data: tableData,
               rowDecoration: const pw.BoxDecoration(),
@@ -198,11 +232,17 @@ class GenericReportExportEngine {
           children: [
             pw.Text(
               doc.metadata.legalDisclaimer,
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey500,
+              ),
             ),
             pw.Text(
               'Page ${context.pageNumber} of ${context.pagesCount}',
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey500,
+              ),
             ),
           ],
         ),
@@ -221,7 +261,9 @@ class GenericReportExportEngine {
     final sheet = excel[sheetName];
     excel.setDefaultSheet(sheetName);
 
-    if (defaultSheet != null && defaultSheet != sheetName && excel.sheets.containsKey(defaultSheet)) {
+    if (defaultSheet != null &&
+        defaultSheet != sheetName &&
+        excel.sheets.containsKey(defaultSheet)) {
       excel.delete(defaultSheet);
     }
     if (excel.sheets.containsKey('Sheet1') && sheetName != 'Sheet1') {
@@ -253,19 +295,34 @@ class GenericReportExportEngine {
 
     // Row 0: Business Name
     sheet.appendRow([TextCellValue(doc.metadata.profile.businessName)]);
-    sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 0)).cellStyle = titleStyle;
+    sheet
+            .cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 0))
+            .cellStyle =
+        titleStyle;
 
     // Row 1: Contact & Address
     final contactInfo = [
       doc.metadata.profile.address,
       doc.metadata.profile.contactPhone,
     ].where((s) => s != null && s.trim().isNotEmpty).join(' | ');
-    sheet.appendRow([TextCellValue(contactInfo.isNotEmpty ? contactInfo : 'Afridi Coal Dealership')]);
-    sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 1)).cellStyle = subTitleStyle;
+    sheet.appendRow([
+      TextCellValue(
+        contactInfo.isNotEmpty ? contactInfo : 'Afridi Coal Dealership',
+      ),
+    ]);
+    sheet
+            .cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 1))
+            .cellStyle =
+        subTitleStyle;
 
     // Row 2: Report Title and Ticket
-    sheet.appendRow([TextCellValue('${doc.metadata.title} (${doc.metadata.ticketCode})')]);
-    sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 2)).cellStyle = titleStyle;
+    sheet.appendRow([
+      TextCellValue('${doc.metadata.title} (${doc.metadata.ticketCode})'),
+    ]);
+    sheet
+            .cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 2))
+            .cellStyle =
+        titleStyle;
 
     // Row 3: Scope and Timestamp
     sheet.appendRow([
@@ -273,7 +330,10 @@ class GenericReportExportEngine {
         '${doc.metadata.dateScopeLabel} | Generated: ${_formatTimestamp(doc.metadata.generatedAt)}',
       ),
     ]);
-    sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 3)).cellStyle = subTitleStyle;
+    sheet
+            .cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 3))
+            .cellStyle =
+        subTitleStyle;
 
     // Row 4: Filters if present
     if (doc.metadata.filterParameters.isNotEmpty) {
@@ -303,11 +363,20 @@ class GenericReportExportEngine {
 
     // Table Column Headers
     final headerRowIndex = sheet.maxRows;
-    final headerCells = doc.columns.map((col) => TextCellValue(col.header)).toList();
+    final headerCells = doc.columns
+        .map((col) => TextCellValue(col.header))
+        .toList();
     sheet.appendRow(headerCells);
 
     for (var col = 0; col < doc.columns.length; col++) {
-      sheet.cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: headerRowIndex)).cellStyle =
+      sheet
+              .cell(
+                CellIndex.indexByColumnRow(
+                  columnIndex: col,
+                  rowIndex: headerRowIndex,
+                ),
+              )
+              .cellStyle =
           headerStyle;
     }
 
@@ -332,7 +401,9 @@ class GenericReportExportEngine {
       final totalsRowIndex = sheet.maxRows;
       final cells = <CellValue>[];
       for (var col = 0; col < doc.columns.length; col++) {
-        final cell = col < doc.totalsRow!.cells.length ? doc.totalsRow!.cells[col] : null;
+        final cell = col < doc.totalsRow!.cells.length
+            ? doc.totalsRow!.cells[col]
+            : null;
         if (cell == null) {
           cells.add(TextCellValue(''));
         } else if (cell.rawValue is num) {
@@ -344,7 +415,14 @@ class GenericReportExportEngine {
       sheet.appendRow(cells);
 
       for (var col = 0; col < doc.columns.length; col++) {
-        sheet.cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: totalsRowIndex)).cellStyle =
+        sheet
+                .cell(
+                  CellIndex.indexByColumnRow(
+                    columnIndex: col,
+                    rowIndex: totalsRowIndex,
+                  ),
+                )
+                .cellStyle =
             totalsStyle;
       }
     }
@@ -366,10 +444,16 @@ class GenericReportExportEngine {
     final buffer = StringBuffer();
 
     // Dealership & Report Header
-    buffer.writeln('# Dealership: ${_escapeCsv(doc.metadata.profile.businessName)}');
-    buffer.writeln('# Report: ${_escapeCsv(doc.metadata.title)} (${doc.metadata.ticketCode})');
+    buffer.writeln(
+      '# Dealership: ${_escapeCsv(doc.metadata.profile.businessName)}',
+    );
+    buffer.writeln(
+      '# Report: ${_escapeCsv(doc.metadata.title)} (${doc.metadata.ticketCode})',
+    );
     buffer.writeln('# Scope: ${_escapeCsv(doc.metadata.dateScopeLabel)}');
-    buffer.writeln('# Generated At: ${_formatTimestamp(doc.metadata.generatedAt)}');
+    buffer.writeln(
+      '# Generated At: ${_formatTimestamp(doc.metadata.generatedAt)}',
+    );
 
     if (doc.metadata.filterParameters.isNotEmpty) {
       final filtersText = doc.metadata.filterParameters.entries
@@ -379,7 +463,9 @@ class GenericReportExportEngine {
     }
 
     if (doc.metadata.kpis.isNotEmpty) {
-      final kpiText = doc.metadata.kpis.map((k) => '${k.label}: ${k.value}').join(' | ');
+      final kpiText = doc.metadata.kpis
+          .map((k) => '${k.label}: ${k.value}')
+          .join(' | ');
       buffer.writeln('# KPI Summary: ${_escapeCsv(kpiText)}');
     }
 
@@ -393,7 +479,9 @@ class GenericReportExportEngine {
 
     // Totals Row
     if (doc.totalsRow != null) {
-      buffer.writeln(doc.totalsRow!.cells.map((c) => _escapeCsv(c.displayText)).join(','));
+      buffer.writeln(
+        doc.totalsRow!.cells.map((c) => _escapeCsv(c.displayText)).join(','),
+      );
     }
 
     buffer.writeln('# Disclaimer: ${_escapeCsv(doc.metadata.legalDisclaimer)}');
@@ -410,7 +498,10 @@ class GenericReportExportEngine {
   }
 
   String _escapeCsv(String value) {
-    if (value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r')) {
+    if (value.contains(',') ||
+        value.contains('"') ||
+        value.contains('\n') ||
+        value.contains('\r')) {
       return '"${value.replaceAll('"', '""')}"';
     }
     return value;

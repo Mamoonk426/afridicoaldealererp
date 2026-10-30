@@ -71,7 +71,9 @@ class FailureMapper {
 
     if (error is AuthException) {
       final msg = error.message.toLowerCase();
-      if (msg.contains('expired') || msg.contains('jwt') || msg.contains('token')) {
+      if (msg.contains('expired') ||
+          msg.contains('jwt') ||
+          msg.contains('token')) {
         return AuthExpiredFailure(
           message: error.message,
           cause: error,
@@ -87,7 +89,8 @@ class FailureMapper {
 
     if (error is PostgrestException) {
       final msg = error.message;
-      if (msg.contains('LockedPeriodException') || msg.contains('period is closed')) {
+      if (msg.contains('LockedPeriodException') ||
+          msg.contains('period is closed')) {
         return LockedPeriodFailure(
           message: msg,
           periodName: 'Closed Period',

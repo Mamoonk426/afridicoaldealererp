@@ -60,7 +60,10 @@ void main() {
 
       final negative = PkrAmount.fromRupees(-5000);
       expect(negative.format(), equals('-Rs 5,000.00'));
-      expect(negative.format(useParenthesesForNegative: true), equals('(Rs 5,000.00)'));
+      expect(
+        negative.format(useParenthesesForNegative: true),
+        equals('(Rs 5,000.00)'),
+      );
     });
   });
 
@@ -142,8 +145,14 @@ void main() {
 
     test('zero weight or zero rate returns zero amount', () {
       final rate = RatePerMt.fromRupees(35000);
-      expect(rate.calculateTotal(const WeightMt.zero()), equals(const PkrAmount.zero()));
-      expect(const RatePerMt.zero().calculateTotal(WeightMt.fromMt(10)), equals(const PkrAmount.zero()));
+      expect(
+        rate.calculateTotal(const WeightMt.zero()),
+        equals(const PkrAmount.zero()),
+      );
+      expect(
+        const RatePerMt.zero().calculateTotal(WeightMt.fromMt(10)),
+        equals(const PkrAmount.zero()),
+      );
     });
   });
 

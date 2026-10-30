@@ -43,9 +43,15 @@ void main() {
 
   group('Offline Deal-Number Allocator (CT-030)', () {
     test('allocates atomic monotonic deal numbers sequentially', () async {
-      final d1 = await deviceService.allocateNextDealNumber(targetPlatform: DevicePlatform.desktop);
-      final d2 = await deviceService.allocateNextDealNumber(targetPlatform: DevicePlatform.desktop);
-      final d3 = await deviceService.allocateNextDealNumber(targetPlatform: DevicePlatform.desktop);
+      final d1 = await deviceService.allocateNextDealNumber(
+        targetPlatform: DevicePlatform.desktop,
+      );
+      final d2 = await deviceService.allocateNextDealNumber(
+        targetPlatform: DevicePlatform.desktop,
+      );
+      final d3 = await deviceService.allocateNextDealNumber(
+        targetPlatform: DevicePlatform.desktop,
+      );
 
       expect(d1.formatted, equals('D-DSK-000001'));
       expect(d1.sequence, equals(1));
@@ -59,16 +65,24 @@ void main() {
     });
 
     test('peekNextDealNumber inspects next deal number without incrementing sequence', () async {
-      final peek1 = await deviceService.peekNextDealNumber(targetPlatform: DevicePlatform.desktop);
+      final peek1 = await deviceService.peekNextDealNumber(
+        targetPlatform: DevicePlatform.desktop,
+      );
       expect(peek1.formatted, equals('D-DSK-000001'));
 
-      final peek2 = await deviceService.peekNextDealNumber(targetPlatform: DevicePlatform.desktop);
+      final peek2 = await deviceService.peekNextDealNumber(
+        targetPlatform: DevicePlatform.desktop,
+      );
       expect(peek2.formatted, equals('D-DSK-000001'));
 
-      final allocated = await deviceService.allocateNextDealNumber(targetPlatform: DevicePlatform.desktop);
+      final allocated = await deviceService.allocateNextDealNumber(
+        targetPlatform: DevicePlatform.desktop,
+      );
       expect(allocated.formatted, equals('D-DSK-000001'));
 
-      final peekAfter = await deviceService.peekNextDealNumber(targetPlatform: DevicePlatform.desktop);
+      final peekAfter = await deviceService.peekNextDealNumber(
+        targetPlatform: DevicePlatform.desktop,
+      );
       expect(peekAfter.formatted, equals('D-DSK-000002'));
     });
 
@@ -77,8 +91,13 @@ void main() {
       FlutterSecureStorage.setMockInitialValues({});
       final db1 = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db1.close);
-      final dev1 = DeviceEnrollmentService(database: db1, uuidService: uuidService);
-      final device1 = await dev1.getOrEnrollDevice(targetPlatform: DevicePlatform.desktop);
+      final dev1 = DeviceEnrollmentService(
+        database: db1,
+        uuidService: uuidService,
+      );
+      final device1 = await dev1.getOrEnrollDevice(
+        targetPlatform: DevicePlatform.desktop,
+      );
       expect(device1.devicePrefix, equals('DSK'));
 
       // Simulate Device 2 (Desktop machine 2 under same dealer, enrolled after Device 1)
@@ -90,7 +109,9 @@ void main() {
         uuidService: uuidService,
         remotePrefixFetcher: (_) async => {'DSK'},
       );
-      final device2 = await dev2.getOrEnrollDevice(targetPlatform: DevicePlatform.desktop);
+      final device2 = await dev2.getOrEnrollDevice(
+        targetPlatform: DevicePlatform.desktop,
+      );
       expect(device2.devicePrefix, equals('DSK2'));
 
       // Both devices allocate numbers offline
@@ -98,8 +119,12 @@ void main() {
       final numbersDev2 = <String>[];
 
       for (var i = 0; i < 5; i++) {
-        final n1 = await dev1.allocateNextDealNumber(targetPlatform: DevicePlatform.desktop);
-        final n2 = await dev2.allocateNextDealNumber(targetPlatform: DevicePlatform.desktop);
+        final n1 = await dev1.allocateNextDealNumber(
+          targetPlatform: DevicePlatform.desktop,
+        );
+        final n2 = await dev2.allocateNextDealNumber(
+          targetPlatform: DevicePlatform.desktop,
+        );
         numbersDev1.add(n1.formatted);
         numbersDev2.add(n2.formatted);
       }
@@ -121,7 +146,9 @@ void main() {
       ]);
 
       // Verify zero intersection between device 1 and device 2
-      final intersection = numbersDev1.toSet().intersection(numbersDev2.toSet());
+      final intersection = numbersDev1.toSet().intersection(
+        numbersDev2.toSet(),
+      );
       expect(intersection, isEmpty);
     });
 
@@ -129,8 +156,13 @@ void main() {
       FlutterSecureStorage.setMockInitialValues({});
       final db1 = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db1.close);
-      final dev1 = DeviceEnrollmentService(database: db1, uuidService: uuidService);
-      final device1 = await dev1.getOrEnrollDevice(targetPlatform: DevicePlatform.mobile);
+      final dev1 = DeviceEnrollmentService(
+        database: db1,
+        uuidService: uuidService,
+      );
+      final device1 = await dev1.getOrEnrollDevice(
+        targetPlatform: DevicePlatform.mobile,
+      );
       expect(device1.devicePrefix, equals('MOB'));
 
       FlutterSecureStorage.setMockInitialValues({});
@@ -141,11 +173,17 @@ void main() {
         uuidService: uuidService,
         remotePrefixFetcher: (_) async => {'MOB'},
       );
-      final device2 = await dev2.getOrEnrollDevice(targetPlatform: DevicePlatform.mobile);
+      final device2 = await dev2.getOrEnrollDevice(
+        targetPlatform: DevicePlatform.mobile,
+      );
       expect(device2.devicePrefix, equals('MOB2'));
 
-      final num1 = await dev1.allocateNextDealNumber(targetPlatform: DevicePlatform.mobile);
-      final num2 = await dev2.allocateNextDealNumber(targetPlatform: DevicePlatform.mobile);
+      final num1 = await dev1.allocateNextDealNumber(
+        targetPlatform: DevicePlatform.mobile,
+      );
+      final num2 = await dev2.allocateNextDealNumber(
+        targetPlatform: DevicePlatform.mobile,
+      );
 
       expect(num1.formatted, equals('D-MOB-000001'));
       expect(num2.formatted, equals('D-MOB2-000001'));
@@ -161,7 +199,9 @@ void main() {
       );
 
       // Allocator should advance to D-DSK-000002 automatically
-      final allocated = await deviceService.allocateNextDealNumber(targetPlatform: DevicePlatform.desktop);
+      final allocated = await deviceService.allocateNextDealNumber(
+        targetPlatform: DevicePlatform.desktop,
+      );
       expect(allocated.formatted, equals('D-DSK-000002'));
       expect(allocated.sequence, equals(2));
     });
@@ -197,14 +237,23 @@ void main() {
 
       expect(dn1 < dn2, isTrue);
       expect(dn1.compareTo(dn2), lessThan(0));
-      expect(dn1 == DealNumber.fromSequence(prefix: 'DSK', sequence: 1), isTrue);
+      expect(
+        dn1 == DealNumber.fromSequence(prefix: 'DSK', sequence: 1),
+        isTrue,
+      );
 
       expect(dn1.toString(), equals('D-DSK-000001'));
       expect(dnMOB.toString(), equals('D-MOB-000001'));
 
       expect(() => DealNumber.parse('INVALID-NUMBER'), throwsFormatException);
-      expect(() => DealNumber.fromSequence(prefix: '', sequence: 1), throwsArgumentError);
-      expect(() => DealNumber.fromSequence(prefix: 'DSK', sequence: 0), throwsArgumentError);
+      expect(
+        () => DealNumber.fromSequence(prefix: '', sequence: 1),
+        throwsArgumentError,
+      );
+      expect(
+        () => DealNumber.fromSequence(prefix: 'DSK', sequence: 0),
+        throwsArgumentError,
+      );
       expect(DealNumber.tryParse('NOT-VALID'), isNull);
     });
   });

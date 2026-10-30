@@ -1,5 +1,7 @@
 import 'dart:developer' as developer;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/security/pin_storage_service.dart';
 import 'auth_state_provider.dart';
 
@@ -33,13 +35,12 @@ class PinSetupState {
     bool? isSaving,
     String? errorMessage,
     bool clearError = false,
-  }) =>
-      PinSetupState(
-        createPin: createPin ?? this.createPin,
-        confirmPin: confirmPin ?? this.confirmPin,
-        isSaving: isSaving ?? this.isSaving,
-        errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
-      );
+  }) => PinSetupState(
+    createPin: createPin ?? this.createPin,
+    confirmPin: confirmPin ?? this.confirmPin,
+    isSaving: isSaving ?? this.isSaving,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+  );
 }
 
 class PinSetupNotifier extends Notifier<PinSetupState> {
@@ -73,7 +74,10 @@ class PinSetupNotifier extends Notifier<PinSetupState> {
     state = state.copyWith(isSaving: true, clearError: true);
     try {
       await ref.read(pinStorageServiceProvider).savePin(state.createPin);
-      developer.log('PIN saved successfully in secure storage.', name: 'PinSetup');
+      developer.log(
+        'PIN saved successfully in secure storage.',
+        name: 'PinSetup',
+      );
       ref.invalidate(pinEnrollmentProvider);
       ref.read(appAuthStateProvider.notifier).setPinEnrolled(enrolled: true);
       state = state.copyWith(isSaving: false);
@@ -94,5 +98,6 @@ class PinSetupNotifier extends Notifier<PinSetupState> {
   }
 }
 
-final pinSetupProvider =
-    NotifierProvider<PinSetupNotifier, PinSetupState>(PinSetupNotifier.new);
+final pinSetupProvider = NotifierProvider<PinSetupNotifier, PinSetupState>(
+  PinSetupNotifier.new,
+);

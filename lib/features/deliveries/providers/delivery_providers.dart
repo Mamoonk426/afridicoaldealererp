@@ -19,13 +19,12 @@ final deliveryServiceProvider = Provider<DeliveryService>((ref) {
 /// Stream of delivery record for a specific deal.
 final deliveryForDealStreamProvider =
     StreamProvider.family<DeliveryRecord?, DealId>((ref, dealId) {
-  final service = ref.watch(deliveryServiceProvider);
-  return service.watchDeliveryForDeal(dealId);
-});
+      final service = ref.watch(deliveryServiceProvider);
+      return service.watchDeliveryForDeal(dealId);
+    });
 
 /// Stream of all delivery records across deals.
-final allDeliveriesStreamProvider =
-    StreamProvider<List<DeliveryRecord>>((ref) {
+final allDeliveriesStreamProvider = StreamProvider<List<DeliveryRecord>>((ref) {
   final service = ref.watch(deliveryServiceProvider);
   return service.watchAllDeliveries();
 });

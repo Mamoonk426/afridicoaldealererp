@@ -79,11 +79,13 @@ class _OpeningBalanceAdjustmentDialogState
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    if (_targetType == OpeningAdjustmentTargetType.party && _selectedParty == null) {
+    if (_targetType == OpeningAdjustmentTargetType.party &&
+        _selectedParty == null) {
       setState(() => _errorMessage = 'Please select a customer or supplier.');
       return;
     }
-    if (_targetType == OpeningAdjustmentTargetType.account && _selectedAccount == null) {
+    if (_targetType == OpeningAdjustmentTargetType.account &&
+        _selectedAccount == null) {
       setState(() => _errorMessage = 'Please select a bank or cash account.');
       return;
     }
@@ -194,7 +196,11 @@ class _OpeningBalanceAdjustmentDialogState
                     const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(LucideIcons.fileDiff, color: ErpColors.navy, size: 24),
+                        Icon(
+                          LucideIcons.fileDiff,
+                          color: ErpColors.navy,
+                          size: 24,
+                        ),
                         SizedBox(width: 8),
                         Text(
                           'Opening-Balance Adjustment',
@@ -227,12 +233,17 @@ class _OpeningBalanceAdjustmentDialogState
                     decoration: BoxDecoration(
                       color: ErpColors.error.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: ErpColors.error.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: ErpColors.error.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(LucideIcons.alertTriangle,
-                            color: ErpColors.error, size: 18),
+                        const Icon(
+                          LucideIcons.alertTriangle,
+                          color: ErpColors.error,
+                          size: 18,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -324,8 +335,10 @@ class _OpeningBalanceAdjustmentDialogState
                     Expanded(
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(LucideIcons.calendar,
-                            color: ErpColors.navy),
+                        leading: const Icon(
+                          LucideIcons.calendar,
+                          color: ErpColors.navy,
+                        ),
                         title: const Text(
                           'Adjustment Accounting Date',
                           style: TextStyle(
@@ -376,9 +389,11 @@ class _OpeningBalanceAdjustmentDialogState
                               ),
                             )
                           : const Icon(LucideIcons.checkCheck, size: 16),
-                      label: Text(_isSubmitting
-                          ? 'Posting...'
-                          : 'Post Adjustment Voucher'),
+                      label: Text(
+                        _isSubmitting
+                            ? 'Posting...'
+                            : 'Post Adjustment Voucher',
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ErpColors.navy,
                         foregroundColor: Colors.white,
@@ -414,8 +429,8 @@ class _OpeningBalanceAdjustmentDialogState
                 final role = p.isCustomer && p.isSupplier
                     ? 'Both'
                     : p.isCustomer
-                        ? 'Customer'
-                        : 'Supplier';
+                    ? 'Customer'
+                    : 'Supplier';
                 return DropdownMenuItem<Party>(
                   value: p,
                   child: Text('${p.name} ($role)'),
@@ -440,22 +455,27 @@ class _OpeningBalanceAdjustmentDialogState
         if (_selectedParty != null) ...[
           Consumer(
             builder: (context, ref, _) {
-              final balAsync = ref.watch(partyBalanceProvider(_selectedParty!.id));
+              final balAsync = ref.watch(
+                partyBalanceProvider(_selectedParty!.id),
+              );
               return balAsync.when(
                 data: (bal) {
                   final statusText = bal.isReceivable
                       ? 'Customer Receivable (+)'
                       : bal.isPayable
-                          ? 'Supplier Payable (-)'
-                          : 'Settled (0)';
+                      ? 'Supplier Payable (-)'
+                      : 'Settled (0)';
                   final statusColor = bal.isReceivable
                       ? ErpColors.navy
                       : bal.isPayable
-                          ? ErpColors.amberDark
-                          : ErpColors.muted;
+                      ? ErpColors.amberDark
+                      : ErpColors.muted;
 
                   return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: ErpColors.surfaceLow,
                       borderRadius: BorderRadius.circular(6),
@@ -469,7 +489,10 @@ class _OpeningBalanceAdjustmentDialogState
                       children: [
                         const Text(
                           'Current Recorded Balance:',
-                          style: TextStyle(fontSize: 13, color: ErpColors.charcoal),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: ErpColors.charcoal,
+                          ),
                         ),
                         Text(
                           '${bal.signedNetBalance.formatPkr()} ($statusText)',
@@ -498,14 +521,8 @@ class _OpeningBalanceAdjustmentDialogState
           const SizedBox(height: 6),
           SegmentedButton<bool>(
             segments: const [
-              ButtonSegment(
-                value: true,
-                label: Text('Receivable (+)'),
-              ),
-              ButtonSegment(
-                value: false,
-                label: Text('Payable (-)'),
-              ),
+              ButtonSegment(value: true, label: Text('Receivable (+)')),
+              ButtonSegment(value: false, label: Text('Payable (-)')),
             ],
             selected: {_partyIsReceivable},
             onSelectionChanged: _isSubmitting
@@ -584,11 +601,16 @@ class _OpeningBalanceAdjustmentDialogState
         if (_selectedAccount != null) ...[
           Consumer(
             builder: (context, ref, _) {
-              final balAsync = ref.watch(accountBalanceProvider(_selectedAccount!.id));
+              final balAsync = ref.watch(
+                accountBalanceProvider(_selectedAccount!.id),
+              );
               return balAsync.when(
                 data: (bal) {
                   return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: ErpColors.surfaceLow,
                       borderRadius: BorderRadius.circular(6),
@@ -602,7 +624,10 @@ class _OpeningBalanceAdjustmentDialogState
                       children: [
                         const Text(
                           'Current Recorded Balance:',
-                          style: TextStyle(fontSize: 13, color: ErpColors.charcoal),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: ErpColors.charcoal,
+                          ),
                         ),
                         Text(
                           bal.currentBalance.formatPkr(),
@@ -654,8 +679,10 @@ class _OpeningBalanceAdjustmentDialogState
   }
 
   Widget _buildDifferencePreview() {
-    if ((_targetType == OpeningAdjustmentTargetType.party && _selectedParty == null) ||
-        (_targetType == OpeningAdjustmentTargetType.account && _selectedAccount == null)) {
+    if ((_targetType == OpeningAdjustmentTargetType.party &&
+            _selectedParty == null) ||
+        (_targetType == OpeningAdjustmentTargetType.account &&
+            _selectedAccount == null)) {
       return const SizedBox.shrink();
     }
 
@@ -693,7 +720,11 @@ class _OpeningBalanceAdjustmentDialogState
           const SizedBox(height: 4),
           const Text(
             'The delta difference will be posted as an opening-balance correction voucher offset against Owner Opening Equity without altering the historical opening record (FN-03).',
-            style: TextStyle(fontSize: 11, color: ErpColors.muted, fontStyle: FontStyle.italic),
+            style: TextStyle(
+              fontSize: 11,
+              color: ErpColors.muted,
+              fontStyle: FontStyle.italic,
+            ),
           ),
         ],
       ),

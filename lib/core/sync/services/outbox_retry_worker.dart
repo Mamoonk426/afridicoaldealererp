@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
@@ -22,8 +23,9 @@ class OutboxRetryWorker {
     required this.dispatcher,
     NetworkConnectivityService? connectivityService,
     OutboxRetryPolicy? retryPolicy,
-  })  : _connectivity = connectivityService ?? ControllableNetworkConnectivityService(),
-        _retryPolicy = retryPolicy ?? const OutboxRetryPolicy();
+  }) : _connectivity =
+           connectivityService ?? ControllableNetworkConnectivityService(),
+       _retryPolicy = retryPolicy ?? const OutboxRetryPolicy();
 
   final AppDatabase db;
   final OutboxDispatcher dispatcher;
@@ -42,17 +44,21 @@ class OutboxRetryWorker {
   /// Guarantees that if the process terminates or crashes mid-dispatch,
   /// the event retains its original operationId, payloadHash, and payloadJson.
   Future<int> recoverInFlight() async {
-    final stalled = await (db.select(db.syncOutbox)
-          ..where((tbl) => tbl.status.equals('in_flight')))
-        .get();
+    final stalled = await (db.select(
+      db.syncOutbox,
+    )..where((tbl) => tbl.status.equals('in_flight'))).get();
 
     if (stalled.isEmpty) return 0;
 
     for (final item in stalled) {
-      await (db.update(db.syncOutbox)..where((tbl) => tbl.id.equals(item.id))).write(
+      await (db.update(
+        db.syncOutbox,
+      )..where((tbl) => tbl.id.equals(item.id))).write(
         SyncOutboxCompanion(
           status: const Value('pending'),
-          lastError: const Value('Recovered from interrupted in-flight run (crash/restart recovery)'),
+          lastError: const Value(
+            'Recovered from interrupted in-flight run (crash/restart recovery)',
+          ),
         ),
       );
     }
@@ -78,13 +84,19 @@ class OutboxRetryWorker {
       final now = DateTime.now();
 
       // 2. Fetch eligible outbox records ordered by createdAt ASC
-      final eligible = await (db.select(db.syncOutbox)
-            ..where((tbl) => forceRetry
-                ? (tbl.status.equals('pending') | tbl.status.equals('failed'))
-                : ((tbl.status.equals('pending') | tbl.status.equals('failed')) &
-                    (tbl.nextRetryAt.isNull() | tbl.nextRetryAt.isSmallerOrEqualValue(now))))
-            ..orderBy([(tbl) => OrderingTerm.asc(tbl.createdAt)]))
-          .get();
+      final eligible =
+          await (db.select(db.syncOutbox)
+                ..where(
+                  (tbl) => forceRetry
+                      ? (tbl.status.equals('pending') |
+                            tbl.status.equals('failed'))
+                      : ((tbl.status.equals('pending') |
+                                tbl.status.equals('failed')) &
+                            (tbl.nextRetryAt.isNull() |
+                                tbl.nextRetryAt.isSmallerOrEqualValue(now))),
+                )
+                ..orderBy([(tbl) => OrderingTerm.asc(tbl.createdAt)]))
+              .get();
 
       if (eligible.isEmpty) return 0;
 
@@ -97,17 +109,21 @@ class OutboxRetryWorker {
         }
 
         // Mark in-flight
-        await (db.update(db.syncOutbox)..where((tbl) => tbl.id.equals(record.id))).write(
-          const SyncOutboxCompanion(status: Value('in_flight')),
-        );
+        await (db.update(db.syncOutbox)
+              ..where((tbl) => tbl.id.equals(record.id)))
+            .write(const SyncOutboxCompanion(status: Value('in_flight')));
 
         final result = await dispatcher.dispatch(record);
 
         if (result.isSuccess) {
-          final ackJson = result.rawResponse != null ? jsonEncode(result.rawResponse) : null;
+          final ackJson = result.rawResponse != null
+              ? jsonEncode(result.rawResponse)
+              : null;
 
           // Mark synced and record remote ack on outbox record (CT-079 / Architecture §7)
-          await (db.update(db.syncOutbox)..where((tbl) => tbl.id.equals(record.id))).write(
+          await (db.update(
+            db.syncOutbox,
+          )..where((tbl) => tbl.id.equals(record.id))).write(
             SyncOutboxCompanion(
               status: const Value('synced'),
               syncedAt: Value(DateTime.now()),
@@ -119,7 +135,9 @@ class OutboxRetryWorker {
           );
 
           // Record per-operation cursor / watermark in sync_watermarks (CT-079)
-          await db.into(db.syncWatermarks).insertOnConflictUpdate(
+          await db
+              .into(db.syncWatermarks)
+              .insertOnConflictUpdate(
                 SyncWatermarksCompanion.insert(
                   streamName: 'cloud_push',
                   lastAckOperationId: Value(record.operationId),
@@ -137,7 +155,9 @@ class OutboxRetryWorker {
             from: DateTime.now(),
           );
 
-          await (db.update(db.syncOutbox)..where((tbl) => tbl.id.equals(record.id))).write(
+          await (db.update(
+            db.syncOutbox,
+          )..where((tbl) => tbl.id.equals(record.id))).write(
             SyncOutboxCompanion(
               status: const Value('failed'),
               retryCount: Value(nextRetryCount),
@@ -167,7 +187,9 @@ class OutboxRetryWorker {
     unawaited(recoverInFlight().then((_) => processPendingQueue()));
 
     // 2. Listen for offline -> online transition
-    _connectivitySubscription = _connectivity.onConnectivityChanged.listen((isOnline) {
+    _connectivitySubscription = _connectivity.onConnectivityChanged.listen((
+      isOnline,
+    ) {
       if (isOnline) {
         unawaited(processPendingQueue());
       }
@@ -189,19 +211,22 @@ class OutboxRetryWorker {
 
   /// Queries the count of pending and failed outbox entries awaiting sync.
   Future<int> getPendingCount() async {
-    final count = await (db.selectOnly(db.syncOutbox)
-          ..where(db.syncOutbox.status.equals('pending') |
-              db.syncOutbox.status.equals('in_flight') |
-              db.syncOutbox.status.equals('failed'))
-          ..addColumns([db.syncOutbox.id.count()]))
-        .getSingle();
+    final count =
+        await (db.selectOnly(db.syncOutbox)
+              ..where(
+                db.syncOutbox.status.equals('pending') |
+                    db.syncOutbox.status.equals('in_flight') |
+                    db.syncOutbox.status.equals('failed'),
+              )
+              ..addColumns([db.syncOutbox.id.count()]))
+            .getSingle();
     return count.read(db.syncOutbox.id.count()) ?? 0;
   }
 
   /// Streams the current list of outbox events for monitoring and UI.
   Stream<List<SyncOutboxData>> watchOutboxEvents() {
-    return (db.select(db.syncOutbox)
-          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
-        .watch();
+    return (db.select(
+      db.syncOutbox,
+    )..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)])).watch();
   }
 }

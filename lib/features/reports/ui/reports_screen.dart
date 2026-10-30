@@ -69,7 +69,11 @@ class ReportsScreen extends StatelessWidget {
                     'All reports are pure query/render pipelines with zero financial write side effects. '
                     'Document download/print uses current saved data only. '
                     'No fictional statistics or fabricated weights are shown.',
-                    style: TextStyle(fontSize: 12, color: ErpColors.navy, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: ErpColors.navy,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
@@ -142,7 +146,8 @@ class ReportsScreen extends StatelessWidget {
           _buildSectionHeader(
             context,
             title: 'Party & Account Statements',
-            subtitle: 'Unified party ledgers and owned bank/cash account movements',
+            subtitle:
+                'Unified party ledgers and owned bank/cash account movements',
             icon: LucideIcons.fileSpreadsheet,
           ),
           const SizedBox(height: 12),
@@ -258,10 +263,7 @@ class ReportsScreen extends StatelessWidget {
             ),
             Text(
               subtitle,
-              style: const TextStyle(
-                fontSize: 12,
-                color: ErpColors.muted,
-              ),
+              style: const TextStyle(fontSize: 12, color: ErpColors.muted),
             ),
           ],
         ),
@@ -312,7 +314,9 @@ class _ReportCard extends StatelessWidget {
             : () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('$title ($ticket) is scheduled for implementation. No fictional statistics.'),
+                    content: Text(
+                      '$title ($ticket) is scheduled for implementation. No fictional statistics.',
+                    ),
                     backgroundColor: ErpColors.slate,
                     behavior: SnackBarBehavior.floating,
                     duration: const Duration(seconds: 2),
@@ -346,7 +350,10 @@ class _ReportCard extends StatelessWidget {
                   ),
                   const Spacer(),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: isImplemented
                           ? ErpColors.success.withValues(alpha: 0.1)
@@ -358,7 +365,9 @@ class _ReportCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
-                        color: isImplemented ? ErpColors.success : ErpColors.muted,
+                        color: isImplemented
+                            ? ErpColors.success
+                            : ErpColors.muted,
                       ),
                     ),
                   ),
@@ -374,7 +383,9 @@ class _ReportCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: isImplemented ? ErpColors.charcoal : ErpColors.slate,
+                      color: isImplemented
+                          ? ErpColors.charcoal
+                          : ErpColors.slate,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -392,9 +403,13 @@ class _ReportCard extends StatelessWidget {
                   Row(
                     children: [
                       Icon(
-                        isImplemented ? LucideIcons.arrowRight : LucideIcons.lock,
+                        isImplemented
+                            ? LucideIcons.arrowRight
+                            : LucideIcons.lock,
                         size: 12,
-                        color: isImplemented ? ErpColors.amber : ErpColors.muted,
+                        color: isImplemented
+                            ? ErpColors.amber
+                            : ErpColors.muted,
                       ),
                       const SizedBox(width: 4),
                       Expanded(

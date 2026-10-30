@@ -1,4 +1,5 @@
 import 'dart:developer' as developer;
+
 import 'package:drift/drift.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -17,8 +18,8 @@ class DealerProfileService {
     required AppDatabase database,
     required this.uuidService,
     SupabaseClient? supabaseClient,
-  })  : _db = database,
-        _supabase = supabaseClient;
+  }) : _db = database,
+       _supabase = supabaseClient;
 
   final AppDatabase _db;
   final UuidService uuidService;
@@ -27,7 +28,8 @@ class DealerProfileService {
   static const String defaultProfileId = '00000000-0000-0000-0000-000000000001';
   static const String defaultBusinessName = 'Afridi Coal Traders';
   static const String defaultContactPhone = '+92 300 1234567';
-  static const String defaultAddress = 'Industrial Area, Ring Road, Peshawar, Pakistan';
+  static const String defaultAddress =
+      'Industrial Area, Ring Road, Peshawar, Pakistan';
 
   /// Fetches the active dealer profile or creates the baseline profile if none exists.
   Future<DealerProfile> getProfile() async {
@@ -66,7 +68,9 @@ class DealerProfileService {
       updatedAt: now,
     );
 
-    await _db.into(_db.dealerProfiles).insert(
+    await _db
+        .into(_db.dealerProfiles)
+        .insert(
           DealerProfilesCompanion(
             id: Value(initialProfile.id),
             businessName: Value(initialProfile.businessName),
@@ -93,7 +97,11 @@ class DealerProfileService {
 
     final trimmedName = businessName.trim();
     if (trimmedName.isEmpty) {
-      throw ArgumentError.value(businessName, 'businessName', 'Business name cannot be empty.');
+      throw ArgumentError.value(
+        businessName,
+        'businessName',
+        'Business name cannot be empty.',
+      );
     }
 
     final now = DateTime.now();
@@ -106,7 +114,9 @@ class DealerProfileService {
     updated.validate();
 
     // Persist to local database
-    await (_db.update(_db.dealerProfiles)..where((tbl) => tbl.id.equals(current.id))).write(
+    await (_db.update(
+      _db.dealerProfiles,
+    )..where((tbl) => tbl.id.equals(current.id))).write(
       DealerProfilesCompanion(
         businessName: Value(updated.businessName),
         contactPhone: Value(updated.contactPhone),

@@ -46,7 +46,9 @@ void main() {
       final now = DateTime(2026, 10, 25);
 
       // Seed bank account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: accountId.value,
               dealerId: 'dealer-1',
@@ -84,7 +86,9 @@ void main() {
       );
 
       // Seed Draft Deal (uncommitted)
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: draftDealId.value,
               dealerId: 'dealer-1',
@@ -98,7 +102,9 @@ void main() {
           );
 
       // Seed Unsold Deal (Pending Sale)
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: pendingDealId.value,
               dealerId: 'dealer-1',
@@ -112,7 +118,9 @@ void main() {
           );
 
       // Seed Completed Deal (Sale Finalized)
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: completedDealId.value,
               dealerId: 'dealer-1',
@@ -142,11 +150,13 @@ void main() {
 
       expect(
         () => expenseService.postTransportFreightPayment(draft: freightDraft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Drafts post nothing'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('Drafts post nothing'),
+          ),
+        ),
       );
     });
 
@@ -170,7 +180,9 @@ void main() {
         notes: 'Diesel advance and trip freight',
       );
 
-      final voucher = await expenseService.postTransportFreightPayment(draft: freightDraft);
+      final voucher = await expenseService.postTransportFreightPayment(
+        draft: freightDraft,
+      );
 
       // 1. Verify Voucher fields
       expect(voucher.totalAmount, equals(PkrAmount.fromRupees(75000)));
@@ -178,7 +190,10 @@ void main() {
       expect(voucher.lines.first.category, equals(ExpenseCategory.freight));
       expect(voucher.lines.first.notes, contains('Bilty/LR #BL-9901'));
       expect(voucher.lines.first.notes, contains('Truck: JU-5522'));
-      expect(voucher.lines.first.notes, contains('Driver: Lal Din (03009988776)'));
+      expect(
+        voucher.lines.first.notes,
+        contains('Driver: Lal Din (03009988776)'),
+      );
       expect(voucher.lines.first.notes, contains('Transporter: Quetta Goods'));
 
       // 2. Acceptance: Owned account decreases once (from 500,000 to 425,000)
@@ -186,12 +201,18 @@ void main() {
       expect(balAfter.currentBalance.paisa, equals(42500000));
 
       // 3. Acceptance: Capitalizes to Virtual Coal Inventory (Asset Debit)
-      final journalEntries = await (db.select(db.journalEntries)
-            ..where((e) => e.operationId.equals(voucher.operationId.value.toLowerCase())))
-          .get();
+      final journalEntries =
+          await (db.select(db.journalEntries)..where(
+                (e) => e.operationId.equals(
+                  voucher.operationId.value.toLowerCase(),
+                ),
+              ))
+              .get();
       expect(journalEntries, hasLength(1));
 
-      final lines = await (db.select(db.journalLines)..where((l) => l.entryId.equals(journalEntries.first.id))).get();
+      final lines = await (db.select(
+        db.journalLines,
+      )..where((l) => l.entryId.equals(journalEntries.first.id))).get();
       expect(lines, hasLength(2));
 
       final debitLeg = lines.firstWhere((l) => l.debitPaisa > 0);
@@ -207,7 +228,9 @@ void main() {
 
       // 4. Verify outbox event emitted: TRANSPORT_FREIGHT_PAID
       final outboxEvents = await db.select(db.syncOutbox).get();
-      final freightEvent = outboxEvents.firstWhere((e) => e.eventType == 'TRANSPORT_FREIGHT_PAID');
+      final freightEvent = outboxEvents.firstWhere(
+        (e) => e.eventType == 'TRANSPORT_FREIGHT_PAID',
+      );
       expect(freightEvent.aggregateType, equals('expense_voucher'));
       expect(freightEvent.payloadJson, contains('BL-9901'));
       expect(freightEvent.payloadJson, contains('JU-5522'));
@@ -225,15 +248,23 @@ void main() {
         notes: 'Final dumper freight settlement',
       );
 
-      final voucher = await expenseService.postTransportFreightPayment(draft: freightDraft);
+      final voucher = await expenseService.postTransportFreightPayment(
+        draft: freightDraft,
+      );
 
       // Verify double-entry journal for completed deal: Dr. Expense (COGS), Cr. Bank
-      final journalEntries = await (db.select(db.journalEntries)
-            ..where((e) => e.operationId.equals(voucher.operationId.value.toLowerCase())))
-          .get();
+      final journalEntries =
+          await (db.select(db.journalEntries)..where(
+                (e) => e.operationId.equals(
+                  voucher.operationId.value.toLowerCase(),
+                ),
+              ))
+              .get();
       expect(journalEntries, hasLength(1));
 
-      final lines = await (db.select(db.journalLines)..where((l) => l.entryId.equals(journalEntries.first.id))).get();
+      final lines = await (db.select(
+        db.journalLines,
+      )..where((l) => l.entryId.equals(journalEntries.first.id))).get();
       expect(lines, hasLength(2));
 
       final debitLeg = lines.firstWhere((l) => l.debitPaisa > 0);
@@ -258,11 +289,13 @@ void main() {
 
       expect(
         () => expenseService.postTransportFreightPayment(draft: excessiveDraft),
-        throwsA(isA<InsufficientFundsFailure>().having(
-          (e) => e.requestedAmount,
-          'requestedAmount',
-          equals(PkrAmount.fromRupees(600000)),
-        )),
+        throwsA(
+          isA<InsufficientFundsFailure>().having(
+            (e) => e.requestedAmount,
+            'requestedAmount',
+            equals(PkrAmount.fromRupees(600000)),
+          ),
+        ),
       );
     });
 
@@ -279,7 +312,9 @@ void main() {
       );
 
       // Stream freight expenses
-      final streamResult = await expenseService.watchFreightExpensesForDeal(pendingDealId).first;
+      final streamResult = await expenseService
+          .watchFreightExpensesForDeal(pendingDealId)
+          .first;
       expect(streamResult.length, equals(1));
       expect(streamResult.first.category, equals(ExpenseCategory.freight));
       expect(streamResult.first.amount, equals(PkrAmount.fromRupees(50000)));

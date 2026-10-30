@@ -99,52 +99,61 @@ void main() {
   Widget createWidget() {
     return ProviderScope(
       overrides: [
-        expenseReportServiceProvider.overrideWithValue(FakeExpenseReportService()),
+        expenseReportServiceProvider.overrideWithValue(
+          FakeExpenseReportService(),
+        ),
         expenseReportStreamProvider.overrideWith(
-          (ref, filter) => Stream.value((
-            items: [item1, item2],
-            summary: sampleSummary,
-          )),
+          (ref, filter) =>
+              Stream.value((items: [item1, item2], summary: sampleSummary)),
         ),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(
-          body: ExpenseReportScreen(),
-        ),
+        home: const Scaffold(body: ExpenseReportScreen()),
       ),
     );
   }
 
   group('ExpenseReportScreen Widget Tests (CT-074)', () {
-    testWidgets('renders screen header, guidance banner, KPI cards, and itemized table', (tester) async {
-      tester.view.physicalSize = const Size(1600, 1000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders screen header, guidance banner, KPI cards, and itemized table',
+      (tester) async {
+        tester.view.physicalSize = const Size(1600, 1000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      // Title & Guidance
-      expect(find.text('Expense Report (CT-074)'), findsOneWidget);
-      expect(find.textContaining('Direct expenses attached to coal deals are capitalized into inventory'), findsOneWidget);
-      expect(find.textContaining('Owner personal drawings are strictly excluded'), findsOneWidget);
+        // Title & Guidance
+        expect(find.text('Expense Report (CT-074)'), findsOneWidget);
+        expect(
+          find.textContaining(
+            'Direct expenses attached to coal deals are capitalized into inventory',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Owner personal drawings are strictly excluded'),
+          findsOneWidget,
+        );
 
-      // KPI summary cards
-      expect(find.text('TOTAL OPERATIONAL EXPENSES'), findsOneWidget);
-      expect(find.text('DIRECT LANDED COSTS'), findsOneWidget);
-      expect(find.text('GENERAL OVERHEAD'), findsOneWidget);
-      expect(find.text('EXCLUDED OWNER DRAWINGS'), findsOneWidget);
+        // KPI summary cards
+        expect(find.text('TOTAL OPERATIONAL EXPENSES'), findsOneWidget);
+        expect(find.text('DIRECT LANDED COSTS'), findsOneWidget);
+        expect(find.text('GENERAL OVERHEAD'), findsOneWidget);
+        expect(find.text('EXCLUDED OWNER DRAWINGS'), findsOneWidget);
 
-      // Category distribution section
-      expect(find.text('Category Distribution & Allocation'), findsOneWidget);
-      expect(find.text('Office Rent'), findsWidgets);
-      expect(find.text('Freight / Transport'), findsWidgets);
+        // Category distribution section
+        expect(find.text('Category Distribution & Allocation'), findsOneWidget);
+        expect(find.text('Office Rent'), findsWidgets);
+        expect(find.text('Freight / Transport'), findsWidgets);
 
-      // Itemized table rows
-      expect(find.text('D-001'), findsWidgets);
-      expect(find.text('Meezan Current'), findsWidgets);
-    });
+        // Itemized table rows
+        expect(find.text('D-001'), findsWidgets);
+        expect(find.text('Meezan Current'), findsWidgets);
+      },
+    );
 
     testWidgets('filtering by type chips toggles selection', (tester) async {
       tester.view.physicalSize = const Size(1600, 1000);
@@ -165,7 +174,9 @@ void main() {
       expect(find.text('Expense Report (CT-074)'), findsOneWidget);
     });
 
-    testWidgets('export CSV button shows snackbar confirmation', (tester) async {
+    testWidgets('export CSV button shows snackbar confirmation', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1600, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -180,7 +191,10 @@ void main() {
       await tester.pump();
 
       // Check snackbar
-      expect(find.textContaining('Exported 2 itemized expenses to CSV'), findsOneWidget);
+      expect(
+        find.textContaining('Exported 2 itemized expenses to CSV'),
+        findsOneWidget,
+      );
     });
   });
 }

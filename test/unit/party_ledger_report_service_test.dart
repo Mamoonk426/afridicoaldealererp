@@ -2,7 +2,8 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide DealerProfile;
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/features/reports/models/party_ledger_report_models.dart';
@@ -29,7 +30,9 @@ void main() {
       final now = DateTime(2026, 10, 20);
 
       // Seed Parties
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerId.value,
               dealerId: 'dealer-1',
@@ -44,7 +47,9 @@ void main() {
             ),
           );
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierId.value,
               dealerId: 'dealer-1',
@@ -59,7 +64,9 @@ void main() {
             ),
           );
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: settledPartyId.value,
               dealerId: 'dealer-1',
@@ -73,7 +80,9 @@ void main() {
           );
 
       // Seed Deals
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: deal1Id.value,
               dealerId: 'dealer-1',
@@ -86,7 +95,9 @@ void main() {
             ),
           );
 
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: deal2Id.value,
               dealerId: 'dealer-1',
@@ -100,7 +111,9 @@ void main() {
           );
 
       // Seed Bank Accounts
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: bankAccountId.value,
               dealerId: 'dealer-1',
@@ -112,7 +125,9 @@ void main() {
           );
 
       // Seed Payment Vouchers linking deal to operation
-      await db.into(db.paymentVouchers).insert(
+      await db
+          .into(db.paymentVouchers)
+          .insert(
             PaymentVouchersCompanion.insert(
               id: 'pv-1',
               operationId: 'op-sale-1',
@@ -127,7 +142,9 @@ void main() {
             ),
           );
 
-      await db.into(db.paymentVouchers).insert(
+      await db
+          .into(db.paymentVouchers)
+          .insert(
             PaymentVouchersCompanion.insert(
               id: 'pv-2',
               operationId: 'op-sale-2',
@@ -142,7 +159,9 @@ void main() {
             ),
           );
 
-      await db.into(db.paymentVouchers).insert(
+      await db
+          .into(db.paymentVouchers)
+          .insert(
             PaymentVouchersCompanion.insert(
               id: 'pv-3',
               operationId: 'op-pur-1',
@@ -161,7 +180,9 @@ void main() {
       // Transaction 1 (Opening Window: 2026-09-15):
       // Customer Sale #1 for 100,000 PKR (Debit to Customer)
       const entry1Id = 'entry-1';
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: entry1Id,
               operationId: 'op-sale-1',
@@ -170,7 +191,9 @@ void main() {
               createdAt: DateTime(2026, 9, 15),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'line-1',
               entryId: entry1Id,
@@ -186,7 +209,9 @@ void main() {
       // Transaction 2 (Opening Window: 2026-09-20):
       // Customer Receipt #1 for 40,000 PKR (Credit to Customer)
       const entry2Id = 'entry-2';
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: entry2Id,
               operationId: 'op-rec-1',
@@ -195,7 +220,9 @@ void main() {
               createdAt: DateTime(2026, 9, 20),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'line-2',
               entryId: entry2Id,
@@ -211,7 +238,9 @@ void main() {
       // Transaction 3 (In-Window: 2026-10-05):
       // Customer Sale #2 for 150,000 PKR (Debit to Customer)
       const entry3Id = 'entry-3';
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: entry3Id,
               operationId: 'op-sale-2',
@@ -220,7 +249,9 @@ void main() {
               createdAt: DateTime(2026, 10, 5),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'line-3',
               entryId: entry3Id,
@@ -236,7 +267,9 @@ void main() {
       // Transaction 4 (In-Window: 2026-10-10):
       // Unreferenced Receipt from Customer for 50,000 PKR (Credit to Customer)
       const entry4Id = 'entry-4';
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: entry4Id,
               operationId: 'op-unref-1',
@@ -245,7 +278,9 @@ void main() {
               createdAt: DateTime(2026, 10, 10),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'line-4',
               entryId: entry4Id,
@@ -261,7 +296,9 @@ void main() {
       // Transaction 5 (Supplier Purchase: 2026-10-01):
       // Coal Purchase for 300,000 PKR (Credit to Supplier - payable)
       const entry5Id = 'entry-5';
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: entry5Id,
               operationId: 'op-pur-1',
@@ -270,7 +307,9 @@ void main() {
               createdAt: DateTime(2026, 10, 1),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'line-5',
               entryId: entry5Id,
@@ -286,7 +325,9 @@ void main() {
       // Transaction 6 (Supplier Payment Made: 2026-10-12):
       // Payment to Supplier for 100,000 PKR (Debit to Supplier - reduces payable)
       const entry6Id = 'entry-6';
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: entry6Id,
               operationId: 'op-sup-pay-1',
@@ -295,7 +336,9 @@ void main() {
               createdAt: DateTime(2026, 10, 12),
             ),
           );
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'line-6',
               entryId: entry6Id,
@@ -390,9 +433,15 @@ void main() {
 
       expect(result.items.length, 3);
 
-      final customerItem = result.items.firstWhere((i) => i.partyId == customerId);
-      final supplierItem = result.items.firstWhere((i) => i.partyId == supplierId);
-      final settledItem = result.items.firstWhere((i) => i.partyId == settledPartyId);
+      final customerItem = result.items.firstWhere(
+        (i) => i.partyId == customerId,
+      );
+      final supplierItem = result.items.firstWhere(
+        (i) => i.partyId == supplierId,
+      );
+      final settledItem = result.items.firstWhere(
+        (i) => i.partyId == settledPartyId,
+      );
 
       // Customer: 250,000 debits, 90,000 credits => +160,000 signed balance
       expect(customerItem.totalDebits.inRupees, 250000.0);

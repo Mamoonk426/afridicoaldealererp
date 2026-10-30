@@ -26,10 +26,10 @@ class OpeningBalanceService {
     UuidService? uuidService,
     PeriodManagementService? periodService,
     String? dealerId,
-  })  : _uuidService = uuidService ?? const UuidService(),
-        _unitOfWork = unitOfWork ?? UnitOfWork(db: db, uuidService: uuidService),
-        _periodService = periodService ?? PeriodManagementService(db),
-        _dealerId = dealerId ?? '00000000-0000-0000-0000-000000000001';
+  }) : _uuidService = uuidService ?? const UuidService(),
+       _unitOfWork = unitOfWork ?? UnitOfWork(db: db, uuidService: uuidService),
+       _periodService = periodService ?? PeriodManagementService(db),
+       _dealerId = dealerId ?? '00000000-0000-0000-0000-000000000001';
 
   final UnitOfWork _unitOfWork;
   final UuidService _uuidService;
@@ -48,12 +48,15 @@ class OpeningBalanceService {
   }
 
   /// Executes the atomic opening balance setup and locks in the go-live cut-off.
-  Future<OpeningBalanceSummary> postOpeningBalances(OpeningBalanceSetup setup) async {
+  Future<OpeningBalanceSummary> postOpeningBalances(
+    OpeningBalanceSetup setup,
+  ) async {
     // 1. Invariant check: Cannot re-run go-live wizard if already established
     final existingDate = await _periodService.getGoLiveDate();
     if (existingDate != null) {
       throw ValidationFailure(
-        message: 'Go-live opening balances have already been established on ${existingDate.formatIso()}. '
+        message:
+            'Go-live opening balances have already been established on ${existingDate.formatIso()}. '
             'Corrections must be recorded via Opening-Balance Adjustment Vouchers (CT-055).',
       );
     }
@@ -115,7 +118,9 @@ class OpeningBalanceService {
 
       final opId = _uuidService.generateOperationId();
       final isReceivable = p.signedNetBalance.paisa > 0;
-      final amount = isReceivable ? p.signedNetBalance : p.signedNetBalance.abs();
+      final amount = isReceivable
+          ? p.signedNetBalance
+          : p.signedNetBalance.abs();
 
       final JournalEntryDraft journal;
       if (isReceivable) {
@@ -191,7 +196,8 @@ class OpeningBalanceService {
           JournalLineDraft.debit(
             accountType: AccountType.asset,
             amount: lot.costBasis,
-            memo: 'Virtual inventory lot: ${lot.dealNumber} (${lot.weightMt.format()})',
+            memo:
+                'Virtual inventory lot: ${lot.dealNumber} (${lot.weightMt.format()})',
           ),
           JournalLineDraft.credit(
             accountType: AccountType.equity,
@@ -218,7 +224,9 @@ class OpeningBalanceService {
         },
         action: (ctx) async {
           // Create Deal row in pending_sale state so it can be sold in the future
-          await ctx.db.into(ctx.db.deals).insert(
+          await ctx.db
+              .into(ctx.db.deals)
+              .insert(
                 DealsCompanion.insert(
                   id: dealId.value,
                   dealerId: _dealerId,
@@ -232,7 +240,9 @@ class OpeningBalanceService {
               );
 
           // Create Purchase row
-          await ctx.db.into(ctx.db.purchases).insert(
+          await ctx.db
+              .into(ctx.db.purchases)
+              .insert(
                 PurchasesCompanion.insert(
                   id: purchaseId.value,
                   dealId: dealId.value,
@@ -248,7 +258,9 @@ class OpeningBalanceService {
               );
 
           // Create Virtual Inventory Lot
-          await ctx.db.into(ctx.db.virtualInventoryLots).insert(
+          await ctx.db
+              .into(ctx.db.virtualInventoryLots)
+              .insert(
                 VirtualInventoryLotsCompanion.insert(
                   id: lotId,
                   dealId: dealId.value,

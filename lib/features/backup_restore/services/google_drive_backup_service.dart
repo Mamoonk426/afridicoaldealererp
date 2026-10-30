@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -73,8 +74,8 @@ class GoogleDriveBackupService {
     GoogleDriveAdapter? adapter,
     KeyValueStorage? storage,
     this.localBackupsDirectory,
-  })  : _adapter = adapter ?? GoogleDriveFolderAdapter(),
-        _storage = storage ?? const SecureKeyValueStorage();
+  }) : _adapter = adapter ?? GoogleDriveFolderAdapter(),
+       _storage = storage ?? const SecureKeyValueStorage();
 
   final BackupExportService exportService;
   final BackupEncryptionService encryptionService;
@@ -153,7 +154,9 @@ class GoogleDriveBackupService {
       return localBackupsDirectory!;
     }
     final appDir = await getApplicationDocumentsDirectory();
-    final backupDir = Directory(p.join(appDir.path, 'AfridiCoalBackups', 'local'));
+    final backupDir = Directory(
+      p.join(appDir.path, 'AfridiCoalBackups', 'local'),
+    );
     if (!await backupDir.exists()) {
       await backupDir.create(recursive: true);
     }
@@ -178,7 +181,8 @@ class GoogleDriveBackupService {
 
     // 2. Safely preserve local backup file FIRST before attempting upload
     final localDir = await _getLocalBackupsDirectory();
-    final fileNameBase = 'backup_${package.manifest.devicePrefix}_${package.manifest.exportId.substring(0, 8)}_${package.manifest.exportedAt.millisecondsSinceEpoch}';
+    final fileNameBase =
+        'backup_${package.manifest.devicePrefix}_${package.manifest.exportId.substring(0, 8)}_${package.manifest.exportedAt.millisecondsSinceEpoch}';
     final localFilePath = p.join(localDir.path, '$fileNameBase.cdeb.json');
     final localFile = File(localFilePath);
     await localFile.writeAsBytes(jsonBytes, flush: true);
@@ -189,14 +193,17 @@ class GoogleDriveBackupService {
       passphrase: defaultPassphrase,
     );
     final encryptedEnvelopeJson = envelope.serialize(pretty: true);
-    final encryptedBytes = Uint8List.fromList(utf8.encode(encryptedEnvelopeJson));
+    final encryptedBytes = Uint8List.fromList(
+      utf8.encode(encryptedEnvelopeJson),
+    );
 
     // 4. Attempt upload via authorized Google Drive adapter
     try {
       final isAuthorized = await _adapter.verifyAuthorization();
       if (!isAuthorized) {
         return GoogleDriveUploadResult.failure(
-          errorMessage: 'Google Drive is not authorized. Please connect provider first.',
+          errorMessage:
+              'Google Drive is not authorized. Please connect provider first.',
           localBackupPath: localFilePath,
         );
       }
@@ -214,7 +221,8 @@ class GoogleDriveBackupService {
     } catch (e) {
       // Cloud upload failed! The local backup file at `localFilePath` remains preserved.
       return GoogleDriveUploadResult.failure(
-        errorMessage: 'Cloud upload failed: $e. Local backup was preserved successfully.',
+        errorMessage:
+            'Cloud upload failed: $e. Local backup was preserved successfully.',
         localBackupPath: localFilePath,
       );
     }

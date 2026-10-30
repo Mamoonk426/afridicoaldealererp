@@ -67,12 +67,15 @@ class PurchaseCalculationService {
         .trim();
     final numVal = double.tryParse(cleaned);
     if (numVal != null && numVal <= 0) {
-      throw const ValidationFailure(message: 'Purchased weight must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Purchased weight must be greater than zero.',
+      );
     }
     final weight = WeightMt.tryParse(raw);
     if (weight == null || !weight.isPositive) {
       throw ValidationFailure(
-        message: 'Invalid weight format: "$raw". Must be a valid numeric quantity in Metric Tons.',
+        message:
+            'Invalid weight format: "$raw". Must be a valid numeric quantity in Metric Tons.',
       );
     }
     return weight;
@@ -93,12 +96,15 @@ class PurchaseCalculationService {
         .trim();
     final numVal = double.tryParse(cleaned);
     if (numVal != null && numVal <= 0) {
-      throw const ValidationFailure(message: 'Purchase rate must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Purchase rate must be greater than zero.',
+      );
     }
     final rate = RatePerMt.tryParse(raw);
     if (rate == null || !rate.isPositive) {
       throw ValidationFailure(
-        message: 'Invalid rate format: "$raw". Must be a valid numeric rate in PKR per MT.',
+        message:
+            'Invalid rate format: "$raw". Must be a valid numeric rate in PKR per MT.',
       );
     }
     return rate;
@@ -123,7 +129,10 @@ class PurchaseCalculationService {
       if (weightInput == null || rateInput == null) return null;
       final weight = WeightMt.tryParse(weightInput);
       final rate = RatePerMt.tryParse(rateInput);
-      if (weight == null || rate == null || !weight.isPositive || !rate.isPositive) {
+      if (weight == null ||
+          rate == null ||
+          !weight.isPositive ||
+          !rate.isPositive) {
         return null;
       }
       return calculate(weight: weight, rate: rate);
@@ -138,10 +147,14 @@ class PurchaseCalculationService {
     required RatePerMt rate,
   }) {
     if (!weight.isPositive) {
-      throw const ValidationFailure(message: 'Purchased weight must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Purchased weight must be greater than zero.',
+      );
     }
     if (!rate.isPositive) {
-      throw const ValidationFailure(message: 'Purchase rate must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Purchase rate must be greater than zero.',
+      );
     }
 
     final totalAmount = rate.calculateTotal(weight);

@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
 
 /// An immutable, precision-safe representation of Pakistani Rupees (PKR).
-/// 
+///
 /// Avoids IEEE 754 floating-point inaccuracies by storing the amount in minor
 /// units (paisa), where 1 PKR = 100 paisa.
-/// 
+///
 /// Corresponds to NUMERIC(18,2) in PostgreSQL / SQLite.
 @immutable
 class PkrAmount implements Comparable<PkrAmount> {
@@ -65,8 +65,10 @@ class PkrAmount implements Comparable<PkrAmount> {
   bool get isPositive => paisa > 0;
   bool get isNegative => paisa < 0;
 
-  PkrAmount operator +(PkrAmount other) => PkrAmount.fromPaisa(paisa + other.paisa);
-  PkrAmount operator -(PkrAmount other) => PkrAmount.fromPaisa(paisa - other.paisa);
+  PkrAmount operator +(PkrAmount other) =>
+      PkrAmount.fromPaisa(paisa + other.paisa);
+  PkrAmount operator -(PkrAmount other) =>
+      PkrAmount.fromPaisa(paisa - other.paisa);
   PkrAmount operator -() => PkrAmount.fromPaisa(-paisa);
 
   /// Scales amount by a numeric factor with half-up rounding.
@@ -94,7 +96,10 @@ class PkrAmount implements Comparable<PkrAmount> {
 
   /// Formats the amount with optional 'Rs' prefix, commas, and 2 decimal places.
   /// Example: "Rs 1,250,000.00" or "-Rs 500.50"
-  String format({bool includeSymbol = true, bool useParenthesesForNegative = false}) {
+  String format({
+    bool includeSymbol = true,
+    bool useParenthesesForNegative = false,
+  }) {
     final isNeg = isNegative;
     final absPaisa = paisa.abs();
     final whole = absPaisa ~/ 100;

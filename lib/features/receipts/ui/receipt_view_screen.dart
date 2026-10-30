@@ -43,7 +43,8 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
   void initState() {
     super.initState();
     // Invariant (CT-077): Both cost and selling price not exposed without explicit internal choice.
-    if (widget.initialVariant == ReceiptVariant.combined && !widget.isAuthorized) {
+    if (widget.initialVariant == ReceiptVariant.combined &&
+        !widget.isAuthorized) {
       _currentVariant = ReceiptVariant.saleOnly;
       _isAuthorized = false;
     } else {
@@ -52,11 +53,17 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
     }
   }
 
-  Future<void> _switchVariant(ReceiptVariant targetVariant, DealAggregate aggregate) async {
+  Future<void> _switchVariant(
+    ReceiptVariant targetVariant,
+    DealAggregate aggregate,
+  ) async {
     if (!targetVariant.isAvailableFor(aggregate)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(targetVariant.unavailableReason(aggregate) ?? 'Format not available.'),
+          content: Text(
+            targetVariant.unavailableReason(aggregate) ??
+                'Format not available.',
+          ),
           backgroundColor: ErpColors.error,
         ),
       );
@@ -71,7 +78,10 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
             children: [
               Icon(LucideIcons.shieldAlert, color: ErpColors.amber, size: 22),
               SizedBox(width: 8),
-              Text('Authorize Internal Document', style: TextStyle(fontSize: 16)),
+              Text(
+                'Authorize Internal Document',
+                style: TextStyle(fontSize: 16),
+              ),
             ],
           ),
           content: const Text(
@@ -118,7 +128,9 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
   }) async {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Pure read-only operation: 0 financial ledger entries affected.'),
+        content: Text(
+          'Pure read-only operation: 0 financial ledger entries affected.',
+        ),
         duration: Duration(seconds: 2),
       ),
     );
@@ -148,7 +160,9 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
   }) async {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Pure read-only operation: 0 financial ledger entries affected.'),
+        content: Text(
+          'Pure read-only operation: 0 financial ledger entries affected.',
+        ),
         duration: Duration(seconds: 2),
       ),
     );
@@ -171,7 +185,9 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final aggregateAsync = ref.watch(dealAggregateStreamProvider(widget.dealId));
+    final aggregateAsync = ref.watch(
+      dealAggregateStreamProvider(widget.dealId),
+    );
     final dealerProfileAsync = ref.watch(dealerProfileProvider);
     final parties = ref.watch(partiesStreamProvider).valueOrNull ?? [];
     final trucks = ref.watch(trucksStreamProvider).valueOrNull ?? [];
@@ -194,28 +210,30 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
           aggregateAsync.maybeWhen(
             data: (agg) {
               if (agg == null) return const SizedBox.shrink();
-              final profile = dealerProfileAsync.valueOrNull ?? DealerProfile(
-                id: '00000000-0000-0000-0000-000000000001',
-                businessName: 'Afridi Coal Traders',
-                createdAt: DateTime.now(),
-                updatedAt: DateTime.now(),
-              );
+              final profile =
+                  dealerProfileAsync.valueOrNull ??
+                  DealerProfile(
+                    id: '00000000-0000-0000-0000-000000000001',
+                    businessName: 'Afridi Coal Traders',
+                    createdAt: DateTime.now(),
+                    updatedAt: DateTime.now(),
+                  );
               final supplier = parties.cast<Party?>().firstWhere(
-                    (p) => p?.id.value == agg.purchase?.supplierPartyId.value,
-                    orElse: () => null,
-                  );
+                (p) => p?.id.value == agg.purchase?.supplierPartyId.value,
+                orElse: () => null,
+              );
               final customer = parties.cast<Party?>().firstWhere(
-                    (p) => p?.id.value == agg.sale?.customerPartyId.value,
-                    orElse: () => null,
-                  );
+                (p) => p?.id.value == agg.sale?.customerPartyId.value,
+                orElse: () => null,
+              );
               final truck = trucks.cast<Truck?>().firstWhere(
-                    (t) => t?.id.value == agg.purchase?.truckId?.value,
-                    orElse: () => null,
-                  );
+                (t) => t?.id.value == agg.purchase?.truckId?.value,
+                orElse: () => null,
+              );
               final driver = drivers.cast<Driver?>().firstWhere(
-                    (d) => d?.id.value == agg.purchase?.driverId?.value,
-                    orElse: () => null,
-                  );
+                (d) => d?.id.value == agg.purchase?.driverId?.value,
+                orElse: () => null,
+              );
 
               return Row(
                 children: [
@@ -271,24 +289,25 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
               ? profile!.businessName
               : 'Afridi Coal Traders';
           final phone = profile?.contactPhone ?? '0300-1234567';
-          final address = profile?.address ?? 'Main Bypass Road, Quetta, Balochistan';
+          final address =
+              profile?.address ?? 'Main Bypass Road, Quetta, Balochistan';
 
           final supplier = parties.cast<Party?>().firstWhere(
-                (p) => p?.id.value == aggregate.purchase?.supplierPartyId.value,
-                orElse: () => null,
-              );
+            (p) => p?.id.value == aggregate.purchase?.supplierPartyId.value,
+            orElse: () => null,
+          );
           final customer = parties.cast<Party?>().firstWhere(
-                (p) => p?.id.value == aggregate.sale?.customerPartyId.value,
-                orElse: () => null,
-              );
+            (p) => p?.id.value == aggregate.sale?.customerPartyId.value,
+            orElse: () => null,
+          );
           final truck = trucks.cast<Truck?>().firstWhere(
-                (t) => t?.id.value == aggregate.purchase?.truckId?.value,
-                orElse: () => null,
-              );
+            (t) => t?.id.value == aggregate.purchase?.truckId?.value,
+            orElse: () => null,
+          );
           final driver = drivers.cast<Driver?>().firstWhere(
-                (d) => d?.id.value == aggregate.purchase?.driverId?.value,
-                orElse: () => null,
-              );
+            (d) => d?.id.value == aggregate.purchase?.driverId?.value,
+            orElse: () => null,
+          );
 
           final breakdown = DealFinancialBreakdown.fromAggregate(aggregate);
 
@@ -327,7 +346,10 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(
-          child: Text('Error loading document: $err', style: const TextStyle(color: ErpColors.error)),
+          child: Text(
+            'Error loading document: $err',
+            style: const TextStyle(color: ErpColors.error),
+          ),
         ),
       ),
     );
@@ -456,7 +478,11 @@ class _ReceiptDocumentCard extends StatelessWidget {
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(LucideIcons.shieldAlert, size: 16, color: ErpColors.amber),
+                  Icon(
+                    LucideIcons.shieldAlert,
+                    size: 16,
+                    color: ErpColors.amber,
+                  ),
                   SizedBox(width: 8),
                   Flexible(
                     child: Text(
@@ -497,15 +523,24 @@ class _ReceiptDocumentCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       'Wholesale Coal Merchant & Commission Agent',
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
                     ),
                     Text(
                       businessAddress,
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
                     ),
                     Text(
                       'Phone: $businessPhone',
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
                     ),
                   ],
                 ),
@@ -515,7 +550,10 @@ class _ReceiptDocumentCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: ErpColors.navy,
                       borderRadius: BorderRadius.circular(6),
@@ -606,8 +644,14 @@ class _ReceiptDocumentCard extends StatelessWidget {
 
           // Itemized Commodity Table
           Text(
-            variant == ReceiptVariant.combined ? 'DEAL SETTLEMENT DETAILS' : 'PARTICULARS',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ErpColors.navy),
+            variant == ReceiptVariant.combined
+                ? 'DEAL SETTLEMENT DETAILS'
+                : 'PARTICULARS',
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: ErpColors.navy,
+            ),
           ),
           const SizedBox(height: 10),
           _buildItemizedTable(purchase, sale),
@@ -622,7 +666,9 @@ class _ReceiptDocumentCard extends StatelessWidget {
               _SignatureBox(
                 label: variant == ReceiptVariant.purchaseOnly
                     ? 'Supplier / Representative'
-                    : (variant == ReceiptVariant.saleOnly ? 'Customer / Receiver' : 'Audit Verification'),
+                    : (variant == ReceiptVariant.saleOnly
+                          ? 'Customer / Receiver'
+                          : 'Audit Verification'),
               ),
             ],
           ),
@@ -664,9 +710,25 @@ class _ReceiptDocumentCard extends StatelessWidget {
           4: FlexColumnWidth(3),
         },
         children: [
-          _tableHeader(['#', 'Description', 'Weight MT', 'Rate / MT', 'Total Amount']),
-          _tableRow(['1', 'Coal (Inward Purchase)', purchase.purchasedWeight.format(), rate.format(), purchase.totalAmount.format()]),
-          _tableFooter('Total Purchase Obligation:', purchase.totalAmount.format(), totalColumns: 5),
+          _tableHeader([
+            '#',
+            'Description',
+            'Weight MT',
+            'Rate / MT',
+            'Total Amount',
+          ]),
+          _tableRow([
+            '1',
+            'Coal (Inward Purchase)',
+            purchase.purchasedWeight.format(),
+            rate.format(),
+            purchase.totalAmount.format(),
+          ]),
+          _tableFooter(
+            'Total Purchase Obligation:',
+            purchase.totalAmount.format(),
+            totalColumns: 5,
+          ),
         ],
       );
     }
@@ -683,9 +745,25 @@ class _ReceiptDocumentCard extends StatelessWidget {
           4: FlexColumnWidth(3),
         },
         children: [
-          _tableHeader(['#', 'Description', 'Delivered MT', 'Rate / MT', 'Total Amount']),
-          _tableRow(['1', 'Coal (Outward Finalized Sale)', sale.soldWeight.format(), rate.format(), sale.totalAmount.format()]),
-          _tableFooter('Total Invoice Billable:', sale.totalAmount.format(), totalColumns: 5),
+          _tableHeader([
+            '#',
+            'Description',
+            'Delivered MT',
+            'Rate / MT',
+            'Total Amount',
+          ]),
+          _tableRow([
+            '1',
+            'Coal (Outward Finalized Sale)',
+            sale.soldWeight.format(),
+            rate.format(),
+            sale.totalAmount.format(),
+          ]),
+          _tableFooter(
+            'Total Invoice Billable:',
+            sale.totalAmount.format(),
+            totalColumns: 5,
+          ),
         ],
       );
     }
@@ -700,7 +778,12 @@ class _ReceiptDocumentCard extends StatelessWidget {
         3: FlexColumnWidth(3),
       },
       children: [
-        _tableHeader(['Transaction Leg', 'Measured MT', 'Rate / MT', 'Total (PKR)']),
+        _tableHeader([
+          'Transaction Leg',
+          'Measured MT',
+          'Rate / MT',
+          'Total (PKR)',
+        ]),
         _tableRow([
           'Purchase (Supplier Inbound)',
           breakdown.purchasedWeight.format(),
@@ -732,19 +815,34 @@ class _ReceiptDocumentCard extends StatelessWidget {
   TableRow _tableHeader(List<String> headers) {
     return TableRow(
       decoration: BoxDecoration(color: Colors.grey.shade100),
-      children: headers.map((h) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: Text(h, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: ErpColors.navy)),
-      )).toList(),
+      children: headers
+          .map(
+            (h) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Text(
+                h,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  color: ErpColors.navy,
+                ),
+              ),
+            ),
+          )
+          .toList(),
     );
   }
 
   TableRow _tableRow(List<String> cells) {
     return TableRow(
-      children: cells.map((c) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: Text(c, style: const TextStyle(fontSize: 12)),
-      )).toList(),
+      children: cells
+          .map(
+            (c) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Text(c, style: const TextStyle(fontSize: 12)),
+            ),
+          )
+          .toList(),
     );
   }
 
@@ -756,11 +854,25 @@ class _ReceiptDocumentCard extends StatelessWidget {
         for (int i = 0; i < emptyCellsCount; i++) const SizedBox(),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: ErpColors.navy)),
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+              color: ErpColors.navy,
+            ),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          child: Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: ErpColors.navy)),
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
+              color: ErpColors.navy,
+            ),
+          ),
         ),
       ],
     );
@@ -803,20 +915,44 @@ class _PartyBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.grey.shade700, letterSpacing: 0.5)),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: Colors.grey.shade700,
+              letterSpacing: 0.5,
+            ),
+          ),
           const SizedBox(height: 6),
-          Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ErpColors.navy)),
+          Text(
+            name,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: ErpColors.navy,
+            ),
+          ),
           if (phone != null && phone!.trim().isNotEmpty) ...[
             const SizedBox(height: 2),
-            Text('Contact: $phone', style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+            Text(
+              'Contact: $phone',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            ),
           ],
           if (locationLabel != null && locationValue != null) ...[
             const SizedBox(height: 2),
-            Text('$locationLabel: $locationValue', style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+            Text(
+              '$locationLabel: $locationValue',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            ),
           ],
           if (truckPlate != null || driverName != null) ...[
             const SizedBox(height: 4),
-            Text('Transport: ${truckPlate ?? "—"} • Driver: ${driverName ?? "—"}', style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+            Text(
+              'Transport: ${truckPlate ?? "—"} • Driver: ${driverName ?? "—"}',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            ),
           ],
         ],
       ),
@@ -836,7 +972,14 @@ class _SignatureBox extends StatelessWidget {
       children: [
         Container(width: 200, height: 1, color: Colors.grey.shade400),
         const SizedBox(height: 6),
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey.shade600,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
       ],
     );
   }

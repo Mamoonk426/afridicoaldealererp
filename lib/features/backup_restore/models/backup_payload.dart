@@ -76,16 +76,19 @@ class BackupPayload {
   }
 
   /// Calculates total debit and credit amounts in paisas across all journal lines in this payload.
-  ({int totalDebits, int totalCredits, bool isBalanced}) calculateJournalTotals() {
+  ({int totalDebits, int totalCredits, bool isBalanced})
+  calculateJournalTotals() {
     int debits = 0;
     int credits = 0;
     for (final line in journalLines) {
-      final debit = line['debitPaisa'] as int? ??
+      final debit =
+          line['debitPaisa'] as int? ??
           int.tryParse(line['debitPaisa']?.toString() ?? '0') ??
           line['debitAmount'] as int? ??
           int.tryParse(line['debitAmount']?.toString() ?? '0') ??
           0;
-      final credit = line['creditPaisa'] as int? ??
+      final credit =
+          line['creditPaisa'] as int? ??
           int.tryParse(line['creditPaisa']?.toString() ?? '0') ??
           line['creditAmount'] as int? ??
           int.tryParse(line['creditAmount']?.toString() ?? '0') ??

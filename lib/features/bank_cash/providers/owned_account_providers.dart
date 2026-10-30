@@ -9,9 +9,13 @@ import '../services/owned_account_service.dart';
 const _fallbackDealerId = '00000000-0000-0000-0000-000000000001';
 
 final ownedAccountServiceProvider = Provider<OwnedAccountService>((ref) {
-  final userId = ref.watch(supabaseClientProvider).auth.currentUser?.id ?? _fallbackDealerId;
+  final userId =
+      ref.watch(supabaseClientProvider).auth.currentUser?.id ??
+      _fallbackDealerId;
   return OwnedAccountService(
-    database: ref.watch(appDatabaseProvider), uuidService: ref.watch(uuidServiceProvider), dealerId: userId,
+    database: ref.watch(appDatabaseProvider),
+    uuidService: ref.watch(uuidServiceProvider),
+    dealerId: userId,
   );
 });
 

@@ -78,22 +78,22 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           weighbridgeServiceProvider.overrideWithValue(fakeService),
           dealsStreamProvider.overrideWith((ref) => Stream.value([testDeal])),
-          dealAggregateStreamProvider(dealId).overrideWith(
-            (ref) => Stream.value(DealAggregate(deal: testDeal)),
-          ),
+          dealAggregateStreamProvider(
+            dealId,
+          ).overrideWith((ref) => Stream.value(DealAggregate(deal: testDeal))),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
           home: Scaffold(
-            body: RecordWeighmentDialog(
-              preselectedDealId: preselectedDealId,
-            ),
+            body: RecordWeighmentDialog(preselectedDealId: preselectedDealId),
           ),
         ),
       );
     }
 
-    testWidgets('renders all weighment fields and preselected deal', (tester) async {
+    testWidgets('renders all weighment fields and preselected deal', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(1200, 900));
       await tester.pumpWidget(createSubject(preselectedDealId: dealId));
       await tester.pumpAndSettle();
@@ -102,13 +102,18 @@ void main() {
       expect(find.text('D-DSK-000001 (Selected Deal)'), findsOneWidget);
       expect(find.text('Weighment Date *'), findsOneWidget);
       expect(find.text('Weighbridge Slip # (Optional)'), findsOneWidget);
-      expect(find.text('Weighbridge Scale Name / Location (Optional)'), findsOneWidget);
+      expect(
+        find.text('Weighbridge Scale Name / Location (Optional)'),
+        findsOneWidget,
+      );
       expect(find.text('Gross Truck Weight (MT) *'), findsOneWidget);
       expect(find.text('Empty Tare Weight (MT) *'), findsOneWidget);
       expect(find.text('Save Weighbridge Slip'), findsOneWidget);
     });
 
-    testWidgets('toggles between Gross & Tare and Direct Net MT modes', (tester) async {
+    testWidgets('toggles between Gross & Tare and Direct Net MT modes', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(1200, 900));
       await tester.pumpWidget(createSubject(preselectedDealId: dealId));
       await tester.pumpAndSettle();
@@ -127,32 +132,60 @@ void main() {
       expect(find.text('Verified Net Coal Weight (MT) *'), findsOneWidget);
     });
 
-    testWidgets('shows error when gross weight is less than tare weight', (tester) async {
+    testWidgets('shows error when gross weight is less than tare weight', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(1200, 900));
       await tester.pumpWidget(createSubject(preselectedDealId: dealId));
       await tester.pumpAndSettle();
 
       // Enter Gross 14 MT and Tare 15 MT
-      await tester.enterText(find.widgetWithText(TextFormField, 'Gross Truck Weight (MT) *'), '14.000');
-      await tester.enterText(find.widgetWithText(TextFormField, 'Empty Tare Weight (MT) *'), '15.000');
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Gross Truck Weight (MT) *'),
+        '14.000',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Empty Tare Weight (MT) *'),
+        '15.000',
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Save Weighbridge Slip'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Gross weight cannot be less than empty tare weight.'), findsOneWidget);
+      expect(
+        find.text('Gross weight cannot be less than empty tare weight.'),
+        findsOneWidget,
+      );
       expect(fakeService.lastDraft, isNull);
     });
 
-    testWidgets('successfully records weighment slip with Gross and Tare', (tester) async {
+    testWidgets('successfully records weighment slip with Gross and Tare', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(1200, 900));
       await tester.pumpWidget(createSubject(preselectedDealId: dealId));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.widgetWithText(TextFormField, 'Weighbridge Scale Name / Location (Optional)'), 'Chamalang Scale #1');
-      await tester.enterText(find.widgetWithText(TextFormField, 'Weighbridge Slip # (Optional)'), 'SLIP-9921');
-      await tester.enterText(find.widgetWithText(TextFormField, 'Gross Truck Weight (MT) *'), '42.500');
-      await tester.enterText(find.widgetWithText(TextFormField, 'Empty Tare Weight (MT) *'), '14.200');
+      await tester.enterText(
+        find.widgetWithText(
+          TextFormField,
+          'Weighbridge Scale Name / Location (Optional)',
+        ),
+        'Chamalang Scale #1',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Weighbridge Slip # (Optional)'),
+        'SLIP-9921',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Gross Truck Weight (MT) *'),
+        '42.500',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Empty Tare Weight (MT) *'),
+        '14.200',
+      );
       await tester.pumpAndSettle();
 
       // Live net calculation should display 28.300 MT (42.500 - 14.200)

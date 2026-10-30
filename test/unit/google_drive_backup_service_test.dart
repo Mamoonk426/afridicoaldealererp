@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,14 +28,17 @@ class FailingGoogleDriveAdapter implements GoogleDriveAdapter {
     required Uint8List fileBytes,
     required bool isEncrypted,
   }) async {
-    throw const FileSystemException('Cloud disk quota exceeded or network pipe broken.');
+    throw const FileSystemException(
+      'Cloud disk quota exceeded or network pipe broken.',
+    );
   }
 
   @override
   Future<List<GoogleDriveBackupFile>> listBackupFiles() async => [];
 
   @override
-  Future<Uint8List> downloadFile(String fileId) async => throw UnimplementedError();
+  Future<Uint8List> downloadFile(String fileId) async =>
+      throw UnimplementedError();
 
   @override
   Future<void> revoke() async {}
@@ -71,8 +75,12 @@ void main() {
     );
     encryptionService = const BackupEncryptionService(iterations: 100);
 
-    tempLocalDir = await Directory.systemTemp.createTemp('afridi_local_backups_');
-    tempCloudDir = await Directory.systemTemp.createTemp('afridi_gdrive_cloud_');
+    tempLocalDir = await Directory.systemTemp.createTemp(
+      'afridi_local_backups_',
+    );
+    tempCloudDir = await Directory.systemTemp.createTemp(
+      'afridi_gdrive_cloud_',
+    );
 
     folderAdapter = GoogleDriveFolderAdapter();
     gdriveService = GoogleDriveBackupService(
@@ -84,7 +92,9 @@ void main() {
     );
 
     // Seed Dealer Profile
-    await db.into(db.dealerProfiles).insert(
+    await db
+        .into(db.dealerProfiles)
+        .insert(
           DealerProfilesCompanion.insert(
             id: testDealerId,
             businessName: 'Afridi Coal Traders',
@@ -105,21 +115,34 @@ void main() {
   });
 
   group('GoogleDriveBackupService (CT-085)', () {
-    test('ACCEPTANCE: No provider connected status until real auth exists', () async {
-      // 1. Initial status MUST be disconnected
-      final initialStatus = await gdriveService.getConnectionStatus();
-      expect(initialStatus, equals(GoogleDriveConnectionStatus.disconnected));
+    test(
+      'ACCEPTANCE: No provider connected status until real auth exists',
+      () async {
+        // 1. Initial status MUST be disconnected
+        final initialStatus = await gdriveService.getConnectionStatus();
+        expect(initialStatus, equals(GoogleDriveConnectionStatus.disconnected));
 
-      // 2. Authorizing with empty or non-existent path must fail and remain disconnected
-      final badResult = await gdriveService.authorizeDesktopFolder('/non_existent_folder_xyz_123');
-      expect(badResult, isFalse);
-      expect(await gdriveService.getConnectionStatus(), equals(GoogleDriveConnectionStatus.disconnected));
+        // 2. Authorizing with empty or non-existent path must fail and remain disconnected
+        final badResult = await gdriveService.authorizeDesktopFolder(
+          '/non_existent_folder_xyz_123',
+        );
+        expect(badResult, isFalse);
+        expect(
+          await gdriveService.getConnectionStatus(),
+          equals(GoogleDriveConnectionStatus.disconnected),
+        );
 
-      // 3. Authorizing with real, existing directory succeeds and transitions to connected
-      final goodResult = await gdriveService.authorizeDesktopFolder(tempCloudDir.path);
-      expect(goodResult, isTrue);
-      expect(await gdriveService.getConnectionStatus(), equals(GoogleDriveConnectionStatus.connected));
-    });
+        // 3. Authorizing with real, existing directory succeeds and transitions to connected
+        final goodResult = await gdriveService.authorizeDesktopFolder(
+          tempCloudDir.path,
+        );
+        expect(goodResult, isTrue);
+        expect(
+          await gdriveService.getConnectionStatus(),
+          equals(GoogleDriveConnectionStatus.connected),
+        );
+      },
+    );
 
     test('ACCEPTANCE: Cloud upload failure strictly preserves local backup file intact', () async {
       // Configure failing adapter that simulates cloud failure
@@ -132,7 +155,10 @@ void main() {
 
       // Verify cloud upload reported failure
       expect(result.isSuccess, isFalse);
-      expect(result.errorMessage, contains('Cloud disk quota exceeded or network pipe broken'));
+      expect(
+        result.errorMessage,
+        contains('Cloud disk quota exceeded or network pipe broken'),
+      );
       expect(result.localBackupPreservedPath, isNotNull);
 
       // Invariant Check: The local backup file MUST exist on disk and be readable
@@ -177,7 +203,10 @@ void main() {
       );
 
       expect(restoredPackage.manifest.dealerId, equals(testDealerId));
-      expect(restoredPackage.manifest.dealerBusinessName, equals('Afridi Coal Traders'));
+      expect(
+        restoredPackage.manifest.dealerBusinessName,
+        equals('Afridi Coal Traders'),
+      );
     });
 
     test('listCloudBackups enumerates files in authorized directory', () async {
@@ -191,12 +220,21 @@ void main() {
       expect(backups.every((b) => b.isEncrypted), isTrue);
     });
 
-    test('disconnect revokes authorization and resets status to disconnected', () async {
-      await gdriveService.authorizeDesktopFolder(tempCloudDir.path);
-      expect(await gdriveService.getConnectionStatus(), equals(GoogleDriveConnectionStatus.connected));
+    test(
+      'disconnect revokes authorization and resets status to disconnected',
+      () async {
+        await gdriveService.authorizeDesktopFolder(tempCloudDir.path);
+        expect(
+          await gdriveService.getConnectionStatus(),
+          equals(GoogleDriveConnectionStatus.connected),
+        );
 
-      await gdriveService.disconnect();
-      expect(await gdriveService.getConnectionStatus(), equals(GoogleDriveConnectionStatus.disconnected));
-    });
+        await gdriveService.disconnect();
+        expect(
+          await gdriveService.getConnectionStatus(),
+          equals(GoogleDriveConnectionStatus.disconnected),
+        );
+      },
+    );
   });
 }

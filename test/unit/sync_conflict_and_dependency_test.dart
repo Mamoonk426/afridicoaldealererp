@@ -47,7 +47,10 @@ void main() {
 
     setUp(() async {
       db = AppDatabase.forTesting(NativeDatabase.memory());
-      dependencyService = DependencyOrderingService(db: db, uuidService: uuidService);
+      dependencyService = DependencyOrderingService(
+        db: db,
+        uuidService: uuidService,
+      );
       conflictPolicy = SyncConflictPolicy(db: db, uuidService: uuidService);
       projectionsService = ProjectionsService(db);
       stubPullClient = StubCloudPullClient();
@@ -57,11 +60,15 @@ void main() {
         projectionsService: projectionsService,
         dependencyService: dependencyService,
         conflictPolicy: conflictPolicy,
-        connectivityService: ControllableNetworkConnectivityService(initialOnline: true),
+        connectivityService: ControllableNetworkConnectivityService(
+          initialOnline: true,
+        ),
       );
 
       // Seed party and accounts
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierPartyId.value,
               dealerId: dealerId,
@@ -73,7 +80,9 @@ void main() {
             ),
           );
 
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: bankAccountId.value,
               dealerId: dealerId,
@@ -83,7 +92,9 @@ void main() {
             ),
           );
 
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: altBankAccountId.value,
               dealerId: dealerId,
@@ -103,7 +114,9 @@ void main() {
       final opId = uuidService.generateOperationId();
 
       // Step 1: Locally commit posted payment voucher for Rs. 500,000 on Meezan Bank
-      await db.into(db.paymentVouchers).insert(
+      await db
+          .into(db.paymentVouchers)
+          .insert(
             PaymentVouchersCompanion.insert(
               id: voucherId,
               operationId: opId.value.toLowerCase(),
@@ -148,11 +161,17 @@ void main() {
 
       // VERIFY ACCEPTANCE CRITERIA:
       // 1. NO FINANCIAL LWW: Posted voucher values are NOT overwritten
-      final existingVoucher = await (db.select(db.paymentVouchers)
-            ..where((tbl) => tbl.id.equals(voucherId)))
-          .getSingle();
-      expect(existingVoucher.amountPaisa, equals(50000000)); // Still Rs. 500,000!
-      expect(existingVoucher.accountId, equals(bankAccountId.value)); // Still Meezan Bank!
+      final existingVoucher = await (db.select(
+        db.paymentVouchers,
+      )..where((tbl) => tbl.id.equals(voucherId))).getSingle();
+      expect(
+        existingVoucher.amountPaisa,
+        equals(50000000),
+      ); // Still Rs. 500,000!
+      expect(
+        existingVoucher.accountId,
+        equals(bankAccountId.value),
+      ); // Still Meezan Bank!
 
       // 2. Conflict flagged in sync_conflicts table
       final conflicts = await db.select(db.syncConflicts).get();
@@ -233,7 +252,9 @@ void main() {
       expect(vouchers, isEmpty);
 
       // Step 2: Parent deal arrives and is committed locally
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: missingDealId,
               dealerId: dealerId,
@@ -262,7 +283,9 @@ void main() {
       stubPullClient.stream.add(parentEvent);
 
       // Step 3: Run pull on parent event
-      final parentPullResult = await pullService.pullAndReplay(dealerId: dealerId);
+      final parentPullResult = await pullService.pullAndReplay(
+        dealerId: dealerId,
+      );
       expect(parentPullResult.isSuccess, isTrue);
 
       // Invariant: The queued child event was automatically unblocked and processed!
@@ -278,17 +301,26 @@ void main() {
     test('field-level revision rule enforces monotonic updates for mutable metadata', () {
       // Local revision = 5
       expect(
-        conflictPolicy.evaluateMetadataRevision(localRevision: 5, incomingRevision: 6),
+        conflictPolicy.evaluateMetadataRevision(
+          localRevision: 5,
+          incomingRevision: 6,
+        ),
         equals(MetadataRevisionResult.apply),
       );
 
       // Stale incoming revision <= local revision is ignored
       expect(
-        conflictPolicy.evaluateMetadataRevision(localRevision: 5, incomingRevision: 5),
+        conflictPolicy.evaluateMetadataRevision(
+          localRevision: 5,
+          incomingRevision: 5,
+        ),
         equals(MetadataRevisionResult.ignoreStale),
       );
       expect(
-        conflictPolicy.evaluateMetadataRevision(localRevision: 5, incomingRevision: 4),
+        conflictPolicy.evaluateMetadataRevision(
+          localRevision: 5,
+          incomingRevision: 4,
+        ),
         equals(MetadataRevisionResult.ignoreStale),
       );
     });

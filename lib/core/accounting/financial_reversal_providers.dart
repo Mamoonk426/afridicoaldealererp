@@ -8,7 +8,9 @@ import 'period_management_service.dart';
 
 export 'financial_reversal_service.dart';
 
-final financialReversalServiceProvider = Provider<FinancialReversalService>((ref) {
+final financialReversalServiceProvider = Provider<FinancialReversalService>((
+  ref,
+) {
   final db = ref.watch(appDatabaseProvider);
   return FinancialReversalService(
     db: db,
@@ -19,14 +21,15 @@ final financialReversalServiceProvider = Provider<FinancialReversalService>((ref
 });
 
 /// Reactive stream of journal entries available for reversal.
-final reversibleJournalEntriesStreamProvider = StreamProvider<List<JournalEntry>>((ref) {
-  final service = ref.watch(financialReversalServiceProvider);
-  return service.watchReversibleJournalEntries();
-});
+final reversibleJournalEntriesStreamProvider =
+    StreamProvider<List<JournalEntry>>((ref) {
+      final service = ref.watch(financialReversalServiceProvider);
+      return service.watchReversibleJournalEntries();
+    });
 
 /// Reactive stream of journal lines for a specific entry.
 final journalLinesStreamProvider =
     StreamProvider.family<List<JournalLine>, JournalEntryId>((ref, entryId) {
-  final service = ref.watch(financialReversalServiceProvider);
-  return service.watchJournalLines(entryId);
-});
+      final service = ref.watch(financialReversalServiceProvider);
+      return service.watchJournalLines(entryId);
+    });

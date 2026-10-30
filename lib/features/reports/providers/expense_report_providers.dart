@@ -14,9 +14,11 @@ final expenseReportServiceProvider = Provider<ExpenseReportService>((ref) {
 });
 
 /// Reactive stream provider for the Expense Report matching [filter].
-final expenseReportStreamProvider = StreamProvider.family<
-    ({List<ExpenseReportItem> items, ExpenseReportSummary summary}),
-    ExpenseReportFilter>((ref, filter) {
-  final service = ref.watch(expenseReportServiceProvider);
-  return service.watchExpenseReport(filter);
-});
+final expenseReportStreamProvider =
+    StreamProvider.family<
+      ({List<ExpenseReportItem> items, ExpenseReportSummary summary}),
+      ExpenseReportFilter
+    >((ref, filter) {
+      final service = ref.watch(expenseReportServiceProvider);
+      return service.watchExpenseReport(filter);
+    });

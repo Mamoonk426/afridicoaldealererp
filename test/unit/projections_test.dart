@@ -32,7 +32,9 @@ void main() {
       final partyId = uuidService.generatePartyId();
       final now = DateTime.now();
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: partyId.value,
               dealerId: 'dealer-1',
@@ -167,7 +169,9 @@ void main() {
       final accountId = uuidService.generateAccountId();
       final now = DateTime.now();
 
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: accountId.value,
               dealerId: 'dealer-1',
@@ -266,7 +270,9 @@ void main() {
       final now = DateTime.now();
 
       // Pre-create deals
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: dealId1.value,
               dealerId: 'dealer-1',
@@ -278,7 +284,9 @@ void main() {
               updatedAt: now,
             ),
           );
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: dealId2.value,
               dealerId: 'dealer-1',
@@ -292,7 +300,9 @@ void main() {
           );
 
       // Add two inventory lots: 40 MT (Rs. 1,400,000) and 35 MT (Rs. 1,225,000)
-      await db.into(db.virtualInventoryLots).insert(
+      await db
+          .into(db.virtualInventoryLots)
+          .insert(
             VirtualInventoryLotsCompanion.insert(
               id: uuidService.generate(),
               dealId: dealId1.value,
@@ -301,7 +311,9 @@ void main() {
               createdAt: now,
             ),
           );
-      await db.into(db.virtualInventoryLots).insert(
+      await db
+          .into(db.virtualInventoryLots)
+          .insert(
             VirtualInventoryLotsCompanion.insert(
               id: uuidService.generate(),
               dealId: dealId2.value,
@@ -317,9 +329,9 @@ void main() {
       expect(inv.activeLotsCount, 2);
 
       // Release first lot on sale finalization
-      await (db.update(db.virtualInventoryLots)
-            ..where((tbl) => tbl.dealId.equals(dealId1.value)))
-          .write(
+      await (db.update(
+        db.virtualInventoryLots,
+      )..where((tbl) => tbl.dealId.equals(dealId1.value))).write(
         VirtualInventoryLotsCompanion(
           isReleased: const Value(true),
           releasedAt: Value(DateTime.now()),
@@ -340,7 +352,9 @@ void main() {
       final now = DateTime.now();
 
       // Create Deal, Party, Account, and Sale
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerPartyId.value,
               dealerId: 'dealer-1',
@@ -351,7 +365,9 @@ void main() {
               updatedAt: now,
             ),
           );
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: accountId.value,
               dealerId: 'dealer-1',
@@ -361,7 +377,9 @@ void main() {
               createdAt: now,
             ),
           );
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: dealId.value,
               dealerId: 'dealer-1',
@@ -373,7 +391,9 @@ void main() {
               updatedAt: now,
             ),
           );
-      await db.into(db.sales).insert(
+      await db
+          .into(db.sales)
+          .insert(
             SalesCompanion.insert(
               id: uuidService.generate(),
               dealId: dealId.value,
@@ -396,7 +416,9 @@ void main() {
 
       // 1. Unreferenced payment received of Rs. 1,000,000 (deal_id == null)
       // Must NOT change the deal status per FN-04 and FN-05!
-      await db.into(db.paymentVouchers).insert(
+      await db
+          .into(db.paymentVouchers)
+          .insert(
             PaymentVouchersCompanion.insert(
               id: uuidService.generate(),
               operationId: uuidService.generate(),
@@ -416,7 +438,9 @@ void main() {
       expect(dealStatus.totalPaid.paisa, 0);
 
       // 2. Explicitly linked receipt of Rs. 600,000 (deal_id == deal.id)
-      await db.into(db.paymentVouchers).insert(
+      await db
+          .into(db.paymentVouchers)
+          .insert(
             PaymentVouchersCompanion.insert(
               id: uuidService.generate(),
               operationId: uuidService.generate(),
@@ -437,7 +461,9 @@ void main() {
       expect(dealStatus.remainingBalance.paisa, 100000000);
 
       // 3. Additional explicitly linked receipt of Rs. 1,000,000 -> Reaches billable total -> Paid!
-      await db.into(db.paymentVouchers).insert(
+      await db
+          .into(db.paymentVouchers)
+          .insert(
             PaymentVouchersCompanion.insert(
               id: uuidService.generate(),
               operationId: uuidService.generate(),
@@ -490,7 +516,9 @@ void main() {
       expect(report.discrepancies, isEmpty);
 
       // 2. Artificially insert an unbalanced line directly into SQLite to test discrepancy detection
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: (await db.select(db.journalEntries).get()).first.id,

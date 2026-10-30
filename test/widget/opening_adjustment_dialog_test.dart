@@ -6,7 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide Party, DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide Party, DealerProfile;
 import 'package:afridicoaldealererp/core/errors/app_failure.dart';
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
@@ -76,7 +77,9 @@ class MockProjectionsService extends ProjectionsService {
   }
 
   @override
-  Future<AccountBalanceProjection> getAccountBalance(AccountId accountId) async {
+  Future<AccountBalanceProjection> getAccountBalance(
+    AccountId accountId,
+  ) async {
     return accountBalances[accountId] ??
         AccountBalanceProjection(
           accountId: accountId,
@@ -131,19 +134,23 @@ void main() {
       overrides: [
         openingBalanceServiceProvider.overrideWithValue(mockService),
         projectionsServiceProvider.overrideWithValue(mockProjections),
-        allPartiesStreamProvider.overrideWith((ref) => Stream.value([sampleParty])),
-        ownedAccountsStreamProvider.overrideWith((ref) => Stream.value([sampleAccount])),
+        allPartiesStreamProvider.overrideWith(
+          (ref) => Stream.value([sampleParty]),
+        ),
+        ownedAccountsStreamProvider.overrideWith(
+          (ref) => Stream.value([sampleAccount]),
+        ),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(
-          body: OpeningBalanceAdjustmentDialog(),
-        ),
+        home: const Scaffold(body: OpeningBalanceAdjustmentDialog()),
       ),
     );
   }
 
-  testWidgets('renders opening balance adjustment dialog correctly (CT-055)', (tester) async {
+  testWidgets('renders opening balance adjustment dialog correctly (CT-055)', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -154,10 +161,12 @@ void main() {
     final mockService = MockOpeningBalanceService(db);
     final mockProjections = MockProjectionsService(db);
 
-    await tester.pumpWidget(createTestWidget(
-      mockService: mockService,
-      mockProjections: mockProjections,
-    ));
+    await tester.pumpWidget(
+      createTestWidget(
+        mockService: mockService,
+        mockProjections: mockProjections,
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Opening-Balance Adjustment'), findsOneWidget);
@@ -168,7 +177,9 @@ void main() {
     expect(find.text('Post Adjustment Voucher'), findsOneWidget);
   });
 
-  testWidgets('party adjustment validates input and posts delta journal', (tester) async {
+  testWidgets('party adjustment validates input and posts delta journal', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -183,10 +194,12 @@ void main() {
       signedNetBalance: PkrAmount.fromRupees(400000), // Rs. 400,000 receivable
     );
 
-    await tester.pumpWidget(createTestWidget(
-      mockService: mockService,
-      mockProjections: mockProjections,
-    ));
+    await tester.pumpWidget(
+      createTestWidget(
+        mockService: mockService,
+        mockProjections: mockProjections,
+      ),
+    );
     await tester.pumpAndSettle();
 
     // Select Party
@@ -199,13 +212,22 @@ void main() {
     expect(find.textContaining('400,000.00'), findsOneWidget);
 
     // Enter corrected balance 500000
-    final amountFinder = find.widgetWithText(TextFormField, 'Corrected Opening Amount (PKR) *');
+    final amountFinder = find.widgetWithText(
+      TextFormField,
+      'Corrected Opening Amount (PKR) *',
+    );
     await tester.enterText(amountFinder, '500000');
     await tester.pumpAndSettle();
 
     // Enter audit reason
-    final reasonFinder = find.widgetWithText(TextFormField, 'Adjustment Reason / Audit Note *');
-    await tester.enterText(reasonFinder, 'Audit reconciliation confirmed higher opening balance');
+    final reasonFinder = find.widgetWithText(
+      TextFormField,
+      'Adjustment Reason / Audit Note *',
+    );
+    await tester.enterText(
+      reasonFinder,
+      'Audit reconciliation confirmed higher opening balance',
+    );
     await tester.pumpAndSettle();
 
     // Tap submit
@@ -213,12 +235,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(mockService.lastDraft, isNotNull);
-    expect(mockService.lastDraft!.targetType, OpeningAdjustmentTargetType.party);
+    expect(
+      mockService.lastDraft!.targetType,
+      OpeningAdjustmentTargetType.party,
+    );
     expect(mockService.lastDraft!.partyId, customerPartyId);
     expect(mockService.lastDraft!.currentBalance, PkrAmount.fromRupees(400000));
-    expect(mockService.lastDraft!.adjustedBalance, PkrAmount.fromRupees(500000));
+    expect(
+      mockService.lastDraft!.adjustedBalance,
+      PkrAmount.fromRupees(500000),
+    );
     expect(mockService.lastDraft!.difference, PkrAmount.fromRupees(100000));
-    expect(mockService.lastDraft!.reason, 'Audit reconciliation confirmed higher opening balance');
+    expect(
+      mockService.lastDraft!.reason,
+      'Audit reconciliation confirmed higher opening balance',
+    );
   });
 
   testWidgets('bank account adjustment posts delta correctly', (tester) async {
@@ -236,10 +267,12 @@ void main() {
       currentBalance: PkrAmount.fromRupees(100000), // Rs. 100,000
     );
 
-    await tester.pumpWidget(createTestWidget(
-      mockService: mockService,
-      mockProjections: mockProjections,
-    ));
+    await tester.pumpWidget(
+      createTestWidget(
+        mockService: mockService,
+        mockProjections: mockProjections,
+      ),
+    );
     await tester.pumpAndSettle();
 
     // Switch to Bank / Cash Account segment
@@ -253,13 +286,22 @@ void main() {
     await tester.pumpAndSettle();
 
     // Enter corrected balance 125000
-    final amountFinder = find.widgetWithText(TextFormField, 'Corrected Opening Balance (PKR) *');
+    final amountFinder = find.widgetWithText(
+      TextFormField,
+      'Corrected Opening Balance (PKR) *',
+    );
     await tester.enterText(amountFinder, '125000');
     await tester.pumpAndSettle();
 
     // Enter audit reason
-    final reasonFinder = find.widgetWithText(TextFormField, 'Adjustment Reason / Audit Note *');
-    await tester.enterText(reasonFinder, 'Counted unrecorded cash envelope in safe');
+    final reasonFinder = find.widgetWithText(
+      TextFormField,
+      'Adjustment Reason / Audit Note *',
+    );
+    await tester.enterText(
+      reasonFinder,
+      'Counted unrecorded cash envelope in safe',
+    );
     await tester.pumpAndSettle();
 
     // Tap submit
@@ -267,57 +309,77 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(mockService.lastDraft, isNotNull);
-    expect(mockService.lastDraft!.targetType, OpeningAdjustmentTargetType.account);
+    expect(
+      mockService.lastDraft!.targetType,
+      OpeningAdjustmentTargetType.account,
+    );
     expect(mockService.lastDraft!.accountId, cashAccountId);
     expect(mockService.lastDraft!.currentBalance, PkrAmount.fromRupees(100000));
-    expect(mockService.lastDraft!.adjustedBalance, PkrAmount.fromRupees(125000));
+    expect(
+      mockService.lastDraft!.adjustedBalance,
+      PkrAmount.fromRupees(125000),
+    );
     expect(mockService.lastDraft!.difference, PkrAmount.fromRupees(25000));
   });
 
-  testWidgets('displays error banner when closed-period lock triggers (CT-055 Policy)', (tester) async {
-    tester.view.physicalSize = const Size(1200, 1000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() => tester.view.resetPhysicalSize());
+  testWidgets(
+    'displays error banner when closed-period lock triggers (CT-055 Policy)',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
 
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(() => db.close());
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(() => db.close());
 
-    final mockService = MockOpeningBalanceService(db);
-    mockService.shouldThrowLockedPeriod = true;
+      final mockService = MockOpeningBalanceService(db);
+      mockService.shouldThrowLockedPeriod = true;
 
-    final mockProjections = MockProjectionsService(db);
-    mockProjections.partyBalances[customerPartyId] = PartyBalanceProjection(
-      partyId: customerPartyId,
-      signedNetBalance: PkrAmount.fromRupees(400000),
-    );
+      final mockProjections = MockProjectionsService(db);
+      mockProjections.partyBalances[customerPartyId] = PartyBalanceProjection(
+        partyId: customerPartyId,
+        signedNetBalance: PkrAmount.fromRupees(400000),
+      );
 
-    await tester.pumpWidget(createTestWidget(
-      mockService: mockService,
-      mockProjections: mockProjections,
-    ));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        createTestWidget(
+          mockService: mockService,
+          mockProjections: mockProjections,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    // Select Party
-    await tester.tap(find.byType(DropdownButtonFormField<Party>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lucky Cement Industries (Customer)').last);
-    await tester.pumpAndSettle();
+      // Select Party
+      await tester.tap(find.byType(DropdownButtonFormField<Party>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lucky Cement Industries (Customer)').last);
+      await tester.pumpAndSettle();
 
-    // Enter corrected balance
-    final amountFinder = find.widgetWithText(TextFormField, 'Corrected Opening Amount (PKR) *');
-    await tester.enterText(amountFinder, '450000');
-    await tester.pumpAndSettle();
+      // Enter corrected balance
+      final amountFinder = find.widgetWithText(
+        TextFormField,
+        'Corrected Opening Amount (PKR) *',
+      );
+      await tester.enterText(amountFinder, '450000');
+      await tester.pumpAndSettle();
 
-    // Enter audit reason
-    final reasonFinder = find.widgetWithText(TextFormField, 'Adjustment Reason / Audit Note *');
-    await tester.enterText(reasonFinder, 'Reconciliation correction');
-    await tester.pumpAndSettle();
+      // Enter audit reason
+      final reasonFinder = find.widgetWithText(
+        TextFormField,
+        'Adjustment Reason / Audit Note *',
+      );
+      await tester.enterText(reasonFinder, 'Reconciliation correction');
+      await tester.pumpAndSettle();
 
-    // Submit
-    await tester.tap(find.text('Post Adjustment Voucher'));
-    await tester.pumpAndSettle();
+      // Submit
+      await tester.tap(find.text('Post Adjustment Voucher'));
+      await tester.pumpAndSettle();
 
-    // Expect error banner
-    expect(find.text('Cannot post adjustment in closed period 2026-10.'), findsOneWidget);
-  });
+      // Expect error banner
+      expect(
+        find.text('Cannot post adjustment in closed period 2026-10.'),
+        findsOneWidget,
+      );
+    },
+  );
 }

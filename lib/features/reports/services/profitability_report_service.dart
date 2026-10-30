@@ -26,8 +26,13 @@ class ProfitabilityReportService {
   final ProjectionsService projectionsService;
 
   /// Fetches period Profit & Loss and deals profitability projections.
-  Future<({BusinessProfitAndLossProjection pnl, List<DealProfitabilityProjection> deals})>
-      getProfitabilityReport(PeriodDateFilter filter) async {
+  Future<
+    ({
+      BusinessProfitAndLossProjection pnl,
+      List<DealProfitabilityProjection> deals,
+    })
+  >
+  getProfitabilityReport(PeriodDateFilter filter) async {
     final pnl = await projectionsService.getBusinessProfitAndLoss(
       fromDate: filter.fromDate,
       toDate: filter.toDate,
@@ -40,9 +45,17 @@ class ProfitabilityReportService {
   }
 
   /// Streams reactive updates to the profitability report.
-  Stream<({BusinessProfitAndLossProjection pnl, List<DealProfitabilityProjection> deals})>
-      watchProfitabilityReport(PeriodDateFilter filter) {
-    return db.select(db.deals).watch().asyncMap((_) => getProfitabilityReport(filter));
+  Stream<
+    ({
+      BusinessProfitAndLossProjection pnl,
+      List<DealProfitabilityProjection> deals,
+    })
+  >
+  watchProfitabilityReport(PeriodDateFilter filter) {
+    return db
+        .select(db.deals)
+        .watch()
+        .asyncMap((_) => getProfitabilityReport(filter));
   }
 
   /// Generates pure-read CSV output for the Profitability Report (CT-071 / CT-076).
@@ -55,16 +68,36 @@ class ProfitabilityReportService {
     // 1. Executive Income Statement Section
     buffer.writeln('=== PERIOD INCOME STATEMENT & FINANCIAL PERFORMANCE ===');
     buffer.writeln('Section,Metric,Amount (PKR),Notes');
-    buffer.writeln('1. Revenue,Operating Sales Revenue,${pnl.totalRevenue.paisa ~/ 100},From ${pnl.finalizedDealsCount} finalized sales');
-    buffer.writeln('2. COGS,Coal Purchase Cost Basis,${pnl.coalPurchaseCogs.paisa ~/ 100},Mine purchase cost released on finalized sales');
-    buffer.writeln('2. COGS,Direct Landed Expenses,${pnl.directExpensesCogs.paisa ~/ 100},Attributed freight and direct handling costs');
-    buffer.writeln('2. COGS,Total Cost of Goods Sold,${pnl.totalCogs.paisa ~/ 100},Total Landed COGS recognized upon sale');
-    buffer.writeln('3. Gross Profit,Realized Gross Profit,${pnl.grossProfit.paisa ~/ 100},Gross Margin: ${pnl.grossMarginPercent.toStringAsFixed(2)}%');
-    buffer.writeln('4. Overhead,General Operating Expenses,${pnl.generalOperatingExpenses.paisa ~/ 100},Rent utilities office and general overhead');
-    buffer.writeln('4. Overhead,Recognized Shortage Loss,${pnl.recognizedShortageLoss.paisa ~/ 100},Attributable weighbridge shortage losses');
-    buffer.writeln('5. Net Profit,Net Operating Profit,${pnl.netOperatingProfit.paisa ~/ 100},Net Margin: ${pnl.netMarginPercent.toStringAsFixed(2)}%');
-    buffer.writeln('Equity,Owner Drawings (Equity Distribution),${pnl.ownerDrawings.paisa ~/ 100},STRICT INVARIANT: Excluded from operating profit');
-    buffer.writeln('Assets,Unsold Virtual Inventory Cost Basis,${pnl.unsoldInventoryCostBasis.paisa ~/ 100},Active virtual inventory (${pnl.pendingDealsCount} pending sales)');
+    buffer.writeln(
+      '1. Revenue,Operating Sales Revenue,${pnl.totalRevenue.paisa ~/ 100},From ${pnl.finalizedDealsCount} finalized sales',
+    );
+    buffer.writeln(
+      '2. COGS,Coal Purchase Cost Basis,${pnl.coalPurchaseCogs.paisa ~/ 100},Mine purchase cost released on finalized sales',
+    );
+    buffer.writeln(
+      '2. COGS,Direct Landed Expenses,${pnl.directExpensesCogs.paisa ~/ 100},Attributed freight and direct handling costs',
+    );
+    buffer.writeln(
+      '2. COGS,Total Cost of Goods Sold,${pnl.totalCogs.paisa ~/ 100},Total Landed COGS recognized upon sale',
+    );
+    buffer.writeln(
+      '3. Gross Profit,Realized Gross Profit,${pnl.grossProfit.paisa ~/ 100},Gross Margin: ${pnl.grossMarginPercent.toStringAsFixed(2)}%',
+    );
+    buffer.writeln(
+      '4. Overhead,General Operating Expenses,${pnl.generalOperatingExpenses.paisa ~/ 100},Rent utilities office and general overhead',
+    );
+    buffer.writeln(
+      '4. Overhead,Recognized Shortage Loss,${pnl.recognizedShortageLoss.paisa ~/ 100},Attributable weighbridge shortage losses',
+    );
+    buffer.writeln(
+      '5. Net Profit,Net Operating Profit,${pnl.netOperatingProfit.paisa ~/ 100},Net Margin: ${pnl.netMarginPercent.toStringAsFixed(2)}%',
+    );
+    buffer.writeln(
+      'Equity,Owner Drawings (Equity Distribution),${pnl.ownerDrawings.paisa ~/ 100},STRICT INVARIANT: Excluded from operating profit',
+    );
+    buffer.writeln(
+      'Assets,Unsold Virtual Inventory Cost Basis,${pnl.unsoldInventoryCostBasis.paisa ~/ 100},Active virtual inventory (${pnl.pendingDealsCount} pending sales)',
+    );
     buffer.writeln();
 
     // 2. Itemized Deal Breakdown Section
@@ -84,8 +117,12 @@ class ProfitabilityReportService {
         d.soldWeight?.inMt.toStringAsFixed(3) ?? '',
         (d.totalLandedCogs.paisa ~/ 100).toString(),
         d.revenue != null ? (d.revenue!.paisa ~/ 100).toString() : 'Pending',
-        d.grossProfit != null ? (d.grossProfit!.paisa ~/ 100).toString() : 'Pending',
-        d.grossMarginPercent != null ? d.grossMarginPercent!.toStringAsFixed(2) : '',
+        d.grossProfit != null
+            ? (d.grossProfit!.paisa ~/ 100).toString()
+            : 'Pending',
+        d.grossMarginPercent != null
+            ? d.grossMarginPercent!.toStringAsFixed(2)
+            : '',
       ];
       buffer.writeln(row.join(','));
     }
@@ -102,7 +139,9 @@ class ProfitabilityReportService {
   }) async {
     final pdf = pw.Document(
       title: 'Deal Profitability & Period Income Statement',
-      author: profile.businessName.isNotEmpty ? profile.businessName : 'Afridi Coal Traders',
+      author: profile.businessName.isNotEmpty
+          ? profile.businessName
+          : 'Afridi Coal Traders',
     );
 
     final businessName = profile.businessName.trim().isNotEmpty
@@ -116,7 +155,8 @@ class ProfitabilityReportService {
     String scopeText = 'All-Time Financial Performance';
     final f = filter;
     if (f != null && f.fromDate != null && f.toDate != null) {
-      scopeText = 'Scope: ${f.fromDate!.formatIso()} to ${f.toDate!.formatIso()}';
+      scopeText =
+          'Scope: ${f.fromDate!.formatIso()} to ${f.toDate!.formatIso()}';
     } else if (f != null && f.fromDate != null) {
       scopeText = 'Scope: From ${f.fromDate!.formatIso()}';
     } else if (f != null && f.toDate != null) {
@@ -138,12 +178,19 @@ class ProfitabilityReportService {
                   children: [
                     pw.Text(
                       businessName,
-                      style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900),
+                      style: pw.TextStyle(
+                        fontSize: 16,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey900,
+                      ),
                     ),
                     if (address.isNotEmpty || phone.isNotEmpty)
                       pw.Text(
                         [address, phone].where((s) => s.isNotEmpty).join(' | '),
-                        style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                   ],
                 ),
@@ -152,11 +199,18 @@ class ProfitabilityReportService {
                   children: [
                     pw.Text(
                       'PERIOD INCOME STATEMENT & DEAL PROFITABILITY',
-                      style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey800),
+                      style: pw.TextStyle(
+                        fontSize: 13,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey800,
+                      ),
                     ),
                     pw.Text(
                       scopeText,
-                      style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey600),
+                      style: const pw.TextStyle(
+                        fontSize: 8.5,
+                        color: PdfColors.grey600,
+                      ),
                     ),
                   ],
                 ),
@@ -171,11 +225,17 @@ class ProfitabilityReportService {
           children: [
             pw.Text(
               'Afridi Coal ERP | Pure Read-Only Profitability Report | Owner Drawings Excluded From Operating Profit',
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey500,
+              ),
             ),
             pw.Text(
               'Page ${context.pageNumber} of ${context.pagesCount}',
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey500,
+              ),
             ),
           ],
         ),
@@ -232,32 +292,107 @@ class ProfitabilityReportService {
           pw.SizedBox(height: 14),
 
           // Income Statement Schedule
-          pw.Text('1. Executive Income Statement Schedule', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey800)),
+          pw.Text(
+            '1. Executive Income Statement Schedule',
+            style: pw.TextStyle(
+              fontSize: 11,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.blueGrey800,
+            ),
+          ),
           pw.SizedBox(height: 6),
           pw.TableHelper.fromTextArray(
-            headers: ['Schedule Line', 'Classification', 'Amount (PKR)', 'Accounting Notes'],
-            headerStyle: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-            headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xff141b2b)),
+            headers: [
+              'Schedule Line',
+              'Classification',
+              'Amount (PKR)',
+              'Accounting Notes',
+            ],
+            headerStyle: pw.TextStyle(
+              fontSize: 8,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.white,
+            ),
+            headerDecoration: const pw.BoxDecoration(
+              color: PdfColor.fromInt(0xff141b2b),
+            ),
             cellStyle: const pw.TextStyle(fontSize: 8),
             cellAlignment: pw.Alignment.centerLeft,
             data: [
-              ['Operating Sales Revenue', 'Gross Revenue', pnl.totalRevenue.format(), 'Realized from ${pnl.finalizedDealsCount} finalized sales in period'],
-              ['Coal Purchase Cost', 'COGS Component', '(${pnl.coalPurchaseCogs.format()})', 'Raw coal cost released upon sale'],
-              ['Direct Landed Expenses', 'COGS Component', '(${pnl.directExpensesCogs.format()})', 'Attributed freight, loading, and weighbridge'],
-              ['Total Cost of Goods Sold', 'Total COGS', '(${pnl.totalCogs.format()})', 'Total landed cost recognized in period'],
-              ['Realized Gross Profit', 'Gross Margin', pnl.grossProfit.format(), 'Gross Margin: ${pnl.grossMarginPercent.toStringAsFixed(2)}%'],
-              ['General Operating Overhead', 'Period Expense', '(${pnl.generalOperatingExpenses.format()})', 'Rent, office, utilities, salaries, tea'],
-              ['Recognized Shortage Loss', 'Period Loss', '(${pnl.recognizedShortageLoss.format()})', 'Dealer-borne weighbridge transit shortages'],
-              ['Net Operating Profit', 'Operating Net', pnl.netOperatingProfit.format(), 'Net Margin: ${pnl.netMarginPercent.toStringAsFixed(2)}%'],
-              ['Owner Drawings (Informational)', 'Equity Distribution', pnl.ownerDrawings.format(), 'STRICT INVARIANT: Equity movement, not an operating expense'],
-              ['Virtual Inventory Valuation (Informational)', 'Current Asset', pnl.unsoldInventoryCostBasis.format(), '${pnl.pendingDealsCount} unsold deals held at capitalized cost basis'],
+              [
+                'Operating Sales Revenue',
+                'Gross Revenue',
+                pnl.totalRevenue.format(),
+                'Realized from ${pnl.finalizedDealsCount} finalized sales in period',
+              ],
+              [
+                'Coal Purchase Cost',
+                'COGS Component',
+                '(${pnl.coalPurchaseCogs.format()})',
+                'Raw coal cost released upon sale',
+              ],
+              [
+                'Direct Landed Expenses',
+                'COGS Component',
+                '(${pnl.directExpensesCogs.format()})',
+                'Attributed freight, loading, and weighbridge',
+              ],
+              [
+                'Total Cost of Goods Sold',
+                'Total COGS',
+                '(${pnl.totalCogs.format()})',
+                'Total landed cost recognized in period',
+              ],
+              [
+                'Realized Gross Profit',
+                'Gross Margin',
+                pnl.grossProfit.format(),
+                'Gross Margin: ${pnl.grossMarginPercent.toStringAsFixed(2)}%',
+              ],
+              [
+                'General Operating Overhead',
+                'Period Expense',
+                '(${pnl.generalOperatingExpenses.format()})',
+                'Rent, office, utilities, salaries, tea',
+              ],
+              [
+                'Recognized Shortage Loss',
+                'Period Loss',
+                '(${pnl.recognizedShortageLoss.format()})',
+                'Dealer-borne weighbridge transit shortages',
+              ],
+              [
+                'Net Operating Profit',
+                'Operating Net',
+                pnl.netOperatingProfit.format(),
+                'Net Margin: ${pnl.netMarginPercent.toStringAsFixed(2)}%',
+              ],
+              [
+                'Owner Drawings (Informational)',
+                'Equity Distribution',
+                pnl.ownerDrawings.format(),
+                'STRICT INVARIANT: Equity movement, not an operating expense',
+              ],
+              [
+                'Virtual Inventory Valuation (Informational)',
+                'Current Asset',
+                pnl.unsoldInventoryCostBasis.format(),
+                '${pnl.pendingDealsCount} unsold deals held at capitalized cost basis',
+              ],
             ],
           ),
           pw.SizedBox(height: 14),
 
           // Itemized Deal Breakdown
           if (deals.isNotEmpty) ...[
-            pw.Text('2. Itemized Deal Profitability Breakdown (${deals.length} deals)', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey800)),
+            pw.Text(
+              '2. Itemized Deal Profitability Breakdown (${deals.length} deals)',
+              style: pw.TextStyle(
+                fontSize: 11,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.blueGrey800,
+              ),
+            ),
             pw.SizedBox(height: 6),
             pw.TableHelper.fromTextArray(
               headers: [
@@ -272,8 +407,14 @@ class ProfitabilityReportService {
                 'Gross Profit',
                 'Margin %',
               ],
-              headerStyle: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-              headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xff141b2b)),
+              headerStyle: pw.TextStyle(
+                fontSize: 8,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+              ),
+              headerDecoration: const pw.BoxDecoration(
+                color: PdfColor.fromInt(0xff141b2b),
+              ),
               cellStyle: const pw.TextStyle(fontSize: 7.5),
               cellAlignment: pw.Alignment.centerLeft,
               data: deals.map((d) {
@@ -287,7 +428,9 @@ class ProfitabilityReportService {
                   d.totalLandedCogs.format(),
                   d.revenue?.format() ?? 'Pending',
                   d.grossProfit?.format() ?? 'Pending',
-                  d.grossMarginPercent != null ? '${d.grossMarginPercent!.toStringAsFixed(1)}%' : '-',
+                  d.grossMarginPercent != null
+                      ? '${d.grossMarginPercent!.toStringAsFixed(1)}%'
+                      : '-',
                 ];
               }).toList(),
             ),
@@ -303,11 +446,24 @@ class ProfitabilityReportService {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.center,
       children: [
-        pw.Text(title, style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700)),
+        pw.Text(
+          title,
+          style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
+        ),
         pw.SizedBox(height: 2),
-        pw.Text(value, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900)),
+        pw.Text(
+          value,
+          style: pw.TextStyle(
+            fontSize: 10,
+            fontWeight: pw.FontWeight.bold,
+            color: PdfColors.blueGrey900,
+          ),
+        ),
         pw.SizedBox(height: 1),
-        pw.Text(subtitle, style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey600)),
+        pw.Text(
+          subtitle,
+          style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey600),
+        ),
       ],
     );
   }

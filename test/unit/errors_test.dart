@@ -49,21 +49,37 @@ void main() {
       expect(lockedPeriod.code, FailureCode.lockedPeriod);
       expect(lockedPeriod.displayMessage, contains('2026-09'));
 
-      const authExpired = AuthExpiredFailure(
-        message: 'JWT expired',
-      );
+      const authExpired = AuthExpiredFailure(message: 'JWT expired');
       expect(authExpired.code, FailureCode.authExpired);
       expect(authExpired.displayMessage, contains('session has expired'));
     });
 
     test('FailureCode matches wire codes reliably', () {
-      expect(FailureCode.fromWireCode('INVALID_INPUT'), FailureCode.invalidInput);
-      expect(FailureCode.fromWireCode('INSUFFICIENT_FUNDS'), FailureCode.insufficientFunds);
-      expect(FailureCode.fromWireCode('DUPLICATE_OPERATION'), FailureCode.duplicateOperation);
-      expect(FailureCode.fromWireCode('SYNC_CONFLICT'), FailureCode.syncConflict);
-      expect(FailureCode.fromWireCode('LOCKED_PERIOD'), FailureCode.lockedPeriod);
+      expect(
+        FailureCode.fromWireCode('INVALID_INPUT'),
+        FailureCode.invalidInput,
+      );
+      expect(
+        FailureCode.fromWireCode('INSUFFICIENT_FUNDS'),
+        FailureCode.insufficientFunds,
+      );
+      expect(
+        FailureCode.fromWireCode('DUPLICATE_OPERATION'),
+        FailureCode.duplicateOperation,
+      );
+      expect(
+        FailureCode.fromWireCode('SYNC_CONFLICT'),
+        FailureCode.syncConflict,
+      );
+      expect(
+        FailureCode.fromWireCode('LOCKED_PERIOD'),
+        FailureCode.lockedPeriod,
+      );
       expect(FailureCode.fromWireCode('AUTH_EXPIRED'), FailureCode.authExpired);
-      expect(FailureCode.fromWireCode('unknown_xyz'), FailureCode.unexpectedError);
+      expect(
+        FailureCode.fromWireCode('unknown_xyz'),
+        FailureCode.unexpectedError,
+      );
     });
 
     test('AppResult models success and failure with pattern matching and transformations', () {
@@ -105,7 +121,10 @@ void main() {
       );
       final dupFailure = FailureMapper.fromException(dupEx);
       expect(dupFailure, isA<DuplicateOperationFailure>());
-      expect((dupFailure as DuplicateOperationFailure).operationId, '8e0c8ff3-3224-4f81-8072-a169996b7975');
+      expect(
+        (dupFailure as DuplicateOperationFailure).operationId,
+        '8e0c8ff3-3224-4f81-8072-a169996b7975',
+      );
 
       // 2. UnbalancedJournalException
       const unbalEx = UnbalancedJournalException('Debits do not equal credits');
@@ -118,7 +137,9 @@ void main() {
       expect(authFailure, isA<AuthExpiredFailure>());
 
       // 4. PostgrestException with closed period
-      const pgEx = PostgrestException(message: 'LockedPeriodException: Accounting period is closed');
+      const pgEx = PostgrestException(
+        message: 'LockedPeriodException: Accounting period is closed',
+      );
       final pgFailure = FailureMapper.fromException(pgEx);
       expect(pgFailure, isA<LockedPeriodFailure>());
 

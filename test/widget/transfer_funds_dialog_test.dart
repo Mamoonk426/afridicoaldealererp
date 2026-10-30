@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide PaymentVoucher;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide PaymentVoucher;
 import 'package:afridicoaldealererp/core/errors/app_failure.dart';
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
@@ -36,7 +37,8 @@ class FakeTransferPaymentService extends PaymentService {
     }
     return PaymentVoucher(
       id: VoucherId('99999999-9999-4999-8999-999999999999'),
-      operationId: operationId ?? OperationId('88888888-8888-4888-8888-888888888888'),
+      operationId:
+          operationId ?? OperationId('88888888-8888-4888-8888-888888888888'),
       dealerId: 'dealer-1',
       voucherType: PaymentVoucherType.internalTransfer,
       accountId: draft.sourceAccountId,
@@ -118,7 +120,52 @@ void main() {
   }
 
   group('TransferFundsDialog Widget Tests (CT-050)', () {
-    testWidgets('renders all fields and shows available balance with Use Max button', (tester) async {
+    testWidgets(
+      'renders all fields and shows available balance with Use Max button',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final db = AppDatabase.forTesting(NativeDatabase.memory());
+        addTearDown(db.close);
+        final fake = FakeTransferPaymentService(db);
+
+        await tester.pumpWidget(
+          createWidget(
+            fakeService: fake,
+            database: db,
+            preselectedSource: accountA,
+            preselectedDestination: accountB,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Transfer Funds Between Accounts'), findsOneWidget);
+        expect(find.text('Source Account (Transfer Out) *'), findsOneWidget);
+        expect(
+          find.text('Destination Account (Transfer In) *'),
+          findsOneWidget,
+        );
+        expect(find.text('Transfer Amount (PKR) *'), findsOneWidget);
+        expect(find.text('Use Max'), findsOneWidget);
+        expect(find.textContaining('Available balance:'), findsOneWidget);
+
+        // Tapping Use Max fills 1,000,000
+        await tester.tap(find.text('Use Max'));
+        await tester.pumpAndSettle();
+
+        final amountField = find.byType(TextFormField).first;
+        expect(
+          find.descendant(of: amountField, matching: find.text('1000000')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('submitting valid transfer posts voucher and closes dialog', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -127,48 +174,21 @@ void main() {
       addTearDown(db.close);
       final fake = FakeTransferPaymentService(db);
 
-      await tester.pumpWidget(createWidget(
-        fakeService: fake,
-        database: db,
-        preselectedSource: accountA,
-        preselectedDestination: accountB,
-      ));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Transfer Funds Between Accounts'), findsOneWidget);
-      expect(find.text('Source Account (Transfer Out) *'), findsOneWidget);
-      expect(find.text('Destination Account (Transfer In) *'), findsOneWidget);
-      expect(find.text('Transfer Amount (PKR) *'), findsOneWidget);
-      expect(find.text('Use Max'), findsOneWidget);
-      expect(find.textContaining('Available balance:'), findsOneWidget);
-
-      // Tapping Use Max fills 1,000,000
-      await tester.tap(find.text('Use Max'));
-      await tester.pumpAndSettle();
-
-      final amountField = find.byType(TextFormField).first;
-      expect(find.descendant(of: amountField, matching: find.text('1000000')), findsOneWidget);
-    });
-
-    testWidgets('submitting valid transfer posts voucher and closes dialog', (tester) async {
-      tester.view.physicalSize = const Size(1280, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
-      final fake = FakeTransferPaymentService(db);
-
-      await tester.pumpWidget(createWidget(
-        fakeService: fake,
-        database: db,
-        preselectedSource: accountA,
-        preselectedDestination: accountB,
-      ));
+      await tester.pumpWidget(
+        createWidget(
+          fakeService: fake,
+          database: db,
+          preselectedSource: accountA,
+          preselectedDestination: accountB,
+        ),
+      );
       await tester.pumpAndSettle();
 
       // Enter amount: 450,000
-      final amountField = find.widgetWithText(TextFormField, 'Transfer Amount (PKR) *');
+      final amountField = find.widgetWithText(
+        TextFormField,
+        'Transfer Amount (PKR) *',
+      );
       await tester.enterText(amountField, '450000');
       await tester.pumpAndSettle();
 
@@ -182,32 +202,43 @@ void main() {
       expect(fake.lastDraft!.amount.paisa, equals(45000000));
     });
 
-    testWidgets('shows error banner when service throws InsufficientFundsFailure', (tester) async {
-      tester.view.physicalSize = const Size(1280, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'shows error banner when service throws InsufficientFundsFailure',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
-      final fake = FakeTransferPaymentService(db);
-      fake.shouldThrowInsufficientFunds = true;
+        final db = AppDatabase.forTesting(NativeDatabase.memory());
+        addTearDown(db.close);
+        final fake = FakeTransferPaymentService(db);
+        fake.shouldThrowInsufficientFunds = true;
 
-      await tester.pumpWidget(createWidget(
-        fakeService: fake,
-        database: db,
-        preselectedSource: accountA,
-        preselectedDestination: accountB,
-      ));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          createWidget(
+            fakeService: fake,
+            database: db,
+            preselectedSource: accountA,
+            preselectedDestination: accountB,
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      final amountField = find.widgetWithText(TextFormField, 'Transfer Amount (PKR) *');
-      await tester.enterText(amountField, '500000');
-      await tester.pumpAndSettle();
+        final amountField = find.widgetWithText(
+          TextFormField,
+          'Transfer Amount (PKR) *',
+        );
+        await tester.enterText(amountField, '500000');
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Confirm Transfer'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Confirm Transfer'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Insufficient funds in source account.'), findsOneWidget);
-    });
+        expect(
+          find.text('Insufficient funds in source account.'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

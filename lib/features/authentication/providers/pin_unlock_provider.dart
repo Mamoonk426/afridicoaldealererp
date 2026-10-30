@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -31,14 +32,13 @@ class PinUnlockState {
     String? errorMessage,
     bool? isVerifying,
     bool clearError = false,
-  }) =>
-      PinUnlockState(
-        enteredPin: enteredPin ?? this.enteredPin,
-        lockoutRemaining: lockoutRemaining ?? this.lockoutRemaining,
-        failedAttempts: failedAttempts ?? this.failedAttempts,
-        errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
-        isVerifying: isVerifying ?? this.isVerifying,
-      );
+  }) => PinUnlockState(
+    enteredPin: enteredPin ?? this.enteredPin,
+    lockoutRemaining: lockoutRemaining ?? this.lockoutRemaining,
+    failedAttempts: failedAttempts ?? this.failedAttempts,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+    isVerifying: isVerifying ?? this.isVerifying,
+  );
 }
 
 class PinUnlockNotifier extends Notifier<PinUnlockState> {
@@ -61,13 +61,19 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
     if (remaining > Duration.zero) {
       _startCountdown(remaining);
     } else {
-      state = state.copyWith(failedAttempts: attempts, lockoutRemaining: Duration.zero);
+      state = state.copyWith(
+        failedAttempts: attempts,
+        lockoutRemaining: Duration.zero,
+      );
     }
   }
 
   void addDigit(String digit) {
     if (state.isLockedOut || state.enteredPin.length >= 6) return;
-    state = state.copyWith(enteredPin: '${state.enteredPin}$digit', clearError: true);
+    state = state.copyWith(
+      enteredPin: '${state.enteredPin}$digit',
+      clearError: true,
+    );
   }
 
   void removeDigit() {
@@ -179,5 +185,6 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
   }
 }
 
-final pinUnlockProvider =
-    NotifierProvider<PinUnlockNotifier, PinUnlockState>(PinUnlockNotifier.new);
+final pinUnlockProvider = NotifierProvider<PinUnlockNotifier, PinUnlockState>(
+  PinUnlockNotifier.new,
+);

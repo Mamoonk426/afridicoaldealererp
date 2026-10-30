@@ -111,7 +111,9 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedAccountId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a paying bank or cash account.')),
+        const SnackBar(
+          content: Text('Please select a paying bank or cash account.'),
+        ),
       );
       return;
     }
@@ -136,7 +138,9 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
       dealId: _selectedDealId,
       amount: PkrAmount.fromRupees(amountDouble),
       paymentDate: _paymentDate,
-      notes: _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null,
+      notes: _notesController.text.trim().isNotEmpty
+          ? _notesController.text.trim()
+          : null,
     );
 
     try {
@@ -159,10 +163,7 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
       if (mounted) {
         final errorMsg = e is AppFailure ? e.displayMessage : e.toString();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMsg),
-            backgroundColor: ErpColors.error,
-          ),
+          SnackBar(content: Text(errorMsg), backgroundColor: ErpColors.error),
         );
       }
     }
@@ -216,7 +217,11 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                         color: ErpColors.amber.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(LucideIcons.arrowUpRight, color: ErpColors.amberDark, size: 22),
+                      child: const Icon(
+                        LucideIcons.arrowUpRight,
+                        color: ErpColors.amberDark,
+                        size: 22,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     const Expanded(
@@ -225,18 +230,27 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                         children: [
                           Text(
                             'Make Payment Voucher',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           Text(
                             'Pay funds to supplier or transporter (CT-045)',
-                            style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: ErpColors.muted,
+                            ),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.close),
-                      onPressed: isSubmitting ? null : () => Navigator.of(context).pop(),
+                      onPressed: isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                     ),
                   ],
                 ),
@@ -251,7 +265,11 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                     const Flexible(
                       child: Text(
                         'Paying Account (Source) *',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: ErpColors.charcoal,
+                        ),
                       ),
                     ),
                     if (availableBal != null)
@@ -261,7 +279,9 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: availableBal.isPositive ? ErpColors.success : ErpColors.error,
+                            color: availableBal.isPositive
+                                ? ErpColors.success
+                                : ErpColors.error,
                           ),
                           textAlign: TextAlign.end,
                         ),
@@ -273,20 +293,29 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                   isExpanded: true,
                   initialValue: accounts.any((a) => a.id == _selectedAccountId)
                       ? _selectedAccountId
-                      : (accounts.isNotEmpty ? accounts.first.id : _selectedAccountId),
+                      : (accounts.isNotEmpty
+                            ? accounts.first.id
+                            : _selectedAccountId),
                   decoration: const InputDecoration(
                     prefixIcon: Icon(LucideIcons.wallet, size: 18),
                     border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                   ),
                   items: [
-                    if (_selectedAccountId != null && !accounts.any((a) => a.id == _selectedAccountId))
+                    if (_selectedAccountId != null &&
+                        !accounts.any((a) => a.id == _selectedAccountId))
                       DropdownMenuItem<AccountId>(
                         value: _selectedAccountId,
-                        child: Text('Account (${_selectedAccountId!.value.substring(0, 8)}...)'),
+                        child: Text(
+                          'Account (${_selectedAccountId!.value.substring(0, 8)}...)',
+                        ),
                       ),
                     ...accounts.map((acc) {
-                      final isCash = acc.type == OwnedAccountType.cash || acc.isSystemCash;
+                      final isCash =
+                          acc.type == OwnedAccountType.cash || acc.isSystemCash;
                       return DropdownMenuItem<AccountId>(
                         value: acc.id,
                         child: Text(
@@ -297,42 +326,53 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                     }),
                   ],
                   onChanged: (val) => setState(() => _selectedAccountId = val),
-                  validator: (val) => val == null ? 'Please select paying account' : null,
+                  validator: (val) =>
+                      val == null ? 'Please select paying account' : null,
                 ),
                 const SizedBox(height: 16),
 
                 // 2. Payee Party
                 const Text(
                   'Payee Supplier / Party *',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: ErpColors.charcoal,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<PartyId>(
                   isExpanded: true,
-                  initialValue: parties.any((p) => p.id == _selectedPartyId) ? _selectedPartyId : null,
+                  initialValue: parties.any((p) => p.id == _selectedPartyId)
+                      ? _selectedPartyId
+                      : null,
                   decoration: const InputDecoration(
                     prefixIcon: Icon(LucideIcons.user, size: 18),
                     border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                   ),
                   items: [
-                    if (_selectedPartyId != null && !parties.any((p) => p.id == _selectedPartyId))
+                    if (_selectedPartyId != null &&
+                        !parties.any((p) => p.id == _selectedPartyId))
                       DropdownMenuItem<PartyId>(
                         value: _selectedPartyId,
-                        child: Text('Selected Payee (${_selectedPartyId!.value.substring(0, 8)}...)'),
+                        child: Text(
+                          'Selected Payee (${_selectedPartyId!.value.substring(0, 8)}...)',
+                        ),
                       ),
                     ...parties.map((p) {
                       return DropdownMenuItem<PartyId>(
                         value: p.id,
-                        child: Text(
-                          p.name,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        child: Text(p.name, overflow: TextOverflow.ellipsis),
                       );
                     }),
                   ],
                   onChanged: (val) => setState(() => _selectedPartyId = val),
-                  validator: (val) => val == null ? 'Please select payee' : null,
+                  validator: (val) =>
+                      val == null ? 'Please select payee' : null,
                 ),
                 const SizedBox(height: 16),
 
@@ -347,21 +387,34 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                         children: [
                           const Text(
                             'Amount (PKR) *',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _amountController,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: const InputDecoration(
                               prefixText: 'Rs  ',
                               border: OutlineInputBorder(),
-                              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
                             ),
                             validator: (val) {
-                              if (val == null || val.trim().isEmpty) return 'Enter amount';
+                              if (val == null || val.trim().isEmpty) {
+                                return 'Enter amount';
+                              }
                               final parsed = double.tryParse(val.trim());
-                              if (parsed == null || parsed <= 0) return 'Must be > 0';
+                              if (parsed == null || parsed <= 0) {
+                                return 'Must be > 0';
+                              }
                               return null;
                             },
                           ),
@@ -376,16 +429,26 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                         children: [
                           const Text(
                             'Payment Date *',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           InkWell(
                             onTap: isSubmitting ? null : _selectDate,
                             child: InputDecorator(
                               decoration: const InputDecoration(
-                                prefixIcon: Icon(LucideIcons.calendar, size: 18),
+                                prefixIcon: Icon(
+                                  LucideIcons.calendar,
+                                  size: 18,
+                                ),
                                 border: OutlineInputBorder(),
-                                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 10,
+                                ),
                               ),
                               child: Text(
                                 _paymentDate.toIsoDate(),
@@ -403,7 +466,11 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                 // 4. Optional Deal Reference
                 const Text(
                   'Deal Reference (Optional)',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: ErpColors.charcoal,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<DealId?>(
@@ -412,17 +479,25 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                   decoration: const InputDecoration(
                     prefixIcon: Icon(LucideIcons.fileText, size: 18),
                     border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                   ),
                   items: [
                     const DropdownMenuItem<DealId?>(
                       value: null,
-                      child: Text('No Deal Reference (General Party Balance Only)'),
+                      child: Text(
+                        'No Deal Reference (General Party Balance Only)',
+                      ),
                     ),
-                    if (_selectedDealId != null && !filteredDeals.any((d) => d.id == _selectedDealId))
+                    if (_selectedDealId != null &&
+                        !filteredDeals.any((d) => d.id == _selectedDealId))
                       DropdownMenuItem<DealId?>(
                         value: _selectedDealId,
-                        child: Text('Deal (${_selectedDealId!.value.substring(0, 8)}...)'),
+                        child: Text(
+                          'Deal (${_selectedDealId!.value.substring(0, 8)}...)',
+                        ),
                       ),
                     ...filteredDeals.map((d) {
                       return DropdownMenuItem<DealId?>(
@@ -439,20 +514,31 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                 const SizedBox(height: 6),
                 // Helper badge explaining FN-04 / FN-07
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: _selectedDealId == null ? Colors.blue.shade50 : Colors.green.shade50,
+                    color: _selectedDealId == null
+                        ? Colors.blue.shade50
+                        : Colors.green.shade50,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: _selectedDealId == null ? Colors.blue.shade200 : Colors.green.shade200,
+                      color: _selectedDealId == null
+                          ? Colors.blue.shade200
+                          : Colors.green.shade200,
                     ),
                   ),
                   child: Row(
                     children: [
                       Icon(
-                        _selectedDealId == null ? LucideIcons.info : LucideIcons.checkCircle,
+                        _selectedDealId == null
+                            ? LucideIcons.info
+                            : LucideIcons.checkCircle,
                         size: 14,
-                        color: _selectedDealId == null ? Colors.blue.shade800 : Colors.green.shade800,
+                        color: _selectedDealId == null
+                            ? Colors.blue.shade800
+                            : Colors.green.shade800,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -462,7 +548,9 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                               : 'Deal-referenced payment: Directly links supplier payment to the selected deal (FN-05).',
                           style: TextStyle(
                             fontSize: 11,
-                            color: _selectedDealId == null ? Colors.blue.shade900 : Colors.green.shade900,
+                            color: _selectedDealId == null
+                                ? Colors.blue.shade900
+                                : Colors.green.shade900,
                           ),
                         ),
                       ),
@@ -474,15 +562,23 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                 // 5. Notes / Cheque / Online Ref
                 const Text(
                   'Remarks / Cheque / Transfer Ref',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: ErpColors.charcoal,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 TextFormField(
                   controller: _notesController,
                   decoration: const InputDecoration(
-                    hintText: 'e.g. Crossed Cheque #109283 / Habib Metro transfer',
+                    hintText:
+                        'e.g. Crossed Cheque #109283 / Habib Metro transfer',
                     border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -492,7 +588,9 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton(
-                      onPressed: isSubmitting ? null : () => Navigator.of(context).pop(),
+                      onPressed: isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       child: const Text('Cancel'),
                     ),
                     const SizedBox(width: 12),
@@ -500,17 +598,25 @@ class _MakePaymentDialogState extends ConsumerState<MakePaymentDialog> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ErpColors.navy,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
                       ),
                       onPressed: isSubmitting ? null : _submit,
                       icon: isSubmitting
                           ? const SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
                           : const Icon(LucideIcons.check, size: 16),
-                      label: Text(isSubmitting ? 'Posting...' : 'Post Make Voucher'),
+                      label: Text(
+                        isSubmitting ? 'Posting...' : 'Post Make Voucher',
+                      ),
                     ),
                   ],
                 ),

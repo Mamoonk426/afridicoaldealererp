@@ -32,11 +32,7 @@ void main() {
         },
       ],
       journalEntries: [
-        {
-          'id': 'je-1',
-          'operationId': 'op-1',
-          'accountingDate': '2026-01-15',
-        },
+        {'id': 'je-1', 'operationId': 'op-1', 'accountingDate': '2026-01-15'},
       ],
       journalLines: [
         {
@@ -78,7 +74,10 @@ void main() {
   group('BackupValidationService (CT-084 / CT-087 Acceptance)', () {
     test('valid backup package passes all checks with status valid', () {
       final package = buildValidTestPackage();
-      final result = validator.validatePackage(package, expectedDealerId: testDealerId);
+      final result = validator.validatePackage(
+        package,
+        expectedDealerId: testDealerId,
+      );
 
       expect(result.isValid, isTrue);
       expect(result.status, equals(BackupValidationStatus.valid));
@@ -108,7 +107,10 @@ void main() {
         payload: tamperedPayload,
       );
 
-      final result = validator.validatePackage(tamperedPackage, expectedDealerId: testDealerId);
+      final result = validator.validatePackage(
+        tamperedPackage,
+        expectedDealerId: testDealerId,
+      );
 
       expect(result.isValid, isFalse);
       expect(result.status, equals(BackupValidationStatus.tamperedChecksum));
@@ -119,8 +121,12 @@ void main() {
       final package = buildValidTestPackage();
 
       // Corrupt manifest entityCounts to declare 5 parties when only 1 exists
-      final corruptedCounts = Map<String, int>.from(package.manifest.entityCounts)..['parties'] = 5;
-      final corruptedManifest = package.manifest.copyWith(entityCounts: corruptedCounts).withComputedChecksum();
+      final corruptedCounts = Map<String, int>.from(
+        package.manifest.entityCounts,
+      )..['parties'] = 5;
+      final corruptedManifest = package.manifest
+          .copyWith(entityCounts: corruptedCounts)
+          .withComputedChecksum();
 
       // Recompute payload checksum so checksum passes, isolating count check
       final packageWithBadCount = BackupPackage(
@@ -128,37 +134,63 @@ void main() {
         payload: package.payload,
       );
 
-      final result = validator.validatePackage(packageWithBadCount, expectedDealerId: testDealerId);
+      final result = validator.validatePackage(
+        packageWithBadCount,
+        expectedDealerId: testDealerId,
+      );
 
       expect(result.isValid, isFalse);
       expect(result.status, equals(BackupValidationStatus.incompleteExport));
       expect(result.errors.any((e) => e.code == 'COUNT_MISMATCH'), isTrue);
     });
 
-    test('unsupported schema version is rejected with UNSUPPORTED_SCHEMA_VERSION', () {
-      final package = buildValidTestPackage(schemaVersion: 99);
+    test(
+      'unsupported schema version is rejected with UNSUPPORTED_SCHEMA_VERSION',
+      () {
+        final package = buildValidTestPackage(schemaVersion: 99);
 
-      final result = validator.validatePackage(package, maxSupportedSchemaVersion: 1);
+        final result = validator.validatePackage(
+          package,
+          maxSupportedSchemaVersion: 1,
+        );
 
-      expect(result.isValid, isFalse);
-      expect(result.status, equals(BackupValidationStatus.unsupportedSchema));
-      expect(result.errors.any((e) => e.code == 'UNSUPPORTED_SCHEMA_VERSION'), isTrue);
-    });
+        expect(result.isValid, isFalse);
+        expect(result.status, equals(BackupValidationStatus.unsupportedSchema));
+        expect(
+          result.errors.any((e) => e.code == 'UNSUPPORTED_SCHEMA_VERSION'),
+          isTrue,
+        );
+      },
+    );
 
-    test('foreign backup from different dealer is rejected with OWNER_MISMATCH', () {
-      final package = buildValidTestPackage(dealerId: '88888888-8888-4888-8888-888888888888');
+    test(
+      'foreign backup from different dealer is rejected with OWNER_MISMATCH',
+      () {
+        final package = buildValidTestPackage(
+          dealerId: '88888888-8888-4888-8888-888888888888',
+        );
 
-      final result = validator.validatePackage(package, expectedDealerId: testDealerId);
+        final result = validator.validatePackage(
+          package,
+          expectedDealerId: testDealerId,
+        );
 
-      expect(result.isValid, isFalse);
-      expect(result.status, equals(BackupValidationStatus.ownerMismatch));
-      expect(result.errors.any((e) => e.code == 'OWNER_MISMATCH'), isTrue);
-    });
+        expect(result.isValid, isFalse);
+        expect(result.status, equals(BackupValidationStatus.ownerMismatch));
+        expect(result.errors.any((e) => e.code == 'OWNER_MISMATCH'), isTrue);
+      },
+    );
 
     test('unbalanced journal entry (debits != credits) is rejected with UNBALANCED_JOURNAL', () {
-      final package = buildValidTestPackage(debitPaisa: 50000000, creditPaisa: 40000000);
+      final package = buildValidTestPackage(
+        debitPaisa: 50000000,
+        creditPaisa: 40000000,
+      );
 
-      final result = validator.validatePackage(package, expectedDealerId: testDealerId);
+      final result = validator.validatePackage(
+        package,
+        expectedDealerId: testDealerId,
+      );
 
       expect(result.isValid, isFalse);
       expect(result.isJournalBalanced, isFalse);
@@ -188,30 +220,57 @@ void main() {
           devicePrefix: 'DSK1',
           appVersion: '1.0.0+1',
           entityCounts: leakedPayload.getEntityCounts(),
-          payloadChecksumSha256: BackupPackage.calculatePayloadChecksum(leakedPayload),
+          payloadChecksumSha256: BackupPackage.calculatePayloadChecksum(
+            leakedPayload,
+          ),
         ),
         payload: leakedPayload,
       );
 
-      final result = validator.validatePackage(package, expectedDealerId: testDealerId);
+      final result = validator.validatePackage(
+        package,
+        expectedDealerId: testDealerId,
+      );
 
       expect(result.isValid, isFalse);
-      expect(result.status, equals(BackupValidationStatus.credentialLeakDetected));
-      expect(result.errors.any((e) => e.code == 'CREDENTIAL_LEAK_DETECTED'), isTrue);
+      expect(
+        result.status,
+        equals(BackupValidationStatus.credentialLeakDetected),
+      );
+      expect(
+        result.errors.any((e) => e.code == 'CREDENTIAL_LEAK_DETECTED'),
+        isTrue,
+      );
     });
 
-    test('malformed JSON syntax or empty string returns malformedPackage status', () {
-      final emptyResult = validator.validateJsonString('');
-      expect(emptyResult.isValid, isFalse);
-      expect(emptyResult.status, equals(BackupValidationStatus.malformedPackage));
+    test(
+      'malformed JSON syntax or empty string returns malformedPackage status',
+      () {
+        final emptyResult = validator.validateJsonString('');
+        expect(emptyResult.isValid, isFalse);
+        expect(
+          emptyResult.status,
+          equals(BackupValidationStatus.malformedPackage),
+        );
 
-      final badSyntaxResult = validator.validateJsonString('{"manifest": { invalid json');
-      expect(badSyntaxResult.isValid, isFalse);
-      expect(badSyntaxResult.status, equals(BackupValidationStatus.malformedPackage));
+        final badSyntaxResult = validator.validateJsonString(
+          '{"manifest": { invalid json',
+        );
+        expect(badSyntaxResult.isValid, isFalse);
+        expect(
+          badSyntaxResult.status,
+          equals(BackupValidationStatus.malformedPackage),
+        );
 
-      final missingPayloadResult = validator.validateJsonString('{"manifest": {}}');
-      expect(missingPayloadResult.isValid, isFalse);
-      expect(missingPayloadResult.status, equals(BackupValidationStatus.malformedPackage));
-    });
+        final missingPayloadResult = validator.validateJsonString(
+          '{"manifest": {}}',
+        );
+        expect(missingPayloadResult.isValid, isFalse);
+        expect(
+          missingPayloadResult.status,
+          equals(BackupValidationStatus.malformedPackage),
+        );
+      },
+    );
   });
 }

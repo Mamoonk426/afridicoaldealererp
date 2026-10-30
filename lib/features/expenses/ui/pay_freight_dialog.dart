@@ -75,10 +75,7 @@ class PayFreightDialog extends ConsumerStatefulWidget {
   ConsumerState<PayFreightDialog> createState() => _PayFreightDialogState();
 }
 
-enum _FreightCalcMode {
-  ratePerMt,
-  lumpsum,
-}
+enum _FreightCalcMode { ratePerMt, lumpsum }
 
 class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
   final _formKey = GlobalKey<FormState>();
@@ -110,7 +107,8 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
     // Default weight basis: prefer delivered weight if available, else loading weight
     if (widget.deliveredWeight != null && widget.deliveredWeight!.isPositive) {
       _selectedWeight = widget.deliveredWeight;
-    } else if (widget.loadingWeight != null && widget.loadingWeight!.isPositive) {
+    } else if (widget.loadingWeight != null &&
+        widget.loadingWeight!.isPositive) {
       _selectedWeight = widget.loadingWeight;
     } else {
       _calcMode = _FreightCalcMode.lumpsum;
@@ -156,7 +154,9 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
       final rateRaw = _rateController.text.trim().replaceAll(',', '');
       final rate = double.tryParse(rateRaw);
       final weight = _effectiveWeight;
-      if (rate == null || rate <= 0 || weight == null || !weight.isPositive) return null;
+      if (rate == null || rate <= 0 || weight == null || !weight.isPositive) {
+        return null;
+      }
       final totalRupees = rate * weight.inMt;
       return PkrAmount.fromRupees(totalRupees);
     }
@@ -170,20 +170,26 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
     }
 
     if (_selectedAccountId == null) {
-      setState(() => _errorMessage = 'Please select a paying bank or cash account.');
+      setState(
+        () => _errorMessage = 'Please select a paying bank or cash account.',
+      );
       return;
     }
 
     final amount = _computedAmount;
     if (amount == null || !amount.isPositive) {
-      setState(() => _errorMessage = 'Please enter a valid freight payment amount.');
+      setState(
+        () => _errorMessage = 'Please enter a valid freight payment amount.',
+      );
       return;
     }
 
     setState(() => _isSubmitting = true);
 
     try {
-      final rateRaw = double.tryParse(_rateController.text.trim().replaceAll(',', ''));
+      final rateRaw = double.tryParse(
+        _rateController.text.trim().replaceAll(',', ''),
+      );
       final draft = FreightPaymentDraft(
         dealId: widget.dealId,
         accountId: _selectedAccountId!,
@@ -192,16 +198,26 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
         truckPlate: widget.truckPlate,
         driverName: widget.driverName,
         driverPhone: widget.driverPhone,
-        transporterName: _transporterController.text.trim().isEmpty ? null : _transporterController.text.trim(),
-        biltyNumber: _biltyController.text.trim().isEmpty ? null : _biltyController.text.trim(),
-        ratePerMt: (_calcMode == _FreightCalcMode.ratePerMt && rateRaw != null) ? PkrAmount.fromRupees(rateRaw) : null,
-        weightMt: _calcMode == _FreightCalcMode.ratePerMt ? _effectiveWeight : null,
-        notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+        transporterName: _transporterController.text.trim().isEmpty
+            ? null
+            : _transporterController.text.trim(),
+        biltyNumber: _biltyController.text.trim().isEmpty
+            ? null
+            : _biltyController.text.trim(),
+        ratePerMt: (_calcMode == _FreightCalcMode.ratePerMt && rateRaw != null)
+            ? PkrAmount.fromRupees(rateRaw)
+            : null,
+        weightMt: _calcMode == _FreightCalcMode.ratePerMt
+            ? _effectiveWeight
+            : null,
+        notes: _notesController.text.trim().isEmpty
+            ? null
+            : _notesController.text.trim(),
       );
 
-      final voucher = await ref.read(expenseServiceProvider).postTransportFreightPayment(
-            draft: draft,
-          );
+      final voucher = await ref
+          .read(expenseServiceProvider)
+          .postTransportFreightPayment(draft: draft);
 
       if (mounted) {
         Navigator.of(context).pop(voucher);
@@ -238,7 +254,9 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
     final computed = _computedAmount;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ErpRadii.card)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ErpRadii.card),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 620, maxHeight: 780),
         child: Padding(
@@ -261,7 +279,11 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                               color: ErpColors.navy.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Icon(LucideIcons.truck, size: 22, color: ErpColors.navy),
+                            child: const Icon(
+                              LucideIcons.truck,
+                              size: 22,
+                              color: ErpColors.navy,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -270,11 +292,17 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                               children: [
                                 const Text(
                                   'Pay Transport Freight',
-                                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                                 Text(
                                   'Deal ${widget.dealNumber} • Direct Landed Cost (CT-065)',
-                                  style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: ErpColors.muted,
+                                  ),
                                 ),
                               ],
                             ),
@@ -292,7 +320,10 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
 
                 // Truck & Driver Context Badge
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: ErpColors.surfaceLow,
                     borderRadius: BorderRadius.circular(6),
@@ -300,13 +331,21 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(LucideIcons.idCard, size: 16, color: ErpColors.slate),
+                      const Icon(
+                        LucideIcons.idCard,
+                        size: 16,
+                        color: ErpColors.slate,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Truck: ${widget.truckPlate ?? "Unassigned"}  •  Driver: ${widget.driverName ?? "Unassigned"}'
                           '${widget.driverPhone != null ? " (${widget.driverPhone})" : ""}',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: ErpColors.charcoal,
+                          ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -322,16 +361,26 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                     decoration: BoxDecoration(
                       color: ErpColors.error.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(ErpRadii.control),
-                      border: Border.all(color: ErpColors.error.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: ErpColors.error.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(LucideIcons.alertCircle, color: ErpColors.error, size: 18),
+                        const Icon(
+                          LucideIcons.alertCircle,
+                          color: ErpColors.error,
+                          size: 18,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             _errorMessage!,
-                            style: const TextStyle(color: ErpColors.error, fontSize: 13, fontWeight: FontWeight.w500),
+                            style: const TextStyle(
+                              color: ErpColors.error,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],
@@ -353,7 +402,13 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                           alignment: WrapAlignment.spaceBetween,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            const Text('Freight Pricing Mode:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                            const Text(
+                              'Freight Pricing Mode:',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                             SegmentedButton<_FreightCalcMode>(
                               segments: const [
                                 ButtonSegment(
@@ -385,17 +440,28 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                                 flex: 3,
                                 child: TextFormField(
                                   controller: _rateController,
-                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
                                   decoration: const InputDecoration(
                                     labelText: 'Freight Rate (Rs / MT) *',
                                     hintText: 'e.g. 2500',
                                     prefixText: 'Rs ',
-                                    prefixIcon: Icon(LucideIcons.circleDollarSign, size: 18),
+                                    prefixIcon: Icon(
+                                      LucideIcons.circleDollarSign,
+                                      size: 18,
+                                    ),
                                   ),
                                   validator: (v) {
-                                    if (_calcMode == _FreightCalcMode.ratePerMt) {
-                                      final raw = double.tryParse(v?.replaceAll(',', '') ?? '');
-                                      if (raw == null || raw <= 0) return 'Enter rate/MT';
+                                    if (_calcMode ==
+                                        _FreightCalcMode.ratePerMt) {
+                                      final raw = double.tryParse(
+                                        v?.replaceAll(',', '') ?? '',
+                                      );
+                                      if (raw == null || raw <= 0) {
+                                        return 'Enter rate/MT';
+                                      }
                                     }
                                     return null;
                                   },
@@ -407,7 +473,14 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text('Weight Basis:', style: TextStyle(fontSize: 12, color: ErpColors.slate, fontWeight: FontWeight.w500)),
+                                    const Text(
+                                      'Weight Basis:',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: ErpColors.slate,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
                                     const SizedBox(height: 4),
                                     Wrap(
                                       spacing: 8,
@@ -415,23 +488,35 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                                       children: [
                                         if (widget.deliveredWeight != null)
                                           ChoiceChip(
-                                            label: Text('Delivered (${widget.deliveredWeight!.format()})'),
-                                            selected: !_useCustomWeight && _selectedWeight == widget.deliveredWeight,
+                                            label: Text(
+                                              'Delivered (${widget.deliveredWeight!.format()})',
+                                            ),
+                                            selected:
+                                                !_useCustomWeight &&
+                                                _selectedWeight ==
+                                                    widget.deliveredWeight,
                                             onSelected: (_) {
                                               setState(() {
                                                 _useCustomWeight = false;
-                                                _selectedWeight = widget.deliveredWeight;
+                                                _selectedWeight =
+                                                    widget.deliveredWeight;
                                               });
                                             },
                                           ),
                                         if (widget.loadingWeight != null)
                                           ChoiceChip(
-                                            label: Text('Loading (${widget.loadingWeight!.format()})'),
-                                            selected: !_useCustomWeight && _selectedWeight == widget.loadingWeight,
+                                            label: Text(
+                                              'Loading (${widget.loadingWeight!.format()})',
+                                            ),
+                                            selected:
+                                                !_useCustomWeight &&
+                                                _selectedWeight ==
+                                                    widget.loadingWeight,
                                             onSelected: (_) {
                                               setState(() {
                                                 _useCustomWeight = false;
-                                                _selectedWeight = widget.loadingWeight;
+                                                _selectedWeight =
+                                                    widget.loadingWeight;
                                               });
                                             },
                                           ),
@@ -439,7 +524,9 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                                           label: const Text('Custom MT'),
                                           selected: _useCustomWeight,
                                           onSelected: (_) {
-                                            setState(() => _useCustomWeight = true);
+                                            setState(
+                                              () => _useCustomWeight = true,
+                                            );
                                           },
                                         ),
                                       ],
@@ -448,7 +535,10 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                                       const SizedBox(height: 8),
                                       TextFormField(
                                         controller: _customWeightController,
-                                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                        keyboardType:
+                                            const TextInputType.numberWithOptions(
+                                              decimal: true,
+                                            ),
                                         decoration: const InputDecoration(
                                           labelText: 'Custom Weight (MT) *',
                                           suffixText: 'MT',
@@ -456,8 +546,12 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                                         ),
                                         validator: (v) {
                                           if (_useCustomWeight) {
-                                            final raw = double.tryParse(v ?? '');
-                                            if (raw == null || raw <= 0) return 'Enter custom weight';
+                                            final raw = double.tryParse(
+                                              v ?? '',
+                                            );
+                                            if (raw == null || raw <= 0) {
+                                              return 'Enter custom weight';
+                                            }
                                           }
                                           return null;
                                         },
@@ -475,7 +569,9 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                         if (_calcMode == _FreightCalcMode.lumpsum) ...[
                           TextFormField(
                             controller: _lumpsumAmountController,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: const InputDecoration(
                               labelText: 'Total Freight Amount (Rs) *',
                               hintText: 'e.g. 65000',
@@ -485,8 +581,12 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                             onChanged: (_) => setState(() {}),
                             validator: (v) {
                               if (_calcMode == _FreightCalcMode.lumpsum) {
-                                final raw = double.tryParse(v?.replaceAll(',', '') ?? '');
-                                if (raw == null || raw <= 0) return 'Enter freight amount';
+                                final raw = double.tryParse(
+                                  v?.replaceAll(',', '') ?? '',
+                                );
+                                if (raw == null || raw <= 0) {
+                                  return 'Enter freight amount';
+                                }
                               }
                               return null;
                             },
@@ -497,9 +597,14 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                         // Paying Account Selection
                         accountsAsync.when(
                           loading: () => const LinearProgressIndicator(),
-                          error: (e, _) => Text('Error loading accounts: $e', style: const TextStyle(color: ErpColors.error)),
+                          error: (e, _) => Text(
+                            'Error loading accounts: $e',
+                            style: const TextStyle(color: ErpColors.error),
+                          ),
                           data: (accounts) {
-                            final active = accounts.where((a) => !a.isArchived).toList();
+                            final active = accounts
+                                .where((a) => !a.isArchived)
+                                .toList();
                             return _buildAccountDropdown(active);
                           },
                         ),
@@ -517,7 +622,10 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                                 decoration: const InputDecoration(
                                   labelText: 'Bilty / LR # (Optional)',
                                   hintText: 'e.g. BL-5542',
-                                  prefixIcon: Icon(LucideIcons.fileCheck2, size: 18),
+                                  prefixIcon: Icon(
+                                    LucideIcons.fileCheck2,
+                                    size: 18,
+                                  ),
                                 ),
                               ),
                             ),
@@ -535,7 +643,10 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                                 decoration: const InputDecoration(
                                   labelText: 'Transporter / Company (Optional)',
                                   hintText: 'e.g. Bolan Goods Transport',
-                                  prefixIcon: Icon(LucideIcons.building, size: 18),
+                                  prefixIcon: Icon(
+                                    LucideIcons.building,
+                                    size: 18,
+                                  ),
                                 ),
                               ),
                             ),
@@ -546,7 +657,10 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                                 decoration: const InputDecoration(
                                   labelText: 'Payment Notes (Optional)',
                                   hintText: 'e.g. Advance diesel paid at pit',
-                                  prefixIcon: Icon(LucideIcons.stickyNote, size: 18),
+                                  prefixIcon: Icon(
+                                    LucideIcons.stickyNote,
+                                    size: 18,
+                                  ),
                                 ),
                               ),
                             ),
@@ -565,13 +679,21 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                           child: const Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(LucideIcons.shieldCheck, color: ErpColors.navy, size: 18),
+                              Icon(
+                                LucideIcons.shieldCheck,
+                                color: ErpColors.navy,
+                                size: 18,
+                              ),
                               SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   'AC-04 / FN-12 Invariant: Paid direct freight decreases the paying bank/cash account once. '
                                   'Cost is capitalized into virtual coal inventory if the deal is unsold, or adjusts COGS directly if sold.',
-                                  style: TextStyle(fontSize: 11, color: ErpColors.navy, fontWeight: FontWeight.w500),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.navy,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ),
                             ],
@@ -596,10 +718,20 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Total Freight to Pay:', style: TextStyle(fontSize: 12, color: ErpColors.muted)),
+                        const Text(
+                          'Total Freight to Pay:',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: ErpColors.muted,
+                          ),
+                        ),
                         Text(
                           computed != null ? computed.formatPkr() : 'Rs 0.00',
-                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ErpColors.navy),
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: ErpColors.navy,
+                          ),
                         ),
                       ],
                     ),
@@ -607,20 +739,36 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         TextButton(
-                          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+                          onPressed: _isSubmitting
+                              ? null
+                              : () => Navigator.of(context).pop(),
                           child: const Text('Cancel'),
                         ),
                         const SizedBox(width: 12),
                         ElevatedButton.icon(
                           onPressed: _isSubmitting ? null : _handleSubmit,
                           icon: _isSubmitting
-                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
                               : const Icon(LucideIcons.check, size: 16),
-                          label: Text(_isSubmitting ? 'Posting...' : 'Post Freight Payment'),
+                          label: Text(
+                            _isSubmitting
+                                ? 'Posting...'
+                                : 'Post Freight Payment',
+                          ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: ErpColors.navy,
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 12,
+                            ),
                           ),
                         ),
                       ],
@@ -647,7 +795,9 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
             prefixIcon: Icon(LucideIcons.wallet, size: 18),
           ),
           items: accounts.map((account) {
-            final typeLabel = account.type == OwnedAccountType.cash ? 'Cash' : 'Bank';
+            final typeLabel = account.type == OwnedAccountType.cash
+                ? 'Cash'
+                : 'Bank';
             return DropdownMenuItem(
               value: account.id,
               child: Text(
@@ -659,19 +809,30 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
           onChanged: (val) {
             setState(() => _selectedAccountId = val);
           },
-          validator: (val) => val == null ? 'Please select a paying account' : null,
+          validator: (val) =>
+              val == null ? 'Please select a paying account' : null,
         ),
         if (_selectedAccountId != null) ...[
           const SizedBox(height: 6),
           Consumer(
             builder: (context, ref, _) {
-              final balAsync = ref.watch(accountBalanceProvider(_selectedAccountId!));
+              final balAsync = ref.watch(
+                accountBalanceProvider(_selectedAccountId!),
+              );
               return balAsync.when(
-                loading: () => const Text('Checking balance...', style: TextStyle(fontSize: 12, color: ErpColors.muted)),
-                error: (e, _) => Text('Balance error: $e', style: const TextStyle(fontSize: 12, color: ErpColors.error)),
+                loading: () => const Text(
+                  'Checking balance...',
+                  style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                ),
+                error: (e, _) => Text(
+                  'Balance error: $e',
+                  style: const TextStyle(fontSize: 12, color: ErpColors.error),
+                ),
                 data: (bal) {
                   final computed = _computedAmount;
-                  final hasShortage = computed != null && bal.currentBalance.paisa < computed.paisa;
+                  final hasShortage =
+                      computed != null &&
+                      bal.currentBalance.paisa < computed.paisa;
                   return Row(
                     children: [
                       Text(
@@ -686,7 +847,11 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
                         const SizedBox(width: 8),
                         const Text(
                           '• Insufficient Funds!',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ErpColors.error),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: ErpColors.error,
+                          ),
                         ),
                       ],
                     ],
@@ -719,7 +884,10 @@ class _PayFreightDialogState extends ConsumerState<PayFreightDialog> {
           labelText: 'Payment Date *',
           prefixIcon: Icon(LucideIcons.calendar, size: 18),
         ),
-        child: Text(_paymentDate.toIsoDate(), style: const TextStyle(fontSize: 14)),
+        child: Text(
+          _paymentDate.toIsoDate(),
+          style: const TextStyle(fontSize: 14),
+        ),
       ),
     );
   }

@@ -63,7 +63,9 @@ class FreightPaymentDraft {
       parts.add('Truck: ${truckPlate!.trim()}');
     }
     if (driverName != null && driverName!.trim().isNotEmpty) {
-      final phone = driverPhone != null && driverPhone!.trim().isNotEmpty ? ' (${driverPhone!.trim()})' : '';
+      final phone = driverPhone != null && driverPhone!.trim().isNotEmpty
+          ? ' (${driverPhone!.trim()})'
+          : '';
       parts.add('Driver: ${driverName!.trim()}$phone');
     }
     if (transporterName != null && transporterName!.trim().isNotEmpty) {

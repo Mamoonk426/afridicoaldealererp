@@ -75,7 +75,9 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                 const SizedBox(height: 12),
                 ElevatedButton.icon(
                   onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PurchaseDraftScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const PurchaseDraftScreen(),
+                    ),
                   ),
                   icon: const Icon(LucideIcons.plus, size: 16),
                   label: const Text('New Coal Deal'),
@@ -105,7 +107,9 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                 const SizedBox(width: 16),
                 ElevatedButton.icon(
                   onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PurchaseDraftScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const PurchaseDraftScreen(),
+                    ),
                   ),
                   icon: const Icon(LucideIcons.plus, size: 16),
                   label: const Text('New Coal Deal'),
@@ -125,7 +129,9 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                   // Status Filter Tabs
                   dealsAsync.when(
                     data: (deals) {
-                      final reversedCount = deals.where((d) => d.isReversed).length;
+                      final reversedCount = deals
+                          .where((d) => d.isReversed)
+                          .length;
                       return SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
@@ -133,32 +139,47 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                             _FilterTab(
                               label: 'All Deals (${deals.length})',
                               isSelected: _selectedStatus == null,
-                              onTap: () => setState(() => _selectedStatus = null),
+                              onTap: () =>
+                                  setState(() => _selectedStatus = null),
                             ),
                             const SizedBox(width: 8),
                             _FilterTab(
-                              label: 'Drafts (${deals.where((d) => d.isDraft).length})',
+                              label:
+                                  'Drafts (${deals.where((d) => d.isDraft).length})',
                               isSelected: _selectedStatus == DealStatus.draft,
-                              onTap: () => setState(() => _selectedStatus = DealStatus.draft),
+                              onTap: () => setState(
+                                () => _selectedStatus = DealStatus.draft,
+                              ),
                             ),
                             const SizedBox(width: 8),
                             _FilterTab(
-                              label: 'Pending Sale (${deals.where((d) => d.isPendingSale).length})',
-                              isSelected: _selectedStatus == DealStatus.pendingSale,
-                              onTap: () => setState(() => _selectedStatus = DealStatus.pendingSale),
+                              label:
+                                  'Pending Sale (${deals.where((d) => d.isPendingSale).length})',
+                              isSelected:
+                                  _selectedStatus == DealStatus.pendingSale,
+                              onTap: () => setState(
+                                () => _selectedStatus = DealStatus.pendingSale,
+                              ),
                             ),
                             const SizedBox(width: 8),
                             _FilterTab(
-                              label: 'Completed (${deals.where((d) => d.isCompleted).length})',
-                              isSelected: _selectedStatus == DealStatus.completed,
-                              onTap: () => setState(() => _selectedStatus = DealStatus.completed),
+                              label:
+                                  'Completed (${deals.where((d) => d.isCompleted).length})',
+                              isSelected:
+                                  _selectedStatus == DealStatus.completed,
+                              onTap: () => setState(
+                                () => _selectedStatus = DealStatus.completed,
+                              ),
                             ),
                             if (reversedCount > 0) ...[
                               const SizedBox(width: 8),
                               _FilterTab(
                                 label: 'Reversed ($reversedCount)',
-                                isSelected: _selectedStatus == DealStatus.reversed,
-                                onTap: () => setState(() => _selectedStatus = DealStatus.reversed),
+                                isSelected:
+                                    _selectedStatus == DealStatus.reversed,
+                                onTap: () => setState(
+                                  () => _selectedStatus = DealStatus.reversed,
+                                ),
                               ),
                             ],
                           ],
@@ -181,12 +202,18 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 260, maxWidth: 440),
+                        constraints: const BoxConstraints(
+                          minWidth: 260,
+                          maxWidth: 440,
+                        ),
                         child: TextField(
                           controller: _searchController,
                           decoration: InputDecoration(
                             hintText: 'Search deal #, supplier, or customer...',
-                            prefixIcon: const Icon(LucideIcons.search, size: 18),
+                            prefixIcon: const Icon(
+                              LucideIcons.search,
+                              size: 18,
+                            ),
                             suffixIcon: _searchController.text.isNotEmpty
                                 ? IconButton(
                                     icon: const Icon(LucideIcons.x, size: 16),
@@ -196,7 +223,10 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                                     },
                                   )
                                 : null,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
                             isDense: true,
                           ),
                           onChanged: (_) => setState(() {}),
@@ -204,9 +234,11 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                       ),
                       OutlinedButton.icon(
                         icon: const Icon(LucideIcons.calendar, size: 16),
-                        label: Text(_dateRange == null
-                            ? 'All Dates'
-                            : '${_dateRange!.start.day}/${_dateRange!.start.month} - ${_dateRange!.end.day}/${_dateRange!.end.month}/${_dateRange!.end.year}'),
+                        label: Text(
+                          _dateRange == null
+                              ? 'All Dates'
+                              : '${_dateRange!.start.day}/${_dateRange!.start.month} - ${_dateRange!.end.day}/${_dateRange!.end.month}/${_dateRange!.end.year}',
+                        ),
                         onPressed: _pickDateRange,
                       ),
                       if (_dateRange != null)
@@ -237,12 +269,18 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: ErpColors.canvas,
-                            borderRadius: BorderRadius.circular(ErpRadii.control),
+                            borderRadius: BorderRadius.circular(
+                              ErpRadii.control,
+                            ),
                             border: Border.all(color: ErpColors.border),
                           ),
                           child: const Column(
                             children: [
-                              Icon(LucideIcons.briefcase, size: 40, color: ErpColors.muted),
+                              Icon(
+                                LucideIcons.briefcase,
+                                size: 40,
+                                color: ErpColors.muted,
+                              ),
                               SizedBox(height: 12),
                               Text(
                                 'No coal deals registered yet',
@@ -255,7 +293,10 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                               SizedBox(height: 4),
                               Text(
                                 'Each deal records one purchase with permanent sequence D-<prefix>-<seq>.',
-                                style: TextStyle(fontSize: 13, color: ErpColors.muted),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: ErpColors.muted,
+                                ),
                               ),
                             ],
                           ),
@@ -265,15 +306,23 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                       // Apply local in-memory filters (CT-034)
                       var filtered = deals;
                       if (_selectedStatus != null) {
-                        filtered = filtered.where((d) => d.status == _selectedStatus).toList();
+                        filtered = filtered
+                            .where((d) => d.status == _selectedStatus)
+                            .toList();
                       }
 
                       if (_searchController.text.trim().isNotEmpty) {
                         final q = _searchController.text.trim().toLowerCase();
                         filtered = filtered.where((d) {
-                          final matchNum = d.dealNumber.toLowerCase().contains(q);
-                          final matchSup = d.supplierName?.toLowerCase().contains(q) ?? false;
-                          final matchCust = d.customerName?.toLowerCase().contains(q) ?? false;
+                          final matchNum = d.dealNumber.toLowerCase().contains(
+                            q,
+                          );
+                          final matchSup =
+                              d.supplierName?.toLowerCase().contains(q) ??
+                              false;
+                          final matchCust =
+                              d.customerName?.toLowerCase().contains(q) ??
+                              false;
                           return matchNum || matchSup || matchCust;
                         }).toList();
                       }
@@ -283,7 +332,9 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                           if (d.purchaseDate == null) return false;
                           final dt = d.purchaseDate!.toDateTime();
                           return !dt.isBefore(_dateRange!.start) &&
-                              !dt.isAfter(_dateRange!.end.add(const Duration(days: 1)));
+                              !dt.isAfter(
+                                _dateRange!.end.add(const Duration(days: 1)),
+                              );
                         }).toList();
                       }
 
@@ -294,12 +345,18 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: ErpColors.canvas,
-                            borderRadius: BorderRadius.circular(ErpRadii.control),
+                            borderRadius: BorderRadius.circular(
+                              ErpRadii.control,
+                            ),
                             border: Border.all(color: ErpColors.border),
                           ),
                           child: Column(
                             children: [
-                              const Icon(LucideIcons.searchX, size: 36, color: ErpColors.muted),
+                              const Icon(
+                                LucideIcons.searchX,
+                                size: 36,
+                                color: ErpColors.muted,
+                              ),
                               const SizedBox(height: 12),
                               const Text(
                                 'No coal deals match your filter',
@@ -312,7 +369,10 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                               const SizedBox(height: 4),
                               const Text(
                                 'Try clearing the search query, date filter, or selecting "All Deals".',
-                                style: TextStyle(fontSize: 13, color: ErpColors.muted),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: ErpColors.muted,
+                                ),
                               ),
                               const SizedBox(height: 16),
                               OutlinedButton(
@@ -360,10 +420,26 @@ class _DealRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (badgeLabel, badgeColor, badgeBg) = switch (deal.status) {
-      DealStatus.draft => ('Draft (Unposted)', ErpColors.slate, ErpColors.surfaceLow),
-      DealStatus.pendingSale => ('Pending Sale', ErpColors.amberDark, ErpColors.amberSurface),
-      DealStatus.completed => ('Completed', ErpColors.success, ErpColors.success.withValues(alpha: 0.1)),
-      DealStatus.reversed => ('Reversed', ErpColors.error, ErpColors.errorSurface),
+      DealStatus.draft => (
+        'Draft (Unposted)',
+        ErpColors.slate,
+        ErpColors.surfaceLow,
+      ),
+      DealStatus.pendingSale => (
+        'Pending Sale',
+        ErpColors.amberDark,
+        ErpColors.amberSurface,
+      ),
+      DealStatus.completed => (
+        'Completed',
+        ErpColors.success,
+        ErpColors.success.withValues(alpha: 0.1),
+      ),
+      DealStatus.reversed => (
+        'Reversed',
+        ErpColors.error,
+        ErpColors.errorSurface,
+      ),
     };
 
     final purchaseDateStr = deal.purchaseDate != null
@@ -390,7 +466,11 @@ class _DealRow extends StatelessWidget {
                 color: ErpColors.surfaceLow,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(LucideIcons.package, size: 20, color: ErpColors.slate),
+              child: const Icon(
+                LucideIcons.package,
+                size: 20,
+                color: ErpColors.slate,
+              ),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -401,12 +481,18 @@ class _DealRow extends StatelessWidget {
                     children: [
                       Text(
                         deal.dealNumber,
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         '•  $purchaseDateStr',
-                        style: const TextStyle(fontSize: 13, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: ErpColors.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -418,7 +504,10 @@ class _DealRow extends StatelessWidget {
                     children: [
                       Text(
                         'Seq #${deal.localSequence} • Prefix: ${deal.devicePrefix}',
-                        style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: ErpColors.muted,
+                        ),
                       ),
                       if (deal.supplierName != null)
                         Text(
@@ -429,10 +518,14 @@ class _DealRow extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                      if (deal.purchasedWeight != null && deal.purchaseTotal != null)
+                      if (deal.purchasedWeight != null &&
+                          deal.purchaseTotal != null)
                         Text(
                           '${deal.purchasedWeight!.format()} • ${deal.purchaseTotal!.format()}',
-                          style: const TextStyle(fontSize: 12, color: ErpColors.slate),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: ErpColors.slate,
+                          ),
                         ),
                       if (deal.customerName != null)
                         Text(
@@ -458,7 +551,11 @@ class _DealRow extends StatelessWidget {
               ),
               child: Text(
                 badgeLabel,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: badgeColor),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: badgeColor,
+                ),
               ),
             ),
           ],
@@ -469,11 +566,7 @@ class _DealRow extends StatelessWidget {
 }
 
 class _FilterTab extends StatelessWidget {
-  const _FilterTab({
-    required this.label,
-    required this.isSelected,
-    this.onTap,
-  });
+  const _FilterTab({required this.label, required this.isSelected, this.onTap});
 
   final String label;
   final bool isSelected;

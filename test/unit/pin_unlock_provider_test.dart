@@ -39,15 +39,19 @@ class MockAuthServiceForRecovery implements AuthenticationService {
   @override
   Future<Session?> refreshSession() async => null;
   @override
-  Future<void> sendPasswordResetEmail({required String email, String? redirectTo}) async {}
+  Future<void> sendPasswordResetEmail({
+    required String email,
+    String? redirectTo,
+  }) async {}
   @override
-  Future<User> updatePassword({required String newPassword}) async => const User(
-    id: 'mock-user-id',
-    appMetadata: {},
-    userMetadata: {},
-    aud: 'authenticated',
-    createdAt: '2026-01-01',
-  );
+  Future<User> updatePassword({required String newPassword}) async =>
+      const User(
+        id: 'mock-user-id',
+        appMetadata: {},
+        userMetadata: {},
+        aud: 'authenticated',
+        createdAt: '2026-01-01',
+      );
 }
 
 void main() {
@@ -129,51 +133,60 @@ void main() {
       );
     });
 
-    test('recoverWithOnlineCredentials resets lockout and clears PIN on success', () async {
-      final notifier = container.read(pinUnlockProvider.notifier);
+    test(
+      'recoverWithOnlineCredentials resets lockout and clears PIN on success',
+      () async {
+        final notifier = container.read(pinUnlockProvider.notifier);
 
-      // Lockout by failing 5 times
-      for (var i = 0; i < 5; i++) {
-        for (final ch in '000000'.split('')) {
-          notifier.addDigit(ch);
+        // Lockout by failing 5 times
+        for (var i = 0; i < 5; i++) {
+          for (final ch in '000000'.split('')) {
+            notifier.addDigit(ch);
+          }
+          await notifier.verify();
         }
-        await notifier.verify();
-      }
-      expect(container.read(pinUnlockProvider).isLockedOut, isTrue);
+        expect(container.read(pinUnlockProvider).isLockedOut, isTrue);
 
-      final recovered = await notifier.recoverWithOnlineCredentials(
-        email: 'owner@afridicoal.com',
-        password: 'correct-password',
-      );
+        final recovered = await notifier.recoverWithOnlineCredentials(
+          email: 'owner@afridicoal.com',
+          password: 'correct-password',
+        );
 
-      expect(recovered, isTrue);
-      expect(container.read(pinUnlockProvider).isLockedOut, isFalse);
-      expect(container.read(pinUnlockProvider).failedAttempts, equals(0));
-      expect(container.read(pinUnlockProvider).errorMessage, isNull);
+        expect(recovered, isTrue);
+        expect(container.read(pinUnlockProvider).isLockedOut, isFalse);
+        expect(container.read(pinUnlockProvider).failedAttempts, equals(0));
+        expect(container.read(pinUnlockProvider).errorMessage, isNull);
 
-      // Verify PIN was cleared in storage so user can enroll a fresh one
-      expect(await pinService.hasEnrolledPin(), isFalse);
-    });
+        // Verify PIN was cleared in storage so user can enroll a fresh one
+        expect(await pinService.hasEnrolledPin(), isFalse);
+      },
+    );
 
-    test('recoverWithOnlineCredentials sets error message on auth failure', () async {
-      final failContainer = ProviderContainer(
-        overrides: [
-          pinStorageServiceProvider.overrideWithValue(pinService),
-          authenticationServiceProvider.overrideWithValue(
-            MockAuthServiceForRecovery(shouldFail: true),
-          ),
-        ],
-      );
-      addTearDown(failContainer.dispose);
+    test(
+      'recoverWithOnlineCredentials sets error message on auth failure',
+      () async {
+        final failContainer = ProviderContainer(
+          overrides: [
+            pinStorageServiceProvider.overrideWithValue(pinService),
+            authenticationServiceProvider.overrideWithValue(
+              MockAuthServiceForRecovery(shouldFail: true),
+            ),
+          ],
+        );
+        addTearDown(failContainer.dispose);
 
-      final notifier = failContainer.read(pinUnlockProvider.notifier);
-      final recovered = await notifier.recoverWithOnlineCredentials(
-        email: 'owner@afridicoal.com',
-        password: 'wrong-password',
-      );
+        final notifier = failContainer.read(pinUnlockProvider.notifier);
+        final recovered = await notifier.recoverWithOnlineCredentials(
+          email: 'owner@afridicoal.com',
+          password: 'wrong-password',
+        );
 
-      expect(recovered, isFalse);
-      expect(failContainer.read(pinUnlockProvider).errorMessage, contains('Invalid login credentials'));
-    });
+        expect(recovered, isFalse);
+        expect(
+          failContainer.read(pinUnlockProvider).errorMessage,
+          contains('Invalid login credentials'),
+        );
+      },
+    );
   });
 }

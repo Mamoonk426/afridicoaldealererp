@@ -20,24 +20,21 @@ import '../providers/bank_cash_report_providers.dart';
 /// - Owner drawings reduce equity and liquid funds; strictly excluded from operating expenses.
 /// - Pure read-only presentation with zero financial mutations or side effects.
 class BankCashReportScreen extends ConsumerStatefulWidget {
-  const BankCashReportScreen({
-    super.key,
-    this.initialAccountId,
-  });
+  const BankCashReportScreen({super.key, this.initialAccountId});
 
   final AccountId? initialAccountId;
 
   /// Shows the bank and cash report modally in a constrained dialog.
-  static Future<void> show(BuildContext context, {AccountId? initialAccountId}) {
+  static Future<void> show(
+    BuildContext context, {
+    AccountId? initialAccountId,
+  }) {
     return showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 1300,
-            maxHeight: 900,
-          ),
+          constraints: const BoxConstraints(maxWidth: 1300, maxHeight: 900),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: BankCashReportScreen(initialAccountId: initialAccountId),
@@ -48,7 +45,8 @@ class BankCashReportScreen extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<BankCashReportScreen> createState() => _BankCashReportScreenState();
+  ConsumerState<BankCashReportScreen> createState() =>
+      _BankCashReportScreenState();
 }
 
 class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
@@ -56,7 +54,8 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
   String _datePreset = 'all'; // 'all', 'thisMonth', 'last30Days', 'custom'
   BusinessDate? _fromDate;
   BusinessDate? _toDate;
-  String _movementTypeFilter = 'all'; // 'all', 'receipt', 'payment', 'transfer', 'expense', 'drawing'
+  String _movementTypeFilter =
+      'all'; // 'all', 'receipt', 'payment', 'transfer', 'expense', 'drawing'
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -97,7 +96,11 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
       lastDate: DateTime(2035),
       initialDateRange: _fromDate != null && _toDate != null
           ? DateTimeRange(
-              start: DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day),
+              start: DateTime(
+                _fromDate!.year,
+                _fromDate!.month,
+                _fromDate!.day,
+              ),
               end: DateTime(_toDate!.year, _toDate!.month, _toDate!.day),
             )
           : DateTimeRange(
@@ -109,8 +112,16 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
     if (picked != null) {
       setState(() {
         _datePreset = 'custom';
-        _fromDate = BusinessDate(picked.start.year, picked.start.month, picked.start.day);
-        _toDate = BusinessDate(picked.end.year, picked.end.month, picked.end.day);
+        _fromDate = BusinessDate(
+          picked.start.year,
+          picked.start.month,
+          picked.start.day,
+        );
+        _toDate = BusinessDate(
+          picked.end.year,
+          picked.end.month,
+          picked.end.day,
+        );
       });
     }
   }
@@ -136,7 +147,10 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
     DealershipLiquidFundsSummary summary,
   ) {
     final service = ref.read(bankCashReportServiceProvider);
-    final csv = service.generateConsolidatedCsvReport(accounts: accounts, summary: summary);
+    final csv = service.generateConsolidatedCsvReport(
+      accounts: accounts,
+      summary: summary,
+    );
 
     Clipboard.setData(ClipboardData(text: csv));
     ScaffoldMessenger.of(context).showSnackBar(
@@ -161,7 +175,8 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
 
     await Printing.layoutPdf(
       onLayout: (_) async => pdfBytes,
-      name: 'Account_Statement_${report.account.accountLabel.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf',
+      name:
+          'Account_Statement_${report.account.accountLabel.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf',
     );
   }
 
@@ -171,7 +186,9 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
       backgroundColor: ErpColors.surface,
       appBar: AppBar(
         title: Text(
-          _selectedAccountId != null ? 'Account Statement (CT-073)' : 'Bank & Cash Report (CT-073)',
+          _selectedAccountId != null
+              ? 'Account Statement (CT-073)'
+              : 'Bank & Cash Report (CT-073)',
         ),
         backgroundColor: ErpColors.surface,
         elevation: 0,
@@ -194,7 +211,9 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: ErpColors.navy.withValues(alpha: 0.15)),
+                border: Border.all(
+                  color: ErpColors.navy.withValues(alpha: 0.15),
+                ),
               ),
               child: const Row(
                 children: [
@@ -205,7 +224,11 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                       'CT-073 Invariant: Owned account statements are strictly derived from immutable double-entry journal movements. '
                       'Internal transfers move balances between owned accounts and net to zero across the dealership (never sales revenue). '
                       'Owner drawings directly reduce equity and liquid funds; they are strictly excluded from operating expenses.',
-                      style: TextStyle(fontSize: 12, color: ErpColors.navy, fontWeight: FontWeight.w500),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: ErpColors.navy,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
@@ -232,10 +255,14 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
     final filter = BankCashReportFilter(
       fromDate: _fromDate,
       toDate: _toDate,
-      searchQuery: _searchController.text.trim().isEmpty ? null : _searchController.text.trim(),
+      searchQuery: _searchController.text.trim().isEmpty
+          ? null
+          : _searchController.text.trim(),
     );
     final summaryAsync = ref.watch(dealershipLiquidFundsStreamProvider(filter));
-    final accounts = summaryAsync.valueOrNull?.accounts ?? const <AccountBalanceSummaryItem>[];
+    final accounts =
+        summaryAsync.valueOrNull?.accounts ??
+        const <AccountBalanceSummaryItem>[];
 
     return Card(
       elevation: 0,
@@ -256,12 +283,18 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                 // Account Selector Dropdown
                 DropdownButton<AccountId?>(
                   value: _selectedAccountId,
-                  hint: const Text('All Accounts (Consolidated Summary)', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                  hint: const Text(
+                    'All Accounts (Consolidated Summary)',
+                    style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                  ),
                   underline: const SizedBox.shrink(),
                   items: [
                     const DropdownMenuItem<AccountId?>(
                       value: null,
-                      child: Text('All Accounts (Consolidated Summary)', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                      child: Text(
+                        'All Accounts (Consolidated Summary)',
+                        style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                      ),
                     ),
                     ...accounts.map(
                       (acc) => DropdownMenuItem<AccountId?>(
@@ -287,15 +320,24 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                 _buildDateChip('Last 30 Days', 'last30Days'),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: _datePreset == 'custom' ? ErpColors.navy : ErpColors.charcoal,
+                    foregroundColor: _datePreset == 'custom'
+                        ? ErpColors.navy
+                        : ErpColors.charcoal,
                     side: BorderSide(
-                      color: _datePreset == 'custom' ? ErpColors.navy : ErpColors.border,
+                      color: _datePreset == 'custom'
+                          ? ErpColors.navy
+                          : ErpColors.border,
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
                   ),
                   icon: const Icon(LucideIcons.calendar, size: 14),
                   label: Text(
-                    _datePreset == 'custom' && _fromDate != null && _toDate != null
+                    _datePreset == 'custom' &&
+                            _fromDate != null &&
+                            _toDate != null
                         ? '${_fromDate!.formatIso()} to ${_toDate!.formatIso()}'
                         : 'Custom Range',
                     style: const TextStyle(fontSize: 12),
@@ -339,7 +381,10 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                               },
                             )
                           : null,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(6),
                         borderSide: const BorderSide(color: ErpColors.border),
@@ -363,7 +408,13 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
   Widget _buildDateChip(String label, String preset) {
     final isSelected = _datePreset == preset;
     return ChoiceChip(
-      label: Text(label, style: TextStyle(fontSize: 12, color: isSelected ? Colors.white : ErpColors.charcoal)),
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          color: isSelected ? Colors.white : ErpColors.charcoal,
+        ),
+      ),
       selected: isSelected,
       selectedColor: ErpColors.navy,
       backgroundColor: ErpColors.surface,
@@ -378,7 +429,13 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
   Widget _buildMovementTypeFilterChip(String label, String value) {
     final isSelected = _movementTypeFilter == value;
     return FilterChip(
-      label: Text(label, style: TextStyle(fontSize: 11, color: isSelected ? Colors.white : ErpColors.charcoal)),
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          color: isSelected ? Colors.white : ErpColors.charcoal,
+        ),
+      ),
       selected: isSelected,
       selectedColor: ErpColors.navy,
       backgroundColor: ErpColors.surface,
@@ -396,13 +453,25 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
     final filter = BankCashReportFilter(
       fromDate: _fromDate,
       toDate: _toDate,
-      searchQuery: _searchController.text.trim().isEmpty ? null : _searchController.text.trim(),
+      searchQuery: _searchController.text.trim().isEmpty
+          ? null
+          : _searchController.text.trim(),
     );
     final summaryAsync = ref.watch(dealershipLiquidFundsStreamProvider(filter));
 
     return summaryAsync.when(
-      loading: () => const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator())),
-      error: (err, st) => Center(child: Text('Error loading report: $err', style: const TextStyle(color: ErpColors.error))),
+      loading: () => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(40),
+          child: CircularProgressIndicator(),
+        ),
+      ),
+      error: (err, st) => Center(
+        child: Text(
+          'Error loading report: $err',
+          style: const TextStyle(color: ErpColors.error),
+        ),
+      ),
       data: (data) {
         final summary = data.summary;
         final accounts = data.accounts;
@@ -435,12 +504,17 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                       children: [
                         Text(
                           'Owned Accounts Directory (${accounts.length} active)',
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: ErpColors.charcoal,
+                          ),
                         ),
                         IconButton(
                           icon: const Icon(LucideIcons.fileSpreadsheet),
                           tooltip: 'Export Consolidated CSV (Pure Read)',
-                          onPressed: () => _exportCsvConsolidated(accounts, summary),
+                          onPressed: () =>
+                              _exportCsvConsolidated(accounts, summary),
                         ),
                       ],
                     ),
@@ -450,19 +524,98 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minWidth: 880),
                         child: DataTable(
-                          headingRowColor: WidgetStateProperty.all(ErpColors.surface),
+                          headingRowColor: WidgetStateProperty.all(
+                            ErpColors.surface,
+                          ),
                           horizontalMargin: 12,
                           columnSpacing: 16,
                           columns: const [
-                            DataColumn(label: Text('Account Label', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                            DataColumn(label: Text('Type', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                            DataColumn(label: Text('Bank Details', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                            DataColumn(label: Text('Opening Balance', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
-                            DataColumn(label: Text('Money In (+) (PKR)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
-                            DataColumn(label: Text('Money Out (-) (PKR)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
-                            DataColumn(label: Text('Closing Balance', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
-                            DataColumn(label: Text('Movements', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
-                            DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                            DataColumn(
+                              label: Text(
+                                'Account Label',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Type',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Bank Details',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Opening Balance',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              numeric: true,
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Money In (+) (PKR)',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              numeric: true,
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Money Out (-) (PKR)',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              numeric: true,
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Closing Balance',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              numeric: true,
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Movements',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              numeric: true,
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Action',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
                           ],
                           rows: accounts.map((acc) {
                             return DataRow(
@@ -471,20 +624,39 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                                   Row(
                                     children: [
                                       Icon(
-                                        acc.isCash ? LucideIcons.wallet : LucideIcons.landmark,
+                                        acc.isCash
+                                            ? LucideIcons.wallet
+                                            : LucideIcons.landmark,
                                         size: 14,
-                                        color: acc.isCash ? ErpColors.slate : ErpColors.navy,
+                                        color: acc.isCash
+                                            ? ErpColors.slate
+                                            : ErpColors.navy,
                                       ),
                                       const SizedBox(width: 8),
-                                      Text(acc.accountLabel, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
+                                      Text(
+                                        acc.accountLabel,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
                                 DataCell(
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: acc.isCash ? ErpColors.slate.withValues(alpha: 0.1) : ErpColors.navy.withValues(alpha: 0.1),
+                                      color: acc.isCash
+                                          ? ErpColors.slate.withValues(
+                                              alpha: 0.1,
+                                            )
+                                          : ErpColors.navy.withValues(
+                                              alpha: 0.1,
+                                            ),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
@@ -492,27 +664,75 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.bold,
-                                        color: acc.isCash ? ErpColors.slate : ErpColors.navy,
+                                        color: acc.isCash
+                                            ? ErpColors.slate
+                                            : ErpColors.navy,
                                       ),
                                     ),
                                   ),
                                 ),
-                                DataCell(Text(acc.displaySubtitle, style: const TextStyle(fontSize: 11, color: ErpColors.muted))),
-                                DataCell(Text(acc.openingBalance.format(), style: const TextStyle(fontSize: 12))),
-                                DataCell(Text(acc.periodInflows.format(), style: const TextStyle(fontSize: 12, color: ErpColors.success))),
-                                DataCell(Text(acc.periodOutflows.format(), style: const TextStyle(fontSize: 12, color: ErpColors.error))),
+                                DataCell(
+                                  Text(
+                                    acc.displaySubtitle,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: ErpColors.muted,
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    acc.openingBalance.format(),
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    acc.periodInflows.format(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: ErpColors.success,
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    acc.periodOutflows.format(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: ErpColors.error,
+                                    ),
+                                  ),
+                                ),
                                 DataCell(
                                   Text(
                                     acc.closingBalance.format(),
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.navy),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: ErpColors.navy,
+                                    ),
                                   ),
                                 ),
-                                DataCell(Text('${acc.movementCount}', style: const TextStyle(fontSize: 12))),
+                                DataCell(
+                                  Text(
+                                    '${acc.movementCount}',
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
                                 DataCell(
                                   TextButton.icon(
-                                    icon: const Icon(LucideIcons.fileText, size: 12),
-                                    label: const Text('Statement', style: TextStyle(fontSize: 11)),
-                                    onPressed: () => setState(() => _selectedAccountId = acc.accountId),
+                                    icon: const Icon(
+                                      LucideIcons.fileText,
+                                      size: 12,
+                                    ),
+                                    label: const Text(
+                                      'Statement',
+                                      style: TextStyle(fontSize: 11),
+                                    ),
+                                    onPressed: () => setState(
+                                      () => _selectedAccountId = acc.accountId,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -537,13 +757,27 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
       fromDate: _fromDate,
       toDate: _toDate,
       movementTypeFilter: _movementTypeFilter,
-      searchQuery: _searchController.text.trim().isEmpty ? null : _searchController.text.trim(),
+      searchQuery: _searchController.text.trim().isEmpty
+          ? null
+          : _searchController.text.trim(),
     );
-    final statementAsync = ref.watch(detailedAccountStatementStreamProvider(params));
+    final statementAsync = ref.watch(
+      detailedAccountStatementStreamProvider(params),
+    );
 
     return statementAsync.when(
-      loading: () => const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator())),
-      error: (err, st) => Center(child: Text('Error loading statement: $err', style: const TextStyle(color: ErpColors.error))),
+      loading: () => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(40),
+          child: CircularProgressIndicator(),
+        ),
+      ),
+      error: (err, st) => Center(
+        child: Text(
+          'Error loading statement: $err',
+          style: const TextStyle(color: ErpColors.error),
+        ),
+      ),
       data: (report) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -567,11 +801,18 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                     children: [
                       Text(
                         report.account.accountLabel,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: ErpColors.charcoal,
+                        ),
                       ),
                       Text(
                         report.account.displaySubtitle,
-                        style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: ErpColors.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -614,7 +855,8 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
             _buildKpiCard(
               title: 'TOTAL LIQUID FUNDS',
               value: summary.totalLiquidFunds.format(),
-              subtitle: 'All ${summary.activeAccountsCount} active owned accounts',
+              subtitle:
+                  'All ${summary.activeAccountsCount} active owned accounts',
               icon: LucideIcons.coins,
               accentColor: ErpColors.navy,
               width: cardWidth.clamp(200.0, 320.0),
@@ -643,8 +885,8 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
               accentColor: summary.periodNetCashFlow.isPositive
                   ? ErpColors.success
                   : summary.periodNetCashFlow.isNegative
-                      ? ErpColors.error
-                      : ErpColors.navy,
+                  ? ErpColors.error
+                  : ErpColors.navy,
               width: cardWidth.clamp(200.0, 320.0),
             ),
           ],
@@ -666,7 +908,11 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
           Expanded(
             child: Row(
               children: [
-                const Icon(LucideIcons.arrowLeftRight, size: 16, color: ErpColors.slate),
+                const Icon(
+                  LucideIcons.arrowLeftRight,
+                  size: 16,
+                  color: ErpColors.slate,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -674,12 +920,20 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                     children: [
                       const Text(
                         'INTERNAL TRANSFERS (NET 0 DEPLOYMENT)',
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ErpColors.muted),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: ErpColors.muted,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         summary.periodInternalTransfersTotal.format(),
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: ErpColors.charcoal,
+                        ),
                       ),
                       const Text(
                         'Transfers between owned accounts. Excluded from revenue and expenses.',
@@ -697,7 +951,11 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
           Expanded(
             child: Row(
               children: [
-                const Icon(LucideIcons.logOut, size: 16, color: ErpColors.error),
+                const Icon(
+                  LucideIcons.logOut,
+                  size: 16,
+                  color: ErpColors.error,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -705,12 +963,20 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                     children: [
                       const Text(
                         'OWNER DRAWINGS (EQUITY REDUCTION)',
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ErpColors.muted),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: ErpColors.muted,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         summary.periodOwnerDrawingsTotal.format(),
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ErpColors.error),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: ErpColors.error,
+                        ),
                       ),
                       const Text(
                         'Owner personal drawings. Strictly excluded from operating overhead.',
@@ -780,7 +1046,11 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
               children: [
                 Text(
                   'Chronological Account Movements (${report.movements.length} movements)',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: ErpColors.charcoal,
+                  ),
                 ),
                 Text(
                   report.fromDate != null || report.toDate != null
@@ -800,28 +1070,163 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                   horizontalMargin: 12,
                   columnSpacing: 16,
                   columns: const [
-                    DataColumn(label: Text('Date', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                    DataColumn(label: Text('Category', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                    DataColumn(label: Text('Description / Reference', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                    DataColumn(label: Text('Party / Counterpart', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                    DataColumn(label: Text('Deal #', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                    DataColumn(label: Text('Money In (+) (PKR)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
-                    DataColumn(label: Text('Money Out (-) (PKR)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
-                    DataColumn(label: Text('Running Balance', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
+                    DataColumn(
+                      label: Text(
+                        'Date',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Category',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Description / Reference',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Party / Counterpart',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Deal #',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Money In (+) (PKR)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                      numeric: true,
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Money Out (-) (PKR)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                      numeric: true,
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Running Balance',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                      numeric: true,
+                    ),
                   ],
                   rows: [
                     // Opening Balance Row
                     DataRow(
-                      color: WidgetStateProperty.all(ErpColors.surface.withValues(alpha: 0.5)),
+                      color: WidgetStateProperty.all(
+                        ErpColors.surface.withValues(alpha: 0.5),
+                      ),
                       cells: [
-                        DataCell(Text(report.fromDate?.formatIso() ?? '—', style: const TextStyle(fontSize: 11, color: ErpColors.muted))),
-                        const DataCell(Text('Opening Balance', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.navy))),
-                        const DataCell(Text('Prior to statement period window', style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic))),
-                        const DataCell(Text('—', style: TextStyle(fontSize: 11, color: ErpColors.muted))),
-                        const DataCell(Text('—', style: TextStyle(fontSize: 11, color: ErpColors.muted))),
-                        const DataCell(Text('—', style: TextStyle(fontSize: 11, color: ErpColors.muted))),
-                        const DataCell(Text('—', style: TextStyle(fontSize: 11, color: ErpColors.muted))),
-                        DataCell(Text(report.openingBalance.format(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.navy))),
+                        DataCell(
+                          Text(
+                            report.fromDate?.formatIso() ?? '—',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            'Opening Balance',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.navy,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            'Prior to statement period window',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '—',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '—',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '—',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '—',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            report.openingBalance.format(),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.navy,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                     ...report.movements.map((m) {
@@ -850,39 +1255,83 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
 
                       return DataRow(
                         cells: [
-                          DataCell(Text(m.accountingDate, style: const TextStyle(fontSize: 11))),
+                          DataCell(
+                            Text(
+                              m.accountingDate,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
                           DataCell(
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: typeColor.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 m.typeLabel,
-                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: typeColor),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: typeColor,
+                                ),
                               ),
                             ),
                           ),
-                          DataCell(Text(m.description, style: const TextStyle(fontSize: 12))),
-                          DataCell(Text(m.partyName ?? m.counterAccountLabel ?? '—', style: const TextStyle(fontSize: 11))),
-                          DataCell(Text(m.dealNumber ?? '—', style: const TextStyle(fontSize: 11, color: ErpColors.muted))),
+                          DataCell(
+                            Text(
+                              m.description,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              m.partyName ?? m.counterAccountLabel ?? '—',
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              m.dealNumber ?? '—',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.muted,
+                              ),
+                            ),
+                          ),
                           DataCell(
                             Text(
                               m.moneyIn.isPositive ? m.moneyIn.format() : '—',
-                              style: TextStyle(fontSize: 12, color: m.moneyIn.isPositive ? ErpColors.success : ErpColors.muted),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: m.moneyIn.isPositive
+                                    ? ErpColors.success
+                                    : ErpColors.muted,
+                              ),
                             ),
                           ),
                           DataCell(
                             Text(
                               m.moneyOut.isPositive ? m.moneyOut.format() : '—',
-                              style: TextStyle(fontSize: 12, color: m.moneyOut.isPositive ? ErpColors.error : ErpColors.muted),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: m.moneyOut.isPositive
+                                    ? ErpColors.error
+                                    : ErpColors.muted,
+                              ),
                             ),
                           ),
                           DataCell(
                             Text(
                               m.runningBalance.format(),
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.navy),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: ErpColors.navy,
+                              ),
                             ),
                           ),
                         ],
@@ -928,7 +1377,12 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                   title,
                   textAlign: TextAlign.right,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ErpColors.muted, letterSpacing: 0.5),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: ErpColors.muted,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
             ],

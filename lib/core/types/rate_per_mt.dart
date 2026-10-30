@@ -1,22 +1,27 @@
 import 'package:flutter/foundation.dart';
+
 import 'pkr_amount.dart';
 import 'weight_mt.dart';
 
 /// An immutable, precision-safe representation of Coal Price Rate per Metric Ton (PKR/MT).
-/// 
+///
 /// Avoids floating-point drift by storing the rate in paisa per MT.
 /// Corresponds to NUMERIC(18,2) in PostgreSQL / SQLite.
 @immutable
 class RatePerMt implements Comparable<RatePerMt> {
   const RatePerMt.fromPaisa(this.paisaPerMt)
-      : assert(paisaPerMt >= 0, 'Coal rate per MT must be non-negative.');
+    : assert(paisaPerMt >= 0, 'Coal rate per MT must be non-negative.');
 
   const RatePerMt.zero() : paisaPerMt = 0;
 
   /// Creates a [RatePerMt] from a rupee value, rounding once half-up to nearest paisa.
   factory RatePerMt.fromRupees(num rupees) {
     if (rupees < 0) {
-      throw ArgumentError.value(rupees, 'rupees', 'Coal rate per MT cannot be negative.');
+      throw ArgumentError.value(
+        rupees,
+        'rupees',
+        'Coal rate per MT cannot be negative.',
+      );
     }
     final paisa = (rupees * 100).round();
     return RatePerMt.fromPaisa(paisa);
@@ -67,10 +72,10 @@ class RatePerMt implements Comparable<RatePerMt> {
   bool get isPositive => paisaPerMt > 0;
 
   /// Calculates the exact financial total amount for a given [WeightMt].
-  /// 
+  ///
   /// Uses pure integer arithmetic with half-up rounding:
   /// `totalPaisa = roundOnce((weightInKg * paisaPerMt) / 1000)`
-  /// 
+  ///
   /// Guarantees 100% deterministic results across client and PostgreSQL RPC without
   /// IEEE 754 binary floating-point drift.
   PkrAmount calculateTotal(WeightMt weight) {
@@ -97,7 +102,8 @@ class RatePerMt implements Comparable<RatePerMt> {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) || (other is RatePerMt && other.paisaPerMt == paisaPerMt);
+      identical(this, other) ||
+      (other is RatePerMt && other.paisaPerMt == paisaPerMt);
 
   @override
   int get hashCode => paisaPerMt.hashCode;

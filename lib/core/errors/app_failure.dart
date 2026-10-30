@@ -95,7 +95,8 @@ final class SyncConflictFailure extends AppFailure {
 
   @override
   String get displayMessage =>
-      userMessage ?? 'Sync conflict detected. Please review and reconcile changes.';
+      userMessage ??
+      'Sync conflict detected. Please review and reconcile changes.';
 }
 
 /// Accounting period failure when attempting to post into a closed or locked period.
@@ -112,7 +113,8 @@ final class LockedPeriodFailure extends AppFailure {
 
   @override
   String get displayMessage =>
-      userMessage ?? 'The accounting period "$periodName" is closed. Postings are prohibited.';
+      userMessage ??
+      'The accounting period "$periodName" is closed. Postings are prohibited.';
 }
 
 /// Authentication session expiry failure requiring online re-authentication or local PIN unlock.
@@ -126,7 +128,8 @@ final class AuthExpiredFailure extends AppFailure {
 
   @override
   String get displayMessage =>
-      userMessage ?? 'Your session has expired. Please sign in or enter your PIN to continue.';
+      userMessage ??
+      'Your session has expired. Please sign in or enter your PIN to continue.';
 }
 
 /// Authorization failure when caller lacks sufficient permissions or violates dealer scoping.
@@ -159,7 +162,8 @@ final class InvalidReferenceFailure extends AppFailure {
 
   @override
   String get displayMessage =>
-      userMessage ?? 'The referenced record $referenceType ($referenceId) was not found.';
+      userMessage ??
+      'The referenced record $referenceType ($referenceId) was not found.';
 }
 
 /// Ledger failure when debit legs do not equal credit legs.
@@ -193,7 +197,8 @@ final class NetworkFailure extends AppFailure {
 
   @override
   String get displayMessage =>
-      userMessage ?? 'Network connection unavailable. Changes will sync when online.';
+      userMessage ??
+      'Network connection unavailable. Changes will sync when online.';
 }
 
 /// Unexpected or fatal runtime exception.
@@ -207,5 +212,6 @@ final class UnexpectedFailure extends AppFailure {
 
   @override
   String get displayMessage =>
-      userMessage ?? 'An unexpected error occurred. Please try again or contact support.';
+      userMessage ??
+      'An unexpected error occurred. Please try again or contact support.';
 }

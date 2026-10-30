@@ -57,7 +57,8 @@ void main() {
             ];
 
       final payload = PostgresBackupPayload(
-        dealerProfile: extraDealerProfile ??
+        dealerProfile:
+            extraDealerProfile ??
             {
               'id': testDealerId,
               'businessName': 'Afridi Coal Traders',
@@ -76,7 +77,8 @@ void main() {
             'createdAt': '2026-01-01T00:00:00.000Z',
           },
         ],
-        parties: parties ??
+        parties:
+            parties ??
             [
               {
                 'id': 'party_1',
@@ -98,7 +100,8 @@ void main() {
             'createdAt': '2026-01-02T00:00:00.000Z',
           },
         ],
-        deals: deals ??
+        deals:
+            deals ??
             [
               {
                 'id': 'deal_1',
@@ -111,7 +114,8 @@ void main() {
                 'updatedAt': '2026-01-05T00:00:00.000Z',
               },
             ],
-        purchases: purchases ??
+        purchases:
+            purchases ??
             [
               {
                 'id': 'pur_1',
@@ -137,7 +141,9 @@ void main() {
         journalLines: validJournalLines,
       );
 
-      final payloadChecksum = PostgresBackupPackage.calculatePayloadChecksum(payload);
+      final payloadChecksum = PostgresBackupPackage.calculatePayloadChecksum(
+        payload,
+      );
       final totals = payload.calculateJournalTotals();
 
       final manifest = PostgresBackupSnapshot(
@@ -154,7 +160,8 @@ void main() {
         glTotalDebitsPaisa: totals.totalDebits,
         glTotalCreditsPaisa: totals.totalCredits,
         glIsBalanced: totals.isBalanced,
-        remoteStorageUri: 'supabase://dealer-backups/$testDealerId/$testSnapshotId.cpg.json',
+        remoteStorageUri:
+            'supabase://dealer-backups/$testDealerId/$testSnapshotId.cpg.json',
       ).withComputedChecksum();
 
       return PostgresBackupPackage(manifest: manifest, payload: payload);
@@ -208,45 +215,67 @@ void main() {
 
     test('Ephemeral sandbox database is created and closed cleanly if sandboxDb is omitted', () async {
       final package = createTestPackage();
-      final result = await service.testRestoreInIsolatedEnvironment(package: package);
+      final result = await service.testRestoreInIsolatedEnvironment(
+        package: package,
+      );
 
       expect(result.isSuccess, isTrue);
       expect(result.glIsBalanced, isTrue);
-      expect(result.diagnostics.any((d) => d.contains('Isolated sandbox restore verification completed')), isTrue);
+      expect(
+        result.diagnostics.any(
+          (d) => d.contains('Isolated sandbox restore verification completed'),
+        ),
+        isTrue,
+      );
     });
 
-    test('Rejects snapshot when manifest cryptographic checksum is tampered', () async {
-      final package = createTestPackage();
-      final tamperedManifest = package.manifest.copyWith(
-        manifestChecksumSha256: 'tampered_manifest_hash_1234567890abcdef',
-      );
-      final tamperedPkg = PostgresBackupPackage(
-        manifest: tamperedManifest,
-        payload: package.payload,
-      );
+    test(
+      'Rejects snapshot when manifest cryptographic checksum is tampered',
+      () async {
+        final package = createTestPackage();
+        final tamperedManifest = package.manifest.copyWith(
+          manifestChecksumSha256: 'tampered_manifest_hash_1234567890abcdef',
+        );
+        final tamperedPkg = PostgresBackupPackage(
+          manifest: tamperedManifest,
+          payload: package.payload,
+        );
 
-      final result = await service.testRestoreInIsolatedEnvironment(package: tamperedPkg);
-      expect(result.isSuccess, isFalse);
-      expect(result.errorMessage, contains('Manifest checksum mismatch'));
-      expect(result.recordsRestored, equals(0));
-    });
+        final result = await service.testRestoreInIsolatedEnvironment(
+          package: tamperedPkg,
+        );
+        expect(result.isSuccess, isFalse);
+        expect(result.errorMessage, contains('Manifest checksum mismatch'));
+        expect(result.recordsRestored, equals(0));
+      },
+    );
 
-    test('Rejects snapshot when payload SHA-256 digest is tampered or corrupted', () async {
-      final package = createTestPackage();
-      final tamperedManifest = package.manifest.copyWith(
-        payloadChecksumSha256: '0' * 64, // Invalid checksum
-      ).withComputedChecksum();
+    test(
+      'Rejects snapshot when payload SHA-256 digest is tampered or corrupted',
+      () async {
+        final package = createTestPackage();
+        final tamperedManifest = package.manifest
+            .copyWith(
+              payloadChecksumSha256: '0' * 64, // Invalid checksum
+            )
+            .withComputedChecksum();
 
-      final tamperedPkg = PostgresBackupPackage(
-        manifest: tamperedManifest,
-        payload: package.payload,
-      );
+        final tamperedPkg = PostgresBackupPackage(
+          manifest: tamperedManifest,
+          payload: package.payload,
+        );
 
-      final result = await service.testRestoreInIsolatedEnvironment(package: tamperedPkg);
-      expect(result.isSuccess, isFalse);
-      expect(result.errorMessage, contains('Payload SHA-256 digest mismatch'));
-      expect(result.recordsRestored, equals(0));
-    });
+        final result = await service.testRestoreInIsolatedEnvironment(
+          package: tamperedPkg,
+        );
+        expect(result.isSuccess, isFalse);
+        expect(
+          result.errorMessage,
+          contains('Payload SHA-256 digest mismatch'),
+        );
+        expect(result.recordsRestored, equals(0));
+      },
+    );
 
     test('Rejects snapshot containing plaintext password, token, or PIN (SEC-AUTH-02)', () async {
       final package = createTestPackage(
@@ -257,18 +286,25 @@ void main() {
         },
       );
 
-      final result = await service.testRestoreInIsolatedEnvironment(package: package);
+      final result = await service.testRestoreInIsolatedEnvironment(
+        package: package,
+      );
       expect(result.isSuccess, isFalse);
       expect(result.errorMessage, contains('Security violation'));
       expect(result.errorMessage, contains('pin_hash'));
     });
 
-    test('Rejects snapshot containing unbalanced double-entry journals', () async {
-      final unbalancedPkg = createTestPackage(balancedJournals: false);
+    test(
+      'Rejects snapshot containing unbalanced double-entry journals',
+      () async {
+        final unbalancedPkg = createTestPackage(balancedJournals: false);
 
-      final result = await service.testRestoreInIsolatedEnvironment(package: unbalancedPkg);
-      expect(result.isSuccess, isFalse);
-      expect(result.errorMessage, contains('Unbalanced journal lines'));
-    });
+        final result = await service.testRestoreInIsolatedEnvironment(
+          package: unbalancedPkg,
+        );
+        expect(result.isSuccess, isFalse);
+        expect(result.errorMessage, contains('Unbalanced journal lines'));
+      },
+    );
   });
 }

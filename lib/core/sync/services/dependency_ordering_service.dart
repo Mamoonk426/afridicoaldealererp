@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
@@ -8,9 +9,9 @@ import '../models/cloud_sync_event.dart';
 /// Result of checking parent dependencies for a sync event (CT-081).
 class DependencyCheckResult {
   const DependencyCheckResult.satisfied()
-      : isSatisfied = true,
-        missingAggregateType = null,
-        missingAggregateId = null;
+    : isSatisfied = true,
+      missingAggregateType = null,
+      missingAggregateId = null;
 
   const DependencyCheckResult.missingParent({
     required this.missingAggregateType,
@@ -28,10 +29,8 @@ class DependencyCheckResult {
 /// - Child events referencing missing parents are requeued until the parent aggregate arrives.
 /// - Prevents orphan records and foreign key constraint violations across asynchronous device sync.
 class DependencyOrderingService {
-  DependencyOrderingService({
-    required this.db,
-    UuidService? uuidService,
-  }) : _uuid = uuidService ?? const UuidService();
+  DependencyOrderingService({required this.db, UuidService? uuidService})
+    : _uuid = uuidService ?? const UuidService();
 
   final AppDatabase db;
   final UuidService _uuid;
@@ -45,8 +44,9 @@ class DependencyOrderingService {
     if (aggregateType != 'DEAL') {
       final dealId = payload['deal_id']?.toString();
       if (dealId != null && dealId.isNotEmpty && dealId != event.aggregateId) {
-        final dealExists = await (db.select(db.deals)..where((tbl) => tbl.id.equals(dealId)))
-            .getSingleOrNull();
+        final dealExists = await (db.select(
+          db.deals,
+        )..where((tbl) => tbl.id.equals(dealId))).getSingleOrNull();
         if (dealExists == null) {
           return DependencyCheckResult.missingParent(
             missingAggregateType: 'DEAL',
@@ -58,12 +58,16 @@ class DependencyOrderingService {
 
     // 2. Party dependency check
     if (aggregateType != 'PARTY') {
-      final partyId = payload['party_id']?.toString() ??
+      final partyId =
+          payload['party_id']?.toString() ??
           payload['supplier_id']?.toString() ??
           payload['customer_id']?.toString();
-      if (partyId != null && partyId.isNotEmpty && partyId != event.aggregateId) {
-        final partyExists = await (db.select(db.parties)..where((tbl) => tbl.id.equals(partyId)))
-            .getSingleOrNull();
+      if (partyId != null &&
+          partyId.isNotEmpty &&
+          partyId != event.aggregateId) {
+        final partyExists = await (db.select(
+          db.parties,
+        )..where((tbl) => tbl.id.equals(partyId))).getSingleOrNull();
         if (partyExists == null) {
           return DependencyCheckResult.missingParent(
             missingAggregateType: 'PARTY',
@@ -76,10 +80,12 @@ class DependencyOrderingService {
     // 3. Bank Account dependency check
     if (aggregateType != 'BANK_ACCOUNT' && aggregateType != 'ACCOUNT') {
       final accountId = payload['account_id']?.toString();
-      if (accountId != null && accountId.isNotEmpty && accountId != event.aggregateId) {
-        final accountExists = await (db.select(db.bankAccounts)
-              ..where((tbl) => tbl.id.equals(accountId)))
-            .getSingleOrNull();
+      if (accountId != null &&
+          accountId.isNotEmpty &&
+          accountId != event.aggregateId) {
+        final accountExists = await (db.select(
+          db.bankAccounts,
+        )..where((tbl) => tbl.id.equals(accountId))).getSingleOrNull();
         if (accountExists == null) {
           return DependencyCheckResult.missingParent(
             missingAggregateType: 'ACCOUNT',
@@ -92,9 +98,9 @@ class DependencyOrderingService {
     // 4. Reversal target journal check
     final reversalTarget = event.journalEntry?.reversalOfEntryId;
     if (reversalTarget != null && reversalTarget.isNotEmpty) {
-      final journalExists = await (db.select(db.journalEntries)
-            ..where((tbl) => tbl.id.equals(reversalTarget)))
-          .getSingleOrNull();
+      final journalExists = await (db.select(
+        db.journalEntries,
+      )..where((tbl) => tbl.id.equals(reversalTarget))).getSingleOrNull();
       if (journalExists == null) {
         return DependencyCheckResult.missingParent(
           missingAggregateType: 'JOURNAL_ENTRY',
@@ -125,7 +131,9 @@ class DependencyOrderingService {
       'journal_entry': event.journalEntry?.toJson(),
     });
 
-    await db.into(db.syncDependencyQueue).insertOnConflictUpdate(
+    await db
+        .into(db.syncDependencyQueue)
+        .insertOnConflictUpdate(
           SyncDependencyQueueCompanion.insert(
             id: _uuid.generate(),
             operationId: event.operationId.toLowerCase(),
@@ -142,11 +150,13 @@ class DependencyOrderingService {
     String aggregateType,
     String aggregateId,
   ) async {
-    final rows = await (db.select(db.syncDependencyQueue)
-          ..where((tbl) =>
-              tbl.missingAggregateType.equals(aggregateType) &
-              tbl.missingAggregateId.equals(aggregateId)))
-        .get();
+    final rows =
+        await (db.select(db.syncDependencyQueue)..where(
+              (tbl) =>
+                  tbl.missingAggregateType.equals(aggregateType) &
+                  tbl.missingAggregateId.equals(aggregateId),
+            ))
+            .get();
 
     final result = <CloudSyncEvent>[];
     for (final r in rows) {
@@ -162,8 +172,8 @@ class DependencyOrderingService {
 
   /// Removes an event from the dependency queue once it has been resolved.
   Future<void> removeResolvedEvent(String operationId) async {
-    await (db.delete(db.syncDependencyQueue)
-          ..where((tbl) => tbl.operationId.equals(operationId.toLowerCase())))
-        .go();
+    await (db.delete(
+      db.syncDependencyQueue,
+    )..where((tbl) => tbl.operationId.equals(operationId.toLowerCase()))).go();
   }
 }

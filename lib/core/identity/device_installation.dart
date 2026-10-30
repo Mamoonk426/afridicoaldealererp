@@ -63,10 +63,7 @@ class DeviceInstallation {
 
   /// Generates the next [DealNumber] formatted as `D-<prefix>-<sequence>`.
   DealNumber formatNextDealNumber() {
-    return DealNumber.fromSequence(
-      prefix: devicePrefix,
-      sequence: nextDealSeq,
-    );
+    return DealNumber.fromSequence(prefix: devicePrefix, sequence: nextDealSeq);
   }
 
   DeviceInstallation copyWith({

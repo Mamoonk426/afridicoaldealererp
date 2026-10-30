@@ -35,12 +35,14 @@ class ShortageReviewDialog extends ConsumerStatefulWidget {
   }) {
     return showDialog<bool>(
       context: context,
-      builder: (ctx) => ShortageReviewDialog(dealId: dealId, delivery: delivery),
+      builder: (ctx) =>
+          ShortageReviewDialog(dealId: dealId, delivery: delivery),
     );
   }
 
   @override
-  ConsumerState<ShortageReviewDialog> createState() => _ShortageReviewDialogState();
+  ConsumerState<ShortageReviewDialog> createState() =>
+      _ShortageReviewDialogState();
 }
 
 class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
@@ -66,7 +68,9 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
       await deliveryService.approveShortage(
         deliveryId: widget.delivery.id,
         reviewDate: _reviewDate,
-        notes: _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null,
+        notes: _notesController.text.trim().isNotEmpty
+            ? _notesController.text.trim()
+            : null,
       );
 
       // Refresh deal detail and delivery providers
@@ -78,7 +82,9 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
         Navigator.of(context).pop(true);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Shortage approved and accounting voucher posted successfully (CT-064).'),
+            content: Text(
+              'Shortage approved and accounting voucher posted successfully (CT-064).',
+            ),
             backgroundColor: ErpColors.success,
           ),
         );
@@ -123,15 +129,20 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
               if (aggregate == null || aggregate.purchase == null) {
                 return const SizedBox(
                   height: 200,
-                  child: Center(child: Text('Deal purchase information not available.')),
+                  child: Center(
+                    child: Text('Deal purchase information not available.'),
+                  ),
                 );
               }
 
               final purchase = aggregate.purchase!;
               final shortageKg = widget.delivery.shortage.inKg;
               final purchaseRatePaisa = purchase.ratePaisaPerMt;
-              final attributableCostPaisa = (shortageKg * purchaseRatePaisa / 1000).round();
-              final attributableCost = PkrAmount.fromPaisa(attributableCostPaisa);
+              final attributableCostPaisa =
+                  (shortageKg * purchaseRatePaisa / 1000).round();
+              final attributableCost = PkrAmount.fromPaisa(
+                attributableCostPaisa,
+              );
 
               return SingleChildScrollView(
                 child: Column(
@@ -147,7 +158,11 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
                             color: Colors.amber.shade100,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Icon(LucideIcons.scale, size: 24, color: Colors.amber.shade900),
+                          child: Icon(
+                            LucideIcons.scale,
+                            size: 24,
+                            color: Colors.amber.shade900,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -164,7 +179,10 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
                               ),
                               Text(
                                 'Deal ${aggregate.deal.dealNumber} • CT-063 / CT-064',
-                                style: const TextStyle(fontSize: 12, color: ErpColors.slate),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: ErpColors.slate,
+                                ),
                               ),
                             ],
                           ),
@@ -183,23 +201,28 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
                       decoration: BoxDecoration(
                         color: ErpColors.slate.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: ErpColors.slate.withValues(alpha: 0.15)),
+                        border: Border.all(
+                          color: ErpColors.slate.withValues(alpha: 0.15),
+                        ),
                       ),
                       child: Column(
                         children: [
                           _MetricRow(
                             label: 'Loaded Purchase Weight',
-                            value: '${purchase.purchasedWeight.format()} (${purchase.purchasedWeight.inKg} kg)',
+                            value:
+                                '${purchase.purchasedWeight.format()} (${purchase.purchasedWeight.inKg} kg)',
                           ),
                           const SizedBox(height: 8),
                           _MetricRow(
                             label: 'Verified Delivered Weight',
-                            value: '${widget.delivery.deliveredWeight.format()} (${widget.delivery.deliveredWeight.inKg} kg)',
+                            value:
+                                '${widget.delivery.deliveredWeight.format()} (${widget.delivery.deliveredWeight.inKg} kg)',
                           ),
                           const Divider(height: 16),
                           _MetricRow(
                             label: 'Transit Shortage',
-                            value: '-${widget.delivery.shortage.format()} (-$shortageKg kg)',
+                            value:
+                                '-${widget.delivery.shortage.format()} (-$shortageKg kg)',
                             valueColor: ErpColors.error,
                             isBold: true,
                           ),
@@ -220,7 +243,8 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
                         children: [
                           _MetricRow(
                             label: 'Purchase Cost Basis (Rate / MT)',
-                            value: PkrAmount.fromPaisa(purchaseRatePaisa).format(),
+                            value: PkrAmount.fromPaisa(purchaseRatePaisa)
+                                .format(),
                           ),
                           const SizedBox(height: 8),
                           _MetricRow(
@@ -247,7 +271,11 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
                         children: [
                           Row(
                             children: [
-                              Icon(LucideIcons.shieldAlert, size: 16, color: Colors.amber.shade900),
+                              Icon(
+                                LucideIcons.shieldAlert,
+                                size: 16,
+                                color: Colors.amber.shade900,
+                              ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -266,7 +294,11 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
                             '• Dealer bears physical weighbridge shortage.\n'
                             '• Supplier and customer balances remain strictly unchanged.\n'
                             '• Posting this voucher recognizes operational shortage loss once without duplicate cost recognition.',
-                            style: TextStyle(fontSize: 11.5, color: ErpColors.navy, height: 1.4),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: ErpColors.navy,
+                              height: 1.4,
+                            ),
                           ),
                         ],
                       ),
@@ -278,7 +310,10 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
                       children: [
                         const Text(
                           'Voucher Date:',
-                          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         OutlinedButton.icon(
@@ -318,7 +353,11 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
                       const SizedBox(height: 12),
                       Text(
                         _errorMessage!,
-                        style: const TextStyle(color: ErpColors.error, fontSize: 12, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          color: ErpColors.error,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ],
 
@@ -332,7 +371,9 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
                       runSpacing: 8,
                       children: [
                         OutlinedButton(
-                          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(false),
+                          onPressed: _isSubmitting
+                              ? null
+                              : () => Navigator.of(context).pop(false),
                           child: const Text('Cancel'),
                         ),
                         ElevatedButton.icon(
@@ -340,7 +381,10 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
                               ? const SizedBox(
                                   width: 16,
                                   height: 16,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
                                 )
                               : const Icon(LucideIcons.checkCheck, size: 18),
                           label: const Text('Approve & Post Shortage Voucher'),

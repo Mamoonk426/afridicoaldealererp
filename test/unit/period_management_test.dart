@@ -51,87 +51,114 @@ void main() {
       // Pre-cutoff standard date: 2026-09-25
       const preCutoffDate = BusinessDate(2026, 9, 25);
       expect(
-        () => periodService.validatePostingDate(preCutoffDate, isOpeningVoucher: false),
+        () => periodService.validatePostingDate(
+          preCutoffDate,
+          isOpeningVoucher: false,
+        ),
         throwsA(isA<PreCutoffPostingException>()),
       );
 
       // Pre-cutoff opening voucher is permitted
       await expectLater(
-        periodService.validatePostingDate(preCutoffDate, isOpeningVoucher: true),
+        periodService.validatePostingDate(
+          preCutoffDate,
+          isOpeningVoucher: true,
+        ),
         completes,
       );
 
       // Post-cutoff standard date: 2026-10-05 is permitted
       await expectLater(
-        periodService.validatePostingDate(const BusinessDate(2026, 10, 5), isOpeningVoucher: false),
+        periodService.validatePostingDate(
+          const BusinessDate(2026, 10, 5),
+          isOpeningVoucher: false,
+        ),
         completes,
       );
     });
 
     test('derives accurate monthly period bounds in Asia/Karachi timezone', () {
-      final (octStart, octEnd) = PeriodManagementService.boundsForMonth(2026, 10);
+      final (octStart, octEnd) = PeriodManagementService.boundsForMonth(
+        2026,
+        10,
+      );
       expect(octStart.formatIso(), '2026-10-01');
       expect(octEnd.formatIso(), '2026-10-31');
 
-      final (febStart, febEnd) = PeriodManagementService.boundsForMonth(2026, 2);
+      final (febStart, febEnd) = PeriodManagementService.boundsForMonth(
+        2026,
+        2,
+      );
       expect(febStart.formatIso(), '2026-02-01');
       expect(febEnd.formatIso(), '2026-02-28');
 
-      final (decStart, decEnd) = PeriodManagementService.boundsForMonth(2026, 12);
+      final (decStart, decEnd) = PeriodManagementService.boundsForMonth(
+        2026,
+        12,
+      );
       expect(decStart.formatIso(), '2026-12-01');
       expect(decEnd.formatIso(), '2026-12-31');
     });
 
-    test('closing an accounting period blocks subsequent postings to that month', () async {
-      const octDate = BusinessDate(2026, 10, 15);
-      final period = await periodService.getOrCreatePeriodForDate(octDate);
-      expect(period.periodName, '2026-10');
-      expect(period.isClosed, isFalse);
+    test(
+      'closing an accounting period blocks subsequent postings to that month',
+      () async {
+        const octDate = BusinessDate(2026, 10, 15);
+        final period = await periodService.getOrCreatePeriodForDate(octDate);
+        expect(period.periodName, '2026-10');
+        expect(period.isClosed, isFalse);
 
-      // Close period 2026-10
-      await periodService.closePeriod('2026-10', closedBy: 'dealer-owner-uuid');
+        // Close period 2026-10
+        await periodService.closePeriod(
+          '2026-10',
+          closedBy: 'dealer-owner-uuid',
+        );
 
-      expect(await periodService.isPeriodClosed(octDate), isTrue);
+        expect(await periodService.isPeriodClosed(octDate), isTrue);
 
-      // Subsequent postings into closed 2026-10 must fail with LockedPeriodFailure
-      expect(
-        () => periodService.validatePostingDate(octDate),
-        throwsA(isA<LockedPeriodFailure>()),
-      );
+        // Subsequent postings into closed 2026-10 must fail with LockedPeriodFailure
+        expect(
+          () => periodService.validatePostingDate(octDate),
+          throwsA(isA<LockedPeriodFailure>()),
+        );
 
-      // Future open month (2026-11) remains open and writable
-      const novDate = BusinessDate(2026, 11, 5);
-      await expectLater(
-        periodService.validatePostingDate(novDate),
-        completes,
-      );
-    });
+        // Future open month (2026-11) remains open and writable
+        const novDate = BusinessDate(2026, 11, 5);
+        await expectLater(
+          periodService.validatePostingDate(novDate),
+          completes,
+        );
+      },
+    );
 
-    test('UnitOfWork integration blocks pre-cutoff and closed-period commands', () async {
-      const goLive = BusinessDate(2026, 10, 1);
-      await periodService.setGoLiveDate(goLive);
+    test(
+      'UnitOfWork integration blocks pre-cutoff and closed-period commands',
+      () async {
+        const goLive = BusinessDate(2026, 10, 1);
+        await periodService.setGoLiveDate(goLive);
 
-      // Close month 2026-10
-      await periodService.getOrCreatePeriodForDate(const BusinessDate(2026, 10, 10));
-      await periodService.closePeriod('2026-10', closedBy: 'admin');
+        // Close month 2026-10
+        await periodService.getOrCreatePeriodForDate(
+          const BusinessDate(2026, 10, 10),
+        );
+        await periodService.closePeriod('2026-10', closedBy: 'admin');
 
-      final journal = JournalEntryDraft(
-        memo: 'Test entry',
-        lines: [
-          JournalLineDraft.debit(
-            accountType: AccountType.asset,
-            amount: PkrAmount.fromRupees(10000),
-          ),
-          JournalLineDraft.credit(
-            accountType: AccountType.liability,
-            amount: PkrAmount.fromRupees(10000),
-          ),
-        ],
-      );
+        final journal = JournalEntryDraft(
+          memo: 'Test entry',
+          lines: [
+            JournalLineDraft.debit(
+              accountType: AccountType.asset,
+              amount: PkrAmount.fromRupees(10000),
+            ),
+            JournalLineDraft.credit(
+              accountType: AccountType.liability,
+              amount: PkrAmount.fromRupees(10000),
+            ),
+          ],
+        );
 
-      // 1. Pre-cutoff command fails
-      expect(
-        () async {
+        // 1. Pre-cutoff command fails
+        expect(() async {
           await uow.executeCommand<void>(
             operationId: uuidService.generateOperationId(),
             aggregateType: 'DEAL',
@@ -142,13 +169,10 @@ void main() {
             payload: {},
             action: (ctx) async {},
           );
-        },
-        throwsA(isA<PreCutoffPostingException>()),
-      );
+        }, throwsA(isA<PreCutoffPostingException>()));
 
-      // 2. Closed-period command fails
-      expect(
-        () async {
+        // 2. Closed-period command fails
+        expect(() async {
           await uow.executeCommand<void>(
             operationId: uuidService.generateOperationId(),
             aggregateType: 'DEAL',
@@ -159,13 +183,12 @@ void main() {
             payload: {},
             action: (ctx) async {},
           );
-        },
-        throwsA(isA<LockedPeriodFailure>()),
-      );
+        }, throwsA(isA<LockedPeriodFailure>()));
 
-      // Verify zero rows written
-      final allJournalEntries = await db.select(db.journalEntries).get();
-      expect(allJournalEntries, isEmpty);
-    });
+        // Verify zero rows written
+        final allJournalEntries = await db.select(db.journalEntries).get();
+        expect(allJournalEntries, isEmpty);
+      },
+    );
   });
 }

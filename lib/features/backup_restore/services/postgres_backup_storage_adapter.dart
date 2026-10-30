@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/postgres_backup_models.dart';
@@ -14,7 +15,9 @@ abstract class PostgresBackupStorageAdapter {
   Future<void> storeSnapshot(PostgresBackupPackage package);
 
   /// Lists all available independent snapshots for a dealer.
-  Future<List<PostgresBackupSnapshot>> listSnapshots({required String dealerId});
+  Future<List<PostgresBackupSnapshot>> listSnapshots({
+    required String dealerId,
+  });
 
   /// Fetches a complete snapshot package by ID.
   Future<PostgresBackupPackage?> fetchSnapshot({
@@ -30,7 +33,8 @@ abstract class PostgresBackupStorageAdapter {
 }
 
 /// In-memory storage adapter for independent PostgreSQL backups (useful for isolated tests & offline mode).
-class InMemoryPostgresBackupStorageAdapter implements PostgresBackupStorageAdapter {
+class InMemoryPostgresBackupStorageAdapter
+    implements PostgresBackupStorageAdapter {
   final Map<String, Map<String, PostgresBackupPackage>> _storage = {};
 
   @override
@@ -43,7 +47,9 @@ class InMemoryPostgresBackupStorageAdapter implements PostgresBackupStorageAdapt
   }
 
   @override
-  Future<List<PostgresBackupSnapshot>> listSnapshots({required String dealerId}) async {
+  Future<List<PostgresBackupSnapshot>> listSnapshots({
+    required String dealerId,
+  }) async {
     final dealerMap = _storage[dealerId];
     if (dealerMap == null) return [];
 
@@ -78,7 +84,8 @@ class InMemoryPostgresBackupStorageAdapter implements PostgresBackupStorageAdapt
 /// Supabase Storage bucket implementation for independent PostgreSQL backups.
 ///
 /// Stores snapshots as canonical JSON objects under `dealer-backups/<dealerId>/<snapshotId>.cpg.json`.
-class SupabaseStoragePostgresBackupAdapter implements PostgresBackupStorageAdapter {
+class SupabaseStoragePostgresBackupAdapter
+    implements PostgresBackupStorageAdapter {
   SupabaseStoragePostgresBackupAdapter({
     this.client,
     this.bucketName = 'dealer-backups',
@@ -98,10 +105,15 @@ class SupabaseStoragePostgresBackupAdapter implements PostgresBackupStorageAdapt
       throw StateError('SupabaseClient is not initialized.');
     }
 
-    final path = _buildPath(package.manifest.dealerId, package.manifest.snapshotId);
+    final path = _buildPath(
+      package.manifest.dealerId,
+      package.manifest.snapshotId,
+    );
     final jsonBytes = utf8.encode(package.toJsonString());
 
-    await supabase.storage.from(bucketName).uploadBinary(
+    await supabase.storage
+        .from(bucketName)
+        .uploadBinary(
           path,
           jsonBytes,
           fileOptions: const FileOptions(
@@ -112,12 +124,16 @@ class SupabaseStoragePostgresBackupAdapter implements PostgresBackupStorageAdapt
   }
 
   @override
-  Future<List<PostgresBackupSnapshot>> listSnapshots({required String dealerId}) async {
+  Future<List<PostgresBackupSnapshot>> listSnapshots({
+    required String dealerId,
+  }) async {
     final supabase = client;
     if (supabase == null) return [];
 
     try {
-      final fileObjects = await supabase.storage.from(bucketName).list(path: dealerId);
+      final fileObjects = await supabase.storage
+          .from(bucketName)
+          .list(path: dealerId);
       final snapshots = <PostgresBackupSnapshot>[];
 
       for (final obj in fileObjects) {
@@ -125,7 +141,10 @@ class SupabaseStoragePostgresBackupAdapter implements PostgresBackupStorageAdapt
         final snapshotId = obj.name.replaceAll('.cpg.json', '');
 
         // Fetch package to construct manifest
-        final pkg = await fetchSnapshot(dealerId: dealerId, snapshotId: snapshotId);
+        final pkg = await fetchSnapshot(
+          dealerId: dealerId,
+          snapshotId: snapshotId,
+        );
         if (pkg != null) {
           snapshots.add(pkg.manifest);
         }

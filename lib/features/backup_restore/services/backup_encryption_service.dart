@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
+
 import 'package:crypto/crypto.dart';
 
 import '../models/backup_encryption_models.dart';
@@ -37,8 +38,12 @@ class BackupEncryptionService {
     }
 
     final random = Random.secure();
-    final salt = Uint8List.fromList(List.generate(16, (_) => random.nextInt(256)));
-    final nonce = Uint8List.fromList(List.generate(16, (_) => random.nextInt(256)));
+    final salt = Uint8List.fromList(
+      List.generate(16, (_) => random.nextInt(256)),
+    );
+    final nonce = Uint8List.fromList(
+      List.generate(16, (_) => random.nextInt(256)),
+    );
 
     final keys = _deriveKeys(passphrase, salt);
     final ciphertext = _applyKeystream(plainBytes, keys.encKey, nonce);
@@ -70,7 +75,9 @@ class BackupEncryptionService {
 
     final salt = _hexToBytes(envelope.saltHex);
     final nonce = _hexToBytes(envelope.nonceHex);
-    final ciphertext = Uint8List.fromList(base64Decode(envelope.ciphertextBase64));
+    final ciphertext = Uint8List.fromList(
+      base64Decode(envelope.ciphertextBase64),
+    );
 
     final keys = _deriveKeys(passphrase, salt);
 
@@ -91,7 +98,8 @@ class BackupEncryptionService {
     // 3. Verify original payload SHA-256
     final computedSha256 = sha256.convert(decryptedBytes).toString();
     if (envelope.originalPayloadSha256.isNotEmpty &&
-        envelope.originalPayloadSha256.toLowerCase() != computedSha256.toLowerCase()) {
+        envelope.originalPayloadSha256.toLowerCase() !=
+            computedSha256.toLowerCase()) {
       throw const BackupDecryptionException(
         'Payload checksum mismatch after decryption! Data was corrupted.',
       );
@@ -101,7 +109,10 @@ class BackupEncryptionService {
   }
 
   /// Derives encryption key and MAC key using PBKDF2 with HMAC-SHA256.
-  ({Uint8List encKey, Uint8List macKey}) _deriveKeys(String passphrase, Uint8List salt) {
+  ({Uint8List encKey, Uint8List macKey}) _deriveKeys(
+    String passphrase,
+    Uint8List salt,
+  ) {
     var masterKey = Uint8List.fromList(utf8.encode(passphrase));
     var block = Uint8List.fromList([...salt, 0, 0, 0, 1]);
 
@@ -150,14 +161,13 @@ class BackupEncryptionService {
     return output;
   }
 
-  Uint8List _buildAuthData(Uint8List salt, Uint8List nonce, Uint8List ciphertext) {
+  Uint8List _buildAuthData(
+    Uint8List salt,
+    Uint8List nonce,
+    Uint8List ciphertext,
+  ) {
     final prefix = utf8.encode(algorithmName);
-    return Uint8List.fromList([
-      ...prefix,
-      ...salt,
-      ...nonce,
-      ...ciphertext,
-    ]);
+    return Uint8List.fromList([...prefix, ...salt, ...nonce, ...ciphertext]);
   }
 
   bool _constantTimeCompare(List<int> a, List<int> b) {

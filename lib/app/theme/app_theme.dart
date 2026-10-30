@@ -41,16 +41,17 @@ abstract final class ErpRadii {
 
 abstract final class AppTheme {
   static ThemeData get light {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: ErpColors.amber,
-      brightness: Brightness.light,
-    ).copyWith(
-      primary: ErpColors.amber,
-      onPrimary: ErpColors.charcoal,
-      secondary: ErpColors.slate,
-      surface: ErpColors.surface,
-      error: ErpColors.error,
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: ErpColors.amber,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: ErpColors.amber,
+          onPrimary: ErpColors.charcoal,
+          secondary: ErpColors.slate,
+          surface: ErpColors.surface,
+          error: ErpColors.error,
+        );
 
     return ThemeData(
       useMaterial3: true,
@@ -58,17 +59,73 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: ErpColors.canvas,
       fontFamily: GoogleFonts.inter().fontFamily,
       textTheme: const TextTheme(
-        displayLarge: TextStyle(fontFamily: 'Inter', fontSize: 32, fontWeight: FontWeight.w700, color: ErpColors.charcoal, letterSpacing: -0.64),
-        headlineLarge: TextStyle(fontFamily: 'Inter', fontSize: 24, fontWeight: FontWeight.w700, color: ErpColors.charcoal, letterSpacing: -0.36),
-        headlineMedium: TextStyle(fontFamily: 'Inter', fontSize: 20, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
-        titleLarge: TextStyle(fontFamily: 'Inter', fontSize: 18, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
-        titleMedium: TextStyle(fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
-        bodyLarge: TextStyle(fontFamily: 'Inter', fontSize: 16, color: ErpColors.slate),
-        bodyMedium: TextStyle(fontFamily: 'Inter', fontSize: 14, color: ErpColors.slate),
-        bodySmall: TextStyle(fontFamily: 'Inter', fontSize: 12, color: ErpColors.muted),
-        labelLarge: TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
-        labelMedium: TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.muted, letterSpacing: 0.3),
-        labelSmall: TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w600, color: ErpColors.muted, letterSpacing: 0.55),
+        displayLarge: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 32,
+          fontWeight: FontWeight.w700,
+          color: ErpColors.charcoal,
+          letterSpacing: -0.64,
+        ),
+        headlineLarge: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
+          color: ErpColors.charcoal,
+          letterSpacing: -0.36,
+        ),
+        headlineMedium: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: ErpColors.charcoal,
+        ),
+        titleLarge: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: ErpColors.charcoal,
+        ),
+        titleMedium: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: ErpColors.charcoal,
+        ),
+        bodyLarge: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 16,
+          color: ErpColors.slate,
+        ),
+        bodyMedium: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          color: ErpColors.slate,
+        ),
+        bodySmall: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          color: ErpColors.muted,
+        ),
+        labelLarge: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: ErpColors.charcoal,
+        ),
+        labelMedium: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: ErpColors.muted,
+          letterSpacing: 0.3,
+        ),
+        labelSmall: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: ErpColors.muted,
+          letterSpacing: 0.55,
+        ),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: ErpColors.surface,
@@ -88,12 +145,30 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: ErpColors.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(ErpRadii.control), borderSide: const BorderSide(color: ErpColors.borderStrong)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(ErpRadii.control), borderSide: const BorderSide(color: ErpColors.borderStrong)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(ErpRadii.control), borderSide: const BorderSide(color: ErpColors.amber, width: 2)),
-        errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(ErpRadii.control), borderSide: const BorderSide(color: ErpColors.error)),
-        focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(ErpRadii.control), borderSide: const BorderSide(color: ErpColors.error, width: 2)),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 16,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ErpRadii.control),
+          borderSide: const BorderSide(color: ErpColors.borderStrong),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ErpRadii.control),
+          borderSide: const BorderSide(color: ErpColors.borderStrong),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ErpRadii.control),
+          borderSide: const BorderSide(color: ErpColors.amber, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ErpRadii.control),
+          borderSide: const BorderSide(color: ErpColors.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ErpRadii.control),
+          borderSide: const BorderSide(color: ErpColors.error, width: 2),
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -102,8 +177,14 @@ abstract final class AppTheme {
           elevation: 0,
           minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ErpRadii.control)),
-          textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w700),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ErpRadii.control),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -112,23 +193,41 @@ abstract final class AppTheme {
           minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           side: const BorderSide(color: ErpColors.borderStrong),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ErpRadii.control)),
-          textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ErpRadii.control),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: ErpColors.slate,
-          textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       checkboxTheme: CheckboxThemeData(
-        fillColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? ErpColors.amber : Colors.transparent),
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? ErpColors.amber
+              : Colors.transparent,
+        ),
         checkColor: WidgetStatePropertyAll(ErpColors.charcoal),
         side: const BorderSide(color: ErpColors.borderStrong),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
-      dividerTheme: const DividerThemeData(color: ErpColors.border, thickness: 1, space: 1),
+      dividerTheme: const DividerThemeData(
+        color: ErpColors.border,
+        thickness: 1,
+        space: 1,
+      ),
     );
   }
 }

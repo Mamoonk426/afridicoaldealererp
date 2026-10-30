@@ -12,10 +12,12 @@ class CreateNewPasswordScreen extends ConsumerStatefulWidget {
   const CreateNewPasswordScreen({super.key});
 
   @override
-  ConsumerState<CreateNewPasswordScreen> createState() => _CreateNewPasswordScreenState();
+  ConsumerState<CreateNewPasswordScreen> createState() =>
+      _CreateNewPasswordScreenState();
 }
 
-class _CreateNewPasswordScreenState extends ConsumerState<CreateNewPasswordScreen> {
+class _CreateNewPasswordScreenState
+    extends ConsumerState<CreateNewPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
@@ -33,19 +35,20 @@ class _CreateNewPasswordScreenState extends ConsumerState<CreateNewPasswordScree
     if (!mounted) return;
     if (updated) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password updated successfully. Please sign in.')),
+        const SnackBar(
+          content: Text('Password updated successfully. Please sign in.'),
+        ),
       );
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const LoginScreen()),
         (route) => false,
       );
     } else {
-      final error = ref.read(newPasswordProvider).errorMessage ?? 'Failed to update password.';
+      final error =
+          ref.read(newPasswordProvider).errorMessage ??
+          'Failed to update password.';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error),
-          backgroundColor: ErpColors.error,
-        ),
+        SnackBar(content: Text(error), backgroundColor: ErpColors.error),
       );
     }
   }
@@ -58,25 +61,51 @@ class _CreateNewPasswordScreenState extends ConsumerState<CreateNewPasswordScree
     return Scaffold(
       backgroundColor: ErpColors.canvas,
       body: SafeArea(
-        child: Column(children: [
-          const AuthWindowBar(),
-          Expanded(
-            child: LayoutBuilder(builder: (context, constraints) {
-              final compact = constraints.maxWidth < 980;
-              return Row(children: [
-                if (!compact) const Expanded(flex: 42, child: AuthBrandPanel()),
-                Expanded(flex: compact ? 1 : 58, child: _PasswordPanel(state: state, passwordObscured: passwordObscured, confirmObscured: confirmObscured, formKey: _formKey, passwordController: _passwordController, confirmController: _confirmController, onSubmit: _submit)),
-              ]);
-            }),
-          ),
-        ]),
+        child: Column(
+          children: [
+            const AuthWindowBar(),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 980;
+                  return Row(
+                    children: [
+                      if (!compact)
+                        const Expanded(flex: 42, child: AuthBrandPanel()),
+                      Expanded(
+                        flex: compact ? 1 : 58,
+                        child: _PasswordPanel(
+                          state: state,
+                          passwordObscured: passwordObscured,
+                          confirmObscured: confirmObscured,
+                          formKey: _formKey,
+                          passwordController: _passwordController,
+                          confirmController: _confirmController,
+                          onSubmit: _submit,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _PasswordPanel extends StatelessWidget {
-  const _PasswordPanel({required this.state, required this.passwordObscured, required this.confirmObscured, required this.formKey, required this.passwordController, required this.confirmController, required this.onSubmit});
+  const _PasswordPanel({
+    required this.state,
+    required this.passwordObscured,
+    required this.confirmObscured,
+    required this.formKey,
+    required this.passwordController,
+    required this.confirmController,
+    required this.onSubmit,
+  });
   final NewPasswordState state;
   final bool passwordObscured;
   final bool confirmObscured;
@@ -87,45 +116,156 @@ class _PasswordPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        color: ErpColors.canvas,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.all(32),
-        child: SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(40),
-                child: Form(
-                  key: formKey,
-                  child: Column(children: [
-                    Stack(children: [
-                      Container(width: 56, height: 56, decoration: BoxDecoration(color: ErpColors.surfaceLow, borderRadius: BorderRadius.circular(12)), child: const Icon(LucideIcons.lockKeyhole, color: ErpColors.charcoal, size: 27)),
-                      Positioned(right: 2, top: 2, child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: ErpColors.amber, shape: BoxShape.circle))),
-                    ]),
-                    const SizedBox(height: 20),
-                    const Text('Create New Password', style: TextStyle(color: ErpColors.charcoal, fontSize: 24, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 8),
-                    const Text('Enter and confirm your new password to continue.', textAlign: TextAlign.center, style: TextStyle(color: ErpColors.slate, fontSize: 14)),
-                    const SizedBox(height: 28),
-                    _PasswordField(label: 'New Password', hint: 'Enter new password', controller: passwordController, obscureText: passwordObscured, onChanged: (value) => context.findAncestorStateOfType<_CreateNewPasswordScreenState>()?.ref.read(newPasswordProvider.notifier).setPassword(value), onToggle: () => context.findAncestorStateOfType<_CreateNewPasswordScreenState>()?.ref.read(newPasswordObscuredProvider.notifier).state = !passwordObscured, validator: (value) => value == null || value.length < 8 ? 'Use at least 8 characters' : null),
-                    const SizedBox(height: 20),
-                    _PasswordField(label: 'Confirm New Password', hint: 'Confirm your new password', controller: confirmController, obscureText: confirmObscured, onChanged: (value) => context.findAncestorStateOfType<_CreateNewPasswordScreenState>()?.ref.read(newPasswordProvider.notifier).setConfirmPassword(value), onToggle: () => context.findAncestorStateOfType<_CreateNewPasswordScreenState>()?.ref.read(confirmPasswordObscuredProvider.notifier).state = !confirmObscured, validator: (value) => value != passwordController.text ? 'Passwords do not match' : null),
-                    const SizedBox(height: 24),
-                    SizedBox(width: double.infinity, height: 50, child: ElevatedButton(onPressed: state.isValid && !state.isSubmitting ? onSubmit : null, child: Text(state.isSubmitting ? 'Updating...' : 'Update Password'))),
-                    const SizedBox(height: 12),
-                    TextButton.icon(onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen())), icon: const Icon(LucideIcons.arrowLeft, size: 16), label: const Text('Back to Sign In')),
-                  ]),
-                ),
+    color: ErpColors.canvas,
+    alignment: Alignment.center,
+    padding: const EdgeInsets.all(32),
+    child: SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(40),
+            child: Form(
+              key: formKey,
+              child: Column(
+                children: [
+                  Stack(
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: ErpColors.surfaceLow,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          LucideIcons.lockKeyhole,
+                          color: ErpColors.charcoal,
+                          size: 27,
+                        ),
+                      ),
+                      Positioned(
+                        right: 2,
+                        top: 2,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: ErpColors.amber,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Create New Password',
+                    style: TextStyle(
+                      color: ErpColors.charcoal,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Enter and confirm your new password to continue.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: ErpColors.slate, fontSize: 14),
+                  ),
+                  const SizedBox(height: 28),
+                  _PasswordField(
+                    label: 'New Password',
+                    hint: 'Enter new password',
+                    controller: passwordController,
+                    obscureText: passwordObscured,
+                    onChanged: (value) => context
+                        .findAncestorStateOfType<
+                          _CreateNewPasswordScreenState
+                        >()
+                        ?.ref
+                        .read(newPasswordProvider.notifier)
+                        .setPassword(value),
+                    onToggle: () =>
+                        context
+                                .findAncestorStateOfType<
+                                  _CreateNewPasswordScreenState
+                                >()
+                                ?.ref
+                                .read(newPasswordObscuredProvider.notifier)
+                                .state =
+                            !passwordObscured,
+                    validator: (value) => value == null || value.length < 8
+                        ? 'Use at least 8 characters'
+                        : null,
+                  ),
+                  const SizedBox(height: 20),
+                  _PasswordField(
+                    label: 'Confirm New Password',
+                    hint: 'Confirm your new password',
+                    controller: confirmController,
+                    obscureText: confirmObscured,
+                    onChanged: (value) => context
+                        .findAncestorStateOfType<
+                          _CreateNewPasswordScreenState
+                        >()
+                        ?.ref
+                        .read(newPasswordProvider.notifier)
+                        .setConfirmPassword(value),
+                    onToggle: () =>
+                        context
+                                .findAncestorStateOfType<
+                                  _CreateNewPasswordScreenState
+                                >()
+                                ?.ref
+                                .read(confirmPasswordObscuredProvider.notifier)
+                                .state =
+                            !confirmObscured,
+                    validator: (value) => value != passwordController.text
+                        ? 'Passwords do not match'
+                        : null,
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      onPressed: state.isValid && !state.isSubmitting
+                          ? onSubmit
+                          : null,
+                      child: Text(
+                        state.isSubmitting ? 'Updating...' : 'Update Password',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton.icon(
+                    onPressed: () => Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    ),
+                    icon: const Icon(LucideIcons.arrowLeft, size: 16),
+                    label: const Text('Back to Sign In'),
+                  ),
+                ],
               ),
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _PasswordField extends StatelessWidget {
-  const _PasswordField({required this.label, required this.hint, required this.controller, required this.obscureText, required this.onChanged, required this.onToggle, required this.validator});
+  const _PasswordField({
+    required this.label,
+    required this.hint,
+    required this.controller,
+    required this.obscureText,
+    required this.onChanged,
+    required this.onToggle,
+    required this.validator,
+  });
   final String label;
   final String hint;
   final TextEditingController controller;
@@ -135,9 +275,25 @@ class _PasswordField extends StatelessWidget {
   final FormFieldValidator<String> validator;
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 8),
-        TextFormField(controller: controller, obscureText: obscureText, onChanged: onChanged, validator: validator, decoration: InputDecoration(prefixIcon: const Icon(LucideIcons.lock), suffixIcon: IconButton(onPressed: onToggle, icon: Icon(obscureText ? LucideIcons.eye : LucideIcons.eyeOff)), hintText: hint)),
-      ]);
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: Theme.of(context).textTheme.labelLarge),
+      const SizedBox(height: 8),
+      TextFormField(
+        controller: controller,
+        obscureText: obscureText,
+        onChanged: onChanged,
+        validator: validator,
+        decoration: InputDecoration(
+          prefixIcon: const Icon(LucideIcons.lock),
+          suffixIcon: IconButton(
+            onPressed: onToggle,
+            icon: Icon(obscureText ? LucideIcons.eye : LucideIcons.eyeOff),
+          ),
+          hintText: hint,
+        ),
+      ),
+    ],
+  );
 }

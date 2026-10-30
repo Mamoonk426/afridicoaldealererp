@@ -66,15 +66,15 @@ void main() {
       fakeService = FakeFreightExpenseService();
     });
 
-    Widget createSubject({
-      WeightMt? loadingWeight,
-      WeightMt? deliveredWeight,
-    }) {
+    Widget createSubject({WeightMt? loadingWeight, WeightMt? deliveredWeight}) {
       return ProviderScope(
         overrides: [
           expenseServiceProvider.overrideWithValue(fakeService),
-          ownedAccountsStreamProvider.overrideWith((ref) => Stream.value([testAccount])),
-          accountBalanceProvider(accountId).overrideWith((ref) => Stream.value(testBalance)),
+          ownedAccountsStreamProvider.overrideWith(
+            (ref) => Stream.value([testAccount]),
+          ),
+          accountBalanceProvider(accountId)
+              .overrideWith((ref) => Stream.value(testBalance)),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
@@ -93,43 +93,63 @@ void main() {
       );
     }
 
-    testWidgets('renders dialog header, truck context, and AC-04 invariant notice', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 900));
-      await tester.pumpWidget(createSubject());
-      await tester.pumpAndSettle();
+    testWidgets(
+      'renders dialog header, truck context, and AC-04 invariant notice',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(800, 900));
+        await tester.pumpWidget(createSubject());
+        await tester.pumpAndSettle();
 
-      expect(find.text('Pay Transport Freight'), findsOneWidget);
-      expect(find.text('Deal D-DSK-000001 • Direct Landed Cost (CT-065)'), findsOneWidget);
-      expect(find.textContaining('Truck: TK-7744'), findsOneWidget);
-      expect(find.textContaining('Driver: Gul Muhammad'), findsOneWidget);
-      expect(find.textContaining('AC-04 / FN-12 Invariant:'), findsOneWidget);
-    });
+        expect(find.text('Pay Transport Freight'), findsOneWidget);
+        expect(
+          find.text('Deal D-DSK-000001 • Direct Landed Cost (CT-065)'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Truck: TK-7744'), findsOneWidget);
+        expect(find.textContaining('Driver: Gul Muhammad'), findsOneWidget);
+        expect(find.textContaining('AC-04 / FN-12 Invariant:'), findsOneWidget);
+      },
+    );
 
-    testWidgets('dynamic rate per MT calculation automatically updates total freight', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 900));
-      await tester.pumpWidget(createSubject(
-        loadingWeight: WeightMt.fromMt(30.0),
-        deliveredWeight: WeightMt.fromMt(29.5),
-      ));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'dynamic rate per MT calculation automatically updates total freight',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(800, 900));
+        await tester.pumpWidget(
+          createSubject(
+            loadingWeight: WeightMt.fromMt(30.0),
+            deliveredWeight: WeightMt.fromMt(29.5),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // Enter freight rate: Rs 2,500 / MT
-      final rateField = find.widgetWithText(TextFormField, 'Freight Rate (Rs / MT) *');
-      expect(rateField, findsOneWidget);
+        // Enter freight rate: Rs 2,500 / MT
+        final rateField = find.widgetWithText(
+          TextFormField,
+          'Freight Rate (Rs / MT) *',
+        );
+        expect(rateField, findsOneWidget);
 
-      await tester.enterText(rateField, '2500');
-      await tester.pumpAndSettle();
+        await tester.enterText(rateField, '2500');
+        await tester.pumpAndSettle();
 
-      // Delivered weight is 29.5 MT -> 2500 * 29.5 = 73,750
-      expect(find.text(PkrAmount.fromRupees(73750).formatPkr()), findsOneWidget);
+        // Delivered weight is 29.5 MT -> 2500 * 29.5 = 73,750
+        expect(
+          find.text(PkrAmount.fromRupees(73750).formatPkr()),
+          findsOneWidget,
+        );
 
-      // Tap loading weight chip (30.0 MT)
-      await tester.tap(find.textContaining('Loading (30.000 MT)'));
-      await tester.pumpAndSettle();
+        // Tap loading weight chip (30.0 MT)
+        await tester.tap(find.textContaining('Loading (30.000 MT)'));
+        await tester.pumpAndSettle();
 
-      // 2500 * 30.0 = 75,000
-      expect(find.text(PkrAmount.fromRupees(75000).formatPkr()), findsOneWidget);
-    });
+        // 2500 * 30.0 = 75,000
+        expect(
+          find.text(PkrAmount.fromRupees(75000).formatPkr()),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('switches to Lumpsum mode and updates amount', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 900));
@@ -140,49 +160,73 @@ void main() {
       await tester.tap(find.text('Lumpsum Amount'));
       await tester.pumpAndSettle();
 
-      final lumpsumField = find.widgetWithText(TextFormField, 'Total Freight Amount (Rs) *');
+      final lumpsumField = find.widgetWithText(
+        TextFormField,
+        'Total Freight Amount (Rs) *',
+      );
       expect(lumpsumField, findsOneWidget);
 
       await tester.enterText(lumpsumField, '68000');
       await tester.pumpAndSettle();
 
-      expect(find.text(PkrAmount.fromRupees(68000).formatPkr()), findsOneWidget);
+      expect(
+        find.text(PkrAmount.fromRupees(68000).formatPkr()),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('submits valid transport freight payment draft with bilty details', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 900));
-      await tester.pumpWidget(createSubject());
-      await tester.pumpAndSettle();
+    testWidgets(
+      'submits valid transport freight payment draft with bilty details',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(800, 900));
+        await tester.pumpWidget(createSubject());
+        await tester.pumpAndSettle();
 
-      // Enter rate
-      final rateField = find.widgetWithText(TextFormField, 'Freight Rate (Rs / MT) *');
-      await tester.enterText(rateField, '2000');
+        // Enter rate
+        final rateField = find.widgetWithText(
+          TextFormField,
+          'Freight Rate (Rs / MT) *',
+        );
+        await tester.enterText(rateField, '2000');
 
-      // Select account
-      await tester.tap(find.byType(DropdownButtonFormField<AccountId>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Meezan Bank Main (Bank)').last);
-      await tester.pumpAndSettle();
+        // Select account
+        await tester.tap(find.byType(DropdownButtonFormField<AccountId>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Meezan Bank Main (Bank)').last);
+        await tester.pumpAndSettle();
 
-      // Enter bilty #
-      final biltyField = find.widgetWithText(TextFormField, 'Bilty / LR # (Optional)');
-      await tester.enterText(biltyField, 'BL-7701');
+        // Enter bilty #
+        final biltyField = find.widgetWithText(
+          TextFormField,
+          'Bilty / LR # (Optional)',
+        );
+        await tester.enterText(biltyField, 'BL-7701');
 
-      // Enter transporter
-      final transporterField = find.widgetWithText(TextFormField, 'Transporter / Company (Optional)');
-      await tester.enterText(transporterField, 'Bolan Express');
-      await tester.pumpAndSettle();
+        // Enter transporter
+        final transporterField = find.widgetWithText(
+          TextFormField,
+          'Transporter / Company (Optional)',
+        );
+        await tester.enterText(transporterField, 'Bolan Express');
+        await tester.pumpAndSettle();
 
-      // Submit
-      await tester.tap(find.text('Post Freight Payment'));
-      await tester.pumpAndSettle();
+        // Submit
+        await tester.tap(find.text('Post Freight Payment'));
+        await tester.pumpAndSettle();
 
-      expect(fakeService.capturedDraft, isNotNull);
-      expect(fakeService.capturedDraft!.dealId, equals(dealId));
-      expect(fakeService.capturedDraft!.accountId, equals(accountId));
-      expect(fakeService.capturedDraft!.biltyNumber, equals('BL-7701'));
-      expect(fakeService.capturedDraft!.transporterName, equals('Bolan Express'));
-      expect(fakeService.capturedDraft!.amount, equals(PkrAmount.fromRupees(59000))); // 2000 * 29.5 MT
-    });
+        expect(fakeService.capturedDraft, isNotNull);
+        expect(fakeService.capturedDraft!.dealId, equals(dealId));
+        expect(fakeService.capturedDraft!.accountId, equals(accountId));
+        expect(fakeService.capturedDraft!.biltyNumber, equals('BL-7701'));
+        expect(
+          fakeService.capturedDraft!.transporterName,
+          equals('Bolan Express'),
+        );
+        expect(
+          fakeService.capturedDraft!.amount,
+          equals(PkrAmount.fromRupees(59000)),
+        ); // 2000 * 29.5 MT
+      },
+    );
   });
 }

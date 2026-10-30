@@ -23,14 +23,17 @@ void main() {
       expect(await pinService.hasEnrolledPin(), isFalse);
     });
 
-    test('savePin rejects inputs that are not exactly 6 digits (CT-014)', () async {
-      expect(() => pinService.savePin(''), throwsArgumentError);
-      expect(() => pinService.savePin('12345'), throwsArgumentError);
-      expect(() => pinService.savePin('1234567'), throwsArgumentError);
-      expect(() => pinService.savePin('12345a'), throwsArgumentError);
-      expect(() => pinService.savePin('abcdef'), throwsArgumentError);
-      expect(() => pinService.savePin('12 456'), throwsArgumentError);
-    });
+    test(
+      'savePin rejects inputs that are not exactly 6 digits (CT-014)',
+      () async {
+        expect(() => pinService.savePin(''), throwsArgumentError);
+        expect(() => pinService.savePin('12345'), throwsArgumentError);
+        expect(() => pinService.savePin('1234567'), throwsArgumentError);
+        expect(() => pinService.savePin('12345a'), throwsArgumentError);
+        expect(() => pinService.savePin('abcdef'), throwsArgumentError);
+        expect(() => pinService.savePin('12 456'), throwsArgumentError);
+      },
+    );
 
     test('savePin saves salt and hash, not plaintext PIN', () async {
       await pinService.savePin('123456');
@@ -66,18 +69,27 @@ void main() {
       expect(salt2!.length, equals(32));
     });
 
-    test('enrolled PIN is non-expiring and remains valid indefinitely (CT-014)', () async {
-      await pinService.savePin('654321');
+    test(
+      'enrolled PIN is non-expiring and remains valid indefinitely (CT-014)',
+      () async {
+        await pinService.savePin('654321');
 
-      // The storage does not contain an expiration key for the PIN itself
-      expect(inMemoryStorage.containsKey('local_pin_expires_at'), isFalse);
+        // The storage does not contain an expiration key for the PIN itself
+        expect(inMemoryStorage.containsKey('local_pin_expires_at'), isFalse);
 
-      // Verify immediately
-      expect(await pinService.verifyPin('654321'), equals(PinVerificationResult.success));
+        // Verify immediately
+        expect(
+          await pinService.verifyPin('654321'),
+          equals(PinVerificationResult.success),
+        );
 
-      // Re-verify after simulated arbitrary time duration
-      expect(await pinService.verifyPin('654321'), equals(PinVerificationResult.success));
-    });
+        // Re-verify after simulated arbitrary time duration
+        expect(
+          await pinService.verifyPin('654321'),
+          equals(PinVerificationResult.success),
+        );
+      },
+    );
 
     test('PIN storage never contains remote session tokens or authorization headers (CT-014)', () async {
       await pinService.savePin('842109');
@@ -98,13 +110,16 @@ void main() {
       expect(await pinService.getFailedAttempts(), equals(0));
     });
 
-    test('verifyPin rejects incorrect PIN and increments failed attempts', () async {
-      await pinService.savePin('842109');
+    test(
+      'verifyPin rejects incorrect PIN and increments failed attempts',
+      () async {
+        await pinService.savePin('842109');
 
-      final result = await pinService.verifyPin('111111');
-      expect(result, equals(PinVerificationResult.incorrect));
-      expect(await pinService.getFailedAttempts(), equals(1));
-    });
+        final result = await pinService.verifyPin('111111');
+        expect(result, equals(PinVerificationResult.incorrect));
+        expect(await pinService.getFailedAttempts(), equals(1));
+      },
+    );
 
     test('verifyPin locks out after 5 consecutive failed attempts', () async {
       await pinService.savePin('842109');
@@ -129,22 +144,27 @@ void main() {
       expect(remaining.inMinutes, inInclusiveRange(9, 10));
     });
 
-    test('lockout automatically clears after 10-minute window expires', () async {
-      await pinService.savePin('842109');
+    test(
+      'lockout automatically clears after 10-minute window expires',
+      () async {
+        await pinService.savePin('842109');
 
-      // Set lockout to 1 second in the past
-      final expired = DateTime.now().subtract(const Duration(seconds: 1)).toIso8601String();
-      inMemoryStorage['local_pin_lockout_until'] = expired;
-      inMemoryStorage['local_pin_failed_attempts'] = '5';
+        // Set lockout to 1 second in the past
+        final expired = DateTime.now()
+            .subtract(const Duration(seconds: 1))
+            .toIso8601String();
+        inMemoryStorage['local_pin_lockout_until'] = expired;
+        inMemoryStorage['local_pin_failed_attempts'] = '5';
 
-      // Remaining lockout should be 0
-      expect(await pinService.getRemainingLockout(), equals(Duration.zero));
+        // Remaining lockout should be 0
+        expect(await pinService.getRemainingLockout(), equals(Duration.zero));
 
-      // Entering the correct PIN now succeeds and resets attempts
-      final result = await pinService.verifyPin('842109');
-      expect(result, equals(PinVerificationResult.success));
-      expect(await pinService.getFailedAttempts(), equals(0));
-    });
+        // Entering the correct PIN now succeeds and resets attempts
+        final result = await pinService.verifyPin('842109');
+        expect(result, equals(PinVerificationResult.success));
+        expect(await pinService.getFailedAttempts(), equals(0));
+      },
+    );
 
     test('clearPin deletes all stored PIN credentials', () async {
       await pinService.savePin('123456');
@@ -155,21 +175,24 @@ void main() {
       expect(await pinService.getFailedAttempts(), equals(0));
     });
 
-    test('handles PlatformException (-34018) seamlessly via fallback', () async {
-      final failingService = PinStorageService(
-        storage: _FailingSecureStorage(),
-      );
+    test(
+      'handles PlatformException (-34018) seamlessly via fallback',
+      () async {
+        final failingService = PinStorageService(
+          storage: _FailingSecureStorage(),
+        );
 
-      // savePin must not throw even if native keychain throws -34018
-      await failingService.savePin('456789');
-      expect(await failingService.hasEnrolledPin(), isTrue);
+        // savePin must not throw even if native keychain throws -34018
+        await failingService.savePin('456789');
+        expect(await failingService.hasEnrolledPin(), isTrue);
 
-      final verifyResult = await failingService.verifyPin('456789');
-      expect(verifyResult, equals(PinVerificationResult.success));
+        final verifyResult = await failingService.verifyPin('456789');
+        expect(verifyResult, equals(PinVerificationResult.success));
 
-      final wrongResult = await failingService.verifyPin('111111');
-      expect(wrongResult, equals(PinVerificationResult.incorrect));
-    });
+        final wrongResult = await failingService.verifyPin('111111');
+        expect(wrongResult, equals(PinVerificationResult.incorrect));
+      },
+    );
   });
 }
 

@@ -49,7 +49,8 @@ class AddDirectExpenseDialog extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<AddDirectExpenseDialog> createState() => _AddDirectExpenseDialogState();
+  ConsumerState<AddDirectExpenseDialog> createState() =>
+      _AddDirectExpenseDialogState();
 }
 
 class _LineItemEntry {
@@ -57,8 +58,8 @@ class _LineItemEntry {
     this.category = ExpenseCategory.freight,
     String initialAmount = '',
     String initialNotes = '',
-  })  : amountController = TextEditingController(text: initialAmount),
-        notesController = TextEditingController(text: initialNotes);
+  }) : amountController = TextEditingController(text: initialAmount),
+       notesController = TextEditingController(text: initialNotes);
 
   ExpenseCategory category;
   final TextEditingController amountController;
@@ -77,7 +78,8 @@ class _LineItemEntry {
   }
 }
 
-class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog> {
+class _AddDirectExpenseDialogState
+    extends ConsumerState<AddDirectExpenseDialog> {
   final _formKey = GlobalKey<FormState>();
 
   AccountId? _selectedAccountId;
@@ -94,9 +96,7 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
     _selectedAccountId = widget.preselectedAccountId;
     _expenseDate = BusinessDate.today();
     _descriptionController = TextEditingController();
-    _lines = [
-      _LineItemEntry(category: ExpenseCategory.freight),
-    ];
+    _lines = [_LineItemEntry(category: ExpenseCategory.freight)];
   }
 
   @override
@@ -148,7 +148,10 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
       final line = _lines[i];
       final amount = line.parsedAmount;
       if (amount == null || !amount.isPositive) {
-        setState(() => _errorMessage = 'Line #${i + 1} must have an amount greater than zero.');
+        setState(
+          () => _errorMessage =
+              'Line #${i + 1} must have an amount greater than zero.',
+        );
         return;
       }
       lineDrafts.add(
@@ -156,7 +159,9 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
           category: line.category,
           amount: amount,
           dealId: widget.dealId,
-          notes: line.notesController.text.trim().isEmpty ? null : line.notesController.text.trim(),
+          notes: line.notesController.text.trim().isEmpty
+              ? null
+              : line.notesController.text.trim(),
         ),
       );
     }
@@ -167,14 +172,15 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
       final draft = ExpenseVoucherDraft(
         accountId: _selectedAccountId!,
         expenseDate: _expenseDate,
-        description: _descriptionController.text.trim().isEmpty ? null : _descriptionController.text.trim(),
+        description: _descriptionController.text.trim().isEmpty
+            ? null
+            : _descriptionController.text.trim(),
         lines: lineDrafts,
       );
 
-      final voucher = await ref.read(expenseServiceProvider).postDirectExpenseVoucher(
-            draft: draft,
-            dealId: widget.dealId,
-          );
+      final voucher = await ref
+          .read(expenseServiceProvider)
+          .postDirectExpenseVoucher(draft: draft, dealId: widget.dealId);
 
       if (mounted) {
         Navigator.of(context).pop(voucher);
@@ -210,7 +216,9 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
     final accountsAsync = ref.watch(ownedAccountsStreamProvider);
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ErpRadii.card)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ErpRadii.card),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 780, maxHeight: 820),
         child: Padding(
@@ -229,7 +237,11 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
                         color: ErpColors.amber.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(LucideIcons.truck, color: ErpColors.amberDark, size: 22),
+                      child: const Icon(
+                        LucideIcons.truck,
+                        color: ErpColors.amberDark,
+                        size: 22,
+                      ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -238,12 +250,19 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
                         children: [
                           Text(
                             'Add Direct Landed Cost (${widget.dealNumber})',
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           const Text(
                             'Itemized freight, loading, and landed charges tied to this deal (CT-051).',
-                            style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: ErpColors.muted,
+                            ),
                           ),
                         ],
                       ),
@@ -262,16 +281,26 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
                     decoration: BoxDecoration(
                       color: ErpColors.error.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(ErpRadii.control),
-                      border: Border.all(color: ErpColors.error.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: ErpColors.error.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(LucideIcons.alertCircle, color: ErpColors.error, size: 18),
+                        const Icon(
+                          LucideIcons.alertCircle,
+                          color: ErpColors.error,
+                          size: 18,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             _errorMessage!,
-                            style: const TextStyle(color: ErpColors.error, fontSize: 13, fontWeight: FontWeight.w500),
+                            style: const TextStyle(
+                              color: ErpColors.error,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],
@@ -289,9 +318,14 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
                         // Paying Account
                         accountsAsync.when(
                           loading: () => const LinearProgressIndicator(),
-                          error: (e, _) => Text('Error loading accounts: $e', style: const TextStyle(color: ErpColors.error)),
+                          error: (e, _) => Text(
+                            'Error loading accounts: $e',
+                            style: const TextStyle(color: ErpColors.error),
+                          ),
                           data: (accounts) {
-                            final activeAccounts = accounts.where((a) => !a.isArchived).toList();
+                            final activeAccounts = accounts
+                                .where((a) => !a.isArchived)
+                                .toList();
                             return _buildAccountField(activeAccounts);
                           },
                         ),
@@ -309,7 +343,10 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
                                 decoration: const InputDecoration(
                                   labelText: 'Voucher Memo (Optional)',
                                   hintText: 'e.g. Primary transport batch',
-                                  prefixIcon: Icon(LucideIcons.fileText, size: 18),
+                                  prefixIcon: Icon(
+                                    LucideIcons.fileText,
+                                    size: 18,
+                                  ),
                                 ),
                               ),
                             ),
@@ -323,7 +360,11 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
                           children: [
                             const Text(
                               'Itemized Cost Lines',
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: ErpColors.charcoal,
+                              ),
                             ),
                             TextButton.icon(
                               onPressed: _addLine,
@@ -339,7 +380,8 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           itemCount: _lines.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
                           itemBuilder: (ctx, index) => _buildLineCard(index),
                         ),
                       ],
@@ -361,10 +403,20 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Total Direct Expense:', style: TextStyle(fontSize: 12, color: ErpColors.muted)),
+                        const Text(
+                          'Total Direct Expense:',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: ErpColors.muted,
+                          ),
+                        ),
                         Text(
                           _totalAmount.formatPkr(),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ErpColors.navy),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: ErpColors.navy,
+                          ),
                         ),
                       ],
                     ),
@@ -373,19 +425,35 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
                       runSpacing: 8,
                       children: [
                         TextButton(
-                          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+                          onPressed: _isSubmitting
+                              ? null
+                              : () => Navigator.of(context).pop(),
                           child: const Text('Cancel'),
                         ),
                         ElevatedButton.icon(
                           onPressed: _isSubmitting ? null : _handleSubmit,
                           icon: _isSubmitting
-                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
                               : const Icon(LucideIcons.check, size: 16),
-                          label: Text(_isSubmitting ? 'Posting...' : 'Post Direct Expense'),
+                          label: Text(
+                            _isSubmitting
+                                ? 'Posting...'
+                                : 'Post Direct Expense',
+                          ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: ErpColors.navy,
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
                           ),
                         ),
                       ],
@@ -412,7 +480,9 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
             prefixIcon: Icon(LucideIcons.wallet, size: 18),
           ),
           items: accounts.map((account) {
-            final typeLabel = account.type == OwnedAccountType.cash ? 'Cash' : 'Bank';
+            final typeLabel = account.type == OwnedAccountType.cash
+                ? 'Cash'
+                : 'Bank';
             return DropdownMenuItem(
               value: account.id,
               child: Text(
@@ -424,19 +494,32 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
           onChanged: (val) {
             setState(() => _selectedAccountId = val);
           },
-          validator: (val) => val == null ? 'Please select a paying account' : null,
+          validator: (val) =>
+              val == null ? 'Please select a paying account' : null,
         ),
         if (_selectedAccountId != null) ...[
           const SizedBox(height: 6),
           Consumer(
             builder: (context, ref, _) {
-              final balAsync = ref.watch(accountBalanceProvider(_selectedAccountId!));
+              final balAsync = ref.watch(
+                accountBalanceProvider(_selectedAccountId!),
+              );
               return balAsync.when(
-                loading: () => const Text('Checking balance...', style: TextStyle(fontSize: 12, color: ErpColors.muted)),
-                error: (e, _) => Text('Balance error: $e', style: const TextStyle(fontSize: 12, color: ErpColors.error)),
+                loading: () => const Text(
+                  'Checking balance...',
+                  style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                ),
+                error: (e, _) => Text(
+                  'Balance error: $e',
+                  style: const TextStyle(fontSize: 12, color: ErpColors.error),
+                ),
                 data: (bal) => Text(
                   'Available balance: ${bal.currentBalance.formatPkr()}',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.navy),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: ErpColors.navy,
+                  ),
                 ),
               );
             },
@@ -464,14 +547,19 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
           labelText: 'Expense Effective Date *',
           prefixIcon: Icon(LucideIcons.calendar, size: 18),
         ),
-        child: Text(_expenseDate.toIsoDate(), style: const TextStyle(fontSize: 14)),
+        child: Text(
+          _expenseDate.toIsoDate(),
+          style: const TextStyle(fontSize: 14),
+        ),
       ),
     );
   }
 
   Widget _buildLineCard(int index) {
     final entry = _lines[index];
-    final directCategories = ExpenseCategory.values.where((c) => c.isDirectLandedCost).toList();
+    final directCategories = ExpenseCategory.values
+        .where((c) => c.isDirectLandedCost)
+        .toList();
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -491,12 +579,19 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
               isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Category *',
-                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
               ),
               items: directCategories.map((cat) {
                 return DropdownMenuItem(
                   value: cat,
-                  child: Text(cat.displayName, style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
+                  child: Text(
+                    cat.displayName,
+                    style: const TextStyle(fontSize: 13),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 );
               }).toList(),
               onChanged: (cat) {
@@ -511,11 +606,16 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
             flex: 3,
             child: TextFormField(
               controller: entry.amountController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: const InputDecoration(
                 labelText: 'Amount (PKR) *',
                 hintText: 'e.g. 50,000',
-                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
               ),
               onChanged: (_) => setState(() {}),
               validator: (val) {
@@ -536,7 +636,10 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
               decoration: const InputDecoration(
                 labelText: 'Remarks / Slip # (Optional)',
                 hintText: 'e.g. Bilty #8102',
-                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
               ),
             ),
           ),
@@ -545,7 +648,11 @@ class _AddDirectExpenseDialogState extends ConsumerState<AddDirectExpenseDialog>
           if (_lines.length > 1) ...[
             const SizedBox(width: 4),
             IconButton(
-              icon: const Icon(LucideIcons.trash2, size: 16, color: ErpColors.error),
+              icon: const Icon(
+                LucideIcons.trash2,
+                size: 16,
+                color: ErpColors.error,
+              ),
               tooltip: 'Remove Line',
               onPressed: () => _removeLine(index),
             ),

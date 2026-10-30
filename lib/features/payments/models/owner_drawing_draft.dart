@@ -46,10 +46,5 @@ class OwnerDrawingDraft {
           notes == other.notes;
 
   @override
-  int get hashCode => Object.hash(
-        accountId,
-        amount,
-        drawingDate,
-        notes,
-      );
+  int get hashCode => Object.hash(accountId, amount, drawingDate, notes);
 }

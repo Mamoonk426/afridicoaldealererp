@@ -35,13 +35,23 @@ void main() {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       uuidService = const UuidService();
       uow = UnitOfWork(db: db, uuidService: uuidService);
-      deliveryService = DeliveryService(db: db, unitOfWork: uow, uuidService: uuidService);
-      dealService = DealService(database: db, uuidService: uuidService, unitOfWork: uow);
+      deliveryService = DeliveryService(
+        db: db,
+        unitOfWork: uow,
+        uuidService: uuidService,
+      );
+      dealService = DealService(
+        database: db,
+        uuidService: uuidService,
+        unitOfWork: uow,
+      );
       projections = ProjectionsService(db);
 
       final now = DateTime(2026, 10, 1);
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierPartyId.value,
               dealerId: 'dealer-1',
@@ -53,7 +63,9 @@ void main() {
             ),
           );
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerPartyId.value,
               dealerId: 'dealer-1',
@@ -65,7 +77,9 @@ void main() {
             ),
           );
 
-      await db.into(db.trucks).insert(
+      await db
+          .into(db.trucks)
+          .insert(
             TrucksCompanion.insert(
               id: truckId.value,
               plateNumber: 'TK-7788',
@@ -73,7 +87,9 @@ void main() {
             ),
           );
 
-      await db.into(db.drivers).insert(
+      await db
+          .into(db.drivers)
+          .insert(
             DriversCompanion.insert(
               id: driverId.value,
               name: 'Ghulam Rasool',
@@ -94,28 +110,33 @@ void main() {
       expect(() => invalidWeight.validate(), throwsA(isA<ValidationFailure>()));
     });
 
-    test('rejects delivery confirmation for an uncommitted draft deal', () async {
-      final deal = await dealService.createDraftDeal(
-        devicePrefix: 'DSK',
-        localSequence: 1,
-        dealNumber: 'D-DSK-000001',
-      );
+    test(
+      'rejects delivery confirmation for an uncommitted draft deal',
+      () async {
+        final deal = await dealService.createDraftDeal(
+          devicePrefix: 'DSK',
+          localSequence: 1,
+          dealNumber: 'D-DSK-000001',
+        );
 
-      final draft = DeliveryDraft(
-        dealId: deal.id,
-        deliveredWeight: WeightMt.fromMt(35.0),
-        deliveryDate: const BusinessDate(2026, 10, 15),
-      );
+        final draft = DeliveryDraft(
+          dealId: deal.id,
+          deliveredWeight: WeightMt.fromMt(35.0),
+          deliveryDate: const BusinessDate(2026, 10, 15),
+        );
 
-      expect(
-        () => deliveryService.confirmDelivery(draft: draft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Cannot confirm delivery for an unposted draft deal'),
-        )),
-      );
-    });
+        expect(
+          () => deliveryService.confirmDelivery(draft: draft),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('Cannot confirm delivery for an unposted draft deal'),
+            ),
+          ),
+        );
+      },
+    );
 
     test('confirms physical delivery and automatically detects transit shortage against loading weight', () async {
       // 1. Create deal and confirm purchase for 40 MT
@@ -174,7 +195,9 @@ void main() {
 
       // 6. Verify Outbox sync event deal.delivery_confirmed was written atomically
       final outboxEntries = await db.select(db.syncOutbox).get();
-      final deliveryEvent = outboxEntries.firstWhere((e) => e.eventType == 'deal.delivery_confirmed');
+      final deliveryEvent = outboxEntries.firstWhere(
+        (e) => e.eventType == 'deal.delivery_confirmed',
+      );
       expect(deliveryEvent.aggregateId, deal.id.value.toLowerCase());
       expect(deliveryEvent.payloadJson, contains('RCV-99120'));
       expect(deliveryEvent.payloadJson, contains('38800'));
@@ -270,7 +293,9 @@ void main() {
 
       // Count journal entries before delivery confirmation
       final journalsBefore = await db.select(db.journalEntries).get();
-      final customerBalBefore = await projections.getPartyBalance(customerPartyId);
+      final customerBalBefore = await projections.getPartyBalance(
+        customerPartyId,
+      );
 
       // 2. Confirm delivery with 1 MT shortage
       await deliveryService.confirmDelivery(
@@ -285,8 +310,13 @@ void main() {
       final journalsAfter = await db.select(db.journalEntries).get();
       expect(journalsAfter.length, journalsBefore.length);
 
-      final customerBalAfter = await projections.getPartyBalance(customerPartyId);
-      expect(customerBalAfter.signedNetBalance, customerBalBefore.signedNetBalance);
+      final customerBalAfter = await projections.getPartyBalance(
+        customerPartyId,
+      );
+      expect(
+        customerBalAfter.signedNetBalance,
+        customerBalBefore.signedNetBalance,
+      );
     });
 
     group('CT-063 & CT-064: Shortage Review, Approval & Accounting Voucher', () {
@@ -322,7 +352,9 @@ void main() {
         expect(deliveryRecord.shortage.inMt, closeTo(2.0, 0.001));
         expect(deliveryRecord.requiresShortageReview, isTrue);
 
-        final supplierBalBefore = await projections.getPartyBalance(supplierPartyId);
+        final supplierBalBefore = await projections.getPartyBalance(
+          supplierPartyId,
+        );
 
         // Approve shortage (CT-063 / CT-064)
         // 2.0 MT * 35,000 PKR = 70,000 PKR = 7,000,000 paisa
@@ -333,22 +365,27 @@ void main() {
         );
 
         // Invariant: delivery status updated to shortageApproved
-        final updatedDelivery = await deliveryService.getDeliveryForDeal(deal.id);
-        expect(updatedDelivery?.status, equals(DeliveryStatus.shortageApproved));
+        final updatedDelivery = await deliveryService.getDeliveryForDeal(
+          deal.id,
+        );
+        expect(
+          updatedDelivery?.status,
+          equals(DeliveryStatus.shortageApproved),
+        );
         expect(updatedDelivery?.isShortageApproved, isTrue);
         expect(updatedDelivery?.requiresShortageReview, isFalse);
 
         // Invariant: Journal entry posted
-        final journals = await (db.select(db.journalEntries)
-              ..where((tbl) => tbl.memo.like('%Shortage recognition%')))
-            .get();
+        final journals = await (db.select(
+          db.journalEntries,
+        )..where((tbl) => tbl.memo.like('%Shortage recognition%'))).get();
         expect(journals.length, equals(1));
         final shortageJournal = journals.first;
         expect(shortageJournal.accountingDate, equals('2026-10-03'));
 
-        final lines = await (db.select(db.journalLines)
-              ..where((tbl) => tbl.entryId.equals(shortageJournal.id)))
-            .get();
+        final lines = await (db.select(
+          db.journalLines,
+        )..where((tbl) => tbl.entryId.equals(shortageJournal.id))).get();
         expect(lines.length, equals(2));
 
         // Debit: Operating expense (loss on shortage)
@@ -362,8 +399,13 @@ void main() {
         expect(creditLine.creditPaisa, equals(7000000));
 
         // Invariant: Supplier balance is STRICTLY UNCHANGED (dealer bears shortage per OP-04)
-        final supplierBalAfter = await projections.getPartyBalance(supplierPartyId);
-        expect(supplierBalAfter.signedNetBalance, equals(supplierBalBefore.signedNetBalance));
+        final supplierBalAfter = await projections.getPartyBalance(
+          supplierPartyId,
+        );
+        expect(
+          supplierBalAfter.signedNetBalance,
+          equals(supplierBalBefore.signedNetBalance),
+        );
       });
 
       test('approving shortage on finalized sale reclassifies COGS to prevent double-counting (OP-05)', () async {
@@ -403,7 +445,9 @@ void main() {
           ),
         );
 
-        final customerBalBefore = await projections.getPartyBalance(customerPartyId);
+        final customerBalBefore = await projections.getPartyBalance(
+          customerPartyId,
+        );
 
         // Approve shortage (CT-064)
         // 1.5 MT * 40,000 = 60,000 PKR = 6,000,000 paisa
@@ -412,13 +456,13 @@ void main() {
           reviewDate: const BusinessDate(2026, 10, 4),
         );
 
-        final journals = await (db.select(db.journalEntries)
-              ..where((tbl) => tbl.memo.like('%Shortage recognition%')))
-            .get();
+        final journals = await (db.select(
+          db.journalEntries,
+        )..where((tbl) => tbl.memo.like('%Shortage recognition%'))).get();
         final shortageJournal = journals.first;
-        final lines = await (db.select(db.journalLines)
-              ..where((tbl) => tbl.entryId.equals(shortageJournal.id)))
-            .get();
+        final lines = await (db.select(
+          db.journalLines,
+        )..where((tbl) => tbl.entryId.equals(shortageJournal.id))).get();
 
         // Debit: expense (shortage loss)
         final debitLine = lines.firstWhere((l) => l.debitPaisa > 0);
@@ -431,8 +475,13 @@ void main() {
         expect(creditLine.creditPaisa, equals(6000000));
 
         // Invariant: Customer ledger balance remains strictly unchanged
-        final customerBalAfter = await projections.getPartyBalance(customerPartyId);
-        expect(customerBalAfter.signedNetBalance, equals(customerBalBefore.signedNetBalance));
+        final customerBalAfter = await projections.getPartyBalance(
+          customerPartyId,
+        );
+        expect(
+          customerBalAfter.signedNetBalance,
+          equals(customerBalBefore.signedNetBalance),
+        );
 
         // Invariant: P&L reports recognizedShortageLoss and non-duplicated COGS
         final pnl = await projections.getBusinessProfitAndLoss(
@@ -441,44 +490,50 @@ void main() {
         );
         expect(pnl.recognizedShortageLoss.paisa, equals(6000000));
         // Total costs = COGS (reduced by 60k) + Shortage Loss (60k) = original 1,600,000
-        expect(pnl.totalCogs.paisa + pnl.recognizedShortageLoss.paisa, equals(160000000));
-      });
-
-      test('rejects approval on delivery with zero shortage variance', () async {
-        final deal = await dealService.createDraftDeal(
-          devicePrefix: 'DSK',
-          localSequence: 203,
-          dealNumber: 'D-DSK-000203',
-        );
-        await dealService.recordPurchase(
-          dealId: deal.id,
-          supplierPartyId: supplierPartyId,
-          truckId: truckId,
-          driverId: driverId,
-          purchaseDate: const BusinessDate(2026, 10, 1),
-          purchasedWeight: WeightMt.fromMt(30.0),
-          ratePaisaPerMt: 3000000,
-          mineName: 'Pit Zero',
-          isDraft: true,
-        );
-        await dealService.confirmPurchasePosting(dealId: deal.id);
-
-        final deliveryRecord = await deliveryService.confirmDelivery(
-          draft: DeliveryDraft(
-            dealId: deal.id,
-            deliveredWeight: WeightMt.fromMt(30.0), // Zero shortage
-            deliveryDate: const BusinessDate(2026, 10, 2),
-          ),
-        );
-
         expect(
-          () => deliveryService.approveShortage(
-            deliveryId: deliveryRecord.id,
-            reviewDate: const BusinessDate(2026, 10, 3),
-          ),
-          throwsA(isA<ValidationFailure>()),
+          pnl.totalCogs.paisa + pnl.recognizedShortageLoss.paisa,
+          equals(160000000),
         );
       });
+
+      test(
+        'rejects approval on delivery with zero shortage variance',
+        () async {
+          final deal = await dealService.createDraftDeal(
+            devicePrefix: 'DSK',
+            localSequence: 203,
+            dealNumber: 'D-DSK-000203',
+          );
+          await dealService.recordPurchase(
+            dealId: deal.id,
+            supplierPartyId: supplierPartyId,
+            truckId: truckId,
+            driverId: driverId,
+            purchaseDate: const BusinessDate(2026, 10, 1),
+            purchasedWeight: WeightMt.fromMt(30.0),
+            ratePaisaPerMt: 3000000,
+            mineName: 'Pit Zero',
+            isDraft: true,
+          );
+          await dealService.confirmPurchasePosting(dealId: deal.id);
+
+          final deliveryRecord = await deliveryService.confirmDelivery(
+            draft: DeliveryDraft(
+              dealId: deal.id,
+              deliveredWeight: WeightMt.fromMt(30.0), // Zero shortage
+              deliveryDate: const BusinessDate(2026, 10, 2),
+            ),
+          );
+
+          expect(
+            () => deliveryService.approveShortage(
+              deliveryId: deliveryRecord.id,
+              reviewDate: const BusinessDate(2026, 10, 3),
+            ),
+            throwsA(isA<ValidationFailure>()),
+          );
+        },
+      );
 
       test('rejects duplicate shortage approval', () async {
         final deal = await dealService.createDraftDeal(

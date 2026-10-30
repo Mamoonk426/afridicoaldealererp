@@ -67,7 +67,9 @@ void main() {
   Widget createSubject() {
     return ProviderScope(
       overrides: [
-        purchaseReportServiceProvider.overrideWithValue(FakePurchaseReportService()),
+        purchaseReportServiceProvider.overrideWithValue(
+          FakePurchaseReportService(),
+        ),
         purchaseReportStreamProvider.overrideWith((ref, filter) {
           var items = [testItem1, testItem2];
 
@@ -80,7 +82,9 @@ void main() {
           }
 
           if (filter.searchQuery != null && filter.searchQuery!.isNotEmpty) {
-            items = items.where((i) => i.dealNumber.contains(filter.searchQuery!)).toList();
+            items = items
+                .where((i) => i.dealNumber.contains(filter.searchQuery!))
+                .toList();
           }
 
           return Stream.value((
@@ -91,66 +95,70 @@ void main() {
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(
-          body: PurchaseReportScreen(),
-        ),
+        home: const Scaffold(body: PurchaseReportScreen()),
       ),
     );
   }
 
-  testWidgets('renders screen header, guidance banner, and KPI summary metrics (CT-068)', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'renders screen header, guidance banner, and KPI summary metrics (CT-068)',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(createSubject());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
 
-    expect(find.text('Coal Purchase Report (CT-068)'), findsOneWidget);
-    expect(find.textContaining('DT-02 & CT-068 Invariants'), findsOneWidget);
+      expect(find.text('Coal Purchase Report (CT-068)'), findsOneWidget);
+      expect(find.textContaining('DT-02 & CT-068 Invariants'), findsOneWidget);
 
-    // KPI Cards
-    expect(find.text('TOTAL PURCHASES'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
-    expect(find.text('PURCHASED WEIGHT'), findsOneWidget);
-    expect(find.text('70.000 MT'), findsOneWidget);
-    expect(find.text('PURCHASE COST'), findsOneWidget);
-    expect(find.text('TOTAL LANDED COST'), findsOneWidget);
+      // KPI Cards
+      expect(find.text('TOTAL PURCHASES'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('PURCHASED WEIGHT'), findsOneWidget);
+      expect(find.text('70.000 MT'), findsOneWidget);
+      expect(find.text('PURCHASE COST'), findsOneWidget);
+      expect(find.text('TOTAL LANDED COST'), findsOneWidget);
 
-    // Items list
-    expect(find.text('D-DSK-000001'), findsOneWidget);
-    expect(find.text('D-DSK-000002'), findsOneWidget);
-    expect(find.text('COMPLETED DEAL'), findsOneWidget);
-    expect(find.text('PENDING SALE (VIRTUAL INVENTORY)'), findsOneWidget);
-    expect(find.textContaining('Degari Mine Block 2'), findsOneWidget);
-    expect(find.textContaining('Sor-Range Mine 9'), findsOneWidget);
-    expect(find.textContaining('TK-1188'), findsOneWidget);
-    expect(find.text('PAID'), findsOneWidget);
-    expect(find.text('PARTIAL'), findsOneWidget);
-  });
+      // Items list
+      expect(find.text('D-DSK-000001'), findsOneWidget);
+      expect(find.text('D-DSK-000002'), findsOneWidget);
+      expect(find.text('COMPLETED DEAL'), findsOneWidget);
+      expect(find.text('PENDING SALE (VIRTUAL INVENTORY)'), findsOneWidget);
+      expect(find.textContaining('Degari Mine Block 2'), findsOneWidget);
+      expect(find.textContaining('Sor-Range Mine 9'), findsOneWidget);
+      expect(find.textContaining('TK-1188'), findsOneWidget);
+      expect(find.text('PAID'), findsOneWidget);
+      expect(find.text('PARTIAL'), findsOneWidget);
+    },
+  );
 
-  testWidgets('filters purchases by dealStatus dropdown (pending_sale vs completed)', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'filters purchases by dealStatus dropdown (pending_sale vs completed)',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(createSubject());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
 
-    expect(find.text('D-DSK-000001'), findsOneWidget);
-    expect(find.text('D-DSK-000002'), findsOneWidget);
+      expect(find.text('D-DSK-000001'), findsOneWidget);
+      expect(find.text('D-DSK-000002'), findsOneWidget);
 
-    // Open Deal Status dropdown and select Pending Sale
-    await tester.tap(find.text('All Deals (Pending & Completed)'));
-    await tester.pumpAndSettle();
+      // Open Deal Status dropdown and select Pending Sale
+      await tester.tap(find.text('All Deals (Pending & Completed)'));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Pending Sale (Unsold Inventory)').last);
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Pending Sale (Unsold Inventory)').last);
+      await tester.pumpAndSettle();
 
-    // D-DSK-000001 is completed, so only D-DSK-000002 remains
-    expect(find.text('D-DSK-000001'), findsNothing);
-    expect(find.text('D-DSK-000002'), findsOneWidget);
-  });
+      // D-DSK-000001 is completed, so only D-DSK-000002 remains
+      expect(find.text('D-DSK-000001'), findsNothing);
+      expect(find.text('D-DSK-000002'), findsOneWidget);
+    },
+  );
 
   testWidgets('filters purchases by search bar query', (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
@@ -168,20 +176,26 @@ void main() {
     expect(find.text('D-DSK-000002'), findsNothing);
   });
 
-  testWidgets('export CSV button shows snackbar confirmation without mutations', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'export CSV button shows snackbar confirmation without mutations',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(createSubject());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
 
-    final exportBtn = find.byTooltip('Export CSV (Pure Read)');
-    expect(exportBtn, findsOneWidget);
+      final exportBtn = find.byTooltip('Export CSV (Pure Read)');
+      expect(exportBtn, findsOneWidget);
 
-    await tester.tap(exportBtn);
-    await tester.pump();
+      await tester.tap(exportBtn);
+      await tester.pump();
 
-    expect(find.textContaining('Exported 2 purchase records to CSV'), findsOneWidget);
-  });
+      expect(
+        find.textContaining('Exported 2 purchase records to CSV'),
+        findsOneWidget,
+      );
+    },
+  );
 }

@@ -3,7 +3,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide DealerProfile;
 import 'package:afridicoaldealererp/core/sync/models/cloud_sync_event.dart';
 import 'package:afridicoaldealererp/core/sync/models/sync_conflict.dart';
 import 'package:afridicoaldealererp/core/sync/providers/sync_providers.dart';
@@ -82,7 +83,9 @@ void main() {
 
     setUp(() {
       db = AppDatabase.forTesting(NativeDatabase.memory());
-      connectivity = ControllableNetworkConnectivityService(initialOnline: true);
+      connectivity = ControllableNetworkConnectivityService(
+        initialOnline: true,
+      );
       fakeDispatcher = FakeOutboxDispatcher();
       stubPullClient = StubCloudPullClient();
 
@@ -92,7 +95,9 @@ void main() {
           connectivityServiceProvider.overrideWithValue(connectivity),
           outboxDispatcherProvider.overrideWithValue(fakeDispatcher),
           cloudPullClientProvider.overrideWithValue(stubPullClient),
-          dealerProfileProvider.overrideWith(() => FakeDealerProfileNotifier(testProfile)),
+          dealerProfileProvider.overrideWith(
+            () => FakeDealerProfileNotifier(testProfile),
+          ),
         ],
       );
     });
@@ -105,7 +110,9 @@ void main() {
     test('syncSummaryStatsProvider aggregates outbox, conflicts, and dependency queue accurately', () async {
       // Seed 2 pending, 1 synced, 1 failed in outbox
       final now = DateTime.now();
-      await db.into(db.syncOutbox).insert(
+      await db
+          .into(db.syncOutbox)
+          .insert(
             SyncOutboxCompanion.insert(
               id: 'out-1',
               operationId: 'op-1',
@@ -117,7 +124,9 @@ void main() {
               createdAt: now,
             ),
           );
-      await db.into(db.syncOutbox).insert(
+      await db
+          .into(db.syncOutbox)
+          .insert(
             SyncOutboxCompanion.insert(
               id: 'out-2',
               operationId: 'op-2',
@@ -129,7 +138,9 @@ void main() {
               createdAt: now,
             ),
           );
-      await db.into(db.syncOutbox).insert(
+      await db
+          .into(db.syncOutbox)
+          .insert(
             SyncOutboxCompanion.insert(
               id: 'out-3',
               operationId: 'op-3',
@@ -142,7 +153,9 @@ void main() {
               createdAt: now,
             ),
           );
-      await db.into(db.syncOutbox).insert(
+      await db
+          .into(db.syncOutbox)
+          .insert(
             SyncOutboxCompanion.insert(
               id: 'out-4',
               operationId: 'op-4',
@@ -157,7 +170,9 @@ void main() {
           );
 
       // Seed 1 open conflict
-      await db.into(db.syncConflicts).insert(
+      await db
+          .into(db.syncConflicts)
+          .insert(
             SyncConflictsCompanion.insert(
               id: 'c-1',
               operationId: 'op-conflict-1',
@@ -169,7 +184,9 @@ void main() {
           );
 
       // Seed 1 item in dependency queue
-      await db.into(db.syncDependencyQueue).insert(
+      await db
+          .into(db.syncDependencyQueue)
+          .insert(
             SyncDependencyQueueCompanion.insert(
               id: 'dep-1',
               operationId: 'op-dep-1',
@@ -209,7 +226,10 @@ void main() {
         dependencyQueueCount: 0,
         isOnline: false,
       );
-      expect(offlineWithQueued.indicatorState, equals(SyncIndicatorState.offline));
+      expect(
+        offlineWithQueued.indicatorState,
+        equals(SyncIndicatorState.offline),
+      );
       expect(offlineWithQueued.indicatorLabel, equals('Offline (2 Queued)'));
 
       // Offline with 0 queued
@@ -234,7 +254,10 @@ void main() {
         dependencyQueueCount: 0,
         isOnline: true,
       );
-      expect(onlineConflict.indicatorState, equals(SyncIndicatorState.conflict));
+      expect(
+        onlineConflict.indicatorState,
+        equals(SyncIndicatorState.conflict),
+      );
       expect(onlineConflict.indicatorLabel, equals('2 Conflicts'));
 
       // Online with failed items
@@ -282,7 +305,9 @@ void main() {
 
       // Seed 2 pending outbox entries
       final now = DateTime.now();
-      await db.into(db.syncOutbox).insert(
+      await db
+          .into(db.syncOutbox)
+          .insert(
             SyncOutboxCompanion.insert(
               id: 'out-1',
               operationId: 'op-1',
@@ -294,7 +319,9 @@ void main() {
               createdAt: now,
             ),
           );
-      await db.into(db.syncOutbox).insert(
+      await db
+          .into(db.syncOutbox)
+          .insert(
             SyncOutboxCompanion.insert(
               id: 'out-2',
               operationId: 'op-2',
@@ -322,7 +349,9 @@ void main() {
 
     test('resolveConflict marks conflict resolved without touching financial journals (SEC-FIN-04)', () async {
       final now = DateTime.now();
-      await db.into(db.syncConflicts).insert(
+      await db
+          .into(db.syncConflicts)
+          .insert(
             SyncConflictsCompanion.insert(
               id: 'conflict-xyz',
               operationId: 'op-divergent-deal',
@@ -334,13 +363,17 @@ void main() {
           );
 
       // Check initial conflict is open
-      final before = await (db.select(db.syncConflicts)..where((tbl) => tbl.id.equals('conflict-xyz'))).getSingle();
+      final before = await (db.select(
+        db.syncConflicts,
+      )..where((tbl) => tbl.id.equals('conflict-xyz'))).getSingle();
       expect(before.status, equals('open'));
 
       final controller = container.read(manualSyncControllerProvider.notifier);
       await controller.resolveConflict('conflict-xyz');
 
-      final after = await (db.select(db.syncConflicts)..where((tbl) => tbl.id.equals('conflict-xyz'))).getSingle();
+      final after = await (db.select(
+        db.syncConflicts,
+      )..where((tbl) => tbl.id.equals('conflict-xyz'))).getSingle();
       expect(after.status, equals('resolved'));
       expect(after.resolvedAt, isNotNull);
 

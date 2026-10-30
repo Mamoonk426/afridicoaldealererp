@@ -32,32 +32,44 @@ void main() {
       );
 
       // Seed parties
-      await db.into(db.parties).insert(PartiesCompanion.insert(
-            id: supplierId.value,
-            dealerId: 'dealer-0001',
-            name: 'Balochistan Coal Mining Co',
-            normalizedName: 'balochistan coal mining co',
-            createdAt: DateTime.now(),
-            updatedAt: DateTime.now(),
-          ));
+      await db
+          .into(db.parties)
+          .insert(
+            PartiesCompanion.insert(
+              id: supplierId.value,
+              dealerId: 'dealer-0001',
+              name: 'Balochistan Coal Mining Co',
+              normalizedName: 'balochistan coal mining co',
+              createdAt: DateTime.now(),
+              updatedAt: DateTime.now(),
+            ),
+          );
 
-      await db.into(db.parties).insert(PartiesCompanion.insert(
-            id: customerId.value,
-            dealerId: 'dealer-0001',
-            name: 'Lucky Cement Industries',
-            normalizedName: 'lucky cement industries',
-            createdAt: DateTime.now(),
-            updatedAt: DateTime.now(),
-          ));
+      await db
+          .into(db.parties)
+          .insert(
+            PartiesCompanion.insert(
+              id: customerId.value,
+              dealerId: 'dealer-0001',
+              name: 'Lucky Cement Industries',
+              normalizedName: 'lucky cement industries',
+              createdAt: DateTime.now(),
+              updatedAt: DateTime.now(),
+            ),
+          );
 
-      await db.into(db.parties).insert(PartiesCompanion.insert(
-            id: secondCustomerId.value,
-            dealerId: 'dealer-0001',
-            name: 'Bestway Cement',
-            normalizedName: 'bestway cement',
-            createdAt: DateTime.now(),
-            updatedAt: DateTime.now(),
-          ));
+      await db
+          .into(db.parties)
+          .insert(
+            PartiesCompanion.insert(
+              id: secondCustomerId.value,
+              dealerId: 'dealer-0001',
+              name: 'Bestway Cement',
+              normalizedName: 'bestway cement',
+              createdAt: DateTime.now(),
+              updatedAt: DateTime.now(),
+            ),
+          );
     });
 
     tearDown(() async {
@@ -77,59 +89,67 @@ void main() {
       expect(deal.isReversed, isFalse);
     });
 
-    test('CT-029 Acceptance: draft deal and draft purchase post ZERO ledger rows', () async {
-      final deal = await dealService.createDraftDeal(
-        devicePrefix: 'DSK',
-        localSequence: 2,
-      );
+    test(
+      'CT-029 Acceptance: draft deal and draft purchase post ZERO ledger rows',
+      () async {
+        final deal = await dealService.createDraftDeal(
+          devicePrefix: 'DSK',
+          localSequence: 2,
+        );
 
-      await dealService.recordPurchase(
-        dealId: deal.id,
-        supplierPartyId: supplierId,
-        purchaseDate: BusinessDate(2026, 10, 27),
-        purchasedWeight: WeightMt.fromMt(40.5),
-        ratePaisaPerMt: 3500000, // PKR 35,000 / MT
-        isDraft: true,
-      );
-
-      // Verify zero rows in journal_entries and journal_lines
-      final journalEntries = await db.select(db.journalEntries).get();
-      final journalLines = await db.select(db.journalLines).get();
-
-      expect(journalEntries, isEmpty);
-      expect(journalLines, isEmpty);
-    });
-
-    test('one recorded purchase per deal: duplicate purchase is rejected', () async {
-      final deal = await dealService.createDraftDeal(
-        devicePrefix: 'DSK',
-        localSequence: 3,
-      );
-
-      await dealService.recordPurchase(
-        dealId: deal.id,
-        supplierPartyId: supplierId,
-        purchaseDate: BusinessDate(2026, 10, 27),
-        purchasedWeight: WeightMt.fromMt(30.0),
-        ratePaisaPerMt: 3000000,
-      );
-
-      // Attempt second purchase on same deal
-      expect(
-        () => dealService.recordPurchase(
+        await dealService.recordPurchase(
           dealId: deal.id,
           supplierPartyId: supplierId,
           purchaseDate: BusinessDate(2026, 10, 27),
-          purchasedWeight: WeightMt.fromMt(15.0),
+          purchasedWeight: WeightMt.fromMt(40.5),
+          ratePaisaPerMt: 3500000, // PKR 35,000 / MT
+          isDraft: true,
+        );
+
+        // Verify zero rows in journal_entries and journal_lines
+        final journalEntries = await db.select(db.journalEntries).get();
+        final journalLines = await db.select(db.journalLines).get();
+
+        expect(journalEntries, isEmpty);
+        expect(journalLines, isEmpty);
+      },
+    );
+
+    test(
+      'one recorded purchase per deal: duplicate purchase is rejected',
+      () async {
+        final deal = await dealService.createDraftDeal(
+          devicePrefix: 'DSK',
+          localSequence: 3,
+        );
+
+        await dealService.recordPurchase(
+          dealId: deal.id,
+          supplierPartyId: supplierId,
+          purchaseDate: BusinessDate(2026, 10, 27),
+          purchasedWeight: WeightMt.fromMt(30.0),
           ratePaisaPerMt: 3000000,
-        ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Multiple purchases per deal are strictly prohibited'),
-        )),
-      );
-    });
+        );
+
+        // Attempt second purchase on same deal
+        expect(
+          () => dealService.recordPurchase(
+            dealId: deal.id,
+            supplierPartyId: supplierId,
+            purchaseDate: BusinessDate(2026, 10, 27),
+            purchasedWeight: WeightMt.fromMt(15.0),
+            ratePaisaPerMt: 3000000,
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('Multiple purchases per deal are strictly prohibited'),
+            ),
+          ),
+        );
+      },
+    );
 
     test('CT-029 Acceptance: DL-07 no multi-customer split: second sale is rejected', () async {
       final deal = await dealService.createDraftDeal(
@@ -168,126 +188,152 @@ void main() {
           soldWeight: WeightMt.fromMt(10.0),
           ratePaisaPerMt: 4000000,
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Splitting a deal across multiple customers is strictly prohibited'),
-        )),
-      );
-    });
-
-    test('cannot record sale against Draft deal before purchase is committed', () async {
-      final deal = await dealService.createDraftDeal(
-        devicePrefix: 'DSK',
-        localSequence: 5,
-      );
-
-      expect(
-        () => dealService.recordSale(
-          dealId: deal.id,
-          customerPartyId: customerId,
-          saleDate: BusinessDate(2026, 10, 28),
-          soldWeight: WeightMt.fromMt(25.0),
-          ratePaisaPerMt: 3800000,
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains(
+              'Splitting a deal across multiple customers is strictly prohibited',
+            ),
+          ),
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Cannot record a sale against a Draft deal'),
-        )),
       );
     });
 
-    test('valid lifecycle transitions: Draft -> PendingSale -> Completed', () async {
-      final deal = await dealService.createDraftDeal(
-        devicePrefix: 'DSK',
-        localSequence: 6,
-      );
-      expect(deal.status, equals(DealStatus.draft));
-
-      // 1. Record purchase
-      await dealService.recordPurchase(
-        dealId: deal.id,
-        supplierPartyId: supplierId,
-        purchaseDate: BusinessDate(2026, 10, 27),
-        purchasedWeight: WeightMt.fromMt(35.0),
-        ratePaisaPerMt: 3100000,
-        isDraft: false,
-      );
-
-      // 2. Transition to PendingSale
-      final pendingDeal = await dealService.transitionDealStatus(
-        deal.id,
-        DealStatus.pendingSale,
-      );
-      expect(pendingDeal.status, equals(DealStatus.pendingSale));
-
-      // 3. Record finalized sale
-      await dealService.recordSale(
-        dealId: deal.id,
-        customerPartyId: customerId,
-        saleDate: BusinessDate(2026, 10, 28),
-        soldWeight: WeightMt.fromMt(35.0),
-        ratePaisaPerMt: 4200000,
-        isFinalized: true,
-      );
-
-      // 4. Transition to Completed
-      final completedDeal = await dealService.transitionDealStatus(
-        deal.id,
-        DealStatus.completed,
-      );
-      expect(completedDeal.status, equals(DealStatus.completed));
-      expect(completedDeal.closedAt, isNotNull);
-
-      // 5. Aggregate validation passes
-      final aggregate = await dealService.getDealAggregate(deal.id);
-      expect(aggregate, isNotNull);
-      expect(aggregate!.deal.status, equals(DealStatus.completed));
-      expect(aggregate.purchase, isNotNull);
-      expect(aggregate.sale, isNotNull);
-    });
-
-    group('CT-029 Acceptance: Invalid State Transitions Rejected', () {
-      test('Draft -> Completed is rejected (cannot skip PendingSale)', () async {
+    test(
+      'cannot record sale against Draft deal before purchase is committed',
+      () async {
         final deal = await dealService.createDraftDeal(
           devicePrefix: 'DSK',
-          localSequence: 7,
+          localSequence: 5,
         );
 
         expect(
-          () => dealService.transitionDealStatus(deal.id, DealStatus.completed),
-          throwsA(isA<ValidationFailure>().having(
-            (e) => e.message,
-            'message',
-            contains('Draft deals cannot skip to Completed'),
-          )),
+          () => dealService.recordSale(
+            dealId: deal.id,
+            customerPartyId: customerId,
+            saleDate: BusinessDate(2026, 10, 28),
+            soldWeight: WeightMt.fromMt(25.0),
+            ratePaisaPerMt: 3800000,
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('Cannot record a sale against a Draft deal'),
+            ),
+          ),
         );
-      });
+      },
+    );
 
-      test('PendingSale -> Draft is rejected (committed purchase cannot revert)', () async {
+    test(
+      'valid lifecycle transitions: Draft -> PendingSale -> Completed',
+      () async {
         final deal = await dealService.createDraftDeal(
           devicePrefix: 'DSK',
-          localSequence: 8,
+          localSequence: 6,
         );
+        expect(deal.status, equals(DealStatus.draft));
+
+        // 1. Record purchase
         await dealService.recordPurchase(
           dealId: deal.id,
           supplierPartyId: supplierId,
           purchaseDate: BusinessDate(2026, 10, 27),
-          purchasedWeight: WeightMt.fromMt(20.0),
-          ratePaisaPerMt: 3000000,
+          purchasedWeight: WeightMt.fromMt(35.0),
+          ratePaisaPerMt: 3100000,
+          isDraft: false,
         );
-        await dealService.transitionDealStatus(deal.id, DealStatus.pendingSale);
 
-        expect(
-          () => dealService.transitionDealStatus(deal.id, DealStatus.draft),
-          throwsA(isA<ValidationFailure>().having(
-            (e) => e.message,
-            'message',
-            contains('committed deals cannot revert to Draft'),
-          )),
+        // 2. Transition to PendingSale
+        final pendingDeal = await dealService.transitionDealStatus(
+          deal.id,
+          DealStatus.pendingSale,
         );
-      });
+        expect(pendingDeal.status, equals(DealStatus.pendingSale));
+
+        // 3. Record finalized sale
+        await dealService.recordSale(
+          dealId: deal.id,
+          customerPartyId: customerId,
+          saleDate: BusinessDate(2026, 10, 28),
+          soldWeight: WeightMt.fromMt(35.0),
+          ratePaisaPerMt: 4200000,
+          isFinalized: true,
+        );
+
+        // 4. Transition to Completed
+        final completedDeal = await dealService.transitionDealStatus(
+          deal.id,
+          DealStatus.completed,
+        );
+        expect(completedDeal.status, equals(DealStatus.completed));
+        expect(completedDeal.closedAt, isNotNull);
+
+        // 5. Aggregate validation passes
+        final aggregate = await dealService.getDealAggregate(deal.id);
+        expect(aggregate, isNotNull);
+        expect(aggregate!.deal.status, equals(DealStatus.completed));
+        expect(aggregate.purchase, isNotNull);
+        expect(aggregate.sale, isNotNull);
+      },
+    );
+
+    group('CT-029 Acceptance: Invalid State Transitions Rejected', () {
+      test(
+        'Draft -> Completed is rejected (cannot skip PendingSale)',
+        () async {
+          final deal = await dealService.createDraftDeal(
+            devicePrefix: 'DSK',
+            localSequence: 7,
+          );
+
+          expect(
+            () =>
+                dealService.transitionDealStatus(deal.id, DealStatus.completed),
+            throwsA(
+              isA<ValidationFailure>().having(
+                (e) => e.message,
+                'message',
+                contains('Draft deals cannot skip to Completed'),
+              ),
+            ),
+          );
+        },
+      );
+
+      test(
+        'PendingSale -> Draft is rejected (committed purchase cannot revert)',
+        () async {
+          final deal = await dealService.createDraftDeal(
+            devicePrefix: 'DSK',
+            localSequence: 8,
+          );
+          await dealService.recordPurchase(
+            dealId: deal.id,
+            supplierPartyId: supplierId,
+            purchaseDate: BusinessDate(2026, 10, 27),
+            purchasedWeight: WeightMt.fromMt(20.0),
+            ratePaisaPerMt: 3000000,
+          );
+          await dealService.transitionDealStatus(
+            deal.id,
+            DealStatus.pendingSale,
+          );
+
+          expect(
+            () => dealService.transitionDealStatus(deal.id, DealStatus.draft),
+            throwsA(
+              isA<ValidationFailure>().having(
+                (e) => e.message,
+                'message',
+                contains('committed deals cannot revert to Draft'),
+              ),
+            ),
+          );
+        },
+      );
 
       test('Completed -> Draft is rejected', () async {
         final deal = await dealService.createDraftDeal(
@@ -318,26 +364,33 @@ void main() {
         );
       });
 
-      test('Reversed is terminal: cannot transition to any other state', () async {
-        final deal = await dealService.createDraftDeal(
-          devicePrefix: 'DSK',
-          localSequence: 10,
-        );
-        await dealService.transitionDealStatus(deal.id, DealStatus.reversed);
+      test(
+        'Reversed is terminal: cannot transition to any other state',
+        () async {
+          final deal = await dealService.createDraftDeal(
+            devicePrefix: 'DSK',
+            localSequence: 10,
+          );
+          await dealService.transitionDealStatus(deal.id, DealStatus.reversed);
 
-        expect(
-          () => dealService.transitionDealStatus(deal.id, DealStatus.draft),
-          throwsA(isA<ValidationFailure>()),
-        );
-        expect(
-          () => dealService.transitionDealStatus(deal.id, DealStatus.pendingSale),
-          throwsA(isA<ValidationFailure>()),
-        );
-        expect(
-          () => dealService.transitionDealStatus(deal.id, DealStatus.completed),
-          throwsA(isA<ValidationFailure>()),
-        );
-      });
+          expect(
+            () => dealService.transitionDealStatus(deal.id, DealStatus.draft),
+            throwsA(isA<ValidationFailure>()),
+          );
+          expect(
+            () => dealService.transitionDealStatus(
+              deal.id,
+              DealStatus.pendingSale,
+            ),
+            throwsA(isA<ValidationFailure>()),
+          );
+          expect(
+            () =>
+                dealService.transitionDealStatus(deal.id, DealStatus.completed),
+            throwsA(isA<ValidationFailure>()),
+          );
+        },
+      );
     });
   });
 }

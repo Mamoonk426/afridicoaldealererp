@@ -6,6 +6,8 @@ export 'generic_report_export_engine.dart';
 export 'report_export_models.dart';
 
 /// Riverpod provider for the singleton [GenericReportExportEngine].
-final genericReportExportEngineProvider = Provider<GenericReportExportEngine>((ref) {
+final genericReportExportEngineProvider = Provider<GenericReportExportEngine>((
+  ref,
+) {
   return const GenericReportExportEngine();
 });

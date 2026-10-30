@@ -76,7 +76,9 @@ class EncryptedBackupEnvelope {
   factory EncryptedBackupEnvelope.deserialize(String jsonString) {
     final dynamic decoded = jsonDecode(jsonString);
     if (decoded is! Map) {
-      throw const FormatException('Invalid encrypted envelope: root JSON must be an object.');
+      throw const FormatException(
+        'Invalid encrypted envelope: root JSON must be an object.',
+      );
     }
     return EncryptedBackupEnvelope.fromJson(Map<String, dynamic>.from(decoded));
   }

@@ -34,9 +34,7 @@ void main() {
     createdAt: DateTime.now(),
   );
 
-  Widget createWidget({
-    List<OwnedAccount>? accounts,
-  }) {
+  Widget createWidget({List<OwnedAccount>? accounts}) {
     final list = accounts ?? [cashAccount, bankAccount];
 
     return ProviderScope(
@@ -73,38 +71,38 @@ void main() {
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(
-          body: BankingScreen(),
-        ),
+        home: const Scaffold(body: BankingScreen()),
       ),
     );
   }
 
   group('BankingScreen Widget Tests (CT-026, CT-027, CT-028)', () {
-    testWidgets('renders Cash in Hand and Bank accounts with projected balances',
-        (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders Cash in Hand and Bank accounts with projected balances',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      expect(find.text('Bank & Cash Accounts'), findsOneWidget);
-      expect(find.text('Set Up Cash in Hand'), findsOneWidget);
-      expect(find.text('Add Bank Account'), findsOneWidget);
+        expect(find.text('Bank & Cash Accounts'), findsOneWidget);
+        expect(find.text('Set Up Cash in Hand'), findsOneWidget);
+        expect(find.text('Add Bank Account'), findsOneWidget);
 
-      // Verify accounts and labels
-      expect(find.text('Cash in Hand'), findsOneWidget);
-      expect(find.text('Meezan Corporate'), findsOneWidget);
+        // Verify accounts and labels
+        expect(find.text('Cash in Hand'), findsOneWidget);
+        expect(find.text('Meezan Corporate'), findsOneWidget);
 
-      // Verify projected balances from projection service (pure read)
-      expect(find.textContaining('Rs 250,000.00'), findsWidgets);
-      expect(find.textContaining('Rs 5,000,000.00'), findsWidgets);
+        // Verify projected balances from projection service (pure read)
+        expect(find.textContaining('Rs 250,000.00'), findsWidgets);
+        expect(find.textContaining('Rs 5,000,000.00'), findsWidgets);
 
-      // Verify Cash in Hand is marked as Required System Account
-      expect(find.text('Required System Account'), findsOneWidget);
-    });
+        // Verify Cash in Hand is marked as Required System Account
+        expect(find.text('Required System Account'), findsOneWidget);
+      },
+    );
 
     testWidgets('clicking Add Bank Account opens entry dialog', (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
@@ -117,14 +115,19 @@ void main() {
       await tester.tap(find.text('Add Bank Account'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Add Bank Account'), findsNWidgets(2)); // Button + Dialog title
+      expect(
+        find.text('Add Bank Account'),
+        findsNWidgets(2),
+      ); // Button + Dialog title
       expect(find.text('Account label'), findsOneWidget);
       expect(find.text('Bank name'), findsOneWidget);
       expect(find.text('Account number'), findsOneWidget);
       expect(find.text('IBAN'), findsOneWidget);
     });
 
-    testWidgets('clicking Transfer Funds opens TransferFundsDialog (CT-050)', (tester) async {
+    testWidgets('clicking Transfer Funds opens TransferFundsDialog (CT-050)', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -143,7 +146,9 @@ void main() {
       expect(find.text('Confirm Transfer'), findsOneWidget);
     });
 
-    testWidgets('clicking Owner Drawing opens OwnerDrawingDialog (CT-053)', (tester) async {
+    testWidgets('clicking Owner Drawing opens OwnerDrawingDialog (CT-053)', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -161,25 +166,28 @@ void main() {
       expect(find.text('Record Drawing'), findsOneWidget);
     });
 
-    testWidgets('clicking Statement button opens AccountStatementDialog (CT-058 / Screen 18)', (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'clicking Statement button opens AccountStatementDialog (CT-058 / Screen 18)',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      final statementButtons = find.text('Statement');
-      expect(statementButtons, findsWidgets);
+        final statementButtons = find.text('Statement');
+        expect(statementButtons, findsWidgets);
 
-      // Tap the first statement button (for Cash in Hand)
-      await tester.tap(statementButtons.first);
-      await tester.pumpAndSettle();
+        // Tap the first statement button (for Cash in Hand)
+        await tester.tap(statementButtons.first);
+        await tester.pumpAndSettle();
 
-      expect(find.text('Cash in Hand'), findsWidgets);
-      expect(find.text('All Time'), findsOneWidget);
-      expect(find.text('Opening Balance'), findsOneWidget);
-      expect(find.text('Closing Balance'), findsOneWidget);
-    });
+        expect(find.text('Cash in Hand'), findsWidgets);
+        expect(find.text('All Time'), findsOneWidget);
+        expect(find.text('Opening Balance'), findsOneWidget);
+        expect(find.text('Closing Balance'), findsOneWidget);
+      },
+    );
   });
 }

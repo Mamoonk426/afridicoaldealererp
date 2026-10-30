@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 /// Single double-entry journal leg received from cloud synchronization (CT-080).
@@ -35,14 +36,14 @@ class CloudJournalLineDto {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'account_id': accountId,
-        'party_id': partyId,
-        'account_type': accountType,
-        'debit_paisa': debitPaisa,
-        'credit_paisa': creditPaisa,
-        'memo': memo,
-      };
+    'id': id,
+    'account_id': accountId,
+    'party_id': partyId,
+    'account_type': accountType,
+    'debit_paisa': debitPaisa,
+    'credit_paisa': creditPaisa,
+    'memo': memo,
+  };
 }
 
 /// Balanced journal entry header received from cloud synchronization (CT-080).
@@ -76,20 +77,24 @@ class CloudJournalEntryDto {
       reversalOfEntryId: json['reversal_of_entry_id']?.toString(),
       isReversed: json['is_reversed'] == true,
       lines: rawLines
-          .map((l) => CloudJournalLineDto.fromJson(Map<String, dynamic>.from(l as Map)))
+          .map(
+            (l) => CloudJournalLineDto.fromJson(
+              Map<String, dynamic>.from(l as Map),
+            ),
+          )
           .toList(),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'operation_id': operationId,
-        'accounting_date': accountingDate,
-        'memo': memo,
-        'reversal_of_entry_id': reversalOfEntryId,
-        'is_reversed': isReversed,
-        'lines': lines.map((l) => l.toJson()).toList(),
-      };
+    'id': id,
+    'operation_id': operationId,
+    'accounting_date': accountingDate,
+    'memo': memo,
+    'reversal_of_entry_id': reversalOfEntryId,
+    'is_reversed': isReversed,
+    'lines': lines.map((l) => l.toJson()).toList(),
+  };
 }
 
 /// Remote sync event pulled from the authoritative cloud stream (CT-080 / Architecture §7).
@@ -132,7 +137,8 @@ class CloudSyncEvent {
       }
     }
 
-    final createdAtParsed = DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+    final createdAtParsed =
+        DateTime.tryParse(json['created_at']?.toString() ?? '') ??
         DateTime.now();
 
     return CloudSyncEvent(
@@ -144,9 +150,14 @@ class CloudSyncEvent {
       eventType: json['event_type']?.toString() ?? '',
       payload: payloadMap,
       createdAt: createdAtParsed,
-      cursor: json['cursor']?.toString() ?? json['created_at']?.toString() ?? createdAtParsed.toIso8601String(),
+      cursor:
+          json['cursor']?.toString() ??
+          json['created_at']?.toString() ??
+          createdAtParsed.toIso8601String(),
       journalEntry: json['journal_entry'] != null
-          ? CloudJournalEntryDto.fromJson(Map<String, dynamic>.from(json['journal_entry'] as Map))
+          ? CloudJournalEntryDto.fromJson(
+              Map<String, dynamic>.from(json['journal_entry'] as Map),
+            )
           : null,
     );
   }

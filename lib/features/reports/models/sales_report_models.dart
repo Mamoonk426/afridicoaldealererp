@@ -43,8 +43,12 @@ class SalesReportFilter {
     return SalesReportFilter(
       fromDate: clearDates ? null : (fromDate ?? this.fromDate),
       toDate: clearDates ? null : (toDate ?? this.toDate),
-      customerPartyId: clearCustomer ? null : (customerPartyId ?? this.customerPartyId),
-      collectionStatus: clearCollectionStatus ? null : (collectionStatus ?? this.collectionStatus),
+      customerPartyId: clearCustomer
+          ? null
+          : (customerPartyId ?? this.customerPartyId),
+      collectionStatus: clearCollectionStatus
+          ? null
+          : (collectionStatus ?? this.collectionStatus),
       profitableOnly: profitableOnly ?? this.profitableOnly,
       searchQuery: searchQuery ?? this.searchQuery,
     );
@@ -64,13 +68,13 @@ class SalesReportFilter {
 
   @override
   int get hashCode => Object.hash(
-        fromDate,
-        toDate,
-        customerPartyId,
-        collectionStatus,
-        profitableOnly,
-        searchQuery,
-      );
+    fromDate,
+    toDate,
+    customerPartyId,
+    collectionStatus,
+    profitableOnly,
+    searchQuery,
+  );
 }
 
 /// Itemized record of a single finalized coal sale (CT-069).
@@ -148,8 +152,8 @@ class SalesReportItem {
   /// Remaining unpaid receivable from customer on this specific deal.
   PkrAmount get customerRemainingReceivable =>
       (revenue - customerCollectedAmount).isNegative
-          ? const PkrAmount.zero()
-          : (revenue - customerCollectedAmount);
+      ? const PkrAmount.zero()
+      : (revenue - customerCollectedAmount);
 
   /// Weight variance between initial purchased loading weight and billable sold weight.
   int get weightVarianceKg => soldWeight.inKg - purchasedWeight.inKg;
@@ -198,7 +202,8 @@ class SalesReportSummary {
       return const RatePerMt.zero();
     }
     // rate = total revenue in paisa * 1000 / weight in kg
-    final ratePaisa = (totalRevenue.paisa * 1000 / totalSoldWeight.inKg).round();
+    final ratePaisa = (totalRevenue.paisa * 1000 / totalSoldWeight.inKg)
+        .round();
     return RatePerMt.fromPaisa(ratePaisa);
   }
 

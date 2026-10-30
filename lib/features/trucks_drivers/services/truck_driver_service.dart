@@ -8,27 +8,39 @@ import '../models/driver.dart';
 import '../models/truck.dart';
 
 class TruckDriverService {
-  TruckDriverService({required db.AppDatabase database, required this.uuidService}) : _db = database;
+  TruckDriverService({
+    required db.AppDatabase database,
+    required this.uuidService,
+  }) : _db = database;
 
   final db.AppDatabase _db;
   final UuidService uuidService;
 
   Stream<List<Truck>> watchTrucks({bool includeArchived = false}) {
-    final query = _db.select(_db.trucks)..orderBy([(t) => OrderingTerm.asc(t.plateNumber)]);
+    final query = _db.select(_db.trucks)
+      ..orderBy([(t) => OrderingTerm.asc(t.plateNumber)]);
     if (!includeArchived) query.where((t) => t.archivedAt.isNull());
     return query.watch().map((rows) => rows.map(_truck).toList());
   }
 
   Stream<List<Driver>> watchDrivers({bool includeArchived = false}) {
-    final query = _db.select(_db.drivers)..orderBy([(t) => OrderingTerm.asc(t.name)]);
+    final query = _db.select(_db.drivers)
+      ..orderBy([(t) => OrderingTerm.asc(t.name)]);
     if (!includeArchived) query.where((t) => t.archivedAt.isNull());
     return query.watch().map((rows) => rows.map(_driver).toList());
   }
 
-  Future<Truck> createTruck({required String plateNumber, String? notes}) async {
+  Future<Truck> createTruck({
+    required String plateNumber,
+    String? notes,
+  }) async {
     final plate = _cleanPlate(plateNumber);
-    if (plate.isEmpty) throw const ValidationFailure(message: 'Truck plate number is required.');
-    final existing = await (_db.select(_db.trucks)..where((t) => t.plateNumber.equals(plate))).get();
+    if (plate.isEmpty) {
+      throw const ValidationFailure(message: 'Truck plate number is required.');
+    }
+    final existing = await (_db.select(
+      _db.trucks,
+    )..where((t) => t.plateNumber.equals(plate))).get();
     if (existing.isNotEmpty) {
       throw ValidationFailure(message: 'Truck "$plate" already exists.');
     }
@@ -38,18 +50,29 @@ class TruckDriverService {
       notes: _optional(notes),
       createdAt: DateTime.now(),
     );
-    await _db.into(_db.trucks).insert(db.TrucksCompanion.insert(
-          id: truck.id.value,
-          plateNumber: truck.plateNumber,
-          notes: Value(truck.notes),
-          createdAt: truck.createdAt,
-        ));
+    await _db
+        .into(_db.trucks)
+        .insert(
+          db.TrucksCompanion.insert(
+            id: truck.id.value,
+            plateNumber: truck.plateNumber,
+            notes: Value(truck.notes),
+            createdAt: truck.createdAt,
+          ),
+        );
     return truck;
   }
 
-  Future<Driver> createDriver({required String name, String? phone, String? cnic, String? notes}) async {
+  Future<Driver> createDriver({
+    required String name,
+    String? phone,
+    String? cnic,
+    String? notes,
+  }) async {
     final cleanName = name.trim();
-    if (cleanName.isEmpty) throw const ValidationFailure(message: 'Driver name is required.');
+    if (cleanName.isEmpty) {
+      throw const ValidationFailure(message: 'Driver name is required.');
+    }
     final driver = Driver(
       id: uuidService.generateDriverId(),
       name: cleanName,
@@ -58,72 +81,111 @@ class TruckDriverService {
       notes: _optional(notes),
       createdAt: DateTime.now(),
     );
-    await _db.into(_db.drivers).insert(db.DriversCompanion.insert(
-          id: driver.id.value,
-          name: driver.name,
-          phone: Value(driver.phone),
-          cnic: Value(driver.cnic),
-          notes: Value(driver.notes),
-          createdAt: driver.createdAt,
-        ));
+    await _db
+        .into(_db.drivers)
+        .insert(
+          db.DriversCompanion.insert(
+            id: driver.id.value,
+            name: driver.name,
+            phone: Value(driver.phone),
+            cnic: Value(driver.cnic),
+            notes: Value(driver.notes),
+            createdAt: driver.createdAt,
+          ),
+        );
     return driver;
   }
 
-  Future<void> updateTruck({required TruckId id, required String plateNumber, String? notes}) async {
+  Future<void> updateTruck({
+    required TruckId id,
+    required String plateNumber,
+    String? notes,
+  }) async {
     final plate = _cleanPlate(plateNumber);
-    if (plate.isEmpty) throw const ValidationFailure(message: 'Truck plate number is required.');
-    final current = await (_db.select(_db.trucks)..where((t) => t.id.equals(id.value))).getSingleOrNull();
-    if (current == null) throw const InvalidReferenceFailure(message: 'Truck was not found.');
-    final duplicate = await (_db.select(_db.trucks)
-          ..where((t) => t.plateNumber.equals(plate) & t.id.isNotIn([id.value])))
-        .get();
-    if (duplicate.isNotEmpty) throw ValidationFailure(message: 'Truck "$plate" already exists.');
+    if (plate.isEmpty) {
+      throw const ValidationFailure(message: 'Truck plate number is required.');
+    }
+    final current = await (_db.select(
+      _db.trucks,
+    )..where((t) => t.id.equals(id.value))).getSingleOrNull();
+    if (current == null) {
+      throw const InvalidReferenceFailure(message: 'Truck was not found.');
+    }
+    final duplicate =
+        await (_db.select(_db.trucks)..where(
+              (t) => t.plateNumber.equals(plate) & t.id.isNotIn([id.value]),
+            ))
+            .get();
+    if (duplicate.isNotEmpty) {
+      throw ValidationFailure(message: 'Truck "$plate" already exists.');
+    }
     await (_db.update(_db.trucks)..where((t) => t.id.equals(id.value))).write(
-          db.TrucksCompanion(plateNumber: Value(plate), notes: Value(_optional(notes))),
-        );
+      db.TrucksCompanion(
+        plateNumber: Value(plate),
+        notes: Value(_optional(notes)),
+      ),
+    );
   }
 
-  Future<void> updateDriver({required DriverId id, required String name, String? phone, String? cnic, String? notes}) async {
+  Future<void> updateDriver({
+    required DriverId id,
+    required String name,
+    String? phone,
+    String? cnic,
+    String? notes,
+  }) async {
     final cleanName = name.trim();
-    if (cleanName.isEmpty) throw const ValidationFailure(message: 'Driver name is required.');
-    final current = await (_db.select(_db.drivers)..where((d) => d.id.equals(id.value))).getSingleOrNull();
-    if (current == null) throw const InvalidReferenceFailure(message: 'Driver was not found.');
+    if (cleanName.isEmpty) {
+      throw const ValidationFailure(message: 'Driver name is required.');
+    }
+    final current = await (_db.select(
+      _db.drivers,
+    )..where((d) => d.id.equals(id.value))).getSingleOrNull();
+    if (current == null) {
+      throw const InvalidReferenceFailure(message: 'Driver was not found.');
+    }
     await (_db.update(_db.drivers)..where((d) => d.id.equals(id.value))).write(
-          db.DriversCompanion(
-            name: Value(cleanName), phone: Value(_optional(phone)), cnic: Value(_optional(cnic)), notes: Value(_optional(notes)),
-          ),
-        );
+      db.DriversCompanion(
+        name: Value(cleanName),
+        phone: Value(_optional(phone)),
+        cnic: Value(_optional(cnic)),
+        notes: Value(_optional(notes)),
+      ),
+    );
   }
 
   Future<void> archiveTruck(TruckId id) async {
     await (_db.update(_db.trucks)..where((t) => t.id.equals(id.value))).write(
-          db.TrucksCompanion(archivedAt: Value(DateTime.now())),
-        );
+      db.TrucksCompanion(archivedAt: Value(DateTime.now())),
+    );
   }
 
   Future<void> archiveDriver(DriverId id) async {
     await (_db.update(_db.drivers)..where((d) => d.id.equals(id.value))).write(
-          db.DriversCompanion(archivedAt: Value(DateTime.now())),
-        );
+      db.DriversCompanion(archivedAt: Value(DateTime.now())),
+    );
   }
 
   /// Checks if a truck is referenced in any purchase or dispatch transaction.
   Future<bool> isTruckInUse(TruckId id) async {
-    final purchasesWithTruck = await (_db.select(_db.purchases)
-          ..where((p) => p.truckId.equals(id.value)))
-        .get();
+    final purchasesWithTruck = await (_db.select(
+      _db.purchases,
+    )..where((p) => p.truckId.equals(id.value))).get();
     return purchasesWithTruck.isNotEmpty;
   }
 
   /// Deletes an unused truck. Strictly blocks deletion if referenced in transactions (CT-024).
   Future<void> deleteTruck(TruckId id) async {
-    final current = await (_db.select(_db.trucks)..where((t) => t.id.equals(id.value))).getSingleOrNull();
+    final current = await (_db.select(
+      _db.trucks,
+    )..where((t) => t.id.equals(id.value))).getSingleOrNull();
     if (current == null) {
       throw const InvalidReferenceFailure(message: 'Truck was not found.');
     }
     if (await isTruckInUse(id)) {
       throw ValidationFailure(
-        message: 'Cannot delete truck "${current.plateNumber}" because it is referenced in transactions. Archive it instead.',
+        message:
+            'Cannot delete truck "${current.plateNumber}" because it is referenced in transactions. Archive it instead.',
       );
     }
     await (_db.delete(_db.trucks)..where((t) => t.id.equals(id.value))).go();
@@ -131,60 +193,78 @@ class TruckDriverService {
 
   /// Checks if a driver is referenced in any purchase or deal transaction.
   Future<bool> isDriverInUse(DriverId id) async {
-    final purchasesWithDriver = await (_db.select(_db.purchases)
-          ..where((p) => p.driverId.equals(id.value)))
-        .get();
+    final purchasesWithDriver = await (_db.select(
+      _db.purchases,
+    )..where((p) => p.driverId.equals(id.value))).get();
     return purchasesWithDriver.isNotEmpty;
   }
 
   /// Deletes an unused driver. Strictly blocks deletion if referenced in transactions (CT-025).
   Future<void> deleteDriver(DriverId id) async {
-    final current = await (_db.select(_db.drivers)..where((d) => d.id.equals(id.value))).getSingleOrNull();
+    final current = await (_db.select(
+      _db.drivers,
+    )..where((d) => d.id.equals(id.value))).getSingleOrNull();
     if (current == null) {
       throw const InvalidReferenceFailure(message: 'Driver was not found.');
     }
     if (await isDriverInUse(id)) {
       throw ValidationFailure(
-        message: 'Cannot delete driver "${current.name}" because they are referenced in transactions. Archive them instead.',
+        message:
+            'Cannot delete driver "${current.name}" because they are referenced in transactions. Archive them instead.',
       );
     }
     await (_db.delete(_db.drivers)..where((d) => d.id.equals(id.value))).go();
   }
 
   Future<List<Truck>> getTrucks({bool includeArchived = false}) async {
-    final query = _db.select(_db.trucks)..orderBy([(t) => OrderingTerm.asc(t.plateNumber)]);
+    final query = _db.select(_db.trucks)
+      ..orderBy([(t) => OrderingTerm.asc(t.plateNumber)]);
     if (!includeArchived) query.where((t) => t.archivedAt.isNull());
     final rows = await query.get();
     return rows.map(_truck).toList();
   }
 
   Future<List<Driver>> getDrivers({bool includeArchived = false}) async {
-    final query = _db.select(_db.drivers)..orderBy([(t) => OrderingTerm.asc(t.name)]);
+    final query = _db.select(_db.drivers)
+      ..orderBy([(t) => OrderingTerm.asc(t.name)]);
     if (!includeArchived) query.where((t) => t.archivedAt.isNull());
     final rows = await query.get();
     return rows.map(_driver).toList();
   }
 
   Future<Truck?> getTruckById(TruckId id) async {
-    final row = await (_db.select(_db.trucks)..where((t) => t.id.equals(id.value))).getSingleOrNull();
+    final row = await (_db.select(
+      _db.trucks,
+    )..where((t) => t.id.equals(id.value))).getSingleOrNull();
     return row == null ? null : _truck(row);
   }
 
   Future<Driver?> getDriverById(DriverId id) async {
-    final row = await (_db.select(_db.drivers)..where((d) => d.id.equals(id.value))).getSingleOrNull();
+    final row = await (_db.select(
+      _db.drivers,
+    )..where((d) => d.id.equals(id.value))).getSingleOrNull();
     return row == null ? null : _driver(row);
   }
 
   String _cleanPlate(String value) => value.trim().toUpperCase();
-  String? _optional(String? value) => value?.trim().isEmpty ?? true ? null : value!.trim();
+  String? _optional(String? value) =>
+      value?.trim().isEmpty ?? true ? null : value!.trim();
 
   Truck _truck(db.Truck row) => Truck(
-        id: TruckId(row.id), plateNumber: row.plateNumber, notes: row.notes,
-        archivedAt: row.archivedAt, createdAt: row.createdAt,
-      );
+    id: TruckId(row.id),
+    plateNumber: row.plateNumber,
+    notes: row.notes,
+    archivedAt: row.archivedAt,
+    createdAt: row.createdAt,
+  );
 
   Driver _driver(db.Driver row) => Driver(
-        id: DriverId(row.id), name: row.name, phone: row.phone, cnic: row.cnic,
-        notes: row.notes, archivedAt: row.archivedAt, createdAt: row.createdAt,
-      );
+    id: DriverId(row.id),
+    name: row.name,
+    phone: row.phone,
+    cnic: row.cnic,
+    notes: row.notes,
+    archivedAt: row.archivedAt,
+    createdAt: row.createdAt,
+  );
 }

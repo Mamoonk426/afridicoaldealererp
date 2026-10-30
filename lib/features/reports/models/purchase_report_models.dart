@@ -42,9 +42,13 @@ class PurchaseReportFilter {
     return PurchaseReportFilter(
       fromDate: clearDates ? null : (fromDate ?? this.fromDate),
       toDate: clearDates ? null : (toDate ?? this.toDate),
-      supplierPartyId: clearSupplier ? null : (supplierPartyId ?? this.supplierPartyId),
+      supplierPartyId: clearSupplier
+          ? null
+          : (supplierPartyId ?? this.supplierPartyId),
       dealStatus: dealStatus ?? this.dealStatus,
-      paymentStatus: clearPaymentStatus ? null : (paymentStatus ?? this.paymentStatus),
+      paymentStatus: clearPaymentStatus
+          ? null
+          : (paymentStatus ?? this.paymentStatus),
       searchQuery: searchQuery ?? this.searchQuery,
     );
   }
@@ -63,13 +67,13 @@ class PurchaseReportFilter {
 
   @override
   int get hashCode => Object.hash(
-        fromDate,
-        toDate,
-        supplierPartyId,
-        dealStatus,
-        paymentStatus,
-        searchQuery,
-      );
+    fromDate,
+    toDate,
+    supplierPartyId,
+    dealStatus,
+    paymentStatus,
+    searchQuery,
+  );
 }
 
 /// Itemized record of a single committed coal purchase (CT-068).
@@ -133,8 +137,8 @@ class PurchaseReportItem {
   /// Remaining unpaid balance owed to supplier on this specific deal.
   PkrAmount get supplierRemainingPayable =>
       (purchaseCost - supplierPaidAmount).isNegative
-          ? const PkrAmount.zero()
-          : (purchaseCost - supplierPaidAmount);
+      ? const PkrAmount.zero()
+      : (purchaseCost - supplierPaidAmount);
 
   /// Whether the deal is still an unsold virtual inventory lot (pending sale).
   bool get isPendingSale => dealStatus == 'pending_sale';
@@ -178,7 +182,8 @@ class PurchaseReportSummary {
       return const RatePerMt.zero();
     }
     // rate = total cost in paisa / (weight in kg / 1000) = total cost in paisa * 1000 / weight in kg
-    final ratePaisa = (totalPurchaseCost.paisa * 1000 / totalPurchasedWeight.inKg).round();
+    final ratePaisa =
+        (totalPurchaseCost.paisa * 1000 / totalPurchasedWeight.inKg).round();
     return RatePerMt.fromPaisa(ratePaisa);
   }
 

@@ -2,7 +2,8 @@ import 'package:drift/drift.dart';
 
 import '../../../core/accounting/journal_draft.dart';
 import '../../../core/accounting/projections_service.dart';
-import '../../../core/database/app_database.dart' hide ExpenseVoucher, ExpenseLine;
+import '../../../core/database/app_database.dart'
+    hide ExpenseVoucher, ExpenseLine;
 import '../../../core/database/unit_of_work.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
@@ -31,10 +32,10 @@ class ExpenseService {
     UnitOfWork? unitOfWork,
     UuidService? uuidService,
     ProjectionsService? projectionsService,
-  })  : _db = db,
-        _uuidService = uuidService ?? const UuidService(),
-        _unitOfWork = unitOfWork ?? UnitOfWork(db: db, uuidService: uuidService),
-        _projectionsService = projectionsService ?? ProjectionsService(db);
+  }) : _db = db,
+       _uuidService = uuidService ?? const UuidService(),
+       _unitOfWork = unitOfWork ?? UnitOfWork(db: db, uuidService: uuidService),
+       _projectionsService = projectionsService ?? ProjectionsService(db);
 
   final AppDatabase _db;
   final UnitOfWork _unitOfWork;
@@ -60,9 +61,11 @@ class ExpenseService {
     draft.validate();
 
     // 2. Validate paying account exists and is not archived
-    final account = await (_db.select(_db.bankAccounts)
-          ..where((tbl) => tbl.id.equals(draft.accountId.value.toLowerCase())))
-        .getSingleOrNull();
+    final account =
+        await (_db.select(_db.bankAccounts)..where(
+              (tbl) => tbl.id.equals(draft.accountId.value.toLowerCase()),
+            ))
+            .getSingleOrNull();
 
     if (account == null) {
       throw const InvalidReferenceFailure(
@@ -71,13 +74,16 @@ class ExpenseService {
       );
     }
     if (account.archivedAt != null) {
-      throw const ValidationFailure(message: 'Cannot pay expenses from an archived account.');
+      throw const ValidationFailure(
+        message: 'Cannot pay expenses from an archived account.',
+      );
     }
 
     // 3. Validate deal exists and is not an uncommitted draft
-    final deal = await (_db.select(_db.deals)
-          ..where((tbl) => tbl.id.equals(dealId.value.toLowerCase())))
-        .getSingleOrNull();
+    final deal =
+        await (_db.select(_db.deals)
+              ..where((tbl) => tbl.id.equals(dealId.value.toLowerCase())))
+            .getSingleOrNull();
 
     if (deal == null) {
       throw const InvalidReferenceFailure(
@@ -86,7 +92,8 @@ class ExpenseService {
       );
     }
 
-    if (deal.status == DealStatus.draft.dbValue || deal.status == DealStatus.draft.name) {
+    if (deal.status == DealStatus.draft.dbValue ||
+        deal.status == DealStatus.draft.name) {
       throw const ValidationFailure(
         message: 'Drafts post nothing. Cannot post direct expenses or freight for an uncommitted deal draft.',
       );
@@ -94,7 +101,9 @@ class ExpenseService {
 
     // 4. Strict Insufficient Funds Check
     final totalAmount = draft.totalAmount;
-    final accountBalance = await _projectionsService.getAccountBalance(draft.accountId);
+    final accountBalance = await _projectionsService.getAccountBalance(
+      draft.accountId,
+    );
     if (accountBalance.currentBalance.paisa < totalAmount.paisa) {
       throw InsufficientFundsFailure(
         availableFunds: accountBalance.currentBalance,
@@ -105,7 +114,9 @@ class ExpenseService {
     }
 
     // 5. Determine whether deal is sold (COGS) or unsold (Inventory Capitalization)
-    final isSold = deal.status == DealStatus.completed.dbValue || deal.status == DealStatus.completed.name;
+    final isSold =
+        deal.status == DealStatus.completed.dbValue ||
+        deal.status == DealStatus.completed.name;
 
     // 6. Generate unique identities
     final voucherId = _uuidService.generate();
@@ -120,7 +131,8 @@ class ExpenseService {
         : 'Direct landed cost capitalized to Inventory for Deal ${deal.dealNumber}';
 
     final journal = JournalEntryDraft(
-      memo: 'Direct expenses for Deal ${deal.dealNumber} (${draft.description ?? "Landed costs"})',
+      memo:
+          'Direct expenses for Deal ${deal.dealNumber} (${draft.description ?? "Landed costs"})',
       lines: [
         JournalLineDraft.debit(
           accountType: debitAccountType,
@@ -162,7 +174,9 @@ class ExpenseService {
       payload: payload,
       action: (ctx) async {
         // Insert header
-        await ctx.db.into(ctx.db.expenseVouchers).insert(
+        await ctx.db
+            .into(ctx.db.expenseVouchers)
+            .insert(
               ExpenseVouchersCompanion.insert(
                 id: voucherId.toLowerCase(),
                 operationId: effectiveOpId.value.toLowerCase(),
@@ -179,7 +193,9 @@ class ExpenseService {
         // Insert itemized lines
         for (final line in draft.lines) {
           final lineId = _uuidService.generate();
-          await ctx.db.into(ctx.db.expenseLines).insert(
+          await ctx.db
+              .into(ctx.db.expenseLines)
+              .insert(
                 ExpenseLinesCompanion.insert(
                   id: lineId.toLowerCase(),
                   expenseVoucherId: voucherId.toLowerCase(),
@@ -233,9 +249,10 @@ class ExpenseService {
   }) async {
     draft.validate();
 
-    final deal = await (_db.select(_db.deals)
-          ..where((tbl) => tbl.id.equals(draft.dealId.value.toLowerCase())))
-        .getSingleOrNull();
+    final deal =
+        await (_db.select(_db.deals)
+              ..where((tbl) => tbl.id.equals(draft.dealId.value.toLowerCase())))
+            .getSingleOrNull();
 
     if (deal == null) {
       throw const InvalidReferenceFailure(
@@ -244,7 +261,8 @@ class ExpenseService {
       );
     }
 
-    if (deal.status == DealStatus.draft.dbValue || deal.status == DealStatus.draft.name) {
+    if (deal.status == DealStatus.draft.dbValue ||
+        deal.status == DealStatus.draft.name) {
       throw const ValidationFailure(
         message: 'Drafts post nothing. Cannot post freight payment for an uncommitted draft deal.',
       );
@@ -255,7 +273,8 @@ class ExpenseService {
     final voucherDraft = ExpenseVoucherDraft(
       accountId: draft.accountId,
       expenseDate: draft.paymentDate,
-      description: 'Transport Freight: ${deal.dealNumber}${draft.truckPlate != null ? " (${draft.truckPlate})" : ""}',
+      description:
+          'Transport Freight: ${deal.dealNumber}${draft.truckPlate != null ? " (${draft.truckPlate})" : ""}',
       lines: [
         ExpenseLineDraft(
           category: ExpenseCategory.freight,
@@ -294,9 +313,11 @@ class ExpenseService {
   }) async {
     draft.validate();
 
-    final account = await (_db.select(_db.bankAccounts)
-          ..where((tbl) => tbl.id.equals(draft.accountId.value.toLowerCase())))
-        .getSingleOrNull();
+    final account =
+        await (_db.select(_db.bankAccounts)..where(
+              (tbl) => tbl.id.equals(draft.accountId.value.toLowerCase()),
+            ))
+            .getSingleOrNull();
 
     if (account == null) {
       throw const InvalidReferenceFailure(
@@ -305,11 +326,15 @@ class ExpenseService {
       );
     }
     if (account.archivedAt != null) {
-      throw const ValidationFailure(message: 'Cannot pay expenses from an archived account.');
+      throw const ValidationFailure(
+        message: 'Cannot pay expenses from an archived account.',
+      );
     }
 
     final totalAmount = draft.totalAmount;
-    final accountBalance = await _projectionsService.getAccountBalance(draft.accountId);
+    final accountBalance = await _projectionsService.getAccountBalance(
+      draft.accountId,
+    );
     if (accountBalance.currentBalance.paisa < totalAmount.paisa) {
       throw InsufficientFundsFailure(
         availableFunds: accountBalance.currentBalance,
@@ -358,7 +383,9 @@ class ExpenseService {
         'lines_count': draft.lines.length,
       },
       action: (ctx) async {
-        await ctx.db.into(ctx.db.expenseVouchers).insert(
+        await ctx.db
+            .into(ctx.db.expenseVouchers)
+            .insert(
               ExpenseVouchersCompanion.insert(
                 id: voucherId.toLowerCase(),
                 operationId: effectiveOpId.value.toLowerCase(),
@@ -374,7 +401,9 @@ class ExpenseService {
 
         for (final line in draft.lines) {
           final lineId = _uuidService.generate();
-          await ctx.db.into(ctx.db.expenseLines).insert(
+          await ctx.db
+              .into(ctx.db.expenseLines)
+              .insert(
                 ExpenseLinesCompanion.insert(
                   id: lineId.toLowerCase(),
                   expenseVoucherId: voucherId.toLowerCase(),
@@ -415,23 +444,24 @@ class ExpenseService {
 
   /// Streams all transport freight expense lines for a specific deal (CT-065).
   Stream<List<ExpenseLine>> watchFreightExpensesForDeal(DealId dealId) {
-    return (_db.select(_db.expenseLines)
-          ..where((tbl) =>
+    return (_db.select(_db.expenseLines)..where(
+          (tbl) =>
               tbl.dealId.equals(dealId.value.toLowerCase()) &
-              tbl.category.equals(ExpenseCategory.freight.name)))
+              tbl.category.equals(ExpenseCategory.freight.name),
+        ))
         .watch()
         .map((rows) {
-      return rows.map((r) {
-        return ExpenseLine(
-          id: r.id,
-          expenseVoucherId: r.expenseVoucherId,
-          category: ExpenseCategory.freight,
-          dealId: dealId,
-          amount: PkrAmount.fromPaisa(r.amountPaisa),
-          notes: r.notes,
-        );
-      }).toList();
-    });
+          return rows.map((r) {
+            return ExpenseLine(
+              id: r.id,
+              expenseVoucherId: r.expenseVoucherId,
+              category: ExpenseCategory.freight,
+              dealId: dealId,
+              amount: PkrAmount.fromPaisa(r.amountPaisa),
+              notes: r.notes,
+            );
+          }).toList();
+        });
   }
 
   /// Streams all itemized direct expense lines for a specific deal.
@@ -440,24 +470,24 @@ class ExpenseService {
           ..where((tbl) => tbl.dealId.equals(dealId.value.toLowerCase())))
         .watch()
         .map((rows) {
-      return rows.map((r) {
-        return ExpenseLine(
-          id: r.id,
-          expenseVoucherId: r.expenseVoucherId,
-          category: ExpenseCategory.parse(r.category),
-          dealId: dealId,
-          amount: PkrAmount.fromPaisa(r.amountPaisa),
-          notes: r.notes,
-        );
-      }).toList();
-    });
+          return rows.map((r) {
+            return ExpenseLine(
+              id: r.id,
+              expenseVoucherId: r.expenseVoucherId,
+              category: ExpenseCategory.parse(r.category),
+              dealId: dealId,
+              amount: PkrAmount.fromPaisa(r.amountPaisa),
+              notes: r.notes,
+            );
+          }).toList();
+        });
   }
 
   /// Calculates total direct expenses attributed to a specific deal.
   Future<PkrAmount> getTotalDirectExpensesForDeal(DealId dealId) async {
-    final rows = await (_db.select(_db.expenseLines)
-          ..where((tbl) => tbl.dealId.equals(dealId.value.toLowerCase())))
-        .get();
+    final rows = await (_db.select(
+      _db.expenseLines,
+    )..where((tbl) => tbl.dealId.equals(dealId.value.toLowerCase()))).get();
 
     var sumPaisa = 0;
     for (final r in rows) {
@@ -479,48 +509,56 @@ class ExpenseService {
 
   /// Streams all expense vouchers ordered by date descending with lines populated.
   Stream<List<ExpenseVoucher>> watchAllExpenseVouchers() {
-    return (_db.select(_db.expenseVouchers)
-          ..orderBy([
-            (tbl) => OrderingTerm(expression: tbl.expenseDate, mode: OrderingMode.desc),
-            (tbl) => OrderingTerm(expression: tbl.createdAt, mode: OrderingMode.desc),
-          ]))
+    return (_db.select(_db.expenseVouchers)..orderBy([
+          (tbl) => OrderingTerm(
+            expression: tbl.expenseDate,
+            mode: OrderingMode.desc,
+          ),
+          (tbl) =>
+              OrderingTerm(expression: tbl.createdAt, mode: OrderingMode.desc),
+        ]))
         .watch()
         .asyncMap((vouchers) async {
-      final List<ExpenseVoucher> result = [];
-      for (final v in vouchers) {
-        final lines = await (_db.select(_db.expenseLines)
-              ..where((tbl) => tbl.expenseVoucherId.equals(v.id)))
-            .get();
-        result.add(ExpenseVoucher(
-          id: v.id,
-          operationId: OperationId(v.operationId),
-          dealerId: v.dealerId,
-          accountId: AccountId(v.accountId),
-          totalAmount: PkrAmount.fromPaisa(v.totalAmountPaisa),
-          expenseDate: BusinessDate.parse(v.expenseDate),
-          description: v.description,
-          isReversed: v.isReversed,
-          createdAt: v.createdAt,
-          lines: lines
-              .map((l) => ExpenseLine(
-                    id: l.id,
-                    expenseVoucherId: l.expenseVoucherId,
-                    category: ExpenseCategory.parse(l.category),
-                    dealId: l.dealId != null ? DealId(l.dealId!) : null,
-                    amount: PkrAmount.fromPaisa(l.amountPaisa),
-                    notes: l.notes,
-                  ))
-              .toList(),
-        ));
-      }
-      return result;
-    });
+          final List<ExpenseVoucher> result = [];
+          for (final v in vouchers) {
+            final lines = await (_db.select(
+              _db.expenseLines,
+            )..where((tbl) => tbl.expenseVoucherId.equals(v.id))).get();
+            result.add(
+              ExpenseVoucher(
+                id: v.id,
+                operationId: OperationId(v.operationId),
+                dealerId: v.dealerId,
+                accountId: AccountId(v.accountId),
+                totalAmount: PkrAmount.fromPaisa(v.totalAmountPaisa),
+                expenseDate: BusinessDate.parse(v.expenseDate),
+                description: v.description,
+                isReversed: v.isReversed,
+                createdAt: v.createdAt,
+                lines: lines
+                    .map(
+                      (l) => ExpenseLine(
+                        id: l.id,
+                        expenseVoucherId: l.expenseVoucherId,
+                        category: ExpenseCategory.parse(l.category),
+                        dealId: l.dealId != null ? DealId(l.dealId!) : null,
+                        amount: PkrAmount.fromPaisa(l.amountPaisa),
+                        notes: l.notes,
+                      ),
+                    )
+                    .toList(),
+              ),
+            );
+          }
+          return result;
+        });
   }
 
   /// Streams general operating expense vouchers (where lines have no dealId).
   Stream<List<ExpenseVoucher>> watchGeneralExpenseVouchers() {
     return watchAllExpenseVouchers().map(
-      (list) => list.where((v) => v.lines.every((l) => l.dealId == null)).toList(),
+      (list) =>
+          list.where((v) => v.lines.every((l) => l.dealId == null)).toList(),
     );
   }
 }

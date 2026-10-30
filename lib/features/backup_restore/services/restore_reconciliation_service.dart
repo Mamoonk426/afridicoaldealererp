@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:drift/drift.dart' as drift;
 
 import '../../../core/database/app_database.dart';
@@ -27,15 +28,16 @@ class RestoreReconciliationService {
   /// Captures the pre-restore sync state (unpushed outbox events, active watermarks, device sequences).
   Future<PreRestoreSyncState> capturePreRestoreState() async {
     // 1. Capture pending / failed / in-flight outbox events
-    final unpushed = await (database.select(database.syncOutbox)
-          ..where((t) => t.status.isIn(['pending', 'failed', 'in_flight']))
-          ..orderBy([(t) => drift.OrderingTerm.asc(t.createdAt)]))
-        .get();
+    final unpushed =
+        await (database.select(database.syncOutbox)
+              ..where((t) => t.status.isIn(['pending', 'failed', 'in_flight']))
+              ..orderBy([(t) => drift.OrderingTerm.asc(t.createdAt)]))
+            .get();
 
     // 2. Capture active pull watermark
-    final pullWatermark = await (database.select(database.syncWatermarks)
-          ..where((t) => t.streamName.equals('cloud_pull')))
-        .getSingleOrNull();
+    final pullWatermark = await (database.select(
+      database.syncWatermarks,
+    )..where((t) => t.streamName.equals('cloud_pull'))).getSingleOrNull();
 
     // 3. Capture max deal sequences per device prefix
     final devices = await database.select(database.devices).get();
@@ -66,40 +68,40 @@ class RestoreReconciliationService {
     final unpushedDrawings = <OwnerDrawing>[];
 
     if (opIds.isNotEmpty) {
-      final allJournals = await (database.select(database.journalEntries)
-            ..where((t) => t.operationId.isIn(opIds)))
-          .get();
+      final allJournals = await (database.select(
+        database.journalEntries,
+      )..where((t) => t.operationId.isIn(opIds))).get();
       unpushedJournals.addAll(allJournals);
 
       final entryIds = allJournals.map((j) => j.id).toSet();
       if (entryIds.isNotEmpty) {
-        final lines = await (database.select(database.journalLines)
-              ..where((t) => t.entryId.isIn(entryIds)))
-            .get();
+        final lines = await (database.select(
+          database.journalLines,
+        )..where((t) => t.entryId.isIn(entryIds))).get();
         unpushedLines.addAll(lines);
       }
 
-      final payments = await (database.select(database.paymentVouchers)
-            ..where((t) => t.operationId.isIn(opIds)))
-          .get();
+      final payments = await (database.select(
+        database.paymentVouchers,
+      )..where((t) => t.operationId.isIn(opIds))).get();
       unpushedPayments.addAll(payments);
 
-      final expenses = await (database.select(database.expenseVouchers)
-            ..where((t) => t.operationId.isIn(opIds)))
-          .get();
+      final expenses = await (database.select(
+        database.expenseVouchers,
+      )..where((t) => t.operationId.isIn(opIds))).get();
       unpushedExpenses.addAll(expenses);
 
       final expIds = expenses.map((e) => e.id).toSet();
       if (expIds.isNotEmpty) {
-        final expLines = await (database.select(database.expenseLines)
-              ..where((t) => t.expenseVoucherId.isIn(expIds)))
-            .get();
+        final expLines = await (database.select(
+          database.expenseLines,
+        )..where((t) => t.expenseVoucherId.isIn(expIds))).get();
         unpushedExpLines.addAll(expLines);
       }
 
-      final drawings = await (database.select(database.ownerDrawings)
-            ..where((t) => t.operationId.isIn(opIds)))
-          .get();
+      final drawings = await (database.select(
+        database.ownerDrawings,
+      )..where((t) => t.operationId.isIn(opIds))).get();
       unpushedDrawings.addAll(drawings);
     }
 
@@ -132,19 +134,23 @@ class RestoreReconciliationService {
     final opIds = <String>{};
 
     for (final je in payload.journalEntries) {
-      final op = je['operationId']?.toString() ?? je['operation_id']?.toString();
+      final op =
+          je['operationId']?.toString() ?? je['operation_id']?.toString();
       if (op != null && op.isNotEmpty) opIds.add(op.toLowerCase());
     }
     for (final pv in payload.paymentVouchers) {
-      final op = pv['operationId']?.toString() ?? pv['operation_id']?.toString();
+      final op =
+          pv['operationId']?.toString() ?? pv['operation_id']?.toString();
       if (op != null && op.isNotEmpty) opIds.add(op.toLowerCase());
     }
     for (final ev in payload.expenseVouchers) {
-      final op = ev['operationId']?.toString() ?? ev['operation_id']?.toString();
+      final op =
+          ev['operationId']?.toString() ?? ev['operation_id']?.toString();
       if (op != null && op.isNotEmpty) opIds.add(op.toLowerCase());
     }
     for (final od in payload.ownerDrawings) {
-      final op = od['operationId']?.toString() ?? od['operation_id']?.toString();
+      final op =
+          od['operationId']?.toString() ?? od['operation_id']?.toString();
       if (op != null && op.isNotEmpty) opIds.add(op.toLowerCase());
     }
 
@@ -218,11 +224,13 @@ class RestoreReconciliationService {
     // Collect all restored operation IDs for fast membership testing
     final restoredOpIds = <String>{};
     for (final je in payload.journalEntries) {
-      final op = je['operationId']?.toString() ?? je['operation_id']?.toString();
+      final op =
+          je['operationId']?.toString() ?? je['operation_id']?.toString();
       if (op != null) restoredOpIds.add(op.toLowerCase());
     }
     for (final pv in payload.paymentVouchers) {
-      final op = pv['operationId']?.toString() ?? pv['operation_id']?.toString();
+      final op =
+          pv['operationId']?.toString() ?? pv['operation_id']?.toString();
       if (op != null) restoredOpIds.add(op.toLowerCase());
     }
 
@@ -285,22 +293,39 @@ class RestoreReconciliationService {
       try {
         final payloadMap = jsonDecode(op.payloadJson) as Map<String, dynamic>;
 
-        final partyId = payloadMap['party_id']?.toString() ?? payloadMap['partyId']?.toString();
-        if (partyId != null && partyId.isNotEmpty && !activeParties.contains(partyId.toLowerCase())) {
+        final partyId =
+            payloadMap['party_id']?.toString() ??
+            payloadMap['partyId']?.toString();
+        if (partyId != null &&
+            partyId.isNotEmpty &&
+            !activeParties.contains(partyId.toLowerCase())) {
           isCompatible = false;
-          conflictReason = 'Referenced party "$partyId" does not exist in restored database.';
+          conflictReason =
+              'Referenced party "$partyId" does not exist in restored database.';
         }
 
-        final accountId = payloadMap['account_id']?.toString() ?? payloadMap['accountId']?.toString();
-        if (isCompatible && accountId != null && accountId.isNotEmpty && !activeAccounts.contains(accountId.toLowerCase())) {
+        final accountId =
+            payloadMap['account_id']?.toString() ??
+            payloadMap['accountId']?.toString();
+        if (isCompatible &&
+            accountId != null &&
+            accountId.isNotEmpty &&
+            !activeAccounts.contains(accountId.toLowerCase())) {
           isCompatible = false;
-          conflictReason = 'Referenced account "$accountId" does not exist in restored database.';
+          conflictReason =
+              'Referenced account "$accountId" does not exist in restored database.';
         }
 
-        final dealId = payloadMap['deal_id']?.toString() ?? payloadMap['dealId']?.toString();
-        if (isCompatible && dealId != null && dealId.isNotEmpty && !activeDeals.contains(dealId.toLowerCase())) {
+        final dealId =
+            payloadMap['deal_id']?.toString() ??
+            payloadMap['dealId']?.toString();
+        if (isCompatible &&
+            dealId != null &&
+            dealId.isNotEmpty &&
+            !activeDeals.contains(dealId.toLowerCase())) {
           isCompatible = false;
-          conflictReason = 'Referenced deal "$dealId" does not exist in restored database.';
+          conflictReason =
+              'Referenced deal "$dealId" does not exist in restored database.';
         }
       } catch (e) {
         // If JSON cannot be parsed, treat as conflict to prevent broken sync
@@ -310,7 +335,9 @@ class RestoreReconciliationService {
 
       if (isCompatible) {
         // Safe to re-enqueue in sync_outbox with original operation ID
-        await database.into(database.syncOutbox).insertOnConflictUpdate(
+        await database
+            .into(database.syncOutbox)
+            .insertOnConflictUpdate(
               SyncOutboxCompanion.insert(
                 id: op.id,
                 operationId: op.operationId,
@@ -330,10 +357,13 @@ class RestoreReconciliationService {
 
         // Rebuild missing local financial effects (CT-088)
         // 1. Rebuild Journal Entry and Lines
-        final matchingJournals = preState.unpushedJournalEntries
-            .where((j) => j.operationId.toLowerCase() == opId);
+        final matchingJournals = preState.unpushedJournalEntries.where(
+          (j) => j.operationId.toLowerCase() == opId,
+        );
         for (final mj in matchingJournals) {
-          await database.into(database.journalEntries).insertOnConflictUpdate(
+          await database
+              .into(database.journalEntries)
+              .insertOnConflictUpdate(
                 JournalEntriesCompanion.insert(
                   id: mj.id,
                   operationId: mj.operationId,
@@ -344,10 +374,13 @@ class RestoreReconciliationService {
                   createdAt: mj.createdAt,
                 ),
               );
-          final matchingLines = preState.unpushedJournalLines
-              .where((l) => l.entryId == mj.id);
+          final matchingLines = preState.unpushedJournalLines.where(
+            (l) => l.entryId == mj.id,
+          );
           for (final ml in matchingLines) {
-            await database.into(database.journalLines).insertOnConflictUpdate(
+            await database
+                .into(database.journalLines)
+                .insertOnConflictUpdate(
                   JournalLinesCompanion.insert(
                     id: ml.id,
                     entryId: ml.entryId,
@@ -363,10 +396,13 @@ class RestoreReconciliationService {
         }
 
         // 2. Rebuild Payment Vouchers
-        final matchingPayments = preState.unpushedPaymentVouchers
-            .where((p) => p.operationId.toLowerCase() == opId);
+        final matchingPayments = preState.unpushedPaymentVouchers.where(
+          (p) => p.operationId.toLowerCase() == opId,
+        );
         for (final mp in matchingPayments) {
-          await database.into(database.paymentVouchers).insertOnConflictUpdate(
+          await database
+              .into(database.paymentVouchers)
+              .insertOnConflictUpdate(
                 PaymentVouchersCompanion.insert(
                   id: mp.id,
                   operationId: mp.operationId,
@@ -387,10 +423,13 @@ class RestoreReconciliationService {
         }
 
         // 3. Rebuild Expense Vouchers & Lines
-        final matchingExpenses = preState.unpushedExpenseVouchers
-            .where((e) => e.operationId.toLowerCase() == opId);
+        final matchingExpenses = preState.unpushedExpenseVouchers.where(
+          (e) => e.operationId.toLowerCase() == opId,
+        );
         for (final me in matchingExpenses) {
-          await database.into(database.expenseVouchers).insertOnConflictUpdate(
+          await database
+              .into(database.expenseVouchers)
+              .insertOnConflictUpdate(
                 ExpenseVouchersCompanion.insert(
                   id: me.id,
                   operationId: me.operationId,
@@ -403,10 +442,13 @@ class RestoreReconciliationService {
                   createdAt: me.createdAt,
                 ),
               );
-          final matchingExpLines = preState.unpushedExpenseLines
-              .where((el) => el.expenseVoucherId == me.id);
+          final matchingExpLines = preState.unpushedExpenseLines.where(
+            (el) => el.expenseVoucherId == me.id,
+          );
           for (final mel in matchingExpLines) {
-            await database.into(database.expenseLines).insertOnConflictUpdate(
+            await database
+                .into(database.expenseLines)
+                .insertOnConflictUpdate(
                   ExpenseLinesCompanion.insert(
                     id: mel.id,
                     expenseVoucherId: mel.expenseVoucherId,
@@ -420,10 +462,13 @@ class RestoreReconciliationService {
         }
 
         // 4. Rebuild Owner Drawings
-        final matchingDrawings = preState.unpushedOwnerDrawings
-            .where((od) => od.operationId.toLowerCase() == opId);
+        final matchingDrawings = preState.unpushedOwnerDrawings.where(
+          (od) => od.operationId.toLowerCase() == opId,
+        );
         for (final mod in matchingDrawings) {
-          await database.into(database.ownerDrawings).insertOnConflictUpdate(
+          await database
+              .into(database.ownerDrawings)
+              .insertOnConflictUpdate(
                 OwnerDrawingsCompanion.insert(
                   id: mod.id,
                   operationId: mod.operationId,
@@ -452,7 +497,9 @@ class RestoreReconciliationService {
       } else {
         // Conflict: Preserve full operation in sync_conflicts table (zero silent loss)
         final conflictId = uuidService.generate();
-        await database.into(database.syncConflicts).insert(
+        await database
+            .into(database.syncConflicts)
+            .insert(
               SyncConflictsCompanion.insert(
                 id: conflictId,
                 operationId: op.operationId,

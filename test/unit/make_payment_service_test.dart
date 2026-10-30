@@ -45,7 +45,9 @@ void main() {
       final now = DateTime(2026, 10, 25);
 
       // Seed bank account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: accountId.value,
               dealerId: 'dealer-1',
@@ -58,7 +60,9 @@ void main() {
           );
 
       // Seed supplier party
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierPartyId.value,
               dealerId: 'dealer-1',
@@ -71,7 +75,9 @@ void main() {
           );
 
       // Seed a completed deal
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: dealId.value,
               dealerId: 'dealer-1',
@@ -149,7 +155,10 @@ void main() {
       expect(accountBal.currentBalance.paisa, equals(100000000));
 
       var partyBal = await projections.getPartyBalance(supplierPartyId);
-      expect(partyBal.signedNetBalance.paisa, equals(-80000000)); // Payable to supplier
+      expect(
+        partyBal.signedNetBalance.paisa,
+        equals(-80000000),
+      ); // Payable to supplier
 
       final draft = MakePaymentDraft(
         accountId: accountId,
@@ -169,13 +178,19 @@ void main() {
       expect(voucher.notes, equals('Crossed Cheque #492810'));
 
       // 1. Verify journal entry created and balanced
-      final journalEntries = await (db.select(db.journalEntries)
-            ..where((e) => e.operationId.equals(voucher.operationId.value.toLowerCase())))
-          .get();
+      final journalEntries =
+          await (db.select(db.journalEntries)..where(
+                (e) => e.operationId.equals(
+                  voucher.operationId.value.toLowerCase(),
+                ),
+              ))
+              .get();
       expect(journalEntries, hasLength(1));
 
       // 2. Verify journal lines: Debit Party (Party Net +), Credit Account (Asset -)
-      final lines = await (db.select(db.journalLines)..where((l) => l.entryId.equals(journalEntries.first.id))).get();
+      final lines = await (db.select(
+        db.journalLines,
+      )..where((l) => l.entryId.equals(journalEntries.first.id))).get();
       expect(lines, hasLength(2));
 
       final debitLine = lines.firstWhere((l) => l.debitPaisa > 0);
@@ -197,9 +212,13 @@ void main() {
       expect(partyBal.signedNetBalance.paisa, equals(-30000000));
 
       // 5. Verify Outbox sync event recorded atomically
-      final outboxEvents = await (db.select(db.syncOutbox)
-            ..where((o) => o.operationId.equals(voucher.operationId.value.toLowerCase())))
-          .get();
+      final outboxEvents =
+          await (db.select(db.syncOutbox)..where(
+                (o) => o.operationId.equals(
+                  voucher.operationId.value.toLowerCase(),
+                ),
+              ))
+              .get();
       expect(outboxEvents, hasLength(1));
       expect(outboxEvents.first.aggregateType, equals('payment_voucher'));
     });
@@ -216,15 +235,19 @@ void main() {
 
       expect(
         () => paymentService.postMakePaymentVoucher(draft: overDraft),
-        throwsA(isA<InsufficientFundsFailure>().having(
-          (e) => e.availableFunds.paisa,
-          'availableFunds',
-          equals(100000000),
-        ).having(
-          (e) => e.requestedAmount.paisa,
-          'requestedAmount',
-          equals(150000000),
-        )),
+        throwsA(
+          isA<InsufficientFundsFailure>()
+              .having(
+                (e) => e.availableFunds.paisa,
+                'availableFunds',
+                equals(100000000),
+              )
+              .having(
+                (e) => e.requestedAmount.paisa,
+                'requestedAmount',
+                equals(150000000),
+              ),
+        ),
       );
 
       // Verify ZERO changes to database:
@@ -242,7 +265,9 @@ void main() {
     });
 
     test('missing deal reference (FN-04) updates party and account but leaves deal untouched', () async {
-      final initialDeal = await (db.select(db.deals)..where((d) => d.id.equals(dealId.value))).getSingle();
+      final initialDeal = await (db.select(
+        db.deals,
+      )..where((d) => d.id.equals(dealId.value))).getSingle();
       expect(initialDeal.status, equals(DealStatus.completed.name));
 
       final unreferencedDraft = MakePaymentDraft(
@@ -253,12 +278,16 @@ void main() {
         paymentDate: BusinessDate(2026, 10, 27),
       );
 
-      final voucher = await paymentService.postMakePaymentVoucher(draft: unreferencedDraft);
+      final voucher = await paymentService.postMakePaymentVoucher(
+        draft: unreferencedDraft,
+      );
       expect(voucher.hasDealReference, isFalse);
       expect(voucher.dealId, isNull);
 
       // Deal status is completely untouched
-      final dealAfter = await (db.select(db.deals)..where((d) => d.id.equals(dealId.value))).getSingle();
+      final dealAfter = await (db.select(
+        db.deals,
+      )..where((d) => d.id.equals(dealId.value))).getSingle();
       expect(dealAfter.status, equals(DealStatus.completed.name));
 
       // Party balance updated from -800,000 to -600,000
@@ -266,24 +295,29 @@ void main() {
       expect(partyBal.signedNetBalance.paisa, equals(-60000000));
     });
 
-    test('supports supplier advance payment beyond current payable (FN-08)', () async {
-      // Current payable is Rs 800,000. Dealer pays Rs 900,000 from available 1,000,000.
-      final advanceDraft = MakePaymentDraft(
-        accountId: accountId,
-        partyId: supplierPartyId,
-        amount: PkrAmount.fromRupees(900000),
-        paymentDate: BusinessDate(2026, 10, 27),
-        notes: 'Advance against upcoming coal dispatch',
-      );
+    test(
+      'supports supplier advance payment beyond current payable (FN-08)',
+      () async {
+        // Current payable is Rs 800,000. Dealer pays Rs 900,000 from available 1,000,000.
+        final advanceDraft = MakePaymentDraft(
+          accountId: accountId,
+          partyId: supplierPartyId,
+          amount: PkrAmount.fromRupees(900000),
+          paymentDate: BusinessDate(2026, 10, 27),
+          notes: 'Advance against upcoming coal dispatch',
+        );
 
-      final voucher = await paymentService.postMakePaymentVoucher(draft: advanceDraft);
-      expect(voucher.amount.paisa, equals(90000000));
+        final voucher = await paymentService.postMakePaymentVoucher(
+          draft: advanceDraft,
+        );
+        expect(voucher.amount.paisa, equals(90000000));
 
-      // Party balance moves from -800,000 to +100,000 (advance receivable from supplier)
-      final partyBal = await projections.getPartyBalance(supplierPartyId);
-      expect(partyBal.signedNetBalance.paisa, equals(10000000));
-      expect(partyBal.isReceivable, isTrue);
-    });
+        // Party balance moves from -800,000 to +100,000 (advance receivable from supplier)
+        final partyBal = await projections.getPartyBalance(supplierPartyId);
+        expect(partyBal.signedNetBalance.paisa, equals(10000000));
+        expect(partyBal.isReceivable, isTrue);
+      },
+    );
 
     test('rejects non-positive payment amounts', () async {
       final zeroDraft = MakePaymentDraft(
@@ -295,17 +329,20 @@ void main() {
 
       expect(
         () => paymentService.postMakePaymentVoucher(draft: zeroDraft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('greater than zero'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('greater than zero'),
+          ),
+        ),
       );
     });
 
     test('rejects payment for archived account or party', () async {
       // Archive account
-      await (db.update(db.bankAccounts)..where((a) => a.id.equals(accountId.value)))
+      await (db.update(db.bankAccounts)
+            ..where((a) => a.id.equals(accountId.value)))
           .write(BankAccountsCompanion(archivedAt: Value(DateTime.now())));
 
       final draft = MakePaymentDraft(
@@ -317,11 +354,13 @@ void main() {
 
       expect(
         () => paymentService.postMakePaymentVoucher(draft: draft),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('archived account'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('archived account'),
+          ),
+        ),
       );
     });
 
@@ -336,11 +375,17 @@ void main() {
       );
 
       // First run succeeds
-      await paymentService.postMakePaymentVoucher(draft: draft, operationId: opId);
+      await paymentService.postMakePaymentVoucher(
+        draft: draft,
+        operationId: opId,
+      );
 
       // Duplicate run with same opId throws DuplicateOperationException
       expect(
-        () => paymentService.postMakePaymentVoucher(draft: draft, operationId: opId),
+        () => paymentService.postMakePaymentVoucher(
+          draft: draft,
+          operationId: opId,
+        ),
         throwsA(isA<DuplicateOperationException>()),
       );
     });

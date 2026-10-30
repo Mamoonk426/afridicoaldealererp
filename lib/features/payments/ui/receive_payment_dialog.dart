@@ -56,7 +56,8 @@ class ReceivePaymentDialog extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<ReceivePaymentDialog> createState() => _ReceivePaymentDialogState();
+  ConsumerState<ReceivePaymentDialog> createState() =>
+      _ReceivePaymentDialogState();
 }
 
 class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
@@ -109,7 +110,9 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedAccountId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a receiving bank or cash account.')),
+        const SnackBar(
+          content: Text('Please select a receiving bank or cash account.'),
+        ),
       );
       return;
     }
@@ -134,7 +137,9 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
       dealId: _selectedDealId,
       amount: PkrAmount.fromRupees(amountDouble),
       paymentDate: _paymentDate,
-      notes: _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null,
+      notes: _notesController.text.trim().isNotEmpty
+          ? _notesController.text.trim()
+          : null,
     );
 
     try {
@@ -157,10 +162,7 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
       if (mounted) {
         final errorMsg = e is AppFailure ? e.displayMessage : e.toString();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMsg),
-            backgroundColor: ErpColors.error,
-          ),
+          SnackBar(content: Text(errorMsg), backgroundColor: ErpColors.error),
         );
       }
     }
@@ -208,7 +210,11 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
                         color: ErpColors.navy.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(LucideIcons.arrowDownLeft, color: ErpColors.navy, size: 22),
+                      child: const Icon(
+                        LucideIcons.arrowDownLeft,
+                        color: ErpColors.navy,
+                        size: 22,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     const Expanded(
@@ -217,18 +223,27 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
                         children: [
                           Text(
                             'Receive Payment Voucher',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           Text(
                             'Record money received from customer (CT-044)',
-                            style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: ErpColors.muted,
+                            ),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.close),
-                      onPressed: isSubmitting ? null : () => Navigator.of(context).pop(),
+                      onPressed: isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                     ),
                   ],
                 ),
@@ -239,27 +254,40 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
                 // 1. Receiving Owned Account
                 const Text(
                   'Receiving Account *',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: ErpColors.charcoal,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<AccountId>(
                   isExpanded: true,
                   initialValue: accounts.any((a) => a.id == _selectedAccountId)
                       ? _selectedAccountId
-                      : (accounts.isNotEmpty ? accounts.first.id : _selectedAccountId),
+                      : (accounts.isNotEmpty
+                            ? accounts.first.id
+                            : _selectedAccountId),
                   decoration: const InputDecoration(
                     prefixIcon: Icon(LucideIcons.wallet, size: 18),
                     border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                   ),
                   items: [
-                    if (_selectedAccountId != null && !accounts.any((a) => a.id == _selectedAccountId))
+                    if (_selectedAccountId != null &&
+                        !accounts.any((a) => a.id == _selectedAccountId))
                       DropdownMenuItem<AccountId>(
                         value: _selectedAccountId,
-                        child: Text('Account (${_selectedAccountId!.value.substring(0, 8)}...)'),
+                        child: Text(
+                          'Account (${_selectedAccountId!.value.substring(0, 8)}...)',
+                        ),
                       ),
                     ...accounts.map((acc) {
-                      final isCash = acc.type == OwnedAccountType.cash || acc.isSystemCash;
+                      final isCash =
+                          acc.type == OwnedAccountType.cash || acc.isSystemCash;
                       return DropdownMenuItem<AccountId>(
                         value: acc.id,
                         child: Text(
@@ -270,42 +298,53 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
                     }),
                   ],
                   onChanged: (val) => setState(() => _selectedAccountId = val),
-                  validator: (val) => val == null ? 'Please select receiving account' : null,
+                  validator: (val) =>
+                      val == null ? 'Please select receiving account' : null,
                 ),
                 const SizedBox(height: 16),
 
                 // 2. Paying Party
                 const Text(
                   'Paying Customer / Party *',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: ErpColors.charcoal,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<PartyId>(
                   isExpanded: true,
-                  initialValue: parties.any((p) => p.id == _selectedPartyId) ? _selectedPartyId : null,
+                  initialValue: parties.any((p) => p.id == _selectedPartyId)
+                      ? _selectedPartyId
+                      : null,
                   decoration: const InputDecoration(
                     prefixIcon: Icon(LucideIcons.user, size: 18),
                     border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                   ),
                   items: [
-                    if (_selectedPartyId != null && !parties.any((p) => p.id == _selectedPartyId))
+                    if (_selectedPartyId != null &&
+                        !parties.any((p) => p.id == _selectedPartyId))
                       DropdownMenuItem<PartyId>(
                         value: _selectedPartyId,
-                        child: Text('Selected Customer (${_selectedPartyId!.value.substring(0, 8)}...)'),
+                        child: Text(
+                          'Selected Customer (${_selectedPartyId!.value.substring(0, 8)}...)',
+                        ),
                       ),
                     ...parties.map((p) {
                       return DropdownMenuItem<PartyId>(
                         value: p.id,
-                        child: Text(
-                          p.name,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        child: Text(p.name, overflow: TextOverflow.ellipsis),
                       );
                     }),
                   ],
                   onChanged: (val) => setState(() => _selectedPartyId = val),
-                  validator: (val) => val == null ? 'Please select paying customer' : null,
+                  validator: (val) =>
+                      val == null ? 'Please select paying customer' : null,
                 ),
                 const SizedBox(height: 16),
 
@@ -320,21 +359,34 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
                         children: [
                           const Text(
                             'Amount (PKR) *',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _amountController,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: const InputDecoration(
                               prefixText: 'Rs  ',
                               border: OutlineInputBorder(),
-                              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
                             ),
                             validator: (val) {
-                              if (val == null || val.trim().isEmpty) return 'Enter amount';
+                              if (val == null || val.trim().isEmpty) {
+                                return 'Enter amount';
+                              }
                               final parsed = double.tryParse(val.trim());
-                              if (parsed == null || parsed <= 0) return 'Must be > 0';
+                              if (parsed == null || parsed <= 0) {
+                                return 'Must be > 0';
+                              }
                               return null;
                             },
                           ),
@@ -349,16 +401,26 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
                         children: [
                           const Text(
                             'Payment Date *',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           InkWell(
                             onTap: isSubmitting ? null : _selectDate,
                             child: InputDecorator(
                               decoration: const InputDecoration(
-                                prefixIcon: Icon(LucideIcons.calendar, size: 18),
+                                prefixIcon: Icon(
+                                  LucideIcons.calendar,
+                                  size: 18,
+                                ),
                                 border: OutlineInputBorder(),
-                                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 10,
+                                ),
                               ),
                               child: Text(
                                 _paymentDate.toIsoDate(),
@@ -376,7 +438,11 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
                 // 4. Optional Deal Reference
                 const Text(
                   'Deal Reference (Optional)',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: ErpColors.charcoal,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<DealId?>(
@@ -385,17 +451,25 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
                   decoration: const InputDecoration(
                     prefixIcon: Icon(LucideIcons.fileText, size: 18),
                     border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                   ),
                   items: [
                     const DropdownMenuItem<DealId?>(
                       value: null,
-                      child: Text('No Deal Reference (General Party Balance Only)'),
+                      child: Text(
+                        'No Deal Reference (General Party Balance Only)',
+                      ),
                     ),
-                    if (_selectedDealId != null && !filteredDeals.any((d) => d.id == _selectedDealId))
+                    if (_selectedDealId != null &&
+                        !filteredDeals.any((d) => d.id == _selectedDealId))
                       DropdownMenuItem<DealId?>(
                         value: _selectedDealId,
-                        child: Text('Deal (${_selectedDealId!.value.substring(0, 8)}...)'),
+                        child: Text(
+                          'Deal (${_selectedDealId!.value.substring(0, 8)}...)',
+                        ),
                       ),
                     ...filteredDeals.map((d) {
                       return DropdownMenuItem<DealId?>(
@@ -412,20 +486,31 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
                 const SizedBox(height: 6),
                 // Helper badge explaining FN-04
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: _selectedDealId == null ? Colors.blue.shade50 : Colors.green.shade50,
+                    color: _selectedDealId == null
+                        ? Colors.blue.shade50
+                        : Colors.green.shade50,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: _selectedDealId == null ? Colors.blue.shade200 : Colors.green.shade200,
+                      color: _selectedDealId == null
+                          ? Colors.blue.shade200
+                          : Colors.green.shade200,
                     ),
                   ),
                   child: Row(
                     children: [
                       Icon(
-                        _selectedDealId == null ? LucideIcons.info : LucideIcons.checkCircle,
+                        _selectedDealId == null
+                            ? LucideIcons.info
+                            : LucideIcons.checkCircle,
                         size: 14,
-                        color: _selectedDealId == null ? Colors.blue.shade800 : Colors.green.shade800,
+                        color: _selectedDealId == null
+                            ? Colors.blue.shade800
+                            : Colors.green.shade800,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -435,7 +520,9 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
                               : 'Deal-referenced payment: Directly links collection to the selected deal (FN-05).',
                           style: TextStyle(
                             fontSize: 11,
-                            color: _selectedDealId == null ? Colors.blue.shade900 : Colors.green.shade900,
+                            color: _selectedDealId == null
+                                ? Colors.blue.shade900
+                                : Colors.green.shade900,
                           ),
                         ),
                       ),
@@ -447,7 +534,11 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
                 // 5. Notes / Cheque / Online Ref
                 const Text(
                   'Remarks / Cheque / Transfer Ref',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: ErpColors.charcoal,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 TextFormField(
@@ -455,7 +546,10 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
                   decoration: const InputDecoration(
                     hintText: 'e.g. Cheque #492819 / HBL online transfer',
                     border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -465,7 +559,9 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton(
-                      onPressed: isSubmitting ? null : () => Navigator.of(context).pop(),
+                      onPressed: isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       child: const Text('Cancel'),
                     ),
                     const SizedBox(width: 12),
@@ -473,17 +569,25 @@ class _ReceivePaymentDialogState extends ConsumerState<ReceivePaymentDialog> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ErpColors.navy,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
                       ),
                       onPressed: isSubmitting ? null : _submit,
                       icon: isSubmitting
                           ? const SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
                           : const Icon(LucideIcons.check, size: 16),
-                      label: Text(isSubmitting ? 'Posting...' : 'Post Receive Voucher'),
+                      label: Text(
+                        isSubmitting ? 'Posting...' : 'Post Receive Voucher',
+                      ),
                     ),
                   ],
                 ),

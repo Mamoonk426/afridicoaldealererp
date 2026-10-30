@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide Party, DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide Party, DealerProfile;
 import 'package:afridicoaldealererp/core/identity/identity_providers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
@@ -37,7 +38,9 @@ class FakeOpeningBalanceService extends OpeningBalanceService {
   Future<BusinessDate?> getGoLiveDate() async => currentGoLiveDate;
 
   @override
-  Future<OpeningBalanceSummary> postOpeningBalances(OpeningBalanceSetup setup) async {
+  Future<OpeningBalanceSummary> postOpeningBalances(
+    OpeningBalanceSetup setup,
+  ) async {
     lastSetup = setup;
     currentGoLiveDate = setup.goLiveDate;
     return OpeningBalanceSummary(
@@ -90,28 +93,34 @@ void main() {
     updatedAt: DateTime(2026, 1, 1),
   );
 
-  Widget createWidget({
-    required FakeOpeningBalanceService fakeService,
-  }) {
+  Widget createWidget({required FakeOpeningBalanceService fakeService}) {
     return ProviderScope(
       overrides: [
         openingBalanceServiceProvider.overrideWithValue(fakeService),
         goLiveDateProvider.overrideWith((ref) => fakeService.getGoLiveDate()),
-        isGoLiveConfiguredProvider.overrideWith((ref) => fakeService.isGoLiveConfigured()),
-        dealerProfileProvider.overrideWith(() => FakeDealerProfileNotifier(sampleProfile)),
-        ownedAccountsStreamProvider.overrideWith((ref) => Stream.value([sampleAccount])),
-        partiesStreamProvider.overrideWith((ref) => Stream.value([sampleParty])),
+        isGoLiveConfiguredProvider.overrideWith(
+          (ref) => fakeService.isGoLiveConfigured(),
+        ),
+        dealerProfileProvider.overrideWith(
+          () => FakeDealerProfileNotifier(sampleProfile),
+        ),
+        ownedAccountsStreamProvider.overrideWith(
+          (ref) => Stream.value([sampleAccount]),
+        ),
+        partiesStreamProvider.overrideWith(
+          (ref) => Stream.value([sampleParty]),
+        ),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(
-          body: SettingsScreen(),
-        ),
+        home: const Scaffold(body: SettingsScreen()),
       ),
     );
   }
 
-  testWidgets('SettingsScreen displays unconfigured card and launches wizard', (tester) async {
+  testWidgets('SettingsScreen displays unconfigured card and launches wizard', (
+    tester,
+  ) async {
     final fakeService = FakeOpeningBalanceService(AppDatabase());
 
     await tester.pumpWidget(createWidget(fakeService: fakeService));
@@ -128,78 +137,105 @@ void main() {
 
     expect(find.byType(GoLiveWizardDialog), findsOneWidget);
     expect(find.text('Go-Live Opening-Balance Wizard'), findsOneWidget);
-    expect(find.text('Step 1: Set Go-Live Accounting Cutoff Date'), findsOneWidget);
+    expect(
+      find.text('Step 1: Set Go-Live Accounting Cutoff Date'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('GoLiveWizardDialog steps through dates, accounts, parties, and establishes balances', (tester) async {
-    final fakeService = FakeOpeningBalanceService(AppDatabase());
+  testWidgets(
+    'GoLiveWizardDialog steps through dates, accounts, parties, and establishes balances',
+    (tester) async {
+      final fakeService = FakeOpeningBalanceService(AppDatabase());
 
-    await tester.pumpWidget(createWidget(fakeService: fakeService));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createWidget(fakeService: fakeService));
+      await tester.pumpAndSettle();
 
-    // Scroll and open wizard
-    await tester.scrollUntilVisible(find.text('Setup Opening Balances'), 300);
-    await tester.tap(find.text('Setup Opening Balances'));
-    await tester.pumpAndSettle();
+      // Scroll and open wizard
+      await tester.scrollUntilVisible(find.text('Setup Opening Balances'), 300);
+      await tester.tap(find.text('Setup Opening Balances'));
+      await tester.pumpAndSettle();
 
-    // Step 1: Click Next to go to Bank & Cash
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
+      // Step 1: Click Next to go to Bank & Cash
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Step 2: Bank & Cash Starting Balances'), findsOneWidget);
-    expect(find.text('Main Office Cash Drawer'), findsOneWidget);
+      expect(
+        find.text('Step 2: Bank & Cash Starting Balances'),
+        findsOneWidget,
+      );
+      expect(find.text('Main Office Cash Drawer'), findsOneWidget);
 
-    // Enter starting cash: Rs 150,000
-    await tester.enterText(find.byType(TextFormField).first, '150000');
-    await tester.pumpAndSettle();
+      // Enter starting cash: Rs 150,000
+      await tester.enterText(find.byType(TextFormField).first, '150000');
+      await tester.pumpAndSettle();
 
-    // Click Next to go to Parties
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
+      // Click Next to go to Parties
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Step 3: Supplier & Customer Signed Balances'), findsOneWidget);
-    expect(find.text('Lucky Cement Industries'), findsOneWidget);
+      expect(
+        find.text('Step 3: Supplier & Customer Signed Balances'),
+        findsOneWidget,
+      );
+      expect(find.text('Lucky Cement Industries'), findsOneWidget);
 
-    // Enter starting receivable: Rs 200,000
-    await tester.enterText(find.byType(TextFormField).first, '200000');
-    await tester.pumpAndSettle();
+      // Enter starting receivable: Rs 200,000
+      await tester.enterText(find.byType(TextFormField).first, '200000');
+      await tester.pumpAndSettle();
 
-    // Click Next to go to Inventory
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
+      // Click Next to go to Inventory
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Step 4: Legacy Unsold Coal Inventory'), findsOneWidget);
+      expect(find.text('Step 4: Legacy Unsold Coal Inventory'), findsOneWidget);
 
-    // Click Next to go to Review
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
+      // Click Next to go to Review
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Step 5: Review Opening Trial Balance & Equity'), findsOneWidget);
-    expect(find.text('Cash & Bank Starting Funds (Asset):'), findsOneWidget);
-    expect(find.text('Customer Receivables (Asset):'), findsOneWidget);
+      expect(
+        find.text('Step 5: Review Opening Trial Balance & Equity'),
+        findsOneWidget,
+      );
+      expect(find.text('Cash & Bank Starting Funds (Asset):'), findsOneWidget);
+      expect(find.text('Customer Receivables (Asset):'), findsOneWidget);
 
-    // Tap "Establish Go-Live Balances"
-    await tester.tap(find.text('Establish Go-Live Balances'));
-    await tester.pumpAndSettle();
+      // Tap "Establish Go-Live Balances"
+      await tester.tap(find.text('Establish Go-Live Balances'));
+      await tester.pumpAndSettle();
 
-    // Wizard should close and service should receive setup
-    expect(find.byType(GoLiveWizardDialog), findsNothing);
-    expect(fakeService.lastSetup, isNotNull);
-    expect(fakeService.lastSetup!.totalAccountFunds, PkrAmount.fromRupees(150000));
-    expect(fakeService.lastSetup!.totalReceivables, PkrAmount.fromRupees(200000));
-    expect(fakeService.lastSetup!.netOpeningEquity, PkrAmount.fromRupees(350000));
-  });
+      // Wizard should close and service should receive setup
+      expect(find.byType(GoLiveWizardDialog), findsNothing);
+      expect(fakeService.lastSetup, isNotNull);
+      expect(
+        fakeService.lastSetup!.totalAccountFunds,
+        PkrAmount.fromRupees(150000),
+      );
+      expect(
+        fakeService.lastSetup!.totalReceivables,
+        PkrAmount.fromRupees(200000),
+      );
+      expect(
+        fakeService.lastSetup!.netOpeningEquity,
+        PkrAmount.fromRupees(350000),
+      );
+    },
+  );
 
-  testWidgets('SettingsScreen shows LOCKED badge when go-live is already established', (tester) async {
-    final fakeService = FakeOpeningBalanceService(AppDatabase());
-    fakeService.currentGoLiveDate = const BusinessDate(2026, 10, 1);
+  testWidgets(
+    'SettingsScreen shows LOCKED badge when go-live is already established',
+    (tester) async {
+      final fakeService = FakeOpeningBalanceService(AppDatabase());
+      fakeService.currentGoLiveDate = const BusinessDate(2026, 10, 1);
 
-    await tester.pumpWidget(createWidget(fakeService: fakeService));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createWidget(fakeService: fakeService));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Go-Live & Opening Balances'), findsOneWidget);
-    expect(find.textContaining('Go-Live Cutoff Established'), findsOneWidget);
-    expect(find.text('LOCKED'), findsOneWidget);
-    expect(find.text('Setup Opening Balances'), findsNothing);
-  });
+      expect(find.text('Go-Live & Opening Balances'), findsOneWidget);
+      expect(find.textContaining('Go-Live Cutoff Established'), findsOneWidget);
+      expect(find.text('LOCKED'), findsOneWidget);
+      expect(find.text('Setup Opening Balances'), findsNothing);
+    },
+  );
 }

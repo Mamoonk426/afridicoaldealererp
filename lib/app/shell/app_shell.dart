@@ -63,51 +63,47 @@ class _AppShellState extends ConsumerState<AppShell> {
       onPointerDown: (_) => inactivityService.recordActivity(),
       onPointerMove: (_) => inactivityService.recordActivity(),
       child: LayoutBuilder(
-      builder: (context, constraints) {
-        final isCompact = constraints.maxWidth < 980;
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 980;
 
-        if (isCompact) {
+          if (isCompact) {
+            return Scaffold(
+              key: _scaffoldKey,
+              backgroundColor: ErpColors.canvas,
+              appBar: AppHeader(
+                isCompact: true,
+                onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
+              ),
+              drawer: Drawer(
+                child: DesktopSidebar(
+                  onDestinationSelected: (_) => Navigator.of(context).pop(),
+                ),
+              ),
+              body: SafeArea(child: _buildBody(active)),
+            );
+          }
+
+          // Standard desktop layout: 1440x900 and 1366x768
           return Scaffold(
-            key: _scaffoldKey,
             backgroundColor: ErpColors.canvas,
-            appBar: AppHeader(
-              isCompact: true,
-              onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
-            ),
-            drawer: Drawer(
-              child: DesktopSidebar(
-                onDestinationSelected: (_) => Navigator.of(context).pop(),
+            body: SafeArea(
+              child: Row(
+                children: [
+                  const DesktopSidebar(),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        const AppHeader(isCompact: false),
+                        Expanded(child: _buildBody(active)),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            body: SafeArea(
-              child: _buildBody(active),
-            ),
           );
-        }
-
-        // Standard desktop layout: 1440x900 and 1366x768
-        return Scaffold(
-          backgroundColor: ErpColors.canvas,
-          body: SafeArea(
-            child: Row(
-              children: [
-                const DesktopSidebar(),
-                Expanded(
-                  child: Column(
-                    children: [
-                      const AppHeader(isCompact: false),
-                      Expanded(
-                        child: _buildBody(active),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    ),
+        },
+      ),
     );
   }
 }

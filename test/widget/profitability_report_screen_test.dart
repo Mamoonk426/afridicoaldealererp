@@ -11,7 +11,8 @@ import 'package:afridicoaldealererp/features/deals/models/deal_status.dart';
 import 'package:afridicoaldealererp/features/reports/providers/profitability_report_providers.dart';
 import 'package:afridicoaldealererp/features/reports/ui/profitability_report_screen.dart';
 
-class FakeProfitabilityReportService extends Fake implements ProfitabilityReportService {
+class FakeProfitabilityReportService extends Fake
+    implements ProfitabilityReportService {
   @override
   String generateCsvReport({
     required BusinessProfitAndLossProjection pnl,
@@ -79,7 +80,9 @@ void main() {
   }) {
     return ProviderScope(
       overrides: [
-        profitabilityReportServiceProvider.overrideWithValue(FakeProfitabilityReportService()),
+        profitabilityReportServiceProvider.overrideWithValue(
+          FakeProfitabilityReportService(),
+        ),
         businessProfitAndLossStreamProvider.overrideWith(
           (ref, filter) => Stream.value(pnl ?? testPnl),
         ),
@@ -103,66 +106,93 @@ void main() {
   }
 
   group('ProfitabilityReportScreen Widget Tests (CT-059 / Screen 25)', () {
-    testWidgets('renders executive summary cards and income statement schedule', (tester) async {
-      tester.view.physicalSize = const Size(1280, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders executive summary cards and income statement schedule',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      // Verify Header
-      expect(find.text('Deal Profitability & Period Income Statement'), findsOneWidget);
-      expect(find.textContaining('Screen 25'), findsOneWidget);
+        // Verify Header
+        expect(
+          find.text('Deal Profitability & Period Income Statement'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Screen 25'), findsOneWidget);
 
-      // Verify Executive KPI Cards
-      expect(find.text('Realized Revenue'), findsOneWidget);
-      expect(find.text('Landed COGS'), findsOneWidget);
-      expect(find.text('Gross Profit'), findsWidgets);
-      expect(find.text('Operating Overhead'), findsOneWidget);
-      expect(find.text('Net Operating Profit'), findsWidgets);
+        // Verify Executive KPI Cards
+        expect(find.text('Realized Revenue'), findsOneWidget);
+        expect(find.text('Landed COGS'), findsOneWidget);
+        expect(find.text('Gross Profit'), findsWidgets);
+        expect(find.text('Operating Overhead'), findsOneWidget);
+        expect(find.text('Net Operating Profit'), findsWidgets);
 
-      // Verify Income Statement Schedule
-      expect(find.text('1. Operating Sales Revenue'), findsOneWidget);
-      expect(find.text('2. Cost of Goods Sold (Landed Attributable Basis)'), findsOneWidget);
-      expect(find.textContaining('GROSS PROFIT (26.7% Gross Margin)'), findsOneWidget);
+        // Verify Income Statement Schedule
+        expect(find.text('1. Operating Sales Revenue'), findsOneWidget);
+        expect(
+          find.text('2. Cost of Goods Sold (Landed Attributable Basis)'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('GROSS PROFIT (26.7% Gross Margin)'),
+          findsOneWidget,
+        );
 
-      await tester.scrollUntilVisible(find.textContaining('NET OPERATING PROFIT'), 200);
-      expect(find.textContaining('NET OPERATING PROFIT (22.7% Operating Margin)'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.textContaining('NET OPERATING PROFIT'),
+          200,
+        );
+        expect(
+          find.textContaining('NET OPERATING PROFIT (22.7% Operating Margin)'),
+          findsOneWidget,
+        );
 
-      await tester.scrollUntilVisible(find.textContaining('Owner Personal Drawings'), 200);
-      expect(find.textContaining('Owner Personal Drawings'), findsOneWidget);
-    });
+        await tester.scrollUntilVisible(
+          find.textContaining('Owner Personal Drawings'),
+          200,
+        );
+        expect(find.textContaining('Owner Personal Drawings'), findsOneWidget);
+      },
+    );
 
-    testWidgets('switching to Deal Profitability Ledger displays deal table rows', (tester) async {
-      tester.view.physicalSize = const Size(1280, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'switching to Deal Profitability Ledger displays deal table rows',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      // Switch to "Deal Profitability Ledger"
-      await tester.tap(find.text('Deal Profitability Ledger'));
-      await tester.pumpAndSettle();
+        // Switch to "Deal Profitability Ledger"
+        await tester.tap(find.text('Deal Profitability Ledger'));
+        await tester.pumpAndSettle();
 
-      // Table Headers
-      expect(find.text('Deal #'), findsOneWidget);
-      expect(find.text('Purchased MT'), findsOneWidget);
-      expect(find.text('Sold MT'), findsOneWidget);
-      expect(find.text('Gross Profit'), findsWidgets);
+        // Table Headers
+        expect(find.text('Deal #'), findsOneWidget);
+        expect(find.text('Purchased MT'), findsOneWidget);
+        expect(find.text('Sold MT'), findsOneWidget);
+        expect(find.text('Gross Profit'), findsWidgets);
 
-      // Table Data
-      expect(find.text('D-DSK-000001'), findsOneWidget);
-      expect(find.text('Completed'), findsOneWidget);
-      expect(find.text('Rs 400,000.00'), findsWidgets);
-      expect(find.text('26.7%'), findsOneWidget);
+        // Table Data
+        expect(find.text('D-DSK-000001'), findsOneWidget);
+        expect(find.text('Completed'), findsOneWidget);
+        expect(find.text('Rs 400,000.00'), findsWidgets);
+        expect(find.text('26.7%'), findsOneWidget);
 
-      // Pending deal data (no fabricated revenue or profit)
-      expect(find.text('D-DSK-000002'), findsOneWidget);
-      expect(find.text('Pending Sale'), findsOneWidget);
-      expect(find.text('Pending'), findsWidgets); // Revenue and Gross Profit pending
-    });
+        // Pending deal data (no fabricated revenue or profit)
+        expect(find.text('D-DSK-000002'), findsOneWidget);
+        expect(find.text('Pending Sale'), findsOneWidget);
+        expect(
+          find.text('Pending'),
+          findsWidgets,
+        ); // Revenue and Gross Profit pending
+      },
+    );
 
     testWidgets('allows clicking filter chips without errors', (tester) async {
       tester.view.physicalSize = const Size(1280, 900);
@@ -184,24 +214,33 @@ void main() {
       await tester.tap(find.text('All Time'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Deal Profitability & Period Income Statement'), findsOneWidget);
+      expect(
+        find.text('Deal Profitability & Period Income Statement'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('export CSV button shows snackbar confirmation without mutations (CT-071)', (tester) async {
-      tester.view.physicalSize = const Size(1280, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'export CSV button shows snackbar confirmation without mutations (CT-071)',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      final exportBtn = find.byTooltip('Export CSV (Pure Read)');
-      expect(exportBtn, findsOneWidget);
+        final exportBtn = find.byTooltip('Export CSV (Pure Read)');
+        expect(exportBtn, findsOneWidget);
 
-      await tester.tap(exportBtn);
-      await tester.pump();
+        await tester.tap(exportBtn);
+        await tester.pump();
 
-      expect(find.textContaining('Exported Income Statement & 2 deals to CSV'), findsOneWidget);
-    });
+        expect(
+          find.textContaining('Exported Income Statement & 2 deals to CSV'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

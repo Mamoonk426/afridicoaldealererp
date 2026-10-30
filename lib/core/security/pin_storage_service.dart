@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:math';
+
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -8,7 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'security_log_sanitizer.dart';
 
 /// Manages local device PIN storage with cryptographic salting and hashing.
-/// 
+///
 /// How the salt works:
 /// - During PIN setup/enrollment, a cryptographically secure random 16-byte salt
 ///   is generated once.
@@ -22,13 +23,12 @@ import 'security_log_sanitizer.dart';
 ///   hash, the PIN is valid.
 class PinStorageService {
   PinStorageService({FlutterSecureStorage? storage})
-      : _storage = storage ??
-            const FlutterSecureStorage(
-              aOptions: AndroidOptions(resetOnError: true),
-              mOptions: MacOsOptions(
-                usesDataProtectionKeychain: false,
-              ),
-            );
+    : _storage =
+          storage ??
+          const FlutterSecureStorage(
+            aOptions: AndroidOptions(resetOnError: true),
+            mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+          );
 
   final FlutterSecureStorage _storage;
 
@@ -47,13 +47,17 @@ class PinStorageService {
       await _storage.write(key: key, value: value);
     } on PlatformException catch (e) {
       developer.log(
-        SecurityLogSanitizer.sanitize('FlutterSecureStorage write failed ($e). Using in-memory fallback.'),
+        SecurityLogSanitizer.sanitize(
+          'FlutterSecureStorage write failed ($e). Using in-memory fallback.',
+        ),
         name: 'PinStorageService',
       );
       _memoryFallback[key] = value;
     } catch (e) {
       developer.log(
-        SecurityLogSanitizer.sanitize('Unexpected storage write failure ($e). Using in-memory fallback.'),
+        SecurityLogSanitizer.sanitize(
+          'Unexpected storage write failure ($e). Using in-memory fallback.',
+        ),
         name: 'PinStorageService',
       );
       _memoryFallback[key] = value;
@@ -66,12 +70,16 @@ class PinStorageService {
       if (val != null) return val;
     } on PlatformException catch (e) {
       developer.log(
-        SecurityLogSanitizer.sanitize('FlutterSecureStorage read failed ($e). Reading from in-memory fallback.'),
+        SecurityLogSanitizer.sanitize(
+          'FlutterSecureStorage read failed ($e). Reading from in-memory fallback.',
+        ),
         name: 'PinStorageService',
       );
     } catch (e) {
       developer.log(
-        SecurityLogSanitizer.sanitize('Unexpected storage read failure ($e). Reading from in-memory fallback.'),
+        SecurityLogSanitizer.sanitize(
+          'Unexpected storage read failure ($e). Reading from in-memory fallback.',
+        ),
         name: 'PinStorageService',
       );
     }
@@ -162,7 +170,9 @@ class PinStorageService {
       final newAttempts = currentAttempts + 1;
       await _write(_keyFailedAttempts, newAttempts.toString());
       if (newAttempts >= maxFailedAttempts) {
-        final lockoutUntil = DateTime.now().add(lockoutDuration).toIso8601String();
+        final lockoutUntil = DateTime.now()
+            .add(lockoutDuration)
+            .toIso8601String();
         await _write(_keyLockoutUntil, lockoutUntil);
         return PinVerificationResult.lockedOut;
       }
@@ -212,9 +222,4 @@ class PinStorageService {
       bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 }
 
-enum PinVerificationResult {
-  success,
-  incorrect,
-  lockedOut,
-  notEnrolled,
-}
+enum PinVerificationResult { success, incorrect, lockedOut, notEnrolled }

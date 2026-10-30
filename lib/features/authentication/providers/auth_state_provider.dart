@@ -78,9 +78,12 @@ class AppAuthNotifier extends Notifier<AppAuthState> {
         final newSession = authState.session;
         final newUser = newSession?.user;
 
-        if (authState.event == AuthChangeEvent.signedOut || newSession == null) {
+        if (authState.event == AuthChangeEvent.signedOut ||
+            newSession == null) {
           state = state.copyWith(
-            status: state.hasEnrolledPin ? AuthStatus.locked : AuthStatus.unauthenticated,
+            status: state.hasEnrolledPin
+                ? AuthStatus.locked
+                : AuthStatus.unauthenticated,
             clearUser: true,
             clearSession: true,
           );
@@ -136,7 +139,9 @@ class AppAuthNotifier extends Notifier<AppAuthState> {
   Future<void> signOut() async {
     await ref.read(authenticationServiceProvider).signOut();
     state = state.copyWith(
-      status: state.hasEnrolledPin ? AuthStatus.locked : AuthStatus.unauthenticated,
+      status: state.hasEnrolledPin
+          ? AuthStatus.locked
+          : AuthStatus.unauthenticated,
       clearUser: true,
       clearSession: true,
     );
@@ -144,8 +149,9 @@ class AppAuthNotifier extends Notifier<AppAuthState> {
 }
 
 /// Provider managing top-level authentication state and route protection.
-final appAuthStateProvider =
-    NotifierProvider<AppAuthNotifier, AppAuthState>(AppAuthNotifier.new);
+final appAuthStateProvider = NotifierProvider<AppAuthNotifier, AppAuthState>(
+  AppAuthNotifier.new,
+);
 
 /// Provider exposing whether current user can access protected application routes.
 final canAccessProtectedRoutesProvider = Provider<bool>((ref) {

@@ -14,9 +14,11 @@ final purchaseReportServiceProvider = Provider<PurchaseReportService>((ref) {
 });
 
 /// Reactive stream provider for the filtered purchase report.
-final purchaseReportStreamProvider = StreamProvider.autoDispose.family<
-    ({List<PurchaseReportItem> items, PurchaseReportSummary summary}),
-    PurchaseReportFilter>((ref, filter) {
-  final service = ref.watch(purchaseReportServiceProvider);
-  return service.watchPurchaseReport(filter);
-});
+final purchaseReportStreamProvider = StreamProvider.autoDispose
+    .family<
+      ({List<PurchaseReportItem> items, PurchaseReportSummary summary}),
+      PurchaseReportFilter
+    >((ref, filter) {
+      final service = ref.watch(purchaseReportServiceProvider);
+      return service.watchPurchaseReport(filter);
+    });

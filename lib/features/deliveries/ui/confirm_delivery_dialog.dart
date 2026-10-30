@@ -18,10 +18,7 @@ import '../providers/delivery_providers.dart';
 /// - Retains immutable delivery history; append-only outbox operations.
 /// - Does not alter financial ledgers or sale pricing without explicit commercial review.
 class ConfirmDeliveryDialog extends ConsumerStatefulWidget {
-  const ConfirmDeliveryDialog({
-    super.key,
-    required this.dealId,
-  });
+  const ConfirmDeliveryDialog({super.key, required this.dealId});
 
   final DealId dealId;
 
@@ -34,7 +31,8 @@ class ConfirmDeliveryDialog extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<ConfirmDeliveryDialog> createState() => _ConfirmDeliveryDialogState();
+  ConsumerState<ConfirmDeliveryDialog> createState() =>
+      _ConfirmDeliveryDialogState();
 }
 
 class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
@@ -75,10 +73,18 @@ class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
         deliveredWeight: WeightMt.fromMt(weightMt),
         deliveryDate: _deliveryDate,
         status: _status,
-        receiverName: _receiverController.text.trim().isEmpty ? null : _receiverController.text.trim(),
-        destinationLocation: _locationController.text.trim().isEmpty ? null : _locationController.text.trim(),
-        receivingSlipNumber: _slipController.text.trim().isEmpty ? null : _slipController.text.trim(),
-        notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+        receiverName: _receiverController.text.trim().isEmpty
+            ? null
+            : _receiverController.text.trim(),
+        destinationLocation: _locationController.text.trim().isEmpty
+            ? null
+            : _locationController.text.trim(),
+        receivingSlipNumber: _slipController.text.trim().isEmpty
+            ? null
+            : _slipController.text.trim(),
+        notes: _notesController.text.trim().isEmpty
+            ? null
+            : _notesController.text.trim(),
       );
 
       await ref.read(deliveryServiceProvider).confirmDelivery(draft: draft);
@@ -105,7 +111,11 @@ class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(_deliveryDate.year, _deliveryDate.month, _deliveryDate.day),
+      initialDate: DateTime(
+        _deliveryDate.year,
+        _deliveryDate.month,
+        _deliveryDate.day,
+      ),
       firstDate: DateTime(2020),
       lastDate: DateTime(now.year + 2),
     );
@@ -121,7 +131,9 @@ class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
     final dealAsync = ref.watch(dealAggregateStreamProvider(widget.dealId));
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ErpRadii.card)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ErpRadii.card),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 620),
         child: SingleChildScrollView(
@@ -135,12 +147,19 @@ class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
                 // Header
                 Row(
                   children: [
-                    const Icon(LucideIcons.truck, size: 24, color: ErpColors.navy),
+                    const Icon(
+                      LucideIcons.truck,
+                      size: 24,
+                      color: ErpColors.navy,
+                    ),
                     const SizedBox(width: 10),
                     const Expanded(
                       child: Text(
                         'Confirm Destination Delivery',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     IconButton(
@@ -171,27 +190,40 @@ class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
                               children: [
                                 Text(
                                   'Deal ${aggregate.deal.dealNumber}',
-                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   purchase != null
                                       ? 'Loading Weight: ${purchase.purchasedWeight.format()} (${purchase.purchasedWeight.inKg} kg)'
                                       : 'No purchase loading weight',
-                                  style: const TextStyle(fontSize: 12, color: ErpColors.slate),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: ErpColors.slate,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: ErpColors.navy.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: const Text(
                               'Manual Confirmation Required',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ErpColors.navy),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: ErpColors.navy,
+                              ),
                             ),
                           ),
                         ],
@@ -214,9 +246,21 @@ class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(LucideIcons.alertTriangle, size: 18, color: ErpColors.error),
+                        const Icon(
+                          LucideIcons.alertTriangle,
+                          size: 18,
+                          color: ErpColors.error,
+                        ),
                         const SizedBox(width: 8),
-                        Expanded(child: Text(_errorMessage!, style: const TextStyle(color: ErpColors.error, fontSize: 12))),
+                        Expanded(
+                          child: Text(
+                            _errorMessage!,
+                            style: const TextStyle(
+                              color: ErpColors.error,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -224,7 +268,9 @@ class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
                 // Delivered Weight Input
                 TextFormField(
                   controller: _weightController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: const InputDecoration(
                     labelText: 'Confirmed Delivered Weight (MT) *',
                     hintText: 'e.g. 39.850',
@@ -234,9 +280,13 @@ class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
                   autofocus: true,
                   onChanged: (_) => setState(() {}),
                   validator: (value) {
-                    if (value == null || value.trim().isEmpty) return 'Delivered weight is required.';
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Delivered weight is required.';
+                    }
                     final parsed = double.tryParse(value.trim());
-                    if (parsed == null || parsed <= 0) return 'Enter a valid positive weight in MT.';
+                    if (parsed == null || parsed <= 0) {
+                      return 'Enter a valid positive weight in MT.';
+                    }
                     return null;
                   },
                 ),
@@ -245,8 +295,11 @@ class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
                 // Live Shortage / Comparison Banner
                 dealAsync.maybeWhen(
                   data: (aggregate) {
-                    if (aggregate?.purchase == null) return const SizedBox.shrink();
-                    final enteredWeight = double.tryParse(_weightController.text.trim()) ?? 0.0;
+                    if (aggregate?.purchase == null) {
+                      return const SizedBox.shrink();
+                    }
+                    final enteredWeight =
+                        double.tryParse(_weightController.text.trim()) ?? 0.0;
                     if (enteredWeight <= 0) return const SizedBox.shrink();
 
                     final loadingMt = aggregate!.purchase!.purchasedWeight.inMt;
@@ -254,18 +307,31 @@ class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
                     final hasShortage = varianceMt < 0;
 
                     return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
-                        color: hasShortage ? ErpColors.amber.withValues(alpha: 0.15) : ErpColors.success.withValues(alpha: 0.1),
+                        color: hasShortage
+                            ? ErpColors.amber.withValues(alpha: 0.15)
+                            : ErpColors.success.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: hasShortage ? ErpColors.amberDark : ErpColors.success),
+                        border: Border.all(
+                          color: hasShortage
+                              ? ErpColors.amberDark
+                              : ErpColors.success,
+                        ),
                       ),
                       child: Row(
                         children: [
                           Icon(
-                            hasShortage ? LucideIcons.alertCircle : LucideIcons.checkCircle2,
+                            hasShortage
+                                ? LucideIcons.alertCircle
+                                : LucideIcons.checkCircle2,
                             size: 16,
-                            color: hasShortage ? ErpColors.amberDark : ErpColors.success,
+                            color: hasShortage
+                                ? ErpColors.amberDark
+                                : ErpColors.success,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -276,7 +342,9 @@ class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: hasShortage ? ErpColors.amberDark : ErpColors.success,
+                                color: hasShortage
+                                    ? ErpColors.amberDark
+                                    : ErpColors.success,
                               ),
                             ),
                           ),
@@ -316,7 +384,10 @@ class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
                         items: DeliveryStatus.values.map((status) {
                           return DropdownMenuItem(
                             value: status,
-                            child: Text(status.displayName, style: const TextStyle(fontSize: 13)),
+                            child: Text(
+                              status.displayName,
+                              style: const TextStyle(fontSize: 13),
+                            ),
                           );
                         }).toList(),
                         onChanged: (val) {
@@ -372,7 +443,8 @@ class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
                   maxLines: 2,
                   decoration: const InputDecoration(
                     labelText: 'Operational Notes (Optional)',
-                    hintText: 'Physical condition, moisture, or weighbridge remarks',
+                    hintText:
+                        'Physical condition, moisture, or weighbridge remarks',
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -389,14 +461,23 @@ class _ConfirmDeliveryDialogState extends ConsumerState<ConfirmDeliveryDialog> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton(
-                      onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       child: const Text('Cancel'),
                     ),
                     const SizedBox(width: 12),
                     ElevatedButton.icon(
                       onPressed: _isSubmitting ? null : _submit,
                       icon: _isSubmitting
-                          ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
                           : const Icon(LucideIcons.check, size: 16),
                       label: const Text('Confirm Delivery'),
                     ),

@@ -1,7 +1,8 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide DealerProfile;
 import 'package:afridicoaldealererp/core/identity/uuid_service.dart';
 import 'package:afridicoaldealererp/features/settings/models/dealer_profile.dart';
 import 'package:afridicoaldealererp/features/settings/services/dealer_profile_service.dart';
@@ -16,10 +17,7 @@ void main() {
 
     setUp(() {
       db = AppDatabase.forTesting(NativeDatabase.memory());
-      service = DealerProfileService(
-        database: db,
-        uuidService: uuidService,
-      );
+      service = DealerProfileService(database: db, uuidService: uuidService);
     });
 
     tearDown(() async {
@@ -54,7 +52,10 @@ void main() {
 
       expect(updated.businessName, equals('Khyber Coal Syndicate'));
       expect(updated.contactPhone, equals('+92 345 9876543'));
-      expect(updated.address, equals('Plot 42, Phase 3, Industrial Estate, Peshawar'));
+      expect(
+        updated.address,
+        equals('Plot 42, Phase 3, Industrial Estate, Peshawar'),
+      );
       expect(updated.currency, equals('PKR'));
       expect(updated.weightUnit, equals('MT'));
 
@@ -76,48 +77,50 @@ void main() {
       );
     });
 
-    test('DealerProfile model enforces fixed PKR currency and MT weight unit', () {
-      final now = DateTime.now();
+    test(
+      'DealerProfile model enforces fixed PKR currency and MT weight unit',
+      () {
+        final now = DateTime.now();
 
-      expect(
-        () => DealerProfile(
-          id: 'test-id',
-          businessName: 'Test Dealer',
-          currency: 'USD',
-          weightUnit: 'MT',
-          createdAt: now,
-          updatedAt: now,
-        ).validate(),
-        throwsArgumentError,
-      );
+        expect(
+          () => DealerProfile(
+            id: 'test-id',
+            businessName: 'Test Dealer',
+            currency: 'USD',
+            weightUnit: 'MT',
+            createdAt: now,
+            updatedAt: now,
+          ).validate(),
+          throwsArgumentError,
+        );
 
-      expect(
-        () => DealerProfile(
-          id: 'test-id',
-          businessName: 'Test Dealer',
-          currency: 'PKR',
-          weightUnit: 'KG',
-          createdAt: now,
-          updatedAt: now,
-        ).validate(),
-        throwsArgumentError,
-      );
+        expect(
+          () => DealerProfile(
+            id: 'test-id',
+            businessName: 'Test Dealer',
+            currency: 'PKR',
+            weightUnit: 'KG',
+            createdAt: now,
+            updatedAt: now,
+          ).validate(),
+          throwsArgumentError,
+        );
 
-      expect(
-        () => DealerProfile(
-          id: 'test-id',
-          businessName: '',
-          currency: 'PKR',
-          weightUnit: 'MT',
-          createdAt: now,
-          updatedAt: now,
-        ).validate(),
-        throwsArgumentError,
-      );
-    });
+        expect(
+          () => DealerProfile(
+            id: 'test-id',
+            businessName: '',
+            currency: 'PKR',
+            weightUnit: 'MT',
+            createdAt: now,
+            updatedAt: now,
+          ).validate(),
+          throwsArgumentError,
+        );
+      },
+    );
 
-    test('CT-021 Acceptance: Profile updates do not post or modify historical financial entries',
-        () async {
+    test('CT-021 Acceptance: Profile updates do not post or modify historical financial entries', () async {
       // 1. Initial state
       final profile = await service.getProfile();
       expect(profile, isNotNull);

@@ -37,7 +37,8 @@ class ExpenseLine {
           amount == other.amount;
 
   @override
-  int get hashCode => Object.hash(id, expenseVoucherId, category, dealId, amount);
+  int get hashCode =>
+      Object.hash(id, expenseVoucherId, category, dealId, amount);
 }
 
 /// Domain model of a posted paid expense voucher header and itemized lines.
@@ -81,12 +82,12 @@ class ExpenseVoucher {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        operationId,
-        accountId,
-        totalAmount,
-        expenseDate,
-        isReversed,
-        Object.hashAll(lines),
-      );
+    id,
+    operationId,
+    accountId,
+    totalAmount,
+    expenseDate,
+    isReversed,
+    Object.hashAll(lines),
+  );
 }

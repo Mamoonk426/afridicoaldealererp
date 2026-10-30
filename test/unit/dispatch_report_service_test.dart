@@ -2,7 +2,8 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide DealerProfile;
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/core/types/weight_mt.dart';
@@ -34,7 +35,9 @@ void main() {
       final now = DateTime(2026, 10, 20);
 
       // Seed Parties
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierId.value,
               dealerId: 'dealer-1',
@@ -46,7 +49,9 @@ void main() {
             ),
           );
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerId.value,
               dealerId: 'dealer-1',
@@ -59,7 +64,9 @@ void main() {
           );
 
       // Seed Bank Account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: bankAccountId.value,
               dealerId: 'dealer-1',
@@ -71,7 +78,9 @@ void main() {
           );
 
       // Seed Truck & Driver
-      await db.into(db.trucks).insert(
+      await db
+          .into(db.trucks)
+          .insert(
             TrucksCompanion.insert(
               id: truckId.value,
               plateNumber: 'TL-9021',
@@ -79,7 +88,9 @@ void main() {
             ),
           );
 
-      await db.into(db.drivers).insert(
+      await db
+          .into(db.drivers)
+          .insert(
             DriversCompanion.insert(
               id: driverId.value,
               name: 'Rashid Khan',
@@ -89,7 +100,9 @@ void main() {
           );
 
       // Seed Deal 1: Completed Deal (Dispatched on Oct 10, Weighed Oct 12, Delivered Oct 15)
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: deal1Id.value,
               dealerId: 'dealer-1',
@@ -102,7 +115,9 @@ void main() {
             ),
           );
 
-      await db.into(db.purchases).insert(
+      await db
+          .into(db.purchases)
+          .insert(
             PurchasesCompanion.insert(
               id: 'p-1',
               dealId: deal1Id.value,
@@ -119,7 +134,9 @@ void main() {
             ),
           );
 
-      await db.into(db.weighments).insert(
+      await db
+          .into(db.weighments)
+          .insert(
             WeighmentsCompanion.insert(
               id: 'w-1',
               dealId: deal1Id.value,
@@ -134,7 +151,9 @@ void main() {
             ),
           );
 
-      await db.into(db.deliveries).insert(
+      await db
+          .into(db.deliveries)
+          .insert(
             DeliveriesCompanion.insert(
               id: 'del-1',
               dealId: deal1Id.value,
@@ -150,7 +169,9 @@ void main() {
             ),
           );
 
-      await db.into(db.sales).insert(
+      await db
+          .into(db.sales)
+          .insert(
             SalesCompanion.insert(
               id: 's-1',
               dealId: deal1Id.value,
@@ -166,7 +187,9 @@ void main() {
           );
 
       // Freight expense for Deal 1 (CT-065)
-      await db.into(db.expenseVouchers).insert(
+      await db
+          .into(db.expenseVouchers)
+          .insert(
             ExpenseVouchersCompanion.insert(
               id: 'ev-1',
               operationId: 'op-fr-1',
@@ -179,19 +202,25 @@ void main() {
             ),
           );
 
-      await db.into(db.expenseLines).insert(
+      await db
+          .into(db.expenseLines)
+          .insert(
             ExpenseLinesCompanion.insert(
               id: 'el-1',
               expenseVoucherId: 'ev-1',
               category: 'freight',
               dealId: Value(deal1Id.value),
               amountPaisa: 14000000,
-              notes: const Value('Transport Freight: TL-9021. Bilty: B-88102, Driver: Rashid Khan'),
+              notes: const Value(
+                'Transport Freight: TL-9021. Bilty: B-88102, Driver: Rashid Khan',
+              ),
             ),
           );
 
       // Seed Deal 2: In-Transit Deal (Dispatched on Oct 24, Weighed Oct 25, Delivery Pending)
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: deal2Id.value,
               dealerId: 'dealer-1',
@@ -204,7 +233,9 @@ void main() {
             ),
           );
 
-      await db.into(db.purchases).insert(
+      await db
+          .into(db.purchases)
+          .insert(
             PurchasesCompanion.insert(
               id: 'p-2',
               dealId: deal2Id.value,
@@ -221,7 +252,9 @@ void main() {
             ),
           );
 
-      await db.into(db.weighments).insert(
+      await db
+          .into(db.weighments)
+          .insert(
             WeighmentsCompanion.insert(
               id: 'w-2',
               dealId: deal2Id.value,
@@ -237,7 +270,9 @@ void main() {
           );
 
       // Seed Deal 3: Uncommitted Draft Deal (Must be excluded!)
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: draftDealId.value,
               dealerId: 'dealer-1',
@@ -250,7 +285,9 @@ void main() {
             ),
           );
 
-      await db.into(db.purchases).insert(
+      await db
+          .into(db.purchases)
+          .insert(
             PurchasesCompanion.insert(
               id: 'p-3',
               dealId: draftDealId.value,
@@ -269,20 +306,29 @@ void main() {
       await db.close();
     });
 
-    test('excludes uncommitted draft deals from dispatch logistics reporting', () async {
-      final report = await service.getDispatchReport(const DispatchReportFilter());
+    test(
+      'excludes uncommitted draft deals from dispatch logistics reporting',
+      () async {
+        final report = await service.getDispatchReport(
+          const DispatchReportFilter(),
+        );
 
-      expect(report.items.length, 2);
-      final dealNumbers = report.items.map((i) => i.dealNumber).toList();
-      expect(dealNumbers, contains('D-DSK-000001'));
-      expect(dealNumbers, contains('D-DSK-000002'));
-      expect(dealNumbers.contains('D-DSK-000003'), isFalse);
-    });
+        expect(report.items.length, 2);
+        final dealNumbers = report.items.map((i) => i.dealNumber).toList();
+        expect(dealNumbers, contains('D-DSK-000001'));
+        expect(dealNumbers, contains('D-DSK-000002'));
+        expect(dealNumbers.contains('D-DSK-000003'), isFalse);
+      },
+    );
 
     test('correctly maps dispatches, scale weighments, delivery confirmations, and shortages', () async {
-      final report = await service.getDispatchReport(const DispatchReportFilter());
+      final report = await service.getDispatchReport(
+        const DispatchReportFilter(),
+      );
 
-      final item1 = report.items.firstWhere((i) => i.dealNumber == 'D-DSK-000001');
+      final item1 = report.items.firstWhere(
+        (i) => i.dealNumber == 'D-DSK-000001',
+      );
       expect(item1.loadingWeight, equals(WeightMt.fromMt(40.0)));
       expect(item1.truckPlate, equals('TL-9021'));
       expect(item1.driverName, equals('Rashid Khan'));
@@ -305,7 +351,10 @@ void main() {
       expect(item1.receivingSlipNumber, equals('GRN-90214'));
       expect(item1.deliveredWeight, equals(WeightMt.fromMt(39.5)));
       expect(item1.transitShortage, equals(WeightMt.fromMt(0.5))); // 500 kg
-      expect(item1.shortagePercentage, closeTo(1.25, 0.01)); // 0.5 / 40.0 * 100 = 1.25%
+      expect(
+        item1.shortagePercentage,
+        closeTo(1.25, 0.01),
+      ); // 0.5 / 40.0 * 100 = 1.25%
       expect(item1.hasTransitShortage, isTrue);
 
       // Freight
@@ -313,7 +362,9 @@ void main() {
       expect(item1.biltyNumbers, contains('B-88102'));
 
       // Item 2 (In Transit)
-      final item2 = report.items.firstWhere((i) => i.dealNumber == 'D-DSK-000002');
+      final item2 = report.items.firstWhere(
+        (i) => i.dealNumber == 'D-DSK-000002',
+      );
       expect(item2.hasWeighment, isTrue);
       expect(item2.netWeight, equals(WeightMt.fromMt(35.0)));
       expect(item2.hasDelivery, isFalse);
@@ -323,7 +374,9 @@ void main() {
     });
 
     test('accurately aggregates KPI summary metrics', () async {
-      final report = await service.getDispatchReport(const DispatchReportFilter());
+      final report = await service.getDispatchReport(
+        const DispatchReportFilter(),
+      );
       final summary = report.summary;
 
       expect(summary.totalDispatches, 2);
@@ -331,39 +384,51 @@ void main() {
       expect(summary.inTransitCount, 1);
       expect(summary.shortageCount, 1);
       expect(summary.weighmentRecordedCount, 2);
-      expect(summary.totalLoadingWeight, equals(WeightMt.fromMt(75.0))); // 40 + 35 MT
+      expect(
+        summary.totalLoadingWeight,
+        equals(WeightMt.fromMt(75.0)),
+      ); // 40 + 35 MT
       expect(summary.totalDeliveredWeight, equals(WeightMt.fromMt(39.5)));
       expect(summary.totalTransitShortage, equals(WeightMt.fromMt(0.5)));
       expect(summary.totalFreightPaid.paisa, equals(14000000));
     });
 
-    test('filters strictly by actual operational event date (CT-066 invariant)', () async {
-      // Filter by Delivery Date: Oct 14 to Oct 16
-      final deliveryDateReport = await service.getDispatchReport(
-        DispatchReportFilter(
-          fromDate: BusinessDate(2026, 10, 14),
-          toDate: BusinessDate(2026, 10, 16),
-          dateField: DispatchReportDateField.deliveryDate,
-        ),
-      );
+    test(
+      'filters strictly by actual operational event date (CT-066 invariant)',
+      () async {
+        // Filter by Delivery Date: Oct 14 to Oct 16
+        final deliveryDateReport = await service.getDispatchReport(
+          DispatchReportFilter(
+            fromDate: BusinessDate(2026, 10, 14),
+            toDate: BusinessDate(2026, 10, 16),
+            dateField: DispatchReportDateField.deliveryDate,
+          ),
+        );
 
-      // Only Deal 1 had an actual delivery in this window
-      expect(deliveryDateReport.items.length, 1);
-      expect(deliveryDateReport.items.first.dealNumber, equals('D-DSK-000001'));
+        // Only Deal 1 had an actual delivery in this window
+        expect(deliveryDateReport.items.length, 1);
+        expect(
+          deliveryDateReport.items.first.dealNumber,
+          equals('D-DSK-000001'),
+        );
 
-      // Filter by Weighment Date: Oct 20 to Oct 26
-      final weighmentDateReport = await service.getDispatchReport(
-        DispatchReportFilter(
-          fromDate: BusinessDate(2026, 10, 20),
-          toDate: BusinessDate(2026, 10, 26),
-          dateField: DispatchReportDateField.weighmentDate,
-        ),
-      );
+        // Filter by Weighment Date: Oct 20 to Oct 26
+        final weighmentDateReport = await service.getDispatchReport(
+          DispatchReportFilter(
+            fromDate: BusinessDate(2026, 10, 20),
+            toDate: BusinessDate(2026, 10, 26),
+            dateField: DispatchReportDateField.weighmentDate,
+          ),
+        );
 
-      // Only Deal 2 had a weighment on Oct 25
-      expect(weighmentDateReport.items.length, 1);
-      expect(weighmentDateReport.items.first.dealNumber, equals('D-DSK-000002'));
-    });
+        // Only Deal 2 had a weighment on Oct 25
+        expect(weighmentDateReport.items.length, 1);
+        expect(
+          weighmentDateReport.items.first.dealNumber,
+          equals('D-DSK-000002'),
+        );
+      },
+    );
 
     test('filters by shortageOnly to surface loss events', () async {
       final shortageReport = await service.getDispatchReport(
@@ -375,8 +440,13 @@ void main() {
     });
 
     test('generates valid structured CSV report (pure read with zero side effects)', () async {
-      final report = await service.getDispatchReport(const DispatchReportFilter());
-      final csv = service.generateCsvReport(items: report.items, summary: report.summary);
+      final report = await service.getDispatchReport(
+        const DispatchReportFilter(),
+      );
+      final csv = service.generateCsvReport(
+        items: report.items,
+        summary: report.summary,
+      );
 
       expect(csv, contains('Deal Number,Operational Event Date,Dispatch Date'));
       expect(csv, contains('D-DSK-000001,2026-10-15,2026-10-10'));
@@ -395,11 +465,16 @@ void main() {
       expect(csv, contains('1.25'));
       expect(csv, contains('140000'));
       expect(csv, contains('B-88102'));
-      expect(csv, contains('TOTALS (2 Dispatches - 1 Delivered - 1 In Transit)'));
+      expect(
+        csv,
+        contains('TOTALS (2 Dispatches - 1 Delivered - 1 In Transit)'),
+      );
     });
 
     test('generates valid Landscape A4 PDF report with dealer branding and distinct weights (CT-075)', () async {
-      final report = await service.getDispatchReport(const DispatchReportFilter());
+      final report = await service.getDispatchReport(
+        const DispatchReportFilter(),
+      );
       final profile = DealerProfile(
         id: 'dealer-profile-1',
         businessName: 'Afridi Coal Traders',

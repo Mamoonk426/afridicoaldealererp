@@ -155,7 +155,9 @@ class OpeningBalanceSetup {
   /// Total opening assets = Owned Funds + Customer Receivables + Inventory Valuation.
   PkrAmount get totalAssets {
     return PkrAmount.fromPaisa(
-      totalAccountFunds.paisa + totalReceivables.paisa + totalInventoryValuation.paisa,
+      totalAccountFunds.paisa +
+          totalReceivables.paisa +
+          totalInventoryValuation.paisa,
     );
   }
 
@@ -170,16 +172,22 @@ class OpeningBalanceSetup {
   void validate() {
     for (final acc in accountBalances) {
       if (acc.balance.isNegative) {
-        throw ArgumentError('Account opening balance for "${acc.accountLabel}" cannot be negative.');
+        throw ArgumentError(
+          'Account opening balance for "${acc.accountLabel}" cannot be negative.',
+        );
       }
     }
 
     for (final lot in inventoryLots) {
       if (!lot.weightMt.isPositive) {
-        throw ArgumentError('Opening inventory lot "${lot.dealNumber}" weight must be positive.');
+        throw ArgumentError(
+          'Opening inventory lot "${lot.dealNumber}" weight must be positive.',
+        );
       }
       if (lot.ratePerMt.paisaPerMt <= 0) {
-        throw ArgumentError('Opening inventory lot "${lot.dealNumber}" rate must be positive.');
+        throw ArgumentError(
+          'Opening inventory lot "${lot.dealNumber}" rate must be positive.',
+        );
       }
     }
   }
@@ -253,20 +261,28 @@ class OpeningBalanceAdjustmentDraft {
   final String? deviceId;
 
   /// The net change: `adjustedBalance - currentBalance`.
-  PkrAmount get difference => PkrAmount.fromPaisa(adjustedBalance.paisa - currentBalance.paisa);
+  PkrAmount get difference =>
+      PkrAmount.fromPaisa(adjustedBalance.paisa - currentBalance.paisa);
 
   void validate() {
     if (reason.trim().isEmpty) {
-      throw ArgumentError('Adjustment reason is mandatory for auditable opening balance corrections.');
+      throw ArgumentError(
+        'Adjustment reason is mandatory for auditable opening balance corrections.',
+      );
     }
     if (targetType == OpeningAdjustmentTargetType.party && partyId == null) {
       throw ArgumentError('PartyId is required for party opening adjustments.');
     }
-    if (targetType == OpeningAdjustmentTargetType.account && accountId == null) {
-      throw ArgumentError('AccountId is required for account opening adjustments.');
+    if (targetType == OpeningAdjustmentTargetType.account &&
+        accountId == null) {
+      throw ArgumentError(
+        'AccountId is required for account opening adjustments.',
+      );
     }
     if (difference.isZero) {
-      throw ArgumentError('Adjusted balance must differ from the current balance.');
+      throw ArgumentError(
+        'Adjusted balance must differ from the current balance.',
+      );
     }
   }
 }

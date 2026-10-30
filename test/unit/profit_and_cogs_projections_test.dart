@@ -43,14 +43,29 @@ void main() {
       uuidService = const UuidService();
       uow = UnitOfWork(db: db, uuidService: uuidService);
       projections = ProjectionsService(db);
-      dealService = DealService(database: db, uuidService: uuidService, unitOfWork: uow);
-      expenseService = ExpenseService(db: db, unitOfWork: uow, uuidService: uuidService);
-      paymentService = PaymentService(db: db, unitOfWork: uow, uuidService: uuidService, projectionsService: projections);
+      dealService = DealService(
+        database: db,
+        uuidService: uuidService,
+        unitOfWork: uow,
+      );
+      expenseService = ExpenseService(
+        db: db,
+        unitOfWork: uow,
+        uuidService: uuidService,
+      );
+      paymentService = PaymentService(
+        db: db,
+        unitOfWork: uow,
+        uuidService: uuidService,
+        projectionsService: projections,
+      );
 
       final now = DateTime(2026, 9, 1);
 
       // Seed bank account with capital funds (10,000,000 PKR)
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: bankAccountId.value,
               dealerId: 'dealer-1',
@@ -88,7 +103,9 @@ void main() {
       );
 
       // Seed Supplier & Customer
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierPartyId.value,
               dealerId: 'dealer-1',
@@ -100,7 +117,9 @@ void main() {
             ),
           );
 
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerPartyId.value,
               dealerId: 'dealer-1',
@@ -113,7 +132,9 @@ void main() {
           );
 
       // Seed truck & driver
-      await db.into(db.trucks).insert(
+      await db
+          .into(db.trucks)
+          .insert(
             TrucksCompanion.insert(
               id: truckId.value,
               plateNumber: 'TK-8899',
@@ -121,7 +142,9 @@ void main() {
             ),
           );
 
-      await db.into(db.drivers).insert(
+      await db
+          .into(db.drivers)
+          .insert(
             DriversCompanion.insert(
               id: driverId.value,
               name: 'Sher Khan',
@@ -437,7 +460,9 @@ void main() {
       final allDeals = await projections.getDealsProfitability();
       expect(allDeals, isA<List<DealProfitabilityProjection>>());
 
-      final onlyFinalized = await projections.getDealsProfitability(onlyFinalized: true);
+      final onlyFinalized = await projections.getDealsProfitability(
+        onlyFinalized: true,
+      );
       for (final d in onlyFinalized) {
         expect(d.isFinalized, isTrue);
         expect(d.revenue, isNotNull);

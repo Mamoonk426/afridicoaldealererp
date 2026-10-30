@@ -82,7 +82,8 @@ void main() {
     purchaseCost: PkrAmount.fromRupees(460000),
     directExpenses: PkrAmount.fromRupees(20000),
     customerCollectedAmount: const PkrAmount.zero(),
-    customerCollectionStatus: DealPaymentStatus.unpaid, // Loss deal: 440,000 rev - 480,000 cogs = -40,000
+    customerCollectionStatus: DealPaymentStatus
+        .unpaid, // Loss deal: 440,000 rev - 480,000 cogs = -40,000
   );
 
   Widget createSubject() {
@@ -93,7 +94,11 @@ void main() {
           var items = [testItem1, testItem2, testItem3];
 
           if (filter.collectionStatus != null) {
-            items = items.where((i) => i.customerCollectionStatus == filter.collectionStatus).toList();
+            items = items
+                .where(
+                  (i) => i.customerCollectionStatus == filter.collectionStatus,
+                )
+                .toList();
           }
 
           if (filter.profitableOnly) {
@@ -101,9 +106,15 @@ void main() {
           }
 
           if (filter.searchQuery != null && filter.searchQuery!.isNotEmpty) {
-            items = items.where((i) =>
-                i.dealNumber.contains(filter.searchQuery!) ||
-                i.customerName.toLowerCase().contains(filter.searchQuery!.toLowerCase())).toList();
+            items = items
+                .where(
+                  (i) =>
+                      i.dealNumber.contains(filter.searchQuery!) ||
+                      i.customerName.toLowerCase().contains(
+                        filter.searchQuery!.toLowerCase(),
+                      ),
+                )
+                .toList();
           }
 
           return Stream.value((
@@ -114,67 +125,71 @@ void main() {
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(
-          body: SalesReportScreen(),
-        ),
+        home: const Scaffold(body: SalesReportScreen()),
       ),
     );
   }
 
-  testWidgets('renders screen header, guidance banner, and KPI summary metrics (CT-069)', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'renders screen header, guidance banner, and KPI summary metrics (CT-069)',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(createSubject());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
 
-    expect(find.text('Coal Sales Report (CT-069)'), findsOneWidget);
-    expect(find.textContaining('DT-02 & CT-069 Invariants'), findsOneWidget);
+      expect(find.text('Coal Sales Report (CT-069)'), findsOneWidget);
+      expect(find.textContaining('DT-02 & CT-069 Invariants'), findsOneWidget);
 
-    // KPI Cards
-    expect(find.text('TOTAL FINALIZED SALES'), findsOneWidget);
-    expect(find.text('3 Deals'), findsOneWidget);
-    expect(find.text('TOTAL SOLD WEIGHT'), findsOneWidget);
-    expect(find.text('90.00 MT'), findsOneWidget);
-    expect(find.text('TOTAL REVENUE & COGS'), findsOneWidget);
-    expect(find.text('GROSS PROFIT & MARGIN'), findsOneWidget);
+      // KPI Cards
+      expect(find.text('TOTAL FINALIZED SALES'), findsOneWidget);
+      expect(find.text('3 Deals'), findsOneWidget);
+      expect(find.text('TOTAL SOLD WEIGHT'), findsOneWidget);
+      expect(find.text('90.00 MT'), findsOneWidget);
+      expect(find.text('TOTAL REVENUE & COGS'), findsOneWidget);
+      expect(find.text('GROSS PROFIT & MARGIN'), findsOneWidget);
 
-    // Items list
-    expect(find.text('D-DSK-000001'), findsOneWidget);
-    expect(find.text('D-DSK-000002'), findsOneWidget);
-    expect(find.text('D-DSK-000003'), findsOneWidget);
-    expect(find.text('Customer: Fauji Cement Plant'), findsNWidgets(2));
-    expect(find.text('Customer: Lucky Cement Hub'), findsOneWidget);
-    expect(find.text('Paid'), findsOneWidget);
-    expect(find.text('Partial'), findsOneWidget);
-    expect(find.text('Unpaid'), findsOneWidget);
-  });
+      // Items list
+      expect(find.text('D-DSK-000001'), findsOneWidget);
+      expect(find.text('D-DSK-000002'), findsOneWidget);
+      expect(find.text('D-DSK-000003'), findsOneWidget);
+      expect(find.text('Customer: Fauji Cement Plant'), findsNWidgets(2));
+      expect(find.text('Customer: Lucky Cement Hub'), findsOneWidget);
+      expect(find.text('Paid'), findsOneWidget);
+      expect(find.text('Partial'), findsOneWidget);
+      expect(find.text('Unpaid'), findsOneWidget);
+    },
+  );
 
-  testWidgets('filters sales by collection status dropdown (Paid, Partial, Unpaid)', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'filters sales by collection status dropdown (Paid, Partial, Unpaid)',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(createSubject());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
 
-    expect(find.text('D-DSK-000001'), findsOneWidget);
-    expect(find.text('D-DSK-000002'), findsOneWidget);
-    expect(find.text('D-DSK-000003'), findsOneWidget);
+      expect(find.text('D-DSK-000001'), findsOneWidget);
+      expect(find.text('D-DSK-000002'), findsOneWidget);
+      expect(find.text('D-DSK-000003'), findsOneWidget);
 
-    // Open Collection Status dropdown and select Paid Deals
-    await tester.tap(find.text('All Collections'));
-    await tester.pumpAndSettle();
+      // Open Collection Status dropdown and select Paid Deals
+      await tester.tap(find.text('All Collections'));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Paid Deals').last);
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Paid Deals').last);
+      await tester.pumpAndSettle();
 
-    // Only D-DSK-000001 is Paid
-    expect(find.text('D-DSK-000001'), findsOneWidget);
-    expect(find.text('D-DSK-000002'), findsNothing);
-    expect(find.text('D-DSK-000003'), findsNothing);
-  });
+      // Only D-DSK-000001 is Paid
+      expect(find.text('D-DSK-000001'), findsOneWidget);
+      expect(find.text('D-DSK-000002'), findsNothing);
+      expect(find.text('D-DSK-000003'), findsNothing);
+    },
+  );
 
   testWidgets('filters sales by Profitable Only filter chip', (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
@@ -215,20 +230,26 @@ void main() {
     expect(find.text('D-DSK-000003'), findsNothing);
   });
 
-  testWidgets('export CSV button shows snackbar confirmation without mutations', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'export CSV button shows snackbar confirmation without mutations',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(createSubject());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
 
-    final exportBtn = find.byTooltip('Export CSV (Pure Read)');
-    expect(exportBtn, findsOneWidget);
+      final exportBtn = find.byTooltip('Export CSV (Pure Read)');
+      expect(exportBtn, findsOneWidget);
 
-    await tester.tap(exportBtn);
-    await tester.pump();
+      await tester.tap(exportBtn);
+      await tester.pump();
 
-    expect(find.textContaining('Exported 3 sales records to CSV'), findsOneWidget);
-  });
+      expect(
+        find.textContaining('Exported 3 sales records to CSV'),
+        findsOneWidget,
+      );
+    },
+  );
 }

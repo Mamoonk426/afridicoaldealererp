@@ -22,9 +22,9 @@ class WeighbridgeService {
     required AppDatabase db,
     UnitOfWork? unitOfWork,
     UuidService? uuidService,
-  })  : _db = db,
-        _uuidService = uuidService ?? const UuidService(),
-        _unitOfWork = unitOfWork ?? UnitOfWork(db: db, uuidService: uuidService);
+  }) : _db = db,
+       _uuidService = uuidService ?? const UuidService(),
+       _unitOfWork = unitOfWork ?? UnitOfWork(db: db, uuidService: uuidService);
 
   final AppDatabase _db;
   final UnitOfWork _unitOfWork;
@@ -40,9 +40,10 @@ class WeighbridgeService {
     final netWeight = draft.computeNetWeight();
 
     // 2. Validate that target deal exists and is not unposted draft
-    final deal = await (_db.select(_db.deals)
-          ..where((tbl) => tbl.id.equals(draft.dealId.value.toLowerCase())))
-        .getSingleOrNull();
+    final deal =
+        await (_db.select(_db.deals)
+              ..where((tbl) => tbl.id.equals(draft.dealId.value.toLowerCase())))
+            .getSingleOrNull();
 
     if (deal == null) {
       throw ValidationFailure(
@@ -59,9 +60,11 @@ class WeighbridgeService {
     }
 
     // 3. Compare with purchased loading weight to derive verified shortage (OP-04)
-    final purchase = await (_db.select(_db.purchases)
-          ..where((tbl) => tbl.dealId.equals(draft.dealId.value.toLowerCase())))
-        .getSingleOrNull();
+    final purchase =
+        await (_db.select(_db.purchases)..where(
+              (tbl) => tbl.dealId.equals(draft.dealId.value.toLowerCase()),
+            ))
+            .getSingleOrNull();
 
     int shortageKg = 0;
     if (purchase != null) {
@@ -96,7 +99,9 @@ class WeighbridgeService {
         'recordedAt': now.toIso8601String(),
       },
       action: (context) async {
-        await context.db.into(context.db.weighments).insert(
+        await context.db
+            .into(context.db.weighments)
+            .insert(
               WeighmentsCompanion.insert(
                 id: weighmentId,
                 dealId: draft.dealId.value.toLowerCase(),
@@ -130,15 +135,12 @@ class WeighbridgeService {
 
   /// Fetches all recorded weighments for a given deal.
   Future<List<WeighmentRecord>> getWeighmentsForDeal(DealId dealId) async {
-    final query = _db.select(_db.weighments).join([
-      innerJoin(
-        _db.deals,
-        _db.deals.id.equalsExp(_db.weighments.dealId),
-      ),
-    ])..where(_db.weighments.dealId.equals(dealId.value.toLowerCase()))
-      ..orderBy([
-        OrderingTerm.desc(_db.weighments.createdAt),
-      ]);
+    final query =
+        _db.select(_db.weighments).join([
+            innerJoin(_db.deals, _db.deals.id.equalsExp(_db.weighments.dealId)),
+          ])
+          ..where(_db.weighments.dealId.equals(dealId.value.toLowerCase()))
+          ..orderBy([OrderingTerm.desc(_db.weighments.createdAt)]);
 
     final rows = await query.get();
     return rows.map((row) {
@@ -150,21 +152,21 @@ class WeighbridgeService {
 
   /// Observes stream of weighments for a given deal.
   Stream<List<WeighmentRecord>> watchWeighmentsForDeal(DealId dealId) {
-    final query = _db.select(_db.weighments).join([
-      innerJoin(
-        _db.deals,
-        _db.deals.id.equalsExp(_db.weighments.dealId),
-      ),
-    ])..where(_db.weighments.dealId.equals(dealId.value.toLowerCase()))
-      ..orderBy([
-        OrderingTerm.desc(_db.weighments.createdAt),
-      ]);
+    final query =
+        _db.select(_db.weighments).join([
+            innerJoin(_db.deals, _db.deals.id.equalsExp(_db.weighments.dealId)),
+          ])
+          ..where(_db.weighments.dealId.equals(dealId.value.toLowerCase()))
+          ..orderBy([OrderingTerm.desc(_db.weighments.createdAt)]);
 
     return query.watch().map((rows) {
       return rows.map((row) {
         final weighment = row.readTable(_db.weighments);
         final deal = row.readTable(_db.deals);
-        return WeighmentRecord.fromEntity(weighment, dealNumber: deal.dealNumber);
+        return WeighmentRecord.fromEntity(
+          weighment,
+          dealNumber: deal.dealNumber,
+        );
       }).toList();
     });
   }
@@ -172,13 +174,8 @@ class WeighbridgeService {
   /// Fetches all weighments across all deals ordered by date descending.
   Future<List<WeighmentRecord>> getAllWeighments() async {
     final query = _db.select(_db.weighments).join([
-      innerJoin(
-        _db.deals,
-        _db.deals.id.equalsExp(_db.weighments.dealId),
-      ),
-    ])..orderBy([
-        OrderingTerm.desc(_db.weighments.createdAt),
-      ]);
+      innerJoin(_db.deals, _db.deals.id.equalsExp(_db.weighments.dealId)),
+    ])..orderBy([OrderingTerm.desc(_db.weighments.createdAt)]);
 
     final rows = await query.get();
     return rows.map((row) {
@@ -191,19 +188,17 @@ class WeighbridgeService {
   /// Observes stream of all weighments across all deals.
   Stream<List<WeighmentRecord>> watchAllWeighments() {
     final query = _db.select(_db.weighments).join([
-      innerJoin(
-        _db.deals,
-        _db.deals.id.equalsExp(_db.weighments.dealId),
-      ),
-    ])..orderBy([
-        OrderingTerm.desc(_db.weighments.createdAt),
-      ]);
+      innerJoin(_db.deals, _db.deals.id.equalsExp(_db.weighments.dealId)),
+    ])..orderBy([OrderingTerm.desc(_db.weighments.createdAt)]);
 
     return query.watch().map((rows) {
       return rows.map((row) {
         final weighment = row.readTable(_db.weighments);
         final deal = row.readTable(_db.deals);
-        return WeighmentRecord.fromEntity(weighment, dealNumber: deal.dealNumber);
+        return WeighmentRecord.fromEntity(
+          weighment,
+          dealNumber: deal.dealNumber,
+        );
       }).toList();
     });
   }

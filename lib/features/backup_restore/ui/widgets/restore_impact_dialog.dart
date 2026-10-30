@@ -25,7 +25,8 @@ class RestoreImpactDialog extends ConsumerStatefulWidget {
   final RestoreImpactPreview impact;
 
   @override
-  ConsumerState<RestoreImpactDialog> createState() => _RestoreImpactDialogState();
+  ConsumerState<RestoreImpactDialog> createState() =>
+      _RestoreImpactDialogState();
 }
 
 class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
@@ -58,7 +59,8 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               // 1. Data-Loss Warning Banner
-              if (impact.hasDataLossRisk || impact.warningMessages.isNotEmpty) ...[
+              if (impact.hasDataLossRisk ||
+                  impact.warningMessages.isNotEmpty) ...[
                 Container(
                   key: const ValueKey('data_loss_warning_banner'),
                   padding: const EdgeInsets.all(12),
@@ -72,7 +74,11 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                     children: [
                       Row(
                         children: [
-                          const Icon(LucideIcons.alertTriangle, color: ErpColors.error, size: 18),
+                          const Icon(
+                            LucideIcons.alertTriangle,
+                            color: ErpColors.error,
+                            size: 18,
+                          ),
                           const SizedBox(width: 8),
                           Text(
                             'Warning: Data-Loss Boundary Risk',
@@ -91,11 +97,20 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('• ', style: TextStyle(color: ErpColors.error, fontWeight: FontWeight.bold)),
+                              const Text(
+                                '• ',
+                                style: TextStyle(
+                                  color: ErpColors.error,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                               Expanded(
                                 child: Text(
                                   w,
-                                  style: TextStyle(fontSize: 12, color: Colors.red.shade800),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.red.shade800,
+                                  ),
                                 ),
                               ),
                             ],
@@ -122,15 +137,28 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('INCOMING BACKUP PACKAGE', style: TextStyle(fontSize: 11, color: ErpColors.muted)),
+                        const Text(
+                          'INCOMING BACKUP PACKAGE',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: ErpColors.muted,
+                          ),
+                        ),
                         const SizedBox(height: 2),
                         Text(
                           manifest.dealerBusinessName,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: ErpColors.charcoal,
+                          ),
                         ),
                         Text(
                           'Exported: ${manifest.exportedAt.toLocal().toString().split('.').first}',
-                          style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: ErpColors.muted,
+                          ),
                         ),
                       ],
                     ),
@@ -138,7 +166,10 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.green.shade50,
                             borderRadius: BorderRadius.circular(4),
@@ -146,13 +177,21 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                           ),
                           child: const Text(
                             'SHA-256 VERIFIED',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ErpColors.success),
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: ErpColors.success,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${impact.incomingTotalRecords} total records',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: ErpColors.charcoal,
+                          ),
                         ),
                       ],
                     ),
@@ -164,7 +203,11 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
               // 3. Table Deltas Breakdown
               const Text(
                 'Record Impact Breakdown',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: ErpColors.charcoal,
+                ),
               ),
               const SizedBox(height: 8),
 
@@ -182,19 +225,43 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                     children: const [
                       Padding(
                         padding: EdgeInsets.all(8),
-                        child: Text('Table', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                        child: Text(
+                          'Table',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                       Padding(
                         padding: EdgeInsets.all(8),
-                        child: Text('Current', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                        child: Text(
+                          'Current',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                       Padding(
                         padding: EdgeInsets.all(8),
-                        child: Text('Incoming', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                        child: Text(
+                          'Incoming',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                       Padding(
                         padding: EdgeInsets.all(8),
-                        child: Text('Net Delta', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                        child: Text(
+                          'Net Delta',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -203,15 +270,24 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                       children: [
                         Padding(
                           padding: const EdgeInsets.all(8),
-                          child: Text(td.tableName, style: const TextStyle(fontSize: 12)),
+                          child: Text(
+                            td.tableName,
+                            style: const TextStyle(fontSize: 12),
+                          ),
                         ),
                         Padding(
                           padding: const EdgeInsets.all(8),
-                          child: Text('${td.currentCount}', style: const TextStyle(fontSize: 12)),
+                          child: Text(
+                            '${td.currentCount}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
                         ),
                         Padding(
                           padding: const EdgeInsets.all(8),
-                          child: Text('${td.incomingCount}', style: const TextStyle(fontSize: 12)),
+                          child: Text(
+                            '${td.incomingCount}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
                         ),
                         Padding(
                           padding: const EdgeInsets.all(8),
@@ -220,7 +296,9 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: td.delta >= 0 ? ErpColors.success : ErpColors.error,
+                              color: td.delta >= 0
+                                  ? ErpColors.success
+                                  : ErpColors.error,
                             ),
                           ),
                         ),
@@ -266,7 +344,11 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                 controlAffinity: ListTileControlAffinity.leading,
                 title: const Text(
                   'I understand that replacing the database will overwrite current local records and cannot be undone.',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: ErpColors.charcoal,
+                  ),
                 ),
               ),
             ],
@@ -275,7 +357,9 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _isRestoring ? null : () => Navigator.of(context).pop(false),
+          onPressed: _isRestoring
+              ? null
+              : () => Navigator.of(context).pop(false),
           child: const Text('Cancel'),
         ),
         ElevatedButton.icon(
@@ -328,10 +412,17 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
               ? const SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : const Icon(LucideIcons.databaseZap, size: 16),
-          label: Text(_isRestoring ? 'Restoring Database...' : 'Confirm & Restore Database'),
+          label: Text(
+            _isRestoring
+                ? 'Restoring Database...'
+                : 'Confirm & Restore Database',
+          ),
           style: ElevatedButton.styleFrom(
             backgroundColor: ErpColors.error,
             foregroundColor: Colors.white,

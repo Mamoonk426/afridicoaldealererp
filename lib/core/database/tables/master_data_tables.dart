@@ -12,7 +12,8 @@ class Parties extends Table {
   TextColumn get notes => text().nullable()();
   BoolColumn get isSupplier => boolean().withDefault(const Constant(false))();
   BoolColumn get isCustomer => boolean().withDefault(const Constant(false))();
-  BoolColumn get isTransporter => boolean().withDefault(const Constant(false))();
+  BoolColumn get isTransporter =>
+      boolean().withDefault(const Constant(false))();
   BoolColumn get isMiner => boolean().withDefault(const Constant(false))();
   DateTimeColumn get archivedAt => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime()();

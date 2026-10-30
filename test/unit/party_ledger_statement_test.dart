@@ -32,7 +32,9 @@ void main() {
       final now = DateTime(2026, 10, 20);
 
       // Seed party
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: partyId.value,
               dealerId: 'dealer-1',
@@ -46,7 +48,9 @@ void main() {
           );
 
       // Seed bank account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: accountId.value,
               dealerId: 'dealer-1',
@@ -62,19 +66,22 @@ void main() {
       await db.close();
     });
 
-    test('initial ledger statement is empty with zero running balance', () async {
-      final statement = await projections.getPartyLedgerStatement(partyId);
+    test(
+      'initial ledger statement is empty with zero running balance',
+      () async {
+        final statement = await projections.getPartyLedgerStatement(partyId);
 
-      expect(statement.partyId, equals(partyId));
-      expect(statement.isEmpty, isTrue);
-      expect(statement.entryCount, equals(0));
-      expect(statement.totalDebits.paisa, equals(0));
-      expect(statement.totalCredits.paisa, equals(0));
-      expect(statement.closingSignedBalance.paisa, equals(0));
-      expect(statement.isSettled, isTrue);
-      expect(statement.isReceivable, isFalse);
-      expect(statement.isPayable, isFalse);
-    });
+        expect(statement.partyId, equals(partyId));
+        expect(statement.isEmpty, isTrue);
+        expect(statement.entryCount, equals(0));
+        expect(statement.totalDebits.paisa, equals(0));
+        expect(statement.totalCredits.paisa, equals(0));
+        expect(statement.closingSignedBalance.paisa, equals(0));
+        expect(statement.isSettled, isTrue);
+        expect(statement.isReceivable, isFalse);
+        expect(statement.isPayable, isFalse);
+      },
+    );
 
     test('calculates deterministic running signed balance across purchase, payment, sale, receipt (FN-01)', () async {
       // 1. Confirmed Purchase: Credit Party Liability Rs. 1,000,000 (Effect: -Rs 1,000,000)
@@ -109,7 +116,10 @@ void main() {
       expect(statement.entries[0].debit.paisa, equals(0));
       expect(statement.entries[0].credit.paisa, equals(100000000));
       expect(statement.entries[0].signedEffect.paisa, equals(-100000000));
-      expect(statement.entries[0].runningSignedBalance.paisa, equals(-100000000));
+      expect(
+        statement.entries[0].runningSignedBalance.paisa,
+        equals(-100000000),
+      );
       expect(statement.closingSignedBalance.paisa, equals(-100000000));
       expect(statement.isPayable, isTrue);
 
@@ -146,7 +156,10 @@ void main() {
       expect(statement.entries[1].debit.paisa, equals(40000000));
       expect(statement.entries[1].credit.paisa, equals(0));
       expect(statement.entries[1].signedEffect.paisa, equals(40000000));
-      expect(statement.entries[1].runningSignedBalance.paisa, equals(-60000000)); // -1M + 400K = -600K
+      expect(
+        statement.entries[1].runningSignedBalance.paisa,
+        equals(-60000000),
+      ); // -1M + 400K = -600K
       expect(statement.closingSignedBalance.paisa, equals(-60000000));
       expect(statement.isPayable, isTrue);
 
@@ -182,7 +195,10 @@ void main() {
       expect(statement.entries[2].debit.paisa, equals(150000000));
       expect(statement.entries[2].credit.paisa, equals(0));
       expect(statement.entries[2].signedEffect.paisa, equals(150000000));
-      expect(statement.entries[2].runningSignedBalance.paisa, equals(90000000)); // -600K + 1.5M = +900K
+      expect(
+        statement.entries[2].runningSignedBalance.paisa,
+        equals(90000000),
+      ); // -600K + 1.5M = +900K
       expect(statement.closingSignedBalance.paisa, equals(90000000));
       expect(statement.isReceivable, isTrue);
 
@@ -219,13 +235,22 @@ void main() {
       expect(statement.entries[3].debit.paisa, equals(0));
       expect(statement.entries[3].credit.paisa, equals(90000000));
       expect(statement.entries[3].signedEffect.paisa, equals(-90000000));
-      expect(statement.entries[3].runningSignedBalance.paisa, equals(0)); // +900K - 900K = 0
+      expect(
+        statement.entries[3].runningSignedBalance.paisa,
+        equals(0),
+      ); // +900K - 900K = 0
       expect(statement.closingSignedBalance.paisa, equals(0));
       expect(statement.isSettled, isTrue);
 
       // Summary totals check
-      expect(statement.totalDebits.paisa, equals(190000000)); // 400K + 1.5M = 1.9M
-      expect(statement.totalCredits.paisa, equals(190000000)); // 1M + 900K = 1.9M
+      expect(
+        statement.totalDebits.paisa,
+        equals(190000000),
+      ); // 400K + 1.5M = 1.9M
+      expect(
+        statement.totalCredits.paisa,
+        equals(190000000),
+      ); // 1M + 900K = 1.9M
     });
 
     test('watchPartyLedgerStatement emits updates reactively when new journal entries are posted', () async {

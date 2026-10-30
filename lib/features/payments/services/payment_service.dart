@@ -33,10 +33,10 @@ class PaymentService {
     UnitOfWork? unitOfWork,
     UuidService? uuidService,
     ProjectionsService? projectionsService,
-  })  : _db = db,
-        _uuidService = uuidService ?? const UuidService(),
-        _unitOfWork = unitOfWork ?? UnitOfWork(db: db, uuidService: uuidService),
-        _projectionsService = projectionsService ?? ProjectionsService(db);
+  }) : _db = db,
+       _uuidService = uuidService ?? const UuidService(),
+       _unitOfWork = unitOfWork ?? UnitOfWork(db: db, uuidService: uuidService),
+       _projectionsService = projectionsService ?? ProjectionsService(db);
 
   final AppDatabase _db;
   final UnitOfWork _unitOfWork;
@@ -58,9 +58,11 @@ class PaymentService {
     draft.validate();
 
     // 2. Validate owned account exists and is active
-    final account = await (_db.select(_db.bankAccounts)
-          ..where((tbl) => tbl.id.equals(draft.accountId.value.toLowerCase())))
-        .getSingleOrNull();
+    final account =
+        await (_db.select(_db.bankAccounts)..where(
+              (tbl) => tbl.id.equals(draft.accountId.value.toLowerCase()),
+            ))
+            .getSingleOrNull();
 
     if (account == null) {
       throw const InvalidReferenceFailure(
@@ -69,13 +71,17 @@ class PaymentService {
       );
     }
     if (account.archivedAt != null) {
-      throw const ValidationFailure(message: 'Cannot receive payment into an archived account.');
+      throw const ValidationFailure(
+        message: 'Cannot receive payment into an archived account.',
+      );
     }
 
     // 3. Validate party exists and is active
-    final party = await (_db.select(_db.parties)
-          ..where((tbl) => tbl.id.equals(draft.partyId.value.toLowerCase())))
-        .getSingleOrNull();
+    final party =
+        await (_db.select(
+              _db.parties,
+            )..where((tbl) => tbl.id.equals(draft.partyId.value.toLowerCase())))
+            .getSingleOrNull();
 
     if (party == null) {
       throw const InvalidReferenceFailure(
@@ -84,14 +90,18 @@ class PaymentService {
       );
     }
     if (party.archivedAt != null) {
-      throw const ValidationFailure(message: 'Cannot receive payment from an archived party.');
+      throw const ValidationFailure(
+        message: 'Cannot receive payment from an archived party.',
+      );
     }
 
     // 4. Validate deal if explicitly provided (optional reference)
     if (draft.dealId != null) {
-      final deal = await (_db.select(_db.deals)
-            ..where((tbl) => tbl.id.equals(draft.dealId!.value.toLowerCase())))
-          .getSingleOrNull();
+      final deal =
+          await (_db.select(_db.deals)..where(
+                (tbl) => tbl.id.equals(draft.dealId!.value.toLowerCase()),
+              ))
+              .getSingleOrNull();
 
       if (deal == null) {
         throw const InvalidReferenceFailure(
@@ -108,7 +118,9 @@ class PaymentService {
     // 6. Build balanced double-entry journal draft
     // Dr. Cash/Bank (Asset +)
     // Cr. Customer / Party Balance (Asset - / Receivable -)
-    final dealRefText = draft.dealId != null ? ' (Deal: ${draft.dealId!.value})' : '';
+    final dealRefText = draft.dealId != null
+        ? ' (Deal: ${draft.dealId!.value})'
+        : '';
     final journal = JournalEntryDraft(
       memo: 'Receipt received from ${party.name}$dealRefText',
       lines: [
@@ -149,7 +161,9 @@ class PaymentService {
         'dealer_id': account.dealerId,
       },
       action: (ctx) async {
-        await ctx.db.into(ctx.db.paymentVouchers).insert(
+        await ctx.db
+            .into(ctx.db.paymentVouchers)
+            .insert(
               PaymentVouchersCompanion.insert(
                 id: voucherId.value.toLowerCase(),
                 operationId: effectiveOpId.value.toLowerCase(),
@@ -201,9 +215,11 @@ class PaymentService {
     draft.validate();
 
     // 2. Validate owned account exists and is active
-    final account = await (_db.select(_db.bankAccounts)
-          ..where((tbl) => tbl.id.equals(draft.accountId.value.toLowerCase())))
-        .getSingleOrNull();
+    final account =
+        await (_db.select(_db.bankAccounts)..where(
+              (tbl) => tbl.id.equals(draft.accountId.value.toLowerCase()),
+            ))
+            .getSingleOrNull();
 
     if (account == null) {
       throw const InvalidReferenceFailure(
@@ -212,11 +228,15 @@ class PaymentService {
       );
     }
     if (account.archivedAt != null) {
-      throw const ValidationFailure(message: 'Cannot make payment from an archived account.');
+      throw const ValidationFailure(
+        message: 'Cannot make payment from an archived account.',
+      );
     }
 
     // 3. ENFORCE INSUFFICIENT FUNDS CHECK (CT-045 / FN-07)
-    final accountBalance = await _projectionsService.getAccountBalance(draft.accountId);
+    final accountBalance = await _projectionsService.getAccountBalance(
+      draft.accountId,
+    );
     if (accountBalance.currentBalance.paisa < draft.amount.paisa) {
       throw InsufficientFundsFailure(
         availableFunds: accountBalance.currentBalance,
@@ -227,9 +247,11 @@ class PaymentService {
     }
 
     // 4. Validate party exists and is active
-    final party = await (_db.select(_db.parties)
-          ..where((tbl) => tbl.id.equals(draft.partyId.value.toLowerCase())))
-        .getSingleOrNull();
+    final party =
+        await (_db.select(
+              _db.parties,
+            )..where((tbl) => tbl.id.equals(draft.partyId.value.toLowerCase())))
+            .getSingleOrNull();
 
     if (party == null) {
       throw const InvalidReferenceFailure(
@@ -238,14 +260,18 @@ class PaymentService {
       );
     }
     if (party.archivedAt != null) {
-      throw const ValidationFailure(message: 'Cannot make payment to an archived party.');
+      throw const ValidationFailure(
+        message: 'Cannot make payment to an archived party.',
+      );
     }
 
     // 5. Validate deal if explicitly provided (optional reference)
     if (draft.dealId != null) {
-      final deal = await (_db.select(_db.deals)
-            ..where((tbl) => tbl.id.equals(draft.dealId!.value.toLowerCase())))
-          .getSingleOrNull();
+      final deal =
+          await (_db.select(_db.deals)..where(
+                (tbl) => tbl.id.equals(draft.dealId!.value.toLowerCase()),
+              ))
+              .getSingleOrNull();
 
       if (deal == null) {
         throw const InvalidReferenceFailure(
@@ -262,7 +288,9 @@ class PaymentService {
     // 7. Build balanced double-entry journal draft
     // Dr. Supplier / Party Balance (Party Debit -> Net Balance +)
     // Cr. Cash/Bank (Asset Credit -> Account Balance -)
-    final dealRefText = draft.dealId != null ? ' (Deal: ${draft.dealId!.value})' : '';
+    final dealRefText = draft.dealId != null
+        ? ' (Deal: ${draft.dealId!.value})'
+        : '';
     final journal = JournalEntryDraft(
       memo: 'Payment made to ${party.name}$dealRefText',
       lines: [
@@ -303,7 +331,9 @@ class PaymentService {
         'dealer_id': account.dealerId,
       },
       action: (ctx) async {
-        await ctx.db.into(ctx.db.paymentVouchers).insert(
+        await ctx.db
+            .into(ctx.db.paymentVouchers)
+            .insert(
               PaymentVouchersCompanion.insert(
                 id: voucherId.value.toLowerCase(),
                 operationId: effectiveOpId.value.toLowerCase(),
@@ -356,9 +386,11 @@ class PaymentService {
     draft.validate();
 
     // 2. Validate source account
-    final sourceAccount = await (_db.select(_db.bankAccounts)
-          ..where((tbl) => tbl.id.equals(draft.sourceAccountId.value.toLowerCase())))
-        .getSingleOrNull();
+    final sourceAccount =
+        await (_db.select(_db.bankAccounts)..where(
+              (tbl) => tbl.id.equals(draft.sourceAccountId.value.toLowerCase()),
+            ))
+            .getSingleOrNull();
 
     if (sourceAccount == null) {
       throw const InvalidReferenceFailure(
@@ -367,13 +399,18 @@ class PaymentService {
       );
     }
     if (sourceAccount.archivedAt != null) {
-      throw const ValidationFailure(message: 'Cannot transfer from an archived source account.');
+      throw const ValidationFailure(
+        message: 'Cannot transfer from an archived source account.',
+      );
     }
 
     // 3. Validate destination account
-    final destinationAccount = await (_db.select(_db.bankAccounts)
-          ..where((tbl) => tbl.id.equals(draft.destinationAccountId.value.toLowerCase())))
-        .getSingleOrNull();
+    final destinationAccount =
+        await (_db.select(_db.bankAccounts)..where(
+              (tbl) =>
+                  tbl.id.equals(draft.destinationAccountId.value.toLowerCase()),
+            ))
+            .getSingleOrNull();
 
     if (destinationAccount == null) {
       throw const InvalidReferenceFailure(
@@ -382,11 +419,15 @@ class PaymentService {
       );
     }
     if (destinationAccount.archivedAt != null) {
-      throw const ValidationFailure(message: 'Cannot transfer to an archived destination account.');
+      throw const ValidationFailure(
+        message: 'Cannot transfer to an archived destination account.',
+      );
     }
 
     // 4. Strict Insufficient Funds Check on Source Account
-    final sourceBal = await _projectionsService.getAccountBalance(draft.sourceAccountId);
+    final sourceBal = await _projectionsService.getAccountBalance(
+      draft.sourceAccountId,
+    );
     if (sourceBal.currentBalance.paisa < draft.amount.paisa) {
       throw InsufficientFundsFailure(
         availableFunds: sourceBal.currentBalance,
@@ -404,7 +445,8 @@ class PaymentService {
     // Dr. Destination Account (Asset +)
     // Cr. Source Account (Asset -)
     final journal = JournalEntryDraft(
-      memo: 'Internal transfer from ${sourceAccount.accountLabel} to ${destinationAccount.accountLabel}',
+      memo:
+          'Internal transfer from ${sourceAccount.accountLabel} to ${destinationAccount.accountLabel}',
       lines: [
         JournalLineDraft.debit(
           accountId: draft.destinationAccountId,
@@ -444,14 +486,18 @@ class PaymentService {
         'dealer_id': sourceAccount.dealerId,
       },
       action: (ctx) async {
-        await ctx.db.into(ctx.db.paymentVouchers).insert(
+        await ctx.db
+            .into(ctx.db.paymentVouchers)
+            .insert(
               PaymentVouchersCompanion.insert(
                 id: voucherId.value.toLowerCase(),
                 operationId: effectiveOpId.value.toLowerCase(),
                 dealerId: sourceAccount.dealerId,
                 voucherType: PaymentVoucherType.internalTransfer.dbValue,
                 accountId: draft.sourceAccountId.value.toLowerCase(),
-                destinationAccountId: Value(draft.destinationAccountId.value.toLowerCase()),
+                destinationAccountId: Value(
+                  draft.destinationAccountId.value.toLowerCase(),
+                ),
                 partyId: const Value(null),
                 dealId: const Value(null),
                 amountPaisa: draft.amount.paisa,
@@ -496,9 +542,11 @@ class PaymentService {
     draft.validate();
 
     // 2. Validate paying account
-    final account = await (_db.select(_db.bankAccounts)
-          ..where((tbl) => tbl.id.equals(draft.accountId.value.toLowerCase())))
-        .getSingleOrNull();
+    final account =
+        await (_db.select(_db.bankAccounts)..where(
+              (tbl) => tbl.id.equals(draft.accountId.value.toLowerCase()),
+            ))
+            .getSingleOrNull();
 
     if (account == null) {
       throw const InvalidReferenceFailure(
@@ -507,11 +555,15 @@ class PaymentService {
       );
     }
     if (account.archivedAt != null) {
-      throw const ValidationFailure(message: 'Cannot withdraw drawings from an archived account.');
+      throw const ValidationFailure(
+        message: 'Cannot withdraw drawings from an archived account.',
+      );
     }
 
     // 3. Strict Insufficient Funds Check
-    final balance = await _projectionsService.getAccountBalance(draft.accountId);
+    final balance = await _projectionsService.getAccountBalance(
+      draft.accountId,
+    );
     if (balance.currentBalance.paisa < draft.amount.paisa) {
       throw InsufficientFundsFailure(
         availableFunds: balance.currentBalance,
@@ -569,7 +621,9 @@ class PaymentService {
         'dealer_id': account.dealerId,
       },
       action: (ctx) async {
-        await ctx.db.into(ctx.db.paymentVouchers).insert(
+        await ctx.db
+            .into(ctx.db.paymentVouchers)
+            .insert(
               PaymentVouchersCompanion.insert(
                 id: voucherId.value.toLowerCase(),
                 operationId: effectiveOpId.value.toLowerCase(),
@@ -607,20 +661,23 @@ class PaymentService {
 
   /// Retrieves a payment voucher by its unique UUID.
   Future<PaymentVoucher?> getVoucher(VoucherId id) async {
-    final row = await (_db.select(_db.paymentVouchers)
-          ..where((tbl) => tbl.id.equals(id.value.toLowerCase())))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.paymentVouchers,
+    )..where((tbl) => tbl.id.equals(id.value.toLowerCase()))).getSingleOrNull();
 
     return row != null ? _mapToModel(row) : null;
   }
 
   /// Streams all payment vouchers ordered by payment date descending.
   Stream<List<PaymentVoucher>> watchVouchers() {
-    return (_db.select(_db.paymentVouchers)
-          ..orderBy([
-            (tbl) => OrderingTerm(expression: tbl.paymentDate, mode: OrderingMode.desc),
-            (tbl) => OrderingTerm(expression: tbl.createdAt, mode: OrderingMode.desc),
-          ]))
+    return (_db.select(_db.paymentVouchers)..orderBy([
+          (tbl) => OrderingTerm(
+            expression: tbl.paymentDate,
+            mode: OrderingMode.desc,
+          ),
+          (tbl) =>
+              OrderingTerm(expression: tbl.createdAt, mode: OrderingMode.desc),
+        ]))
         .watch()
         .map((rows) => rows.map(_mapToModel).toList());
   }
@@ -630,7 +687,10 @@ class PaymentService {
     return (_db.select(_db.paymentVouchers)
           ..where((tbl) => tbl.partyId.equals(partyId.value.toLowerCase()))
           ..orderBy([
-            (tbl) => OrderingTerm(expression: tbl.paymentDate, mode: OrderingMode.desc),
+            (tbl) => OrderingTerm(
+              expression: tbl.paymentDate,
+              mode: OrderingMode.desc,
+            ),
           ]))
         .watch()
         .map((rows) => rows.map(_mapToModel).toList());
@@ -641,7 +701,10 @@ class PaymentService {
     return (_db.select(_db.paymentVouchers)
           ..where((tbl) => tbl.dealId.equals(dealId.value.toLowerCase()))
           ..orderBy([
-            (tbl) => OrderingTerm(expression: tbl.paymentDate, mode: OrderingMode.desc),
+            (tbl) => OrderingTerm(
+              expression: tbl.paymentDate,
+              mode: OrderingMode.desc,
+            ),
           ]))
         .watch()
         .map((rows) => rows.map(_mapToModel).toList());
@@ -654,7 +717,9 @@ class PaymentService {
       dealerId: row.dealerId,
       voucherType: PaymentVoucherType.parse(row.voucherType),
       accountId: AccountId(row.accountId),
-      destinationAccountId: row.destinationAccountId != null ? AccountId(row.destinationAccountId!) : null,
+      destinationAccountId: row.destinationAccountId != null
+          ? AccountId(row.destinationAccountId!)
+          : null,
       partyId: row.partyId != null ? PartyId(row.partyId!) : null,
       dealId: row.dealId != null ? DealId(row.dealId!) : null,
       amount: PkrAmount.fromPaisa(row.amountPaisa),

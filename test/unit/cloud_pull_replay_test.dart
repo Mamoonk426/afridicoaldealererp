@@ -57,7 +57,9 @@ void main() {
       dbDevice1 = AppDatabase.forTesting(NativeDatabase.memory());
       dbDevice2 = AppDatabase.forTesting(NativeDatabase.memory());
       mockCloud = MockCloudPullClient();
-      connectivity2 = ControllableNetworkConnectivityService(initialOnline: true);
+      connectivity2 = ControllableNetworkConnectivityService(
+        initialOnline: true,
+      );
       projectionsDevice1 = ProjectionsService(dbDevice1);
       projectionsDevice2 = ProjectionsService(dbDevice2);
 
@@ -70,7 +72,9 @@ void main() {
 
       // Pre-seed Master Data in both devices
       for (final db in [dbDevice1, dbDevice2]) {
-        await db.into(db.parties).insert(
+        await db
+            .into(db.parties)
+            .insert(
               PartiesCompanion.insert(
                 id: supplierPartyId.value,
                 dealerId: dealerId,
@@ -82,7 +86,9 @@ void main() {
               ),
             );
 
-        await db.into(db.parties).insert(
+        await db
+            .into(db.parties)
+            .insert(
               PartiesCompanion.insert(
                 id: customerPartyId.value,
                 dealerId: dealerId,
@@ -94,7 +100,9 @@ void main() {
               ),
             );
 
-        await db.into(db.bankAccounts).insert(
+        await db
+            .into(db.bankAccounts)
+            .insert(
               BankAccountsCompanion.insert(
                 id: bankAccountId.value,
                 dealerId: dealerId,
@@ -118,7 +126,9 @@ void main() {
       final purchaseOpId = uuidService.generateOperationId();
       final purchaseJeId = uuidService.generate();
 
-      await dbDevice1.into(dbDevice1.journalEntries).insert(
+      await dbDevice1
+          .into(dbDevice1.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: purchaseJeId,
               operationId: purchaseOpId.value.toLowerCase(),
@@ -129,7 +139,9 @@ void main() {
           );
 
       // Debit Virtual Coal Inventory Rs. 1,400,000
-      await dbDevice1.into(dbDevice1.journalLines).insert(
+      await dbDevice1
+          .into(dbDevice1.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: purchaseJeId,
@@ -141,7 +153,9 @@ void main() {
           );
 
       // Credit Supplier Payable Rs. 1,400,000
-      await dbDevice1.into(dbDevice1.journalLines).insert(
+      await dbDevice1
+          .into(dbDevice1.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: purchaseJeId,
@@ -159,7 +173,9 @@ void main() {
       final paymentOpId = uuidService.generateOperationId();
       final paymentJeId = uuidService.generate();
 
-      await dbDevice1.into(dbDevice1.journalEntries).insert(
+      await dbDevice1
+          .into(dbDevice1.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: paymentJeId,
               operationId: paymentOpId.value.toLowerCase(),
@@ -170,7 +186,9 @@ void main() {
           );
 
       // Debit Supplier Payable Rs. 500,000
-      await dbDevice1.into(dbDevice1.journalLines).insert(
+      await dbDevice1
+          .into(dbDevice1.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: paymentJeId,
@@ -183,7 +201,9 @@ void main() {
           );
 
       // Credit Bank Account Rs. 500,000
-      await dbDevice1.into(dbDevice1.journalLines).insert(
+      await dbDevice1
+          .into(dbDevice1.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: paymentJeId,
@@ -196,8 +216,13 @@ void main() {
           );
 
       // Verify Device 1 Projection for Supplier: -Rs. 900,000 (Dealer owes 900k)
-      final dev1SupplierBal = await projectionsDevice1.getPartyBalance(supplierPartyId);
-      expect(dev1SupplierBal.signedNetBalance, equals(PkrAmount.fromRupees(-900000)));
+      final dev1SupplierBal = await projectionsDevice1.getPartyBalance(
+        supplierPartyId,
+      );
+      expect(
+        dev1SupplierBal.signedNetBalance,
+        equals(PkrAmount.fromRupees(-900000)),
+      );
 
       // -----------------------------------------------------------------------
       // Step 3: Cloud receives published sync events from Device 1
@@ -210,7 +235,10 @@ void main() {
           aggregateType: 'DEAL',
           aggregateId: 'deal-001',
           eventType: 'DEAL_PURCHASE_CONFIRMED',
-          payload: {'deal_id': 'deal-001', 'supplier_id': supplierPartyId.value},
+          payload: {
+            'deal_id': 'deal-001',
+            'supplier_id': supplierPartyId.value,
+          },
           createdAt: DateTime(2026, 10, 29, 10, 0),
           cursor: 'cursor-001',
           journalEntry: CloudJournalEntryDto(
@@ -288,7 +316,9 @@ void main() {
       // Customer Q has an advance receipt of Rs. 300,000 on Device 2
       final dev2LocalOpId = uuidService.generateOperationId();
       final dev2LocalJeId = uuidService.generate();
-      await dbDevice2.into(dbDevice2.journalEntries).insert(
+      await dbDevice2
+          .into(dbDevice2.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: dev2LocalJeId,
               operationId: dev2LocalOpId.value.toLowerCase(),
@@ -297,7 +327,9 @@ void main() {
               createdAt: DateTime(2026, 10, 29, 9, 30),
             ),
           );
-      await dbDevice2.into(dbDevice2.journalLines).insert(
+      await dbDevice2
+          .into(dbDevice2.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: uuidService.generate(),
               entryId: dev2LocalJeId,
@@ -311,16 +343,28 @@ void main() {
       // Prior to pull on Device 2:
       // Supplier P balance is 0
       // Customer Q balance is -Rs. 300,000
-      final preSupplierBalDev2 = await projectionsDevice2.getPartyBalance(supplierPartyId);
-      expect(preSupplierBalDev2.signedNetBalance, equals(const PkrAmount.zero()));
+      final preSupplierBalDev2 = await projectionsDevice2.getPartyBalance(
+        supplierPartyId,
+      );
+      expect(
+        preSupplierBalDev2.signedNetBalance,
+        equals(const PkrAmount.zero()),
+      );
 
-      final preCustomerBalDev2 = await projectionsDevice2.getPartyBalance(customerPartyId);
-      expect(preCustomerBalDev2.signedNetBalance, equals(PkrAmount.fromRupees(-300000)));
+      final preCustomerBalDev2 = await projectionsDevice2.getPartyBalance(
+        customerPartyId,
+      );
+      expect(
+        preCustomerBalDev2.signedNetBalance,
+        equals(PkrAmount.fromRupees(-300000)),
+      );
 
       // -----------------------------------------------------------------------
       // Step 5: Device 2 pulls events from cloud via CloudPullService
       // -----------------------------------------------------------------------
-      final pullResult = await pullServiceDevice2.pullAndReplay(dealerId: dealerId);
+      final pullResult = await pullServiceDevice2.pullAndReplay(
+        dealerId: dealerId,
+      );
 
       expect(pullResult.isSuccess, isTrue);
       expect(pullResult.eventsPulled, equals(2));
@@ -332,17 +376,32 @@ void main() {
       // VERIFY ACCEPTANCE CRITERION:
       // 1. Cross-Device Convergence: Supplier P's projection on Device 2 converges exactly to Device 1 (-Rs. 900,000)
       // -----------------------------------------------------------------------
-      final postSupplierBalDev2 = await projectionsDevice2.getPartyBalance(supplierPartyId);
-      expect(postSupplierBalDev2.signedNetBalance, equals(PkrAmount.fromRupees(-900000)));
-      expect(postSupplierBalDev2.signedNetBalance, equals(dev1SupplierBal.signedNetBalance));
+      final postSupplierBalDev2 = await projectionsDevice2.getPartyBalance(
+        supplierPartyId,
+      );
+      expect(
+        postSupplierBalDev2.signedNetBalance,
+        equals(PkrAmount.fromRupees(-900000)),
+      );
+      expect(
+        postSupplierBalDev2.signedNetBalance,
+        equals(dev1SupplierBal.signedNetBalance),
+      );
 
       // 2. NO ABSOLUTE BALANCES OVERWRITTEN:
       // Customer Q's local balance on Device 2 is completely unmolested at -Rs. 300,000
-      final postCustomerBalDev2 = await projectionsDevice2.getPartyBalance(customerPartyId);
-      expect(postCustomerBalDev2.signedNetBalance, equals(PkrAmount.fromRupees(-300000)));
+      final postCustomerBalDev2 = await projectionsDevice2.getPartyBalance(
+        customerPartyId,
+      );
+      expect(
+        postCustomerBalDev2.signedNetBalance,
+        equals(PkrAmount.fromRupees(-300000)),
+      );
 
       // 3. Meezan Bank Account balance on Device 2 derived from credit lines:
-      final bankBalDev2 = await projectionsDevice2.getAccountBalance(bankAccountId);
+      final bankBalDev2 = await projectionsDevice2.getAccountBalance(
+        bankAccountId,
+      );
       expect(bankBalDev2.currentBalance, equals(PkrAmount.fromRupees(-500000)));
 
       // 4. Watermark tracking updated on Device 2
@@ -350,12 +409,17 @@ void main() {
       expect(watermarkDev2, isNotNull);
       expect(watermarkDev2!.streamName, equals('cloud_pull'));
       expect(watermarkDev2.lastCursor, equals('cursor-002'));
-      expect(watermarkDev2.lastAckOperationId, equals(paymentOpId.value.toLowerCase()));
+      expect(
+        watermarkDev2.lastAckOperationId,
+        equals(paymentOpId.value.toLowerCase()),
+      );
 
       // -----------------------------------------------------------------------
       // Step 6: Subsequent pull without new events reports 0 applied
       // -----------------------------------------------------------------------
-      final secondPull = await pullServiceDevice2.pullAndReplay(dealerId: dealerId);
+      final secondPull = await pullServiceDevice2.pullAndReplay(
+        dealerId: dealerId,
+      );
       expect(secondPull.eventsPulled, equals(0));
       expect(secondPull.eventsApplied, equals(0));
 
@@ -364,7 +428,10 @@ void main() {
       // local inbox_dedup prevents duplicate postings and balance remains identical
       // -----------------------------------------------------------------------
       // Force pull client to return all events regardless of cursor
-      final replayEvents = await mockCloud.pullEvents(dealerId: dealerId, afterCursor: null);
+      final replayEvents = await mockCloud.pullEvents(
+        dealerId: dealerId,
+        afterCursor: null,
+      );
       expect(replayEvents.length, equals(2));
 
       // Reset watermark cursor to null to force re-evaluation of stream
@@ -372,25 +439,40 @@ void main() {
             ..where((tbl) => tbl.streamName.equals('cloud_pull')))
           .write(const SyncWatermarksCompanion(lastCursor: Value(null)));
 
-      final replayResult = await pullServiceDevice2.pullAndReplay(dealerId: dealerId);
+      final replayResult = await pullServiceDevice2.pullAndReplay(
+        dealerId: dealerId,
+      );
       expect(replayResult.eventsPulled, equals(2));
       expect(replayResult.eventsApplied, equals(0)); // 0 applied!
-      expect(replayResult.eventsSkippedDuplicate, equals(2)); // Both skipped as duplicates!
+      expect(
+        replayResult.eventsSkippedDuplicate,
+        equals(2),
+      ); // Both skipped as duplicates!
 
       // Supplier P balance remains strictly -Rs. 900,000 without double-counting!
-      final replaySupplierBal = await projectionsDevice2.getPartyBalance(supplierPartyId);
-      expect(replaySupplierBal.signedNetBalance, equals(PkrAmount.fromRupees(-900000)));
+      final replaySupplierBal = await projectionsDevice2.getPartyBalance(
+        supplierPartyId,
+      );
+      expect(
+        replaySupplierBal.signedNetBalance,
+        equals(PkrAmount.fromRupees(-900000)),
+      );
     });
 
-    test('offline pull returns offline status without mutating watermark', () async {
-      connectivity2.setOnline(false);
+    test(
+      'offline pull returns offline status without mutating watermark',
+      () async {
+        connectivity2.setOnline(false);
 
-      final result = await pullServiceDevice2.pullAndReplay(dealerId: dealerId);
-      expect(result.isSuccess, isFalse);
-      expect(result.errorMessage, contains('offline'));
+        final result = await pullServiceDevice2.pullAndReplay(
+          dealerId: dealerId,
+        );
+        expect(result.isSuccess, isFalse);
+        expect(result.errorMessage, contains('offline'));
 
-      final watermark = await pullServiceDevice2.getPullWatermark();
-      expect(watermark, isNull);
-    });
+        final watermark = await pullServiceDevice2.getPullWatermark();
+        expect(watermark, isNull);
+      },
+    );
   });
 }

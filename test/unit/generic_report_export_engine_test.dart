@@ -2,7 +2,8 @@ import 'package:drift/native.dart';
 import 'package:excel_plus/excel_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide DealerProfile;
 import 'package:afridicoaldealererp/features/reports/export/export_providers.dart';
 import 'package:afridicoaldealererp/features/settings/models/dealer_profile.dart';
 
@@ -32,25 +33,45 @@ void main() {
         ReportKpiItem(label: 'Total Weight', value: '75.000 MT'),
         ReportKpiItem(label: 'Total Cost', value: 'PKR 2,475,000'),
       ],
-      legalDisclaimer:
-          'Pure read-only report. Scoped strictly by recorded transactions. Zero financial side effects.',
+      legalDisclaimer: 'Pure read-only report. Scoped strictly by recorded transactions. Zero financial side effects.',
     );
 
     final sampleColumns = const [
       ReportTableColumn(header: 'Deal #'),
-      ReportTableColumn(header: 'Date', alignment: ReportColumnAlignment.center),
+      ReportTableColumn(
+        header: 'Date',
+        alignment: ReportColumnAlignment.center,
+      ),
       ReportTableColumn(header: 'Supplier'),
-      ReportTableColumn(header: 'Weight (MT)', alignment: ReportColumnAlignment.right, isNumeric: true),
-      ReportTableColumn(header: 'Rate (PKR/MT)', alignment: ReportColumnAlignment.right, isNumeric: true),
-      ReportTableColumn(header: 'Total Cost (PKR)', alignment: ReportColumnAlignment.right, isNumeric: true),
-      ReportTableColumn(header: 'Status', alignment: ReportColumnAlignment.center),
+      ReportTableColumn(
+        header: 'Weight (MT)',
+        alignment: ReportColumnAlignment.right,
+        isNumeric: true,
+      ),
+      ReportTableColumn(
+        header: 'Rate (PKR/MT)',
+        alignment: ReportColumnAlignment.right,
+        isNumeric: true,
+      ),
+      ReportTableColumn(
+        header: 'Total Cost (PKR)',
+        alignment: ReportColumnAlignment.right,
+        isNumeric: true,
+      ),
+      ReportTableColumn(
+        header: 'Status',
+        alignment: ReportColumnAlignment.center,
+      ),
     ];
 
     final sampleRows = [
       ReportTableRow(
         cells: [
           ReportCell.text('D-DSK-000001'),
-          ReportCell.text('2026-10-10', alignment: ReportColumnAlignment.center),
+          ReportCell.text(
+            '2026-10-10',
+            alignment: ReportColumnAlignment.center,
+          ),
           ReportCell.text('Indus Coal Supplier'),
           ReportCell.numeric(40.0, formatted: '40.000'),
           ReportCell.numeric(33000.0, formatted: '33,000.00'),
@@ -61,7 +82,10 @@ void main() {
       ReportTableRow(
         cells: [
           ReportCell.text('D-DSK-000002'),
-          ReportCell.text('2026-10-18', alignment: ReportColumnAlignment.center),
+          ReportCell.text(
+            '2026-10-18',
+            alignment: ReportColumnAlignment.center,
+          ),
           ReportCell.text('Balochistan Coal Mines'),
           ReportCell.numeric(35.0, formatted: '35.000'),
           ReportCell.numeric(33000.0, formatted: '33,000.00'),
@@ -80,7 +104,11 @@ void main() {
         ReportCell.numeric(75.0, formatted: '75.000', isBold: true),
         ReportCell.numeric(33000.0, formatted: '33,000.00', isBold: true),
         ReportCell.numeric(2475000.0, formatted: '2,475,000', isBold: true),
-        ReportCell.text('1P / 1U', alignment: ReportColumnAlignment.center, isBold: true),
+        ReportCell.text(
+          '1P / 1U',
+          alignment: ReportColumnAlignment.center,
+          isBold: true,
+        ),
       ],
     );
 
@@ -101,26 +129,29 @@ void main() {
       expect(magic, equals('%PDF-'));
     });
 
-    test('generates valid Portrait A4 PDF report for compact statements', () async {
-      final portraitDoc = ReportExportDocument(
-        metadata: sampleMetadata,
-        columns: sampleColumns.sublist(0, 4),
-        rows: sampleRows
-            .map((r) => ReportTableRow(cells: r.cells.sublist(0, 4)))
-            .toList(),
-        totalsRow: ReportTableRow(
-          isTotal: true,
-          cells: sampleTotalsRow.cells.sublist(0, 4),
-        ),
-        isLandscape: false,
-      );
+    test(
+      'generates valid Portrait A4 PDF report for compact statements',
+      () async {
+        final portraitDoc = ReportExportDocument(
+          metadata: sampleMetadata,
+          columns: sampleColumns.sublist(0, 4),
+          rows: sampleRows
+              .map((r) => ReportTableRow(cells: r.cells.sublist(0, 4)))
+              .toList(),
+          totalsRow: ReportTableRow(
+            isTotal: true,
+            cells: sampleTotalsRow.cells.sublist(0, 4),
+          ),
+          isLandscape: false,
+        );
 
-      final pdfBytes = await engine.generatePdf(portraitDoc);
+        final pdfBytes = await engine.generatePdf(portraitDoc);
 
-      expect(pdfBytes, isNotEmpty);
-      final magic = String.fromCharCodes(pdfBytes.sublist(0, 5));
-      expect(magic, equals('%PDF-'));
-    });
+        expect(pdfBytes, isNotEmpty);
+        final magic = String.fromCharCodes(pdfBytes.sublist(0, 5));
+        expect(magic, equals('%PDF-'));
+      },
+    );
 
     test('generates valid genuine Microsoft Excel (.xlsx) spreadsheet bytes with matching totals', () async {
       final xlsxBytes = await engine.generateXlsx(sampleDocument);
@@ -143,11 +174,17 @@ void main() {
       expect(sheet.maxRows, greaterThan(8));
 
       // Row 0: Business Name
-      final row0Text = sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 0)).value?.toString();
+      final row0Text = sheet
+          .cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 0))
+          .value
+          ?.toString();
       expect(row0Text, equals('Afridi Coal Traders & Transport'));
 
       // Row 2: Report Title and Ticket Code
-      final row2Text = sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 2)).value?.toString();
+      final row2Text = sheet
+          .cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 2))
+          .value
+          ?.toString();
       expect(row2Text, contains('Coal Purchase Report (CT-068)'));
 
       // Header row must contain 'Deal #' and 'Weight (MT)'
@@ -156,19 +193,29 @@ void main() {
       bool foundTotals = false;
 
       for (var r = 0; r < sheet.maxRows; r++) {
-        final firstCol = sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: r)).value?.toString();
+        final firstCol = sheet
+            .cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: r))
+            .value
+            ?.toString();
         if (firstCol == 'Deal #') {
           foundHeader = true;
         } else if (firstCol == 'D-DSK-000001') {
           foundDeal = true;
           // Weight col
-          final weightVal = sheet.cell(CellIndex.indexByColumnRow(columnIndex: 3, rowIndex: r)).value;
+          final weightVal = sheet
+              .cell(CellIndex.indexByColumnRow(columnIndex: 3, rowIndex: r))
+              .value;
           expect(weightVal?.toString(), anyOf(equals('40'), equals('40.0')));
         } else if (firstCol != null && firstCol.startsWith('TOTALS')) {
           foundTotals = true;
           // Verify totals weight strictly matches filter total 75.0
-          final totalWeightVal = sheet.cell(CellIndex.indexByColumnRow(columnIndex: 3, rowIndex: r)).value;
-          expect(totalWeightVal?.toString(), anyOf(equals('75'), equals('75.0')));
+          final totalWeightVal = sheet
+              .cell(CellIndex.indexByColumnRow(columnIndex: 3, rowIndex: r))
+              .value;
+          expect(
+            totalWeightVal?.toString(),
+            anyOf(equals('75'), equals('75.0')),
+          );
         }
       }
 
@@ -182,16 +229,42 @@ void main() {
 
       expect(csv, contains('# Dealership: Afridi Coal Traders & Transport'));
       expect(csv, contains('# Report: Coal Purchase Report (CT-068)'));
-      expect(csv, contains('# Scope: Scope: 2026-10-01 to 2026-10-31 (by purchase_date)'));
+      expect(
+        csv,
+        contains('# Scope: Scope: 2026-10-01 to 2026-10-31 (by purchase_date)'),
+      );
       expect(csv, contains('# KPI Summary: '));
       expect(csv, contains('Total Deals: 2 Deals'));
       expect(csv, contains('Total Weight: 75.000 MT'));
       expect(csv, contains('Total Cost: PKR 2,475,000'));
-      expect(csv, contains('Deal #,Date,Supplier,Weight (MT),Rate (PKR/MT),Total Cost (PKR),Status'));
-      expect(csv, contains('D-DSK-000001,2026-10-10,Indus Coal Supplier,40.000,"33,000.00","1,320,000",PAID'));
-      expect(csv, contains('D-DSK-000002,2026-10-18,Balochistan Coal Mines,35.000,"33,000.00","1,155,000",UNPAID'));
-      expect(csv, contains('TOTALS (2 Deals),,,75.000,"33,000.00","2,475,000",1P / 1U'));
-      expect(csv, contains('# Disclaimer: Pure read-only report. Scoped strictly by recorded transactions. Zero financial side effects.'));
+      expect(
+        csv,
+        contains(
+          'Deal #,Date,Supplier,Weight (MT),Rate (PKR/MT),Total Cost (PKR),Status',
+        ),
+      );
+      expect(
+        csv,
+        contains(
+          'D-DSK-000001,2026-10-10,Indus Coal Supplier,40.000,"33,000.00","1,320,000",PAID',
+        ),
+      );
+      expect(
+        csv,
+        contains(
+          'D-DSK-000002,2026-10-18,Balochistan Coal Mines,35.000,"33,000.00","1,155,000",UNPAID',
+        ),
+      );
+      expect(
+        csv,
+        contains('TOTALS (2 Deals),,,75.000,"33,000.00","2,475,000",1P / 1U'),
+      );
+      expect(
+        csv,
+        contains(
+          '# Disclaimer: Pure read-only report. Scoped strictly by recorded transactions. Zero financial side effects.',
+        ),
+      );
     });
 
     test('handles empty dataset gracefully without crashing', () async {
@@ -214,7 +287,12 @@ void main() {
       expect(xlsxBytes, isNotEmpty);
 
       final csv = engine.generateCsv(emptyDoc);
-      expect(csv, contains('Deal #,Date,Supplier,Weight (MT),Rate (PKR/MT),Total Cost (PKR),Status'));
+      expect(
+        csv,
+        contains(
+          'Deal #,Date,Supplier,Weight (MT),Rate (PKR/MT),Total Cost (PKR),Status',
+        ),
+      );
     });
 
     test('ACCEPTANCE CRITERION: Export is strictly pure-read and never mutates database or posts transactions', () async {

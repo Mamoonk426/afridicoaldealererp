@@ -14,7 +14,11 @@ enum AccountType {
   static AccountType parse(String value) {
     return AccountType.values.firstWhere(
       (e) => e.name.toLowerCase() == value.toLowerCase(),
-      orElse: () => throw ArgumentError.value(value, 'AccountType', 'Unknown account type'),
+      orElse: () => throw ArgumentError.value(
+        value,
+        'AccountType',
+        'Unknown account type',
+      ),
     );
   }
 }
@@ -76,13 +80,19 @@ class JournalLineDraft {
 
   void validate() {
     if (debit.isNegative || credit.isNegative) {
-      throw const InvalidJournalLineException('Journal line amounts cannot be negative.');
+      throw const InvalidJournalLineException(
+        'Journal line amounts cannot be negative.',
+      );
     }
     if (debit.isZero && credit.isZero) {
-      throw const InvalidJournalLineException('Journal line must have either debit or credit > 0.');
+      throw const InvalidJournalLineException(
+        'Journal line must have either debit or credit > 0.',
+      );
     }
     if (!debit.isZero && !credit.isZero) {
-      throw const InvalidJournalLineException('A single journal line cannot have both debit and credit > 0.');
+      throw const InvalidJournalLineException(
+        'A single journal line cannot have both debit and credit > 0.',
+      );
     }
   }
 }

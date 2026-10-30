@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide PaymentVoucher;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide PaymentVoucher;
 import 'package:afridicoaldealererp/core/errors/app_failure.dart';
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
@@ -36,7 +37,8 @@ class FakeDrawingPaymentService extends PaymentService {
     }
     return PaymentVoucher(
       id: VoucherId('99999999-9999-4999-8999-999999999999'),
-      operationId: operationId ?? OperationId('88888888-8888-4888-8888-888888888888'),
+      operationId:
+          operationId ?? OperationId('88888888-8888-4888-8888-888888888888'),
       dealerId: 'dealer-1',
       voucherType: PaymentVoucherType.ownerDrawing,
       accountId: draft.accountId,
@@ -88,16 +90,16 @@ void main() {
       child: MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(
-          body: OwnerDrawingDialog(
-            preselectedAccountId: preselectedAccount,
-          ),
+          body: OwnerDrawingDialog(preselectedAccountId: preselectedAccount),
         ),
       ),
     );
   }
 
   group('OwnerDrawingDialog Widget Tests (CT-053)', () {
-    testWidgets('renders all fields, rule reminder, and allows Use Max fill', (tester) async {
+    testWidgets('renders all fields, rule reminder, and allows Use Max fill', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -106,15 +108,22 @@ void main() {
       addTearDown(db.close);
       final fake = FakeDrawingPaymentService(db);
 
-      await tester.pumpWidget(createWidget(
-        fakeService: fake,
-        database: db,
-        preselectedAccount: accountId,
-      ));
+      await tester.pumpWidget(
+        createWidget(
+          fakeService: fake,
+          database: db,
+          preselectedAccount: accountId,
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Owner Personal Drawing'), findsOneWidget);
-      expect(find.textContaining('FN-11 Invariant: Owner drawings debit Equity Contra'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'FN-11 Invariant: Owner drawings debit Equity Contra',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Paying Bank or Cash Account *'), findsOneWidget);
       expect(find.text('Withdrawal Amount (PKR) *'), findsOneWidget);
       expect(find.text('Use Max'), findsOneWidget);
@@ -124,11 +133,19 @@ void main() {
       await tester.tap(find.text('Use Max'));
       await tester.pumpAndSettle();
 
-      final amountField = find.widgetWithText(TextFormField, 'Withdrawal Amount (PKR) *');
-      expect(find.descendant(of: amountField, matching: find.text('750000')), findsOneWidget);
+      final amountField = find.widgetWithText(
+        TextFormField,
+        'Withdrawal Amount (PKR) *',
+      );
+      expect(
+        find.descendant(of: amountField, matching: find.text('750000')),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('submitting valid drawing calls service and closes dialog', (tester) async {
+    testWidgets('submitting valid drawing calls service and closes dialog', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -137,14 +154,19 @@ void main() {
       addTearDown(db.close);
       final fake = FakeDrawingPaymentService(db);
 
-      await tester.pumpWidget(createWidget(
-        fakeService: fake,
-        database: db,
-        preselectedAccount: accountId,
-      ));
+      await tester.pumpWidget(
+        createWidget(
+          fakeService: fake,
+          database: db,
+          preselectedAccount: accountId,
+        ),
+      );
       await tester.pumpAndSettle();
 
-      final amountField = find.widgetWithText(TextFormField, 'Withdrawal Amount (PKR) *');
+      final amountField = find.widgetWithText(
+        TextFormField,
+        'Withdrawal Amount (PKR) *',
+      );
       await tester.enterText(amountField, '200000');
       await tester.pumpAndSettle();
 
@@ -156,31 +178,42 @@ void main() {
       expect(fake.lastDraft!.amount.paisa, equals(20000000));
     });
 
-    testWidgets('shows error banner when service throws InsufficientFundsFailure', (tester) async {
-      tester.view.physicalSize = const Size(1280, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'shows error banner when service throws InsufficientFundsFailure',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
-      final fake = FakeDrawingPaymentService(db);
-      fake.shouldThrowInsufficientFunds = true;
+        final db = AppDatabase.forTesting(NativeDatabase.memory());
+        addTearDown(db.close);
+        final fake = FakeDrawingPaymentService(db);
+        fake.shouldThrowInsufficientFunds = true;
 
-      await tester.pumpWidget(createWidget(
-        fakeService: fake,
-        database: db,
-        preselectedAccount: accountId,
-      ));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          createWidget(
+            fakeService: fake,
+            database: db,
+            preselectedAccount: accountId,
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      final amountField = find.widgetWithText(TextFormField, 'Withdrawal Amount (PKR) *');
-      await tester.enterText(amountField, '900000');
-      await tester.pumpAndSettle();
+        final amountField = find.widgetWithText(
+          TextFormField,
+          'Withdrawal Amount (PKR) *',
+        );
+        await tester.enterText(amountField, '900000');
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Record Drawing'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Record Drawing'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Insufficient funds for personal drawing.'), findsOneWidget);
-    });
+        expect(
+          find.text('Insufficient funds for personal drawing.'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

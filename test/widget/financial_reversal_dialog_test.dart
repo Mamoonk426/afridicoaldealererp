@@ -71,7 +71,8 @@ class MockFinancialReversalService extends FinancialReversalService {
     return FinancialReversalResult(
       originalEntryId: request.originalEntryId,
       reversalEntryId: JournalEntryId('rev-entry-99'),
-      operationId: operationId ?? OperationId('00000000-0000-4000-8000-000000000099'),
+      operationId:
+          operationId ?? OperationId('00000000-0000-4000-8000-000000000099'),
       postingDate: request.postingDate ?? const BusinessDate(2026, 11, 2),
       isClosedPeriodAdjustment: true,
       hasReplacement: request.replacement != null,
@@ -90,14 +91,14 @@ void main() {
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(
-          body: FinancialReversalDialog(),
-        ),
+        home: const Scaffold(body: FinancialReversalDialog()),
       ),
     );
   }
 
-  testWidgets('renders financial reversal dialog with elements (CT-056)', (tester) async {
+  testWidgets('renders financial reversal dialog with elements (CT-056)', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -112,92 +113,127 @@ void main() {
     expect(find.text('Financial Reversal / Reissue'), findsOneWidget);
     expect(find.text('Reversal Workflow Mode'), findsOneWidget);
     expect(find.text('Full Cancellation (Inverse Only)'), findsOneWidget);
-    expect(find.text('Reissue Correction (Inverse + Replacement)'), findsOneWidget);
+    expect(
+      find.text('Reissue Correction (Inverse + Replacement)'),
+      findsOneWidget,
+    );
     expect(find.text('Reversal Reason / Audit Note *'), findsOneWidget);
   });
 
-  testWidgets('selecting entry displays closed-period banner and executes pure reversal', (tester) async {
-    tester.view.physicalSize = const Size(1200, 1200);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() => tester.view.resetPhysicalSize());
+  testWidgets(
+    'selecting entry displays closed-period banner and executes pure reversal',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
 
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(() => db.close());
-    final mockService = MockFinancialReversalService(db);
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(() => db.close());
+      final mockService = MockFinancialReversalService(db);
 
-    await tester.pumpWidget(createTestWidget(mockService));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createTestWidget(mockService));
+      await tester.pumpAndSettle();
 
-    // Select the journal entry from dropdown
-    await tester.tap(find.byType(DropdownButtonFormField<JournalEntry>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Original expense payment').last);
-    await tester.pumpAndSettle();
+      // Select the journal entry from dropdown
+      await tester.tap(find.byType(DropdownButtonFormField<JournalEntry>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Original expense payment').last);
+      await tester.pumpAndSettle();
 
-    // Closed period banner should appear because 2026-10 is closed
-    expect(find.textContaining('CLOSED'), findsOneWidget);
-    expect(find.textContaining('DR • EXPENSE'), findsOneWidget);
+      // Closed period banner should appear because 2026-10 is closed
+      expect(find.textContaining('CLOSED'), findsOneWidget);
+      expect(find.textContaining('DR • EXPENSE'), findsOneWidget);
 
-    // Enter reversal reason
-    final reasonFinder = find.widgetWithText(TextFormField, 'Reversal Reason / Audit Note *');
-    await tester.enterText(reasonFinder, 'Check bounced and canceled payment voucher');
-    await tester.pumpAndSettle();
+      // Enter reversal reason
+      final reasonFinder = find.widgetWithText(
+        TextFormField,
+        'Reversal Reason / Audit Note *',
+      );
+      await tester.enterText(
+        reasonFinder,
+        'Check bounced and canceled payment voucher',
+      );
+      await tester.pumpAndSettle();
 
-    // Tap submit (Pure Reversal)
-    await tester.tap(find.text('Post Reversal Voucher'));
-    await tester.pumpAndSettle();
+      // Tap submit (Pure Reversal)
+      await tester.tap(find.text('Post Reversal Voucher'));
+      await tester.pumpAndSettle();
 
-    expect(mockService.lastRequest, isNotNull);
-    expect(mockService.lastRequest!.originalEntryId.value, '11111111-1111-4111-8111-111111111111');
-    expect(mockService.lastRequest!.reason, 'Check bounced and canceled payment voucher');
-    expect(mockService.lastRequest!.replacement, isNull);
-  });
+      expect(mockService.lastRequest, isNotNull);
+      expect(
+        mockService.lastRequest!.originalEntryId.value,
+        '11111111-1111-4111-8111-111111111111',
+      );
+      expect(
+        mockService.lastRequest!.reason,
+        'Check bounced and canceled payment voucher',
+      );
+      expect(mockService.lastRequest!.replacement, isNull);
+    },
+  );
 
-  testWidgets('reissue correction mode allows entering replacement and submits draft', (tester) async {
-    tester.view.physicalSize = const Size(1200, 1200);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() => tester.view.resetPhysicalSize());
+  testWidgets(
+    'reissue correction mode allows entering replacement and submits draft',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
 
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(() => db.close());
-    final mockService = MockFinancialReversalService(db);
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(() => db.close());
+      final mockService = MockFinancialReversalService(db);
 
-    await tester.pumpWidget(createTestWidget(mockService));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createTestWidget(mockService));
+      await tester.pumpAndSettle();
 
-    // Select entry
-    await tester.tap(find.byType(DropdownButtonFormField<JournalEntry>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Original expense payment').last);
-    await tester.pumpAndSettle();
+      // Select entry
+      await tester.tap(find.byType(DropdownButtonFormField<JournalEntry>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Original expense payment').last);
+      await tester.pumpAndSettle();
 
-    // Switch to Reissue Correction
-    await tester.tap(find.text('Reissue Correction (Inverse + Replacement)'));
-    await tester.pumpAndSettle();
+      // Switch to Reissue Correction
+      await tester.tap(find.text('Reissue Correction (Inverse + Replacement)'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Corrected Replacement Details'), findsOneWidget);
+      expect(find.text('Corrected Replacement Details'), findsOneWidget);
 
-    // Enter corrected amount
-    final amountFinder = find.widgetWithText(TextFormField, 'Corrected Amount (PKR) *');
-    await tester.enterText(amountFinder, '6000');
-    await tester.pumpAndSettle();
+      // Enter corrected amount
+      final amountFinder = find.widgetWithText(
+        TextFormField,
+        'Corrected Amount (PKR) *',
+      );
+      await tester.enterText(amountFinder, '6000');
+      await tester.pumpAndSettle();
 
-    // Enter reason
-    final reasonFinder = find.widgetWithText(TextFormField, 'Reversal Reason / Audit Note *');
-    await tester.enterText(reasonFinder, 'Reclassified to direct operational expense');
-    await tester.pumpAndSettle();
+      // Enter reason
+      final reasonFinder = find.widgetWithText(
+        TextFormField,
+        'Reversal Reason / Audit Note *',
+      );
+      await tester.enterText(
+        reasonFinder,
+        'Reclassified to direct operational expense',
+      );
+      await tester.pumpAndSettle();
 
-    // Tap submit
-    await tester.tap(find.text('Post Reversal & Reissue'));
-    await tester.pumpAndSettle();
+      // Tap submit
+      await tester.tap(find.text('Post Reversal & Reissue'));
+      await tester.pumpAndSettle();
 
-    expect(mockService.lastRequest, isNotNull);
-    expect(mockService.lastRequest!.replacement, isNotNull);
-    expect(mockService.lastRequest!.replacement!.lines, hasLength(2));
-    expect(mockService.lastRequest!.replacement!.lines.first.debit.inRupees, 6000);
-  });
+      expect(mockService.lastRequest, isNotNull);
+      expect(mockService.lastRequest!.replacement, isNotNull);
+      expect(mockService.lastRequest!.replacement!.lines, hasLength(2));
+      expect(
+        mockService.lastRequest!.replacement!.lines.first.debit.inRupees,
+        6000,
+      );
+    },
+  );
 
-  testWidgets('displays error banner if locked period exception occurs', (tester) async {
+  testWidgets('displays error banner if locked period exception occurs', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 1200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -217,7 +253,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // Enter reason
-    final reasonFinder = find.widgetWithText(TextFormField, 'Reversal Reason / Audit Note *');
+    final reasonFinder = find.widgetWithText(
+      TextFormField,
+      'Reversal Reason / Audit Note *',
+    );
     await tester.enterText(reasonFinder, 'Testing locked period error display');
     await tester.pumpAndSettle();
 
@@ -226,6 +265,9 @@ void main() {
     await tester.pumpAndSettle();
 
     // Error banner should display
-    expect(find.text('Cannot post reversal in closed period 2026-10.'), findsOneWidget);
+    expect(
+      find.text('Cannot post reversal in closed period 2026-10.'),
+      findsOneWidget,
+    );
   });
 }

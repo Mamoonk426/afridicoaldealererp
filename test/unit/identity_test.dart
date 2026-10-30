@@ -21,21 +21,24 @@ void main() {
       await db.close();
     });
 
-    test('UuidService generates valid RFC 4122 v4 UUIDs without collisions', () {
-      final generatedSet = <String>{};
-      const iterations = 1000;
+    test(
+      'UuidService generates valid RFC 4122 v4 UUIDs without collisions',
+      () {
+        final generatedSet = <String>{};
+        const iterations = 1000;
 
-      for (var i = 0; i < iterations; i++) {
-        final id = uuidService.generate();
-        expect(uuidService.isValid(id), isTrue);
-        expect(id, equals(id.toLowerCase()));
-        expect(id.length, 36);
-        expect(generatedSet.contains(id), isFalse);
-        generatedSet.add(id);
-      }
+        for (var i = 0; i < iterations; i++) {
+          final id = uuidService.generate();
+          expect(uuidService.isValid(id), isTrue);
+          expect(id, equals(id.toLowerCase()));
+          expect(id.length, 36);
+          expect(generatedSet.contains(id), isFalse);
+          generatedSet.add(id);
+        }
 
-      expect(generatedSet.length, iterations);
-    });
+        expect(generatedSet.length, iterations);
+      },
+    );
 
     test('Strongly typed identifiers enforce valid UUID structure and reject malformed inputs', () {
       final validUuid = uuidService.generate();
@@ -57,7 +60,10 @@ void main() {
       // Rejects non-UUID strings
       expect(() => PartyId('not-a-uuid'), throwsArgumentError);
       expect(() => AccountId('12345'), throwsArgumentError);
-      expect(() => OperationId('g349e548-289b-4e89-8d54-1b0336214811'), throwsArgumentError); // 'g' is non-hex
+      expect(
+        () => OperationId('g349e548-289b-4e89-8d54-1b0336214811'),
+        throwsArgumentError,
+      ); // 'g' is non-hex
     });
 
     test('DealNumber formats and parses D-<prefix>-<sequence> correctly', () {
@@ -67,7 +73,10 @@ void main() {
       expect(dealNo1.sequence, 1);
       expect(dealNo1.toString(), 'D-DSK-000001');
 
-      final dealNoMobile = DealNumber.fromSequence(prefix: 'MOB-01', sequence: 42);
+      final dealNoMobile = DealNumber.fromSequence(
+        prefix: 'MOB-01',
+        sequence: 42,
+      );
       expect(dealNoMobile.formatted, 'D-MOB-01-000042');
       expect(dealNoMobile.devicePrefix, 'MOB-01');
       expect(dealNoMobile.sequence, 42);
@@ -109,7 +118,10 @@ void main() {
       expect(() => DealNumber.parse('D1'), throwsFormatException);
       expect(() => DealNumber.parse('D-DSK'), throwsFormatException);
       expect(() => DealNumber.parse('DSK-000001'), throwsFormatException);
-      expect(() => DealNumber.parse('D-DSK-123'), throwsFormatException); // less than 6 digits
+      expect(
+        () => DealNumber.parse('D-DSK-123'),
+        throwsFormatException,
+      ); // less than 6 digits
     });
 
     test('OperationDedupService identifies duplicate operations across outbox, journal and inbox', () async {
@@ -130,7 +142,9 @@ void main() {
 
       // 2. Check deduction via syncOutbox table
       final outboxOpId = uuidService.generateOperationId();
-      await db.into(db.syncOutbox).insert(
+      await db
+          .into(db.syncOutbox)
+          .insert(
             SyncOutboxCompanion.insert(
               id: uuidService.generate(),
               operationId: outboxOpId.value,
@@ -149,7 +163,9 @@ void main() {
 
       // 3. Check deduction via journalEntries table
       final journalOpId = uuidService.generateOperationId();
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: uuidService.generate(),
               operationId: journalOpId.value,

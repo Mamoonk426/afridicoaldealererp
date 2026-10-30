@@ -5,7 +5,8 @@ import '../services/purchase_calculation_service.dart';
 export '../services/purchase_calculation_service.dart';
 
 /// Provider for [PurchaseCalculationService].
-final purchaseCalculationServiceProvider =
-    Provider<PurchaseCalculationService>((ref) {
-  return const PurchaseCalculationService();
-});
+final purchaseCalculationServiceProvider = Provider<PurchaseCalculationService>(
+  (ref) {
+    return const PurchaseCalculationService();
+  },
+);

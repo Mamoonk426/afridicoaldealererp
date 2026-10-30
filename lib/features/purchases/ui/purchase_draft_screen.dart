@@ -13,15 +13,13 @@ import '../../trucks_drivers/providers/truck_driver_providers.dart';
 import '../providers/purchase_providers.dart';
 
 class PurchaseDraftScreen extends ConsumerStatefulWidget {
-  const PurchaseDraftScreen({
-    super.key,
-    this.dealId,
-  });
+  const PurchaseDraftScreen({super.key, this.dealId});
 
   final DealId? dealId;
 
   @override
-  ConsumerState<PurchaseDraftScreen> createState() => _PurchaseDraftScreenState();
+  ConsumerState<PurchaseDraftScreen> createState() =>
+      _PurchaseDraftScreenState();
 }
 
 class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
@@ -60,7 +58,9 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
   }
 
   PurchaseCalculationResult? get _calculationResult {
-    return ref.read(purchaseCalculationServiceProvider).tryCalculate(
+    return ref
+        .read(purchaseCalculationServiceProvider)
+        .tryCalculate(
           weightInput: _weightController.text,
           rateInput: _rateController.text,
         );
@@ -80,7 +80,9 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
       _driverId = purchase.driverId?.value;
       _purchaseDate = purchase.purchaseDate.toDateTime();
       _weightController.text = purchase.purchasedWeight.inMt.toString();
-      _rateController.text = (purchase.ratePaisaPerMt / 100.0).toStringAsFixed(2);
+      _rateController.text = (purchase.ratePaisaPerMt / 100.0).toStringAsFixed(
+        2,
+      );
       _mineController.text = purchase.mineName ?? '';
     }
   }
@@ -96,13 +98,19 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
       rateInput: _rateController.text,
     );
 
-    final truckId = _truckId != null && _truckId!.isNotEmpty ? TruckId(_truckId!) : null;
-    final driverId = _driverId != null && _driverId!.isNotEmpty ? DriverId(_driverId!) : null;
+    final truckId = _truckId != null && _truckId!.isNotEmpty
+        ? TruckId(_truckId!)
+        : null;
+    final driverId = _driverId != null && _driverId!.isNotEmpty
+        ? DriverId(_driverId!)
+        : null;
     final businessDate = BusinessDate.fromDateTime(_purchaseDate);
 
     if (widget.dealId != null) {
       // Edit existing draft
-      await ref.read(dealServiceProvider).updateDraftPurchase(
+      await ref
+          .read(dealServiceProvider)
+          .updateDraftPurchase(
             dealId: widget.dealId!,
             supplierPartyId: PartyId(_partyId!),
             truckId: truckId,
@@ -110,13 +118,19 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
             purchaseDate: businessDate,
             purchasedWeight: calcResult.weight,
             ratePaisaPerMt: calcResult.rate.paisaPerMt,
-            mineName: _mineController.text.trim().isEmpty ? null : _mineController.text.trim(),
+            mineName: _mineController.text.trim().isEmpty
+                ? null
+                : _mineController.text.trim(),
           );
       return widget.dealId!;
     } else {
       // Create new draft
-      final deal = await ref.read(dealServiceProvider).createDraftDealWithAllocatedNumber();
-      await ref.read(dealServiceProvider).recordPurchase(
+      final deal = await ref
+          .read(dealServiceProvider)
+          .createDraftDealWithAllocatedNumber();
+      await ref
+          .read(dealServiceProvider)
+          .recordPurchase(
             dealId: deal.id,
             supplierPartyId: PartyId(_partyId!),
             truckId: truckId,
@@ -124,7 +138,9 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
             purchaseDate: businessDate,
             purchasedWeight: calcResult.weight,
             ratePaisaPerMt: calcResult.rate.paisaPerMt,
-            mineName: _mineController.text.trim().isEmpty ? null : _mineController.text.trim(),
+            mineName: _mineController.text.trim().isEmpty
+                ? null
+                : _mineController.text.trim(),
             isDraft: true,
           );
       _dealNumber = deal.dealNumber;
@@ -140,9 +156,11 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(widget.dealId != null
-                ? 'Draft purchase for $_dealNumber updated.'
-                : 'Draft deal $_dealNumber saved.'),
+            content: Text(
+              widget.dealId != null
+                  ? 'Draft purchase for $_dealNumber updated.'
+                  : 'Draft deal $_dealNumber saved.',
+            ),
             backgroundColor: ErpColors.navy,
           ),
         );
@@ -204,9 +222,9 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
       try {
         final targetDealId = await _persistDraft();
         if (targetDealId != null) {
-          final aggregate = await ref.read(dealServiceProvider).confirmPurchasePosting(
-                dealId: targetDealId,
-              );
+          final aggregate = await ref
+              .read(dealServiceProvider)
+              .confirmPurchasePosting(dealId: targetDealId);
           if (mounted) {
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(
@@ -338,7 +356,10 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Purchase details', style: Theme.of(context).textTheme.headlineSmall),
+                      Text(
+                        'Purchase details',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
                       const SizedBox(height: 6),
                       const Text(
                         'Drafts are editable and post no payable, inventory, cash, journal, or sync event (CT-031).',
@@ -354,7 +375,12 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                         isRequired: true,
                         items: (list) => list
                             .where((p) => p.isSupplier)
-                            .map((p) => DropdownMenuItem(value: p.id.value, child: Text(p.name)))
+                            .map(
+                              (p) => DropdownMenuItem(
+                                value: p.id.value,
+                                child: Text(p.name),
+                              ),
+                            )
                             .toList(),
                         onChanged: (value) => setState(() => _partyId = value),
                       ),
@@ -370,10 +396,19 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                               async: trucks,
                               isRequired: false,
                               items: (list) => [
-                                const DropdownMenuItem(value: null, child: Text('None / Unassigned')),
-                                ...list.map((t) => DropdownMenuItem(value: t.id.value, child: Text(t.plateNumber))),
+                                const DropdownMenuItem(
+                                  value: null,
+                                  child: Text('None / Unassigned'),
+                                ),
+                                ...list.map(
+                                  (t) => DropdownMenuItem(
+                                    value: t.id.value,
+                                    child: Text(t.plateNumber),
+                                  ),
+                                ),
                               ],
-                              onChanged: (value) => setState(() => _truckId = value),
+                              onChanged: (value) =>
+                                  setState(() => _truckId = value),
                             ),
                           ),
                           const SizedBox(width: 16),
@@ -384,10 +419,19 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                               async: drivers,
                               isRequired: false,
                               items: (list) => [
-                                const DropdownMenuItem(value: null, child: Text('None / Unassigned')),
-                                ...list.map((d) => DropdownMenuItem(value: d.id.value, child: Text(d.name))),
+                                const DropdownMenuItem(
+                                  value: null,
+                                  child: Text('None / Unassigned'),
+                                ),
+                                ...list.map(
+                                  (d) => DropdownMenuItem(
+                                    value: d.id.value,
+                                    child: Text(d.name),
+                                  ),
+                                ),
                               ],
-                              onChanged: (value) => setState(() => _driverId = value),
+                              onChanged: (value) =>
+                                  setState(() => _driverId = value),
                             ),
                           ),
                         ],
@@ -413,7 +457,10 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                           Expanded(
                             child: TextFormField(
                               controller: _weightController,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
                               decoration: const InputDecoration(
                                 labelText: 'Purchased weight (MT) *',
                                 hintText: 'e.g. 40.50',
@@ -425,7 +472,10 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                           Expanded(
                             child: TextFormField(
                               controller: _rateController,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
                               decoration: const InputDecoration(
                                 labelText: 'Purchase rate (PKR/MT) *',
                                 hintText: 'e.g. 35000',
@@ -441,10 +491,15 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                       if (_estimatedTotal != null)
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
                           decoration: BoxDecoration(
                             color: ErpColors.surfaceLow,
-                            borderRadius: BorderRadius.circular(ErpRadii.control),
+                            borderRadius: BorderRadius.circular(
+                              ErpRadii.control,
+                            ),
                             border: Border.all(color: ErpColors.borderStrong),
                           ),
                           child: Row(
@@ -491,7 +546,9 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                           children: [
                             if (isEdit)
                               TextButton.icon(
-                                style: TextButton.styleFrom(foregroundColor: ErpColors.error),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: ErpColors.error,
+                                ),
                                 onPressed: _saving ? null : _confirmDelete,
                                 icon: const Icon(LucideIcons.trash2, size: 16),
                                 label: const Text('Delete Draft'),
@@ -505,21 +562,38 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 OutlinedButton(
-                                  onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                                  onPressed: _saving
+                                      ? null
+                                      : () => Navigator.of(context).pop(),
                                   child: const Text('Cancel'),
                                 ),
                                 OutlinedButton(
                                   onPressed: _saving ? null : _saveDraft,
-                                  child: Text(_saving ? 'Saving...' : (isEdit ? 'Update Draft' : 'Save Draft')),
+                                  child: Text(
+                                    _saving
+                                        ? 'Saving...'
+                                        : (isEdit
+                                              ? 'Update Draft'
+                                              : 'Save Draft'),
+                                  ),
                                 ),
                                 ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: ErpColors.navy,
                                     foregroundColor: Colors.white,
                                   ),
-                                  onPressed: _saving ? null : _confirmAndPostPurchase,
-                                  icon: const Icon(LucideIcons.checkCheck, size: 16),
-                                  label: Text(_saving ? 'Processing...' : 'Confirm & Post'),
+                                  onPressed: _saving
+                                      ? null
+                                      : _confirmAndPostPurchase,
+                                  icon: const Icon(
+                                    LucideIcons.checkCheck,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    _saving
+                                        ? 'Processing...'
+                                        : 'Confirm & Post',
+                                  ),
                                 ),
                               ],
                             ),
@@ -551,7 +625,10 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
         child: const LinearProgressIndicator(),
       ),
       error: (error, _) => InputDecorator(
-        decoration: InputDecoration(labelText: label, errorText: error.toString()),
+        decoration: InputDecoration(
+          labelText: label,
+          errorText: error.toString(),
+        ),
         child: const SizedBox.shrink(),
       ),
       data: (list) => DropdownButtonFormField<String>(

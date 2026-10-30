@@ -21,10 +21,7 @@ import '../providers/party_ledger_report_providers.dart';
 /// - No balances guessed from incomplete payment history: deterministic journal calculation.
 /// - Pure read-only presentation with zero financial mutations or side effects.
 class PartyLedgerReportScreen extends ConsumerStatefulWidget {
-  const PartyLedgerReportScreen({
-    super.key,
-    this.initialPartyId,
-  });
+  const PartyLedgerReportScreen({super.key, this.initialPartyId});
 
   final PartyId? initialPartyId;
 
@@ -46,12 +43,14 @@ class PartyLedgerReportScreen extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<PartyLedgerReportScreen> createState() => _PartyLedgerReportScreenState();
+  ConsumerState<PartyLedgerReportScreen> createState() =>
+      _PartyLedgerReportScreenState();
 }
 
 enum _DatePreset { allTime, thisMonth, last30Days, custom }
 
-class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScreen> {
+class _PartyLedgerReportScreenState
+    extends ConsumerState<PartyLedgerReportScreen> {
   _DatePreset _preset = _DatePreset.allTime;
   BusinessDate? _fromDate;
   BusinessDate? _toDate;
@@ -93,7 +92,11 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
           _toDate = BusinessDate(today.year, today.month, lastDay);
           break;
         case _DatePreset.last30Days:
-          final start = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 30));
+          final start = DateTime(
+            today.year,
+            today.month,
+            today.day,
+          ).subtract(const Duration(days: 30));
           _fromDate = BusinessDate(start.year, start.month, start.day);
           _toDate = today;
           break;
@@ -111,7 +114,11 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
       lastDate: DateTime(now.year + 2),
       initialDateRange: _fromDate != null && _toDate != null
           ? DateTimeRange(
-              start: DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day),
+              start: DateTime(
+                _fromDate!.year,
+                _fromDate!.month,
+                _fromDate!.day,
+              ),
               end: DateTime(_toDate!.year, _toDate!.month, _toDate!.day),
             )
           : null,
@@ -120,8 +127,16 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
     if (picked != null) {
       setState(() {
         _preset = _DatePreset.custom;
-        _fromDate = BusinessDate(picked.start.year, picked.start.month, picked.start.day);
-        _toDate = BusinessDate(picked.end.year, picked.end.month, picked.end.day);
+        _fromDate = BusinessDate(
+          picked.start.year,
+          picked.start.month,
+          picked.start.day,
+        );
+        _toDate = BusinessDate(
+          picked.end.year,
+          picked.end.month,
+          picked.end.day,
+        );
       });
     }
   }
@@ -147,7 +162,10 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
     DealershipPartyLedgerSummary summary,
   ) {
     final service = ref.read(partyLedgerReportServiceProvider);
-    final csv = service.generateAllPartiesCsvReport(items: items, summary: summary);
+    final csv = service.generateAllPartiesCsvReport(
+      items: items,
+      summary: summary,
+    );
 
     Clipboard.setData(ClipboardData(text: csv));
     ScaffoldMessenger.of(context).showSnackBar(
@@ -161,7 +179,9 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
     );
   }
 
-  Future<void> _exportPdfDetailed(PartyDetailedLedgerStatement statement) async {
+  Future<void> _exportPdfDetailed(
+    PartyDetailedLedgerStatement statement,
+  ) async {
     final service = ref.read(partyLedgerReportServiceProvider);
     final profile = await ref.read(dealerProfileServiceProvider).getProfile();
 
@@ -172,7 +192,8 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
 
     await Printing.layoutPdf(
       onLayout: (_) async => pdfBytes,
-      name: 'Party_Ledger_${statement.partyName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf',
+      name:
+          'Party_Ledger_${statement.partyName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf',
     );
   }
 
@@ -184,7 +205,9 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
       backgroundColor: ErpColors.surface,
       appBar: AppBar(
         title: Text(
-          _selectedPartyId != null ? 'Party Statement (CT-072)' : 'Unified Party Ledger (CT-072)',
+          _selectedPartyId != null
+              ? 'Party Statement (CT-072)'
+              : 'Unified Party Ledger (CT-072)',
         ),
         backgroundColor: ErpColors.surface,
         elevation: 0,
@@ -207,7 +230,9 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: ErpColors.navy.withValues(alpha: 0.15)),
+                border: Border.all(
+                  color: ErpColors.navy.withValues(alpha: 0.15),
+                ),
               ),
               child: const Row(
                 children: [
@@ -218,7 +243,11 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
                       'FN-01 & CT-072 Invariants: Unified signed party balance: Sale (+), Purchase (-), Receipt (-), Payment (+). '
                       'Positive (+) = Receivable from Party, Negative (-) = Payable to Party, Zero (0) = Settled. '
                       'Deterministic running balance with zero guessed balances from incomplete history.',
-                      style: TextStyle(fontSize: 12, color: ErpColors.navy, fontWeight: FontWeight.w500),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: ErpColors.navy,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
@@ -261,17 +290,26 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
                 // Party Selector Dropdown
                 DropdownButton<PartyId?>(
                   value: _selectedPartyId,
-                  hint: const Text('All Parties (Directory)', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                  hint: const Text(
+                    'All Parties (Directory)',
+                    style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                  ),
                   underline: const SizedBox.shrink(),
                   items: [
                     const DropdownMenuItem<PartyId?>(
                       value: null,
-                      child: Text('All Parties (Directory)', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                      child: Text(
+                        'All Parties (Directory)',
+                        style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                      ),
                     ),
                     ...parties.map(
                       (p) => DropdownMenuItem<PartyId?>(
                         value: p.id,
-                        child: Text('${p.name} (${p.isCustomer ? "Cust" : ""}${p.isCustomer && p.isSupplier ? "/" : ""}${p.isSupplier ? "Supp" : ""})', style: const TextStyle(fontSize: 13)),
+                        child: Text(
+                          '${p.name} (${p.isCustomer ? "Cust" : ""}${p.isCustomer && p.isSupplier ? "/" : ""}${p.isSupplier ? "Supp" : ""})',
+                          style: const TextStyle(fontSize: 13),
+                        ),
                       ),
                     ),
                   ],
@@ -303,7 +341,9 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
                 ActionChip(
                   avatar: const Icon(LucideIcons.calendar, size: 14),
                   label: Text(
-                    _preset == _DatePreset.custom && _fromDate != null && _toDate != null
+                    _preset == _DatePreset.custom &&
+                            _fromDate != null &&
+                            _toDate != null
                         ? '${_fromDate!.formatIso()} - ${_toDate!.formatIso()}'
                         : 'Custom Range',
                   ),
@@ -316,9 +356,27 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
                     value: _roleFilter,
                     underline: const SizedBox.shrink(),
                     items: const [
-                      DropdownMenuItem(value: 'all', child: Text('All Roles', style: TextStyle(fontSize: 13))),
-                      DropdownMenuItem(value: 'customer', child: Text('Customers Only', style: TextStyle(fontSize: 13))),
-                      DropdownMenuItem(value: 'supplier', child: Text('Suppliers Only', style: TextStyle(fontSize: 13))),
+                      DropdownMenuItem(
+                        value: 'all',
+                        child: Text(
+                          'All Roles',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                      ),
+                      DropdownMenuItem(
+                        value: 'customer',
+                        child: Text(
+                          'Customers Only',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                      ),
+                      DropdownMenuItem(
+                        value: 'supplier',
+                        child: Text(
+                          'Suppliers Only',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                      ),
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _roleFilter = val);
@@ -326,7 +384,9 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
                   ),
                 ],
 
-                if (_preset != _DatePreset.allTime || _selectedPartyId != null || _searchQuery.isNotEmpty)
+                if (_preset != _DatePreset.allTime ||
+                    _selectedPartyId != null ||
+                    _searchQuery.isNotEmpty)
                   TextButton.icon(
                     icon: const Icon(LucideIcons.rotateCcw, size: 14),
                     label: const Text('Reset', style: TextStyle(fontSize: 12)),
@@ -391,7 +451,10 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
       error: (err, _) => Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
-          child: Text('Error loading party statement: $err', style: const TextStyle(color: ErpColors.error)),
+          child: Text(
+            'Error loading party statement: $err',
+            style: const TextStyle(color: ErpColors.error),
+          ),
         ),
       ),
       data: (statement) => Column(
@@ -405,17 +468,27 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
                 children: [
                   OutlinedButton.icon(
                     icon: const Icon(LucideIcons.arrowLeft, size: 14),
-                    label: const Text('All Parties Directory', style: TextStyle(fontSize: 12)),
+                    label: const Text(
+                      'All Parties Directory',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     onPressed: () => setState(() => _selectedPartyId = null),
                   ),
                   const SizedBox(width: 12),
                   Text(
                     statement.partyName,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: ErpColors.charcoal,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: ErpColors.surface,
                       borderRadius: BorderRadius.circular(6),
@@ -423,7 +496,11 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
                     ),
                     child: Text(
                       statement.roleLabel,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ErpColors.slate),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: ErpColors.slate,
+                      ),
                     ),
                   ),
                 ],
@@ -436,26 +513,45 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ErpColors.success,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
                       ),
                       icon: const Icon(LucideIcons.arrowDownLeft, size: 14),
-                      label: const Text('Receive Payment', style: TextStyle(fontSize: 11)),
+                      label: const Text(
+                        'Receive Payment',
+                        style: TextStyle(fontSize: 11),
+                      ),
                       onPressed: () {
-                        ReceivePaymentDialog.show(context, preselectedPartyId: partyId);
+                        ReceivePaymentDialog.show(
+                          context,
+                          preselectedPartyId: partyId,
+                        );
                       },
                     ),
-                  if (statement.isCustomer && statement.isSupplier) const SizedBox(width: 8),
+                  if (statement.isCustomer && statement.isSupplier)
+                    const SizedBox(width: 8),
                   if (statement.isSupplier)
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ErpColors.navy,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
                       ),
                       icon: const Icon(LucideIcons.arrowUpRight, size: 14),
-                      label: const Text('Make Payment', style: TextStyle(fontSize: 11)),
+                      label: const Text(
+                        'Make Payment',
+                        style: TextStyle(fontSize: 11),
+                      ),
                       onPressed: () {
-                        MakePaymentDialog.show(context, preselectedPartyId: partyId);
+                        MakePaymentDialog.show(
+                          context,
+                          preselectedPartyId: partyId,
+                        );
                       },
                     ),
                   const SizedBox(width: 10),
@@ -535,7 +631,9 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
     );
   }
 
-  Widget _buildStatementTransactionsTable(PartyDetailedLedgerStatement statement) {
+  Widget _buildStatementTransactionsTable(
+    PartyDetailedLedgerStatement statement,
+  ) {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -552,7 +650,11 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
               children: [
                 Text(
                   'Chronological Statement (${statement.entries.length} movements)',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: ErpColors.charcoal,
+                  ),
                 ),
                 Text(
                   statement.fromDate != null || statement.toDate != null
@@ -572,44 +674,216 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
                   horizontalMargin: 12,
                   columnSpacing: 16,
                   columns: const [
-                    DataColumn(label: Text('Date', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                    DataColumn(label: Text('Description / Reference', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                    DataColumn(label: Text('Deal #', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                    DataColumn(label: Text('Debit (+) (PKR)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
-                    DataColumn(label: Text('Credit (-) (PKR)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
-                    DataColumn(label: Text('Signed Effect', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
-                    DataColumn(label: Text('Running Balance', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
+                    DataColumn(
+                      label: Text(
+                        'Date',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Description / Reference',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Deal #',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Debit (+) (PKR)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                      numeric: true,
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Credit (-) (PKR)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                      numeric: true,
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Signed Effect',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                      numeric: true,
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Running Balance',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                      numeric: true,
+                    ),
                   ],
                   rows: [
                     // Opening Balance Row
                     DataRow(
-                      color: WidgetStateProperty.all(ErpColors.surface.withValues(alpha: 0.5)),
+                      color: WidgetStateProperty.all(
+                        ErpColors.surface.withValues(alpha: 0.5),
+                      ),
                       cells: [
-                        DataCell(Text(statement.fromDate?.formatIso() ?? '—', style: const TextStyle(fontSize: 11, color: ErpColors.muted))),
-                        const DataCell(Text('Opening Balance (Prior to period window)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontStyle: FontStyle.italic))),
-                        const DataCell(Text('—', style: TextStyle(fontSize: 11, color: ErpColors.muted))),
-                        const DataCell(Text('—', style: TextStyle(fontSize: 11, color: ErpColors.muted))),
-                        const DataCell(Text('—', style: TextStyle(fontSize: 11, color: ErpColors.muted))),
-                        const DataCell(Text('—', style: TextStyle(fontSize: 11, color: ErpColors.muted))),
-                        DataCell(Text(statement.openingSignedBalance.format(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.navy))),
+                        DataCell(
+                          Text(
+                            statement.fromDate?.formatIso() ?? '—',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            'Opening Balance (Prior to period window)',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '—',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '—',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '—',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '—',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            statement.openingSignedBalance.format(),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.navy,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                     ...statement.entries.map((e) {
                       final effectColor = e.signedEffect.isPositive
                           ? ErpColors.success
                           : e.signedEffect.isNegative
-                              ? ErpColors.error
-                              : ErpColors.charcoal;
+                          ? ErpColors.error
+                          : ErpColors.charcoal;
 
                       return DataRow(
                         cells: [
-                          DataCell(Text(e.accountingDate, style: const TextStyle(fontSize: 12))),
-                          DataCell(Text(e.description, style: const TextStyle(fontSize: 12))),
-                          DataCell(Text(e.dealNumber ?? '—', style: const TextStyle(fontSize: 11, color: ErpColors.muted))),
-                          DataCell(Text(e.debit.isZero ? '—' : e.debit.format(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500))),
-                          DataCell(Text(e.credit.isZero ? '—' : e.credit.format(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500))),
-                          DataCell(Text(e.signedEffect.format(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: effectColor))),
-                          DataCell(Text(e.runningSignedBalance.format(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.navy))),
+                          DataCell(
+                            Text(
+                              e.accountingDate,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              e.description,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              e.dealNumber ?? '—',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.muted,
+                              ),
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              e.debit.isZero ? '—' : e.debit.format(),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              e.credit.isZero ? '—' : e.credit.format(),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              e.signedEffect.format(),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: effectColor,
+                              ),
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              e.runningSignedBalance.format(),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: ErpColors.navy,
+                              ),
+                            ),
+                          ),
                         ],
                       );
                     }),
@@ -643,7 +917,10 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
       error: (err, _) => Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
-          child: Text('Error loading party balances: $err', style: const TextStyle(color: ErpColors.error)),
+          child: Text(
+            'Error loading party balances: $err',
+            style: const TextStyle(color: ErpColors.error),
+          ),
         ),
       ),
       data: (data) => Column(
@@ -670,12 +947,17 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
                     children: [
                       Text(
                         'Party Balances Directory (${data.items.length} parties)',
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: ErpColors.charcoal,
+                        ),
                       ),
                       IconButton(
                         icon: const Icon(LucideIcons.fileSpreadsheet),
                         tooltip: 'Export Directory CSV (Pure Read)',
-                        onPressed: () => _exportCsvDirectory(data.items, data.summary),
+                        onPressed: () =>
+                            _exportCsvDirectory(data.items, data.summary),
                       ),
                     ],
                   ),
@@ -684,7 +966,10 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
                     Container(
                       padding: const EdgeInsets.all(32),
                       alignment: Alignment.center,
-                      child: const Text('No parties found matching criteria.', style: TextStyle(color: ErpColors.muted)),
+                      child: const Text(
+                        'No parties found matching criteria.',
+                        style: TextStyle(color: ErpColors.muted),
+                      ),
                     )
                   else
                     SingleChildScrollView(
@@ -692,18 +977,87 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minWidth: 800),
                         child: DataTable(
-                          headingRowColor: WidgetStateProperty.all(ErpColors.surface),
+                          headingRowColor: WidgetStateProperty.all(
+                            ErpColors.surface,
+                          ),
                           horizontalMargin: 12,
                           columnSpacing: 16,
                           columns: const [
-                            DataColumn(label: Text('Party Name', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                            DataColumn(label: Text('Role', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                            DataColumn(label: Text('Phone', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                            DataColumn(label: Text('Total Debits (+)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
-                            DataColumn(label: Text('Total Credits (-)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
-                            DataColumn(label: Text('Net Signed Balance', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
-                            DataColumn(label: Text('Position', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                            DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                            DataColumn(
+                              label: Text(
+                                'Party Name',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Role',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Phone',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Total Debits (+)',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              numeric: true,
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Total Credits (-)',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              numeric: true,
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Net Signed Balance',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              numeric: true,
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Position',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Action',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
                           ],
                           rows: data.items.map((item) {
                             Color badgeColor;
@@ -722,32 +1076,89 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
                             return DataRow(
                               cells: [
                                 DataCell(
-                                  Text(item.partyName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                  onTap: () => setState(() => _selectedPartyId = item.partyId),
+                                  Text(
+                                    item.partyName,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  onTap: () => setState(
+                                    () => _selectedPartyId = item.partyId,
+                                  ),
                                 ),
-                                DataCell(Text(item.roleLabel, style: const TextStyle(fontSize: 11, color: ErpColors.slate))),
-                                DataCell(Text(item.phone ?? '—', style: const TextStyle(fontSize: 11, color: ErpColors.muted))),
-                                DataCell(Text(item.totalDebits.format(), style: const TextStyle(fontSize: 12))),
-                                DataCell(Text(item.totalCredits.format(), style: const TextStyle(fontSize: 12))),
-                                DataCell(Text(item.signedBalance.format(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
+                                DataCell(
+                                  Text(
+                                    item.roleLabel,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: ErpColors.slate,
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    item.phone ?? '—',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: ErpColors.muted,
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    item.totalDebits.format(),
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    item.totalCredits.format(),
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    item.signedBalance.format(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
                                 DataCell(
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: badgeColor.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
                                       badgeLabel,
-                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: badgeColor),
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: badgeColor,
+                                      ),
                                     ),
                                   ),
                                 ),
                                 DataCell(
                                   TextButton.icon(
-                                    icon: const Icon(LucideIcons.fileText, size: 12),
-                                    label: const Text('Statement', style: TextStyle(fontSize: 11)),
-                                    onPressed: () => setState(() => _selectedPartyId = item.partyId),
+                                    icon: const Icon(
+                                      LucideIcons.fileText,
+                                      size: 12,
+                                    ),
+                                    label: const Text(
+                                      'Statement',
+                                      style: TextStyle(fontSize: 11),
+                                    ),
+                                    onPressed: () => setState(
+                                      () => _selectedPartyId = item.partyId,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -777,7 +1188,8 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
             _buildKpiCard(
               title: 'TOTAL PARTIES',
               value: '${summary.totalPartiesCount}',
-              subtitle: '${summary.receivablePartiesCount} Recv | ${summary.payablePartiesCount} Pay | ${summary.settledPartiesCount} Settled',
+              subtitle:
+                  '${summary.receivablePartiesCount} Recv | ${summary.payablePartiesCount} Pay | ${summary.settledPartiesCount} Settled',
               icon: LucideIcons.users,
               width: cardWidth.clamp(200.0, 320.0),
             ),
@@ -803,14 +1215,14 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
               subtitle: summary.netDealershipPosition.isPositive
                   ? 'Net Receivable (+)'
                   : summary.netDealershipPosition.isNegative
-                      ? 'Net Payable (-)'
-                      : 'Balanced position',
+                  ? 'Net Payable (-)'
+                  : 'Balanced position',
               icon: LucideIcons.scale,
               accentColor: summary.netDealershipPosition.isPositive
                   ? ErpColors.success
                   : summary.netDealershipPosition.isNegative
-                      ? ErpColors.error
-                      : ErpColors.navy,
+                  ? ErpColors.error
+                  : ErpColors.navy,
               width: cardWidth.clamp(200.0, 320.0),
             ),
           ],
@@ -849,7 +1261,12 @@ class _PartyLedgerReportScreenState extends ConsumerState<PartyLedgerReportScree
                   title,
                   textAlign: TextAlign.right,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ErpColors.muted, letterSpacing: 0.5),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: ErpColors.muted,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
             ],

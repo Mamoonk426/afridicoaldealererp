@@ -76,14 +76,14 @@ class ExpenseReportFilter {
 
   @override
   int get hashCode => Object.hash(
-        fromDate,
-        toDate,
-        typeFilter,
-        category,
-        dealId,
-        accountId,
-        searchQuery,
-      );
+    fromDate,
+    toDate,
+    typeFilter,
+    category,
+    dealId,
+    accountId,
+    searchQuery,
+  );
 }
 
 /// A single itemized expense record in the report (CT-074).

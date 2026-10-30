@@ -1,14 +1,15 @@
 import 'package:flutter/foundation.dart';
 
 /// An immutable, precision-safe representation of Coal Weight in Metric Tons (MT).
-/// 
+///
 /// Avoids floating-point rounding errors by storing the weight in kilograms (kg),
 /// where 1 MT = 1,000 kg (providing exactly 3 decimal places of precision).
-/// 
+///
 /// Corresponds to NUMERIC(14,3) in PostgreSQL / SQLite.
 @immutable
 class WeightMt implements Comparable<WeightMt> {
-  const WeightMt.fromKg(this.inKg) : assert(inKg >= 0, 'Coal weight must be non-negative.');
+  const WeightMt.fromKg(this.inKg)
+    : assert(inKg >= 0, 'Coal weight must be non-negative.');
 
   const WeightMt.zero() : inKg = 0;
 
@@ -123,7 +124,8 @@ class WeightMt implements Comparable<WeightMt> {
   }
 
   /// Alias for [format].
-  String formatMt({bool includeUnit = true}) => format(includeUnit: includeUnit);
+  String formatMt({bool includeUnit = true}) =>
+      format(includeUnit: includeUnit);
 
   @override
   String toString() => format();
@@ -138,7 +140,8 @@ class PurchasedWeight {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) || (other is PurchasedWeight && other.value == value);
+      identical(this, other) ||
+      (other is PurchasedWeight && other.value == value);
 
   @override
   int get hashCode => value.hashCode;
@@ -174,7 +177,8 @@ class DeliveredWeight {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) || (other is DeliveredWeight && other.value == value);
+      identical(this, other) ||
+      (other is DeliveredWeight && other.value == value);
 
   @override
   int get hashCode => value.hashCode;

@@ -1,9 +1,6 @@
 import 'backup_manifest.dart';
 
-enum BackupValidationSeverity {
-  error,
-  warning,
-}
+enum BackupValidationSeverity { error, warning }
 
 enum BackupValidationStatus {
   valid,
@@ -33,7 +30,8 @@ class BackupValidationIssue {
   bool get isWarning => severity == BackupValidationSeverity.warning;
 
   @override
-  String toString() => '[$code] $message${field != null ? " (field: $field)" : ""}';
+  String toString() =>
+      '[$code] $message${field != null ? " (field: $field)" : ""}';
 }
 
 /// Comprehensive dry-run validation result for an export package (CT-084 / CT-087).

@@ -19,10 +19,12 @@ class EditBusinessProfileDialog extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<EditBusinessProfileDialog> createState() => _EditBusinessProfileDialogState();
+  ConsumerState<EditBusinessProfileDialog> createState() =>
+      _EditBusinessProfileDialogState();
 }
 
-class _EditBusinessProfileDialogState extends ConsumerState<EditBusinessProfileDialog> {
+class _EditBusinessProfileDialogState
+    extends ConsumerState<EditBusinessProfileDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _phoneController;
@@ -34,8 +36,12 @@ class _EditBusinessProfileDialogState extends ConsumerState<EditBusinessProfileD
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.profile.businessName);
-    _phoneController = TextEditingController(text: widget.profile.contactPhone ?? '');
-    _addressController = TextEditingController(text: widget.profile.address ?? '');
+    _phoneController = TextEditingController(
+      text: widget.profile.contactPhone ?? '',
+    );
+    _addressController = TextEditingController(
+      text: widget.profile.address ?? '',
+    );
   }
 
   @override
@@ -55,10 +61,16 @@ class _EditBusinessProfileDialogState extends ConsumerState<EditBusinessProfileD
     });
 
     try {
-      await ref.read(dealerProfileProvider.notifier).updateProfile(
+      await ref
+          .read(dealerProfileProvider.notifier)
+          .updateProfile(
             businessName: _nameController.text.trim(),
-            contactPhone: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
-            address: _addressController.text.trim().isEmpty ? null : _addressController.text.trim(),
+            contactPhone: _phoneController.text.trim().isEmpty
+                ? null
+                : _phoneController.text.trim(),
+            address: _addressController.text.trim().isEmpty
+                ? null
+                : _addressController.text.trim(),
           );
 
       if (!mounted) return;
@@ -100,7 +112,11 @@ class _EditBusinessProfileDialogState extends ConsumerState<EditBusinessProfileD
                         color: ErpColors.surfaceLow,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(LucideIcons.building, color: ErpColors.amber, size: 20),
+                      child: const Icon(
+                        LucideIcons.building,
+                        color: ErpColors.amber,
+                        size: 20,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     const Text(
@@ -126,7 +142,13 @@ class _EditBusinessProfileDialogState extends ConsumerState<EditBusinessProfileD
                       color: ErpColors.errorSurface,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text(_errorMessage!, style: const TextStyle(color: ErpColors.error, fontSize: 13)),
+                    child: Text(
+                      _errorMessage!,
+                      style: const TextStyle(
+                        color: ErpColors.error,
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
                 ],
                 const SizedBox(height: 20),
@@ -175,7 +197,10 @@ class _EditBusinessProfileDialogState extends ConsumerState<EditBusinessProfileD
                       Expanded(
                         child: Text(
                           'Currency (PKR) and Weight Unit (MT) are fixed business standards.',
-                          style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: ErpColors.muted,
+                          ),
                         ),
                       ),
                     ],
@@ -186,7 +211,9 @@ class _EditBusinessProfileDialogState extends ConsumerState<EditBusinessProfileD
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton(
-                      onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
+                      onPressed: _isSaving
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       child: const Text('Cancel'),
                     ),
                     const SizedBox(width: 12),

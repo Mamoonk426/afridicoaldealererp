@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/core/accounting/journal_draft.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_service.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide ExpenseVoucher, ExpenseLine;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide ExpenseVoucher, ExpenseLine;
 import 'package:afridicoaldealererp/core/database/unit_of_work.dart';
 import 'package:afridicoaldealererp/core/errors/app_failure.dart';
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
@@ -26,8 +27,12 @@ void main() {
     late ExpenseService expenseService;
     late ProjectionsService projections;
 
-    final accountId = AccountId('11111111-1111-4111-8111-111111111111'); // Cash drawer
-    final emptyAccountId = AccountId('22222222-2222-4222-8222-222222222222'); // Bank account with 0 balance
+    final accountId = AccountId(
+      '11111111-1111-4111-8111-111111111111',
+    ); // Cash drawer
+    final emptyAccountId = AccountId(
+      '22222222-2222-4222-8222-222222222222',
+    ); // Bank account with 0 balance
 
     setUp(() async {
       driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -45,7 +50,9 @@ void main() {
       final now = DateTime(2026, 10, 25);
 
       // Seed paying cash account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: accountId.value,
               dealerId: 'dealer-1',
@@ -56,7 +63,9 @@ void main() {
           );
 
       // Seed empty bank account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: emptyAccountId.value,
               dealerId: 'dealer-1',
@@ -122,7 +131,9 @@ void main() {
         ],
       );
 
-      final voucher = await expenseService.postGeneralExpenseVoucher(draft: draft);
+      final voucher = await expenseService.postGeneralExpenseVoucher(
+        draft: draft,
+      );
 
       expect(voucher.id, isNotEmpty);
       expect(voucher.totalAmount, PkrAmount.fromRupees(61000));
@@ -131,17 +142,24 @@ void main() {
 
       // 1. Verify owned account balance decreased by exactly Rs 61,000
       final accountBalance = await projections.getAccountBalance(accountId);
-      expect(accountBalance.currentBalance, PkrAmount.fromRupees(89000)); // 150,000 - 61,000
+      expect(
+        accountBalance.currentBalance,
+        PkrAmount.fromRupees(89000),
+      ); // 150,000 - 61,000
 
       // 2. Verify posted journal entry lines
-      final journals = await (db.select(db.journalEntries)
-            ..where((e) => e.operationId.equals(voucher.operationId.value.toLowerCase())))
-          .get();
+      final journals =
+          await (db.select(db.journalEntries)..where(
+                (e) => e.operationId.equals(
+                  voucher.operationId.value.toLowerCase(),
+                ),
+              ))
+              .get();
       expect(journals, hasLength(1));
 
-      final lines = await (db.select(db.journalLines)
-            ..where((tbl) => tbl.entryId.equals(journals.first.id)))
-          .get();
+      final lines = await (db.select(
+        db.journalLines,
+      )..where((tbl) => tbl.entryId.equals(journals.first.id))).get();
 
       expect(lines, hasLength(2));
       final debitLine = lines.firstWhere((l) => l.debitPaisa > 0);
@@ -155,55 +173,64 @@ void main() {
       expect(creditLine.creditPaisa, 6100000);
 
       // 3. Verify line item rows in DB have null dealId
-      final dbLines = await (db.select(db.expenseLines)
-            ..where((tbl) => tbl.expenseVoucherId.equals(voucher.id)))
-          .get();
+      final dbLines = await (db.select(
+        db.expenseLines,
+      )..where((tbl) => tbl.expenseVoucherId.equals(voucher.id))).get();
       expect(dbLines, hasLength(3));
       for (final l in dbLines) {
         expect(l.dealId, isNull);
       }
     });
 
-    test('general expenses do not affect deal inventories or deal gross margins', () async {
-      // Seed a pending deal to verify it is completely unaffected
-      final dealId = DealId(uuidService.generate());
-      final now = DateTime(2026, 10, 26);
-      await db.into(db.deals).insert(
-            DealsCompanion.insert(
-              id: dealId.value,
-              dealNumber: 'D-KHI-000001',
-              dealerId: 'dealer-1',
-              devicePrefix: 'KHI',
-              localSequence: 1,
-              status: DealStatus.pendingSale.name,
-              createdAt: now,
-              updatedAt: now,
+    test(
+      'general expenses do not affect deal inventories or deal gross margins',
+      () async {
+        // Seed a pending deal to verify it is completely unaffected
+        final dealId = DealId(uuidService.generate());
+        final now = DateTime(2026, 10, 26);
+        await db
+            .into(db.deals)
+            .insert(
+              DealsCompanion.insert(
+                id: dealId.value,
+                dealNumber: 'D-KHI-000001',
+                dealerId: 'dealer-1',
+                devicePrefix: 'KHI',
+                localSequence: 1,
+                status: DealStatus.pendingSale.name,
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+
+        final draft = ExpenseVoucherDraft(
+          accountId: accountId,
+          expenseDate: BusinessDate(2026, 10, 28),
+          description: 'Office stationery and internet',
+          lines: [
+            ExpenseLineDraft(
+              category: ExpenseCategory.generalOverhead,
+              amount: PkrAmount.fromRupees(8000),
+              notes: 'Internet package and papers',
             ),
-          );
+          ],
+        );
 
-      final draft = ExpenseVoucherDraft(
-        accountId: accountId,
-        expenseDate: BusinessDate(2026, 10, 28),
-        description: 'Office stationery and internet',
-        lines: [
-          ExpenseLineDraft(
-            category: ExpenseCategory.generalOverhead,
-            amount: PkrAmount.fromRupees(8000),
-            notes: 'Internet package and papers',
-          ),
-        ],
-      );
+        await expenseService.postGeneralExpenseVoucher(draft: draft);
 
-      await expenseService.postGeneralExpenseVoucher(draft: draft);
+        // Check deal direct expenses is still 0
+        final dealExpenses = await expenseService.getTotalDirectExpensesForDeal(
+          dealId,
+        );
+        expect(dealExpenses.paisa, 0);
 
-      // Check deal direct expenses is still 0
-      final dealExpenses = await expenseService.getTotalDirectExpensesForDeal(dealId);
-      expect(dealExpenses.paisa, 0);
-
-      // Check streamed direct expense lines for deal is empty
-      final streamLines = await expenseService.watchDirectExpensesForDeal(dealId).first;
-      expect(streamLines, isEmpty);
-    });
+        // Check streamed direct expense lines for deal is empty
+        final streamLines = await expenseService
+            .watchDirectExpensesForDeal(dealId)
+            .first;
+        expect(streamLines, isEmpty);
+      },
+    );
 
     test('enforces strict funds validation and rejects when account has insufficient funds', () async {
       final draft = ExpenseVoucherDraft(
@@ -224,35 +251,38 @@ void main() {
       );
     });
 
-    test('enforces operation idempotency: duplicate operationId is rejected', () async {
-      final opId = uuidService.generateOperationId();
-      final draft = ExpenseVoucherDraft(
-        accountId: accountId,
-        expenseDate: BusinessDate(2026, 10, 28),
-        description: 'Office tea',
-        lines: [
-          ExpenseLineDraft(
-            category: ExpenseCategory.teaRefreshment,
-            amount: PkrAmount.fromRupees(2000),
-          ),
-        ],
-      );
+    test(
+      'enforces operation idempotency: duplicate operationId is rejected',
+      () async {
+        final opId = uuidService.generateOperationId();
+        final draft = ExpenseVoucherDraft(
+          accountId: accountId,
+          expenseDate: BusinessDate(2026, 10, 28),
+          description: 'Office tea',
+          lines: [
+            ExpenseLineDraft(
+              category: ExpenseCategory.teaRefreshment,
+              amount: PkrAmount.fromRupees(2000),
+            ),
+          ],
+        );
 
-      // First execution succeeds
-      await expenseService.postGeneralExpenseVoucher(
-        draft: draft,
-        operationId: opId,
-      );
-
-      // Second identical execution fails
-      expect(
-        () => expenseService.postGeneralExpenseVoucher(
+        // First execution succeeds
+        await expenseService.postGeneralExpenseVoucher(
           draft: draft,
           operationId: opId,
-        ),
-        throwsA(isA<DuplicateOperationException>()),
-      );
-    });
+        );
+
+        // Second identical execution fails
+        expect(
+          () => expenseService.postGeneralExpenseVoucher(
+            draft: draft,
+            operationId: opId,
+          ),
+          throwsA(isA<DuplicateOperationException>()),
+        );
+      },
+    );
 
     test('streams general expense vouchers correctly', () async {
       final draft = ExpenseVoucherDraft(

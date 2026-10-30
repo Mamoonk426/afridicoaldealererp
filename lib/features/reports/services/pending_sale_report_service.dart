@@ -28,15 +28,19 @@ class PendingSaleReportService {
   final AppDatabase db;
 
   /// Fetches the pending-sale report items and summary according to the specified filter.
-  Future<({List<PendingSaleReportItem> items, PendingSaleReportSummary summary})> getPendingSaleReport(
+  Future<
+    ({List<PendingSaleReportItem> items, PendingSaleReportSummary summary})
+  >
+  getPendingSaleReport(
     PendingSaleReportFilter filter, {
     DateTime? currentDate,
   }) async {
     // 1. Fetch pending_sale deals only (strictly exclude draft, completed, reversed)
-    final deals = await (db.select(db.deals)
-          ..where((tbl) => tbl.status.equals('pending_sale'))
-          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
-        .get();
+    final deals =
+        await (db.select(db.deals)
+              ..where((tbl) => tbl.status.equals('pending_sale'))
+              ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
+            .get();
 
     if (deals.isEmpty) {
       return (
@@ -49,9 +53,9 @@ class PendingSaleReportService {
     final dealMap = {for (final d in deals) d.id: d};
 
     // 2. Fetch purchases for these pending deals
-    final purchases = await (db.select(db.purchases)
-          ..where((tbl) => tbl.dealId.isIn(pendingDealIds)))
-        .get();
+    final purchases = await (db.select(
+      db.purchases,
+    )..where((tbl) => tbl.dealId.isIn(pendingDealIds))).get();
 
     if (purchases.isEmpty) {
       return (
@@ -72,27 +76,32 @@ class PendingSaleReportService {
     final driverMap = {for (final d in drivers) d.id: d};
 
     // 5. Fetch direct expenses / landed costs attributed to deals (CT-051 / CT-065)
-    final directExpenseLines = await (db.select(db.expenseLines)
-          ..where((tbl) =>
-              tbl.category.isNotValue('general') &
-              tbl.dealId.isNotNull() &
-              tbl.dealId.isIn(pendingDealIds)))
-        .get();
+    final directExpenseLines =
+        await (db.select(db.expenseLines)..where(
+              (tbl) =>
+                  tbl.category.isNotValue('general') &
+                  tbl.dealId.isNotNull() &
+                  tbl.dealId.isIn(pendingDealIds),
+            ))
+            .get();
     final directExpensesByDeal = <String, int>{};
     for (final el in directExpenseLines) {
       final dId = el.dealId!;
-      directExpensesByDeal[dId] = (directExpensesByDeal[dId] ?? 0) + el.amountPaisa;
+      directExpensesByDeal[dId] =
+          (directExpensesByDeal[dId] ?? 0) + el.amountPaisa;
     }
 
     // 6. Fetch unreversed supplier payments linked explicitly to deals (CT-046 / FN-04)
     // Strictly NO supplier payment inferred: unreferenced vouchers do not update deal settlement!
-    final paymentVouchers = await (db.select(db.paymentVouchers)
-          ..where((tbl) =>
-              tbl.voucherType.equals('party_payment_made') &
-              tbl.dealId.isNotNull() &
-              tbl.dealId.isIn(pendingDealIds) &
-              tbl.isReversed.equals(false)))
-        .get();
+    final paymentVouchers =
+        await (db.select(db.paymentVouchers)..where(
+              (tbl) =>
+                  tbl.voucherType.equals('party_payment_made') &
+                  tbl.dealId.isNotNull() &
+                  tbl.dealId.isIn(pendingDealIds) &
+                  tbl.isReversed.equals(false),
+            ))
+            .get();
     final supplierPaidByDeal = <String, int>{};
     for (final pv in paymentVouchers) {
       final dId = pv.dealId!;
@@ -106,9 +115,14 @@ class PendingSaleReportService {
       final deal = dealMap[purchase.dealId];
       if (deal == null) continue;
 
-      final supplierName = partyMap[purchase.supplierPartyId] ?? 'Unknown Supplier';
-      final truckPlate = purchase.truckId != null ? truckMap[purchase.truckId] : null;
-      final driver = purchase.driverId != null ? driverMap[purchase.driverId] : null;
+      final supplierName =
+          partyMap[purchase.supplierPartyId] ?? 'Unknown Supplier';
+      final truckPlate = purchase.truckId != null
+          ? truckMap[purchase.truckId]
+          : null;
+      final driver = purchase.driverId != null
+          ? driverMap[purchase.driverId]
+          : null;
 
       final purchaseDate = BusinessDate.parse(purchase.purchaseDate);
       final loadingWeight = WeightMt.fromKg(purchase.purchasedWeightKg);
@@ -131,30 +145,33 @@ class PendingSaleReportService {
         paymentStatus = DealPaymentStatus.unpaid;
       }
 
-      rawItems.add(PendingSaleReportItem(
-        dealId: DealId(deal.id),
-        dealNumber: deal.dealNumber,
-        purchaseDate: purchaseDate,
-        supplierPartyId: PartyId(purchase.supplierPartyId),
-        supplierName: supplierName,
-        loadingWeight: loadingWeight,
-        purchaseRate: purchaseRate,
-        purchaseCost: purchaseCost,
-        directExpenses: directExpenses,
-        truckPlate: truckPlate,
-        driverName: driver?.name,
-        driverPhone: driver?.phone,
-        mineName: purchase.mineName,
-        supplierPaidAmount: supplierPaidAmount,
-        supplierPaymentStatus: paymentStatus,
-        currentDate: currentDate,
-      ));
+      rawItems.add(
+        PendingSaleReportItem(
+          dealId: DealId(deal.id),
+          dealNumber: deal.dealNumber,
+          purchaseDate: purchaseDate,
+          supplierPartyId: PartyId(purchase.supplierPartyId),
+          supplierName: supplierName,
+          loadingWeight: loadingWeight,
+          purchaseRate: purchaseRate,
+          purchaseCost: purchaseCost,
+          directExpenses: directExpenses,
+          truckPlate: truckPlate,
+          driverName: driver?.name,
+          driverPhone: driver?.phone,
+          mineName: purchase.mineName,
+          supplierPaidAmount: supplierPaidAmount,
+          supplierPaymentStatus: paymentStatus,
+          currentDate: currentDate,
+        ),
+      );
     }
 
     // 8. Apply filters
     final filtered = rawItems.where((item) {
       // Date range scoped strictly by purchase_date (DT-02 invariant)
-      if (filter.fromDate != null && item.purchaseDate.isBefore(filter.fromDate!)) {
+      if (filter.fromDate != null &&
+          item.purchaseDate.isBefore(filter.fromDate!)) {
         return false;
       }
       if (filter.toDate != null && item.purchaseDate.isAfter(filter.toDate!)) {
@@ -162,7 +179,8 @@ class PendingSaleReportService {
       }
 
       // Supplier party filter
-      if (filter.supplierPartyId != null && item.supplierPartyId != filter.supplierPartyId) {
+      if (filter.supplierPartyId != null &&
+          item.supplierPartyId != filter.supplierPartyId) {
         return false;
       }
 
@@ -180,7 +198,11 @@ class PendingSaleReportService {
         final mineMatch = item.mineName?.toLowerCase().contains(q) ?? false;
         final plateMatch = item.truckPlate?.toLowerCase().contains(q) ?? false;
         final driverMatch = item.driverName?.toLowerCase().contains(q) ?? false;
-        if (!dealMatch && !suppMatch && !mineMatch && !plateMatch && !driverMatch) {
+        if (!dealMatch &&
+            !suppMatch &&
+            !mineMatch &&
+            !plateMatch &&
+            !driverMatch) {
           return false;
         }
       }
@@ -201,10 +223,14 @@ class PendingSaleReportService {
   }
 
   /// Streams reactive updates to the pending-sale report whenever deals change.
-  Stream<({List<PendingSaleReportItem> items, PendingSaleReportSummary summary})> watchPendingSaleReport(
-    PendingSaleReportFilter filter,
-  ) {
-    return db.select(db.deals).watch().asyncMap((_) => getPendingSaleReport(filter));
+  Stream<
+    ({List<PendingSaleReportItem> items, PendingSaleReportSummary summary})
+  >
+  watchPendingSaleReport(PendingSaleReportFilter filter) {
+    return db
+        .select(db.deals)
+        .watch()
+        .asyncMap((_) => getPendingSaleReport(filter));
   }
 
   /// Generates pure-read CSV output for the pending-sale report (CT-070 / CT-076).
@@ -271,7 +297,9 @@ class PendingSaleReportService {
   }) async {
     final pdf = pw.Document(
       title: 'Coal Pending-Sale & Virtual Inventory Report',
-      author: profile.businessName.isNotEmpty ? profile.businessName : 'Afridi Coal Traders',
+      author: profile.businessName.isNotEmpty
+          ? profile.businessName
+          : 'Afridi Coal Traders',
     );
 
     final businessName = profile.businessName.trim().isNotEmpty
@@ -285,7 +313,8 @@ class PendingSaleReportService {
     String scopeText = 'All-Time Unsold Virtual Inventory';
     final f = filter;
     if (f != null && f.fromDate != null && f.toDate != null) {
-      scopeText = 'Scope: ${f.fromDate!.formatIso()} to ${f.toDate!.formatIso()} (by purchase_date)';
+      scopeText =
+          'Scope: ${f.fromDate!.formatIso()} to ${f.toDate!.formatIso()} (by purchase_date)';
     } else if (f != null && f.fromDate != null) {
       scopeText = 'Scope: From ${f.fromDate!.formatIso()} (by purchase_date)';
     } else if (f != null && f.toDate != null) {
@@ -307,12 +336,19 @@ class PendingSaleReportService {
                   children: [
                     pw.Text(
                       businessName,
-                      style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900),
+                      style: pw.TextStyle(
+                        fontSize: 16,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey900,
+                      ),
                     ),
                     if (address.isNotEmpty || phone.isNotEmpty)
                       pw.Text(
                         [address, phone].where((s) => s.isNotEmpty).join(' | '),
-                        style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                   ],
                 ),
@@ -321,11 +357,18 @@ class PendingSaleReportService {
                   children: [
                     pw.Text(
                       'PENDING-SALE (VIRTUAL INVENTORY) REPORT',
-                      style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey800),
+                      style: pw.TextStyle(
+                        fontSize: 13,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey800,
+                      ),
                     ),
                     pw.Text(
                       scopeText,
-                      style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey600),
+                      style: const pw.TextStyle(
+                        fontSize: 8.5,
+                        color: PdfColors.grey600,
+                      ),
                     ),
                   ],
                 ),
@@ -340,11 +383,17 @@ class PendingSaleReportService {
           children: [
             pw.Text(
               'Afridi Coal ERP | Pure Read-Only Pending-Sale Report | Zero Invented Profit or Price',
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey500,
+              ),
             ),
             pw.Text(
               'Page ${context.pageNumber} of ${context.pagesCount}',
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey500,
+              ),
             ),
           ],
         ),
@@ -411,8 +460,14 @@ class PendingSaleReportService {
               'Total Valuation',
               'Settlement',
             ],
-            headerStyle: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-            headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xff141b2b)),
+            headerStyle: pw.TextStyle(
+              fontSize: 8,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.white,
+            ),
+            headerDecoration: const pw.BoxDecoration(
+              color: PdfColor.fromInt(0xff141b2b),
+            ),
             cellStyle: const pw.TextStyle(fontSize: 7.5),
             cellAlignment: pw.Alignment.centerLeft,
             data: items.map((item) {
@@ -443,11 +498,24 @@ class PendingSaleReportService {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.center,
       children: [
-        pw.Text(title, style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700)),
+        pw.Text(
+          title,
+          style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
+        ),
         pw.SizedBox(height: 2),
-        pw.Text(value, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900)),
+        pw.Text(
+          value,
+          style: pw.TextStyle(
+            fontSize: 10,
+            fontWeight: pw.FontWeight.bold,
+            color: PdfColors.blueGrey900,
+          ),
+        ),
         pw.SizedBox(height: 1),
-        pw.Text(subtitle, style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey600)),
+        pw.Text(
+          subtitle,
+          style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey600),
+        ),
       ],
     );
   }

@@ -14,10 +14,7 @@ import 'receipt_view_screen.dart';
 /// - Combined variant requires explicit internal authorization before exposing cost + selling prices.
 /// - Pure read-only action with zero financial ledger side effects.
 class ReceiptSelectorDialog extends StatefulWidget {
-  const ReceiptSelectorDialog({
-    super.key,
-    required this.aggregate,
-  });
+  const ReceiptSelectorDialog({super.key, required this.aggregate});
 
   final DealAggregate aggregate;
 
@@ -50,7 +47,10 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
             children: [
               Icon(LucideIcons.shieldAlert, color: ErpColors.amber, size: 22),
               SizedBox(width: 8),
-              Text('Authorize Internal Document', style: TextStyle(fontSize: 16)),
+              Text(
+                'Authorize Internal Document',
+                style: TextStyle(fontSize: 16),
+              ),
             ],
           ),
           content: Column(
@@ -72,12 +72,20 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
                 ),
                 child: const Row(
                   children: [
-                    Icon(LucideIcons.alertTriangle, size: 16, color: ErpColors.amber),
+                    Icon(
+                      LucideIcons.alertTriangle,
+                      size: 16,
+                      color: ErpColors.amber,
+                    ),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Do not share this combined document with suppliers or customers.',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.navy),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: ErpColors.navy,
+                        ),
                       ),
                     ),
                   ],
@@ -136,7 +144,10 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
               Expanded(
                 child: Text(
                   'Select Document Format (${deal.dealNumber})',
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
                 ),
               ),
             ],
@@ -144,7 +155,11 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
           const SizedBox(height: 6),
           const Text(
             'All variants render the SAME deal reference with pure read-only execution (zero ledger side effects).',
-            style: TextStyle(fontSize: 12, color: ErpColors.slate, fontWeight: FontWeight.normal),
+            style: TextStyle(
+              fontSize: 12,
+              color: ErpColors.slate,
+              fontWeight: FontWeight.normal,
+            ),
           ),
         ],
       ),
@@ -154,7 +169,9 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
           mainAxisSize: MainAxisSize.min,
           children: ReceiptVariant.values.map((variant) {
             final isAvailable = variant.isAvailableFor(widget.aggregate);
-            final unavailableReason = variant.unavailableReason(widget.aggregate);
+            final unavailableReason = variant.unavailableReason(
+              widget.aggregate,
+            );
             final isSelected = _selectedVariant == variant;
 
             return Padding(
@@ -190,7 +207,9 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
                           border: Border.all(
                             color: !isAvailable
                                 ? Colors.grey.shade300
-                                : (isSelected ? ErpColors.navy : Colors.grey.shade400),
+                                : (isSelected
+                                      ? ErpColors.navy
+                                      : Colors.grey.shade400),
                             width: isSelected ? 6 : 1.5,
                           ),
                         ),
@@ -207,21 +226,32 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 14,
-                                    color: isAvailable ? ErpColors.navy : ErpColors.slate,
+                                    color: isAvailable
+                                        ? ErpColors.navy
+                                        : ErpColors.slate,
                                   ),
                                 ),
                                 const SizedBox(width: 8),
                                 if (variant.isInternalConfidential)
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: ErpColors.amberSurface,
                                       borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(color: ErpColors.amber),
+                                      border: Border.all(
+                                        color: ErpColors.amber,
+                                      ),
                                     ),
                                     child: const Text(
                                       'Internal Authorized',
-                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ErpColors.navy),
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: ErpColors.navy,
+                                      ),
                                     ),
                                   ),
                               ],
@@ -231,14 +261,20 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
                               variant.subtitle,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: isAvailable ? ErpColors.slate : Colors.grey.shade400,
+                                color: isAvailable
+                                    ? ErpColors.slate
+                                    : Colors.grey.shade400,
                               ),
                             ),
                             if (!isAvailable && unavailableReason != null) ...[
                               const SizedBox(height: 6),
                               Row(
                                 children: [
-                                  Icon(LucideIcons.alertCircle, size: 13, color: Colors.amber.shade800),
+                                  Icon(
+                                    LucideIcons.alertCircle,
+                                    size: 13,
+                                    color: Colors.amber.shade800,
+                                  ),
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(

@@ -24,14 +24,20 @@ class BankCashReportService {
   final AppDatabase db;
 
   /// Fetches consolidated dealership liquid funds summary and per-account balances.
-  Future<({List<AccountBalanceSummaryItem> accounts, DealershipLiquidFundsSummary summary})>
-      getDealershipLiquidFundsSummary([
+  Future<
+    ({
+      List<AccountBalanceSummaryItem> accounts,
+      DealershipLiquidFundsSummary summary,
+    })
+  >
+  getDealershipLiquidFundsSummary([
     BankCashReportFilter filter = const BankCashReportFilter(),
   ]) async {
-    final activeAccounts = await (db.select(db.bankAccounts)
-          ..where((tbl) => tbl.archivedAt.isNull())
-          ..orderBy([(tbl) => OrderingTerm.asc(tbl.accountLabel)]))
-        .get();
+    final activeAccounts =
+        await (db.select(db.bankAccounts)
+              ..where((tbl) => tbl.archivedAt.isNull())
+              ..orderBy([(tbl) => OrderingTerm.asc(tbl.accountLabel)]))
+            .get();
 
     final fromDateStr = filter.fromDate?.formatIso();
     final toDateStr = filter.toDate?.formatIso();
@@ -48,29 +54,34 @@ class BankCashReportService {
     var periodOwnerDrawingsPaisa = 0;
 
     // Preload internal transfer and owner drawing operation IDs to isolate them
-    final transferVouchers = await (db.select(db.paymentVouchers)
-          ..where((tbl) => tbl.voucherType.equals('internal_transfer') & tbl.isReversed.equals(false)))
-        .get();
+    final transferVouchers =
+        await (db.select(db.paymentVouchers)..where(
+              (tbl) =>
+                  tbl.voucherType.equals('internal_transfer') &
+                  tbl.isReversed.equals(false),
+            ))
+            .get();
     final transferOpIds = transferVouchers.map((v) => v.operationId).toSet();
 
-    final drawings = await (db.select(db.ownerDrawings)
-          ..where((tbl) => tbl.isReversed.equals(false)))
-        .get();
+    final drawings = await (db.select(
+      db.ownerDrawings,
+    )..where((tbl) => tbl.isReversed.equals(false))).get();
     final drawingOpIds = drawings.map((d) => d.operationId).toSet();
 
     for (final acc in activeAccounts) {
-      final query = (db.select(db.journalLines).join([
-        innerJoin(
-          db.journalEntries,
-          db.journalEntries.id.equalsExp(db.journalLines.entryId),
-        ),
-      ])
-        ..where(db.journalLines.accountId.equals(acc.id))
-        ..orderBy([
-          OrderingTerm.asc(db.journalEntries.accountingDate),
-          OrderingTerm.asc(db.journalEntries.createdAt),
-          OrderingTerm.asc(db.journalLines.id),
-        ]));
+      final query =
+          (db.select(db.journalLines).join([
+              innerJoin(
+                db.journalEntries,
+                db.journalEntries.id.equalsExp(db.journalLines.entryId),
+              ),
+            ])
+            ..where(db.journalLines.accountId.equals(acc.id))
+            ..orderBy([
+              OrderingTerm.asc(db.journalEntries.accountingDate),
+              OrderingTerm.asc(db.journalEntries.createdAt),
+              OrderingTerm.asc(db.journalLines.id),
+            ]));
 
       final rows = await query.get();
 
@@ -107,9 +118,11 @@ class BankCashReportService {
         movementCount++;
 
         // Audit classification: Internal transfers vs external cash movements
-        final isTransfer = transferOpIds.contains(entry.operationId) ||
+        final isTransfer =
+            transferOpIds.contains(entry.operationId) ||
             (entry.memo?.toLowerCase().contains('transfer') ?? false);
-        final isDrawing = drawingOpIds.contains(entry.operationId) ||
+        final isDrawing =
+            drawingOpIds.contains(entry.operationId) ||
             (entry.memo?.toLowerCase().contains('drawing') ?? false);
 
         if (isTransfer) {
@@ -149,7 +162,8 @@ class BankCashReportService {
       );
     }
 
-    final netCashFlowPaisa = periodExternalInflowsPaisa - periodExternalOutflowsPaisa;
+    final netCashFlowPaisa =
+        periodExternalInflowsPaisa - periodExternalOutflowsPaisa;
 
     final summary = DealershipLiquidFundsSummary(
       totalLiquidFunds: PkrAmount.fromPaisa(grandTotalLiquidFundsPaisa),
@@ -158,7 +172,9 @@ class BankCashReportService {
       periodTotalInflows: PkrAmount.fromPaisa(periodExternalInflowsPaisa),
       periodTotalOutflows: PkrAmount.fromPaisa(periodExternalOutflowsPaisa),
       periodNetCashFlow: PkrAmount.fromPaisa(netCashFlowPaisa),
-      periodInternalTransfersTotal: PkrAmount.fromPaisa(periodInternalTransfersPaisa),
+      periodInternalTransfersTotal: PkrAmount.fromPaisa(
+        periodInternalTransfersPaisa,
+      ),
       periodOwnerDrawingsTotal: PkrAmount.fromPaisa(periodOwnerDrawingsPaisa),
       activeAccountsCount: activeAccounts.length,
     );
@@ -167,13 +183,19 @@ class BankCashReportService {
   }
 
   /// Streams reactive updates to dealership-wide liquid funds summary.
-  Stream<({List<AccountBalanceSummaryItem> accounts, DealershipLiquidFundsSummary summary})>
-      watchDealershipLiquidFundsSummary([
+  Stream<
+    ({
+      List<AccountBalanceSummaryItem> accounts,
+      DealershipLiquidFundsSummary summary,
+    })
+  >
+  watchDealershipLiquidFundsSummary([
     BankCashReportFilter filter = const BankCashReportFilter(),
   ]) {
-    return db.select(db.journalEntries).watch().asyncMap(
-          (_) => getDealershipLiquidFundsSummary(filter),
-        );
+    return db
+        .select(db.journalEntries)
+        .watch()
+        .asyncMap((_) => getDealershipLiquidFundsSummary(filter));
   }
 
   /// Computes the detailed running statement report for a specific bank or cash account.
@@ -187,26 +209,27 @@ class BankCashReportService {
     final accountIdStr = accountId.value.toLowerCase();
 
     // 1. Fetch account master record
-    final acc = await (db.select(db.bankAccounts)
-          ..where((tbl) => tbl.id.equals(accountIdStr)))
-        .getSingleOrNull();
+    final acc = await (db.select(
+      db.bankAccounts,
+    )..where((tbl) => tbl.id.equals(accountIdStr))).getSingleOrNull();
     if (acc == null) {
       throw ArgumentError('Account $accountId not found');
     }
 
     // 2. Fetch journal lines for this account ordered chronologically
-    final query = (db.select(db.journalLines).join([
-      innerJoin(
-        db.journalEntries,
-        db.journalEntries.id.equalsExp(db.journalLines.entryId),
-      ),
-    ])
-      ..where(db.journalLines.accountId.equals(accountIdStr))
-      ..orderBy([
-        OrderingTerm.asc(db.journalEntries.accountingDate),
-        OrderingTerm.asc(db.journalEntries.createdAt),
-        OrderingTerm.asc(db.journalLines.id),
-      ]));
+    final query =
+        (db.select(db.journalLines).join([
+            innerJoin(
+              db.journalEntries,
+              db.journalEntries.id.equalsExp(db.journalLines.entryId),
+            ),
+          ])
+          ..where(db.journalLines.accountId.equals(accountIdStr))
+          ..orderBy([
+            OrderingTerm.asc(db.journalEntries.accountingDate),
+            OrderingTerm.asc(db.journalEntries.createdAt),
+            OrderingTerm.asc(db.journalLines.id),
+          ]));
 
     final rows = await query.get();
 
@@ -214,9 +237,9 @@ class BankCashReportService {
     final entryIds = rows.map((r) => r.readTable(db.journalEntries).id).toSet();
     final companionLines = entryIds.isEmpty
         ? <JournalLine>[]
-        : await (db.select(db.journalLines)
-              ..where((tbl) => tbl.entryId.isIn(entryIds)))
-            .get();
+        : await (db.select(
+            db.journalLines,
+          )..where((tbl) => tbl.entryId.isIn(entryIds))).get();
 
     final entryPartyIds = <String, String>{};
     final entryCounterAccountIds = <String, String>{};
@@ -235,9 +258,9 @@ class BankCashReportService {
     // Preload party names
     final partyNames = <String, String>{};
     if (entryPartyIds.isNotEmpty) {
-      final parties = await (db.select(db.parties)
-            ..where((tbl) => tbl.id.isIn(entryPartyIds.values.toSet())))
-          .get();
+      final parties = await (db.select(
+        db.parties,
+      )..where((tbl) => tbl.id.isIn(entryPartyIds.values.toSet()))).get();
       for (final p in parties) {
         partyNames[p.id] = p.name;
       }
@@ -246,45 +269,69 @@ class BankCashReportService {
     // Preload counter account labels
     final accountLabels = <String, String>{};
     if (entryCounterAccountIds.isNotEmpty) {
-      final accounts = await (db.select(db.bankAccounts)
-            ..where((tbl) => tbl.id.isIn(entryCounterAccountIds.values.toSet())))
-          .get();
+      final accounts =
+          await (db.select(db.bankAccounts)..where(
+                (tbl) => tbl.id.isIn(entryCounterAccountIds.values.toSet()),
+              ))
+              .get();
       for (final a in accounts) {
         accountLabels[a.id] = a.accountLabel;
       }
     }
 
     // Preload voucher types and deal references
-    final vouchers = await (db.select(db.paymentVouchers)
-          ..where((tbl) => tbl.accountId.equals(accountIdStr) | tbl.destinationAccountId.equals(accountIdStr)))
-        .get();
-    final voucherTypeMap = {for (final v in vouchers) v.operationId: v.voucherType};
-    final voucherDealMap = {for (final v in vouchers) if (v.dealId != null) v.operationId: v.dealId!};
+    final vouchers =
+        await (db.select(db.paymentVouchers)..where(
+              (tbl) =>
+                  tbl.accountId.equals(accountIdStr) |
+                  tbl.destinationAccountId.equals(accountIdStr),
+            ))
+            .get();
+    final voucherTypeMap = {
+      for (final v in vouchers) v.operationId: v.voucherType,
+    };
+    final voucherDealMap = {
+      for (final v in vouchers)
+        if (v.dealId != null) v.operationId: v.dealId!,
+    };
 
     // Preload expense lines for deals
-    final expenseVouchers = await (db.select(db.expenseVouchers)
-          ..where((tbl) => tbl.accountId.equals(accountIdStr)))
-        .get();
-    final expenseOpMap = {for (final ev in expenseVouchers) ev.operationId: ev.id};
+    final expenseVouchers = await (db.select(
+      db.expenseVouchers,
+    )..where((tbl) => tbl.accountId.equals(accountIdStr))).get();
+    final expenseOpMap = {
+      for (final ev in expenseVouchers) ev.operationId: ev.id,
+    };
 
     final expenseLines = expenseVouchers.isEmpty
         ? <ExpenseLine>[]
-        : await (db.select(db.expenseLines)
-              ..where((tbl) => tbl.expenseVoucherId.isIn(expenseVouchers.map((e) => e.id).toSet())))
-            .get();
-    final expenseDealMap = {for (final el in expenseLines) if (el.dealId != null) el.expenseVoucherId: el.dealId!};
+        : await (db.select(db.expenseLines)..where(
+                (tbl) => tbl.expenseVoucherId.isIn(
+                  expenseVouchers.map((e) => e.id).toSet(),
+                ),
+              ))
+              .get();
+    final expenseDealMap = {
+      for (final el in expenseLines)
+        if (el.dealId != null) el.expenseVoucherId: el.dealId!,
+    };
 
     // Preload deal numbers
-    final allDealIds = {...voucherDealMap.values, ...expenseDealMap.values}.toSet();
+    final allDealIds = {
+      ...voucherDealMap.values,
+      ...expenseDealMap.values,
+    }.toSet();
     final deals = allDealIds.isEmpty
         ? <Deal>[]
-        : await (db.select(db.deals)..where((tbl) => tbl.id.isIn(allDealIds))).get();
+        : await (db.select(
+            db.deals,
+          )..where((tbl) => tbl.id.isIn(allDealIds))).get();
     final dealNumberMap = {for (final d in deals) d.id: d.dealNumber};
 
     // Preload owner drawings
-    final drawings = await (db.select(db.ownerDrawings)
-          ..where((tbl) => tbl.accountId.equals(accountIdStr)))
-        .get();
+    final drawings = await (db.select(
+      db.ownerDrawings,
+    )..where((tbl) => tbl.accountId.equals(accountIdStr))).get();
     final drawingOpSet = drawings.map((d) => d.operationId).toSet();
 
     // 4. Calculate opening balance and in-window movements
@@ -360,7 +407,9 @@ class BankCashReportService {
         // Fallback by memo inspection
         final memoLower = (entry.memo ?? line.memo ?? '').toLowerCase();
         if (memoLower.contains('transfer')) {
-          movementType = debitPaisa > 0 ? BankCashMovementType.transferIn : BankCashMovementType.transferOut;
+          movementType = debitPaisa > 0
+              ? BankCashMovementType.transferIn
+              : BankCashMovementType.transferOut;
           if (debitPaisa > 0) {
             transfersInPaisa += debitPaisa;
           } else {
@@ -369,16 +418,20 @@ class BankCashReportService {
         } else if (memoLower.contains('drawing')) {
           movementType = BankCashMovementType.ownerDrawing;
           drawingsPaisa += creditPaisa;
-        } else if (memoLower.contains('receipt') || memoLower.contains('sale')) {
+        } else if (memoLower.contains('receipt') ||
+            memoLower.contains('sale')) {
           movementType = BankCashMovementType.receipt;
           receiptsPaisa += debitPaisa;
-        } else if (memoLower.contains('payment') || memoLower.contains('purchase')) {
+        } else if (memoLower.contains('payment') ||
+            memoLower.contains('purchase')) {
           movementType = BankCashMovementType.payment;
           paymentsPaisa += creditPaisa;
-        } else if (memoLower.contains('expense') || memoLower.contains('freight')) {
+        } else if (memoLower.contains('expense') ||
+            memoLower.contains('freight')) {
           movementType = BankCashMovementType.generalExpense;
           expensesPaisa += creditPaisa;
-        } else if (memoLower.contains('opening') || memoLower.contains('capital')) {
+        } else if (memoLower.contains('opening') ||
+            memoLower.contains('capital')) {
           movementType = BankCashMovementType.openingBalance;
         } else {
           movementType = BankCashMovementType.other;
@@ -387,8 +440,14 @@ class BankCashReportService {
 
       // Filter by movement type if set
       if (movementTypeFilter != 'all') {
-        if (movementTypeFilter == 'receipt' && movementType != BankCashMovementType.receipt) continue;
-        if (movementTypeFilter == 'payment' && movementType != BankCashMovementType.payment) continue;
+        if (movementTypeFilter == 'receipt' &&
+            movementType != BankCashMovementType.receipt) {
+          continue;
+        }
+        if (movementTypeFilter == 'payment' &&
+            movementType != BankCashMovementType.payment) {
+          continue;
+        }
         if (movementTypeFilter == 'transfer' &&
             movementType != BankCashMovementType.transferIn &&
             movementType != BankCashMovementType.transferOut) {
@@ -399,7 +458,10 @@ class BankCashReportService {
             movementType != BankCashMovementType.generalExpense) {
           continue;
         }
-        if (movementTypeFilter == 'drawing' && movementType != BankCashMovementType.ownerDrawing) continue;
+        if (movementTypeFilter == 'drawing' &&
+            movementType != BankCashMovementType.ownerDrawing) {
+          continue;
+        }
       }
 
       final pId = entryPartyIds[entry.id];
@@ -491,7 +553,10 @@ class BankCashReportService {
     String movementTypeFilter = 'all',
     String? searchQuery,
   }) {
-    return db.select(db.journalEntries).watch().asyncMap(
+    return db
+        .select(db.journalEntries)
+        .watch()
+        .asyncMap(
           (_) => getDetailedAccountStatement(
             accountId: accountId,
             fromDate: fromDate,
@@ -515,22 +580,30 @@ class BankCashReportService {
     }
     buffer.writeln('Account Label,"${report.account.accountLabel}"');
     buffer.writeln('Account Type,${report.account.accountType}');
-    if (report.account.bankName != null && report.account.bankName!.isNotEmpty) {
+    if (report.account.bankName != null &&
+        report.account.bankName!.isNotEmpty) {
       buffer.writeln('Bank Name,"${report.account.bankName}"');
     }
-    if (report.account.accountNumber != null && report.account.accountNumber!.isNotEmpty) {
+    if (report.account.accountNumber != null &&
+        report.account.accountNumber!.isNotEmpty) {
       buffer.writeln('Account Number,"${report.account.accountNumber}"');
     }
     if (report.fromDate != null || report.toDate != null) {
-      buffer.writeln('Period,${report.fromDate?.formatIso() ?? 'Earliest'} to ${report.toDate?.formatIso() ?? 'Latest'}');
+      buffer.writeln(
+        'Period,${report.fromDate?.formatIso() ?? 'Earliest'} to ${report.toDate?.formatIso() ?? 'Latest'}',
+      );
     } else {
       buffer.writeln('Period,All-Time Chronological History');
     }
-    buffer.writeln('Opening Reconciled Balance,${report.openingBalance.paisa ~/ 100}');
+    buffer.writeln(
+      'Opening Reconciled Balance,${report.openingBalance.paisa ~/ 100}',
+    );
     buffer.writeln();
 
     // Table Header
-    buffer.writeln('Date,Type,Description / Reference,Party / Counterpart,Deal #,Money In (+) (PKR),Money Out (-) (PKR),Net Movement (PKR),Running Balance (PKR)');
+    buffer.writeln(
+      'Date,Type,Description / Reference,Party / Counterpart,Deal #,Money In (+) (PKR),Money Out (-) (PKR),Net Movement (PKR),Running Balance (PKR)',
+    );
 
     // Opening Balance Row
     buffer.writeln(
@@ -562,7 +635,9 @@ class BankCashReportService {
       '${report.periodInflows.paisa ~/ 100},${report.periodOutflows.paisa ~/ 100},'
       '${(report.periodInflows.paisa - report.periodOutflows.paisa) ~/ 100},${report.closingBalance.paisa ~/ 100}',
     );
-    buffer.writeln('CLOSING RECONCILED POSITION: ${report.closingBalance.paisa ~/ 100} PKR');
+    buffer.writeln(
+      'CLOSING RECONCILED POSITION: ${report.closingBalance.paisa ~/ 100} PKR',
+    );
 
     return buffer.toString();
   }
@@ -579,17 +654,35 @@ class BankCashReportService {
     if (dealerName != null && dealerName.trim().isNotEmpty) {
       buffer.writeln('Dealership,"$dealerName"');
     }
-    buffer.writeln('Total Liquid Funds (All Accounts),${summary.totalLiquidFunds.paisa ~/ 100}');
-    buffer.writeln('Physical Cash in Hand,${summary.totalCashInHand.paisa ~/ 100}');
-    buffer.writeln('Bank Account Balances,${summary.totalBankBalances.paisa ~/ 100}');
-    buffer.writeln('Period External Inflows (Money In),${summary.periodTotalInflows.paisa ~/ 100}');
-    buffer.writeln('Period External Outflows (Money Out),${summary.periodTotalOutflows.paisa ~/ 100}');
-    buffer.writeln('Period Net Cash Flow,${summary.periodNetCashFlow.paisa ~/ 100}');
-    buffer.writeln('Period Internal Transfers Volume (Net 0),${summary.periodInternalTransfersTotal.paisa ~/ 100}');
-    buffer.writeln('Period Owner Drawings (Equity Draw),${summary.periodOwnerDrawingsTotal.paisa ~/ 100}');
+    buffer.writeln(
+      'Total Liquid Funds (All Accounts),${summary.totalLiquidFunds.paisa ~/ 100}',
+    );
+    buffer.writeln(
+      'Physical Cash in Hand,${summary.totalCashInHand.paisa ~/ 100}',
+    );
+    buffer.writeln(
+      'Bank Account Balances,${summary.totalBankBalances.paisa ~/ 100}',
+    );
+    buffer.writeln(
+      'Period External Inflows (Money In),${summary.periodTotalInflows.paisa ~/ 100}',
+    );
+    buffer.writeln(
+      'Period External Outflows (Money Out),${summary.periodTotalOutflows.paisa ~/ 100}',
+    );
+    buffer.writeln(
+      'Period Net Cash Flow,${summary.periodNetCashFlow.paisa ~/ 100}',
+    );
+    buffer.writeln(
+      'Period Internal Transfers Volume (Net 0),${summary.periodInternalTransfersTotal.paisa ~/ 100}',
+    );
+    buffer.writeln(
+      'Period Owner Drawings (Equity Draw),${summary.periodOwnerDrawingsTotal.paisa ~/ 100}',
+    );
     buffer.writeln();
 
-    buffer.writeln('Account Label,Type,Bank Name,Account Number,Opening Balance (PKR),Period Inflows (+) (PKR),Period Outflows (-) (PKR),Closing Balance (PKR),Movements');
+    buffer.writeln(
+      'Account Label,Type,Bank Name,Account Number,Opening Balance (PKR),Period Inflows (+) (PKR),Period Outflows (-) (PKR),Closing Balance (PKR),Movements',
+    );
 
     for (final acc in accounts) {
       final row = [
@@ -616,7 +709,9 @@ class BankCashReportService {
   }) async {
     final pdf = pw.Document(
       title: 'Account Statement - ${report.account.accountLabel}',
-      author: profile.businessName.isNotEmpty ? profile.businessName : 'Afridi Coal Traders',
+      author: profile.businessName.isNotEmpty
+          ? profile.businessName
+          : 'Afridi Coal Traders',
     );
 
     final businessName = profile.businessName.trim().isNotEmpty
@@ -629,7 +724,8 @@ class BankCashReportService {
 
     String scopeText = 'All-Time Movement History';
     if (report.fromDate != null && report.toDate != null) {
-      scopeText = 'Scope: ${report.fromDate!.formatIso()} to ${report.toDate!.formatIso()}';
+      scopeText =
+          'Scope: ${report.fromDate!.formatIso()} to ${report.toDate!.formatIso()}';
     } else if (report.fromDate != null) {
       scopeText = 'Scope: From ${report.fromDate!.formatIso()}';
     } else if (report.toDate != null) {
@@ -661,12 +757,18 @@ class BankCashReportService {
                     if (address.isNotEmpty)
                       pw.Text(
                         address,
-                        style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                     if (phone.isNotEmpty)
                       pw.Text(
                         phone,
-                        style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
                       ),
                   ],
                 ),
@@ -683,11 +785,17 @@ class BankCashReportService {
                     ),
                     pw.Text(
                       scopeText,
-                      style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+                      style: const pw.TextStyle(
+                        fontSize: 9,
+                        color: PdfColors.grey600,
+                      ),
                     ),
                     pw.Text(
                       'Generated: ${DateTime.now().toIso8601String().substring(0, 10)}',
-                      style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey500),
+                      style: const pw.TextStyle(
+                        fontSize: 8,
+                        color: PdfColors.grey500,
+                      ),
                     ),
                   ],
                 ),
@@ -696,7 +804,10 @@ class BankCashReportService {
             pw.SizedBox(height: 10),
             // Account info bar
             pw.Container(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const pw.EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 6,
+              ),
               decoration: pw.BoxDecoration(
                 color: PdfColors.grey100,
                 borderRadius: pw.BorderRadius.circular(4),
@@ -706,11 +817,19 @@ class BankCashReportService {
                 children: [
                   pw.Text(
                     'Account: ${report.account.accountLabel} (${report.account.displaySubtitle.replaceAll('•', '-')})',
-                    style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey800),
+                    style: pw.TextStyle(
+                      fontSize: 10,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.blueGrey800,
+                    ),
                   ),
                   pw.Text(
                     'Opening: ${report.openingBalance.format()} | Closing: ${report.closingBalance.format()}',
-                    style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey800),
+                    style: pw.TextStyle(
+                      fontSize: 10,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.blueGrey800,
+                    ),
                   ),
                 ],
               ),
@@ -727,9 +846,14 @@ class BankCashReportService {
               fontWeight: pw.FontWeight.bold,
               color: PdfColors.white,
             ),
-            headerDecoration: const pw.BoxDecoration(color: PdfColors.blueGrey800),
+            headerDecoration: const pw.BoxDecoration(
+              color: PdfColors.blueGrey800,
+            ),
             cellStyle: const pw.TextStyle(fontSize: 8),
-            cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+            cellPadding: const pw.EdgeInsets.symmetric(
+              horizontal: 4,
+              vertical: 3,
+            ),
             headers: [
               'Date',
               'Category',
@@ -759,9 +883,15 @@ class BankCashReportService {
                   m.description,
                   m.partyName ?? m.counterAccountLabel ?? '-',
                   m.dealNumber ?? '-',
-                  m.moneyIn.isPositive ? (m.moneyIn.paisa ~/ 100).toString() : '-',
-                  m.moneyOut.isPositive ? (m.moneyOut.paisa ~/ 100).toString() : '-',
-                  report.closingBalance.paisa != 0 ? (m.runningBalance.paisa ~/ 100).toString() : '0',
+                  m.moneyIn.isPositive
+                      ? (m.moneyIn.paisa ~/ 100).toString()
+                      : '-',
+                  m.moneyOut.isPositive
+                      ? (m.moneyOut.paisa ~/ 100).toString()
+                      : '-',
+                  report.closingBalance.paisa != 0
+                      ? (m.runningBalance.paisa ~/ 100).toString()
+                      : '0',
                 ];
               }),
             ],
@@ -778,30 +908,120 @@ class BankCashReportService {
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
               children: [
-                pw.Column(children: [
-                  pw.Text('RECEIPTS (+)', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600)),
-                  pw.Text(report.receiptsTotal.format(), style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.green800)),
-                ]),
-                pw.Column(children: [
-                  pw.Text('SUPPLIER PAYMENTS (-)', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600)),
-                  pw.Text(report.paymentsTotal.format(), style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.red800)),
-                ]),
-                pw.Column(children: [
-                  pw.Text('TRANSFERS IN/OUT', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600)),
-                  pw.Text('${report.transfersInTotal.format()} / ${report.transfersOutTotal.format()}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey800)),
-                ]),
-                pw.Column(children: [
-                  pw.Text('EXPENSES (-)', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600)),
-                  pw.Text(report.expensesTotal.format(), style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.red800)),
-                ]),
-                pw.Column(children: [
-                  pw.Text('OWNER DRAWINGS (-)', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600)),
-                  pw.Text(report.drawingsTotal.format(), style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.orange800)),
-                ]),
-                pw.Column(children: [
-                  pw.Text('CLOSING RECONCILED', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600)),
-                  pw.Text(report.closingBalance.format(), style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blueGrey900)),
-                ]),
+                pw.Column(
+                  children: [
+                    pw.Text(
+                      'RECEIPTS (+)',
+                      style: const pw.TextStyle(
+                        fontSize: 7.5,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                    pw.Text(
+                      report.receiptsTotal.format(),
+                      style: pw.TextStyle(
+                        fontSize: 9,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.green800,
+                      ),
+                    ),
+                  ],
+                ),
+                pw.Column(
+                  children: [
+                    pw.Text(
+                      'SUPPLIER PAYMENTS (-)',
+                      style: const pw.TextStyle(
+                        fontSize: 7.5,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                    pw.Text(
+                      report.paymentsTotal.format(),
+                      style: pw.TextStyle(
+                        fontSize: 9,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.red800,
+                      ),
+                    ),
+                  ],
+                ),
+                pw.Column(
+                  children: [
+                    pw.Text(
+                      'TRANSFERS IN/OUT',
+                      style: const pw.TextStyle(
+                        fontSize: 7.5,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                    pw.Text(
+                      '${report.transfersInTotal.format()} / ${report.transfersOutTotal.format()}',
+                      style: pw.TextStyle(
+                        fontSize: 9,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey800,
+                      ),
+                    ),
+                  ],
+                ),
+                pw.Column(
+                  children: [
+                    pw.Text(
+                      'EXPENSES (-)',
+                      style: const pw.TextStyle(
+                        fontSize: 7.5,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                    pw.Text(
+                      report.expensesTotal.format(),
+                      style: pw.TextStyle(
+                        fontSize: 9,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.red800,
+                      ),
+                    ),
+                  ],
+                ),
+                pw.Column(
+                  children: [
+                    pw.Text(
+                      'OWNER DRAWINGS (-)',
+                      style: const pw.TextStyle(
+                        fontSize: 7.5,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                    pw.Text(
+                      report.drawingsTotal.format(),
+                      style: pw.TextStyle(
+                        fontSize: 9,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.orange800,
+                      ),
+                    ),
+                  ],
+                ),
+                pw.Column(
+                  children: [
+                    pw.Text(
+                      'CLOSING RECONCILED',
+                      style: const pw.TextStyle(
+                        fontSize: 7.5,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                    pw.Text(
+                      report.closingBalance.format(),
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blueGrey900,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -811,11 +1031,17 @@ class BankCashReportService {
           children: [
             pw.Text(
               'CT-073 Bank & Cash Report - Pure Read - Double-entry reconciled',
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey500,
+              ),
             ),
             pw.Text(
               'Page ${context.pageNumber} of ${context.pagesCount}',
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey500),
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey500,
+              ),
             ),
           ],
         ),

@@ -38,7 +38,9 @@ class BackupValidationService {
     try {
       final dynamic decoded = jsonDecode(jsonString);
       if (decoded is! Map) {
-        return BackupValidationResult.malformed('Root JSON must be a valid object.');
+        return BackupValidationResult.malformed(
+          'Root JSON must be a valid object.',
+        );
       }
       final map = Map<String, dynamic>.from(decoded);
       if (!map.containsKey('manifest') || !map.containsKey('payload')) {
@@ -54,9 +56,13 @@ class BackupValidationService {
         maxSupportedSchemaVersion: maxSupportedSchemaVersion,
       );
     } on FormatException catch (e) {
-      return BackupValidationResult.malformed('JSON syntax error: ${e.message}');
+      return BackupValidationResult.malformed(
+        'JSON syntax error: ${e.message}',
+      );
     } catch (e) {
-      return BackupValidationResult.malformed('Unexpected error parsing backup: $e');
+      return BackupValidationResult.malformed(
+        'Unexpected error parsing backup: $e',
+      );
     }
   }
 
@@ -76,7 +82,8 @@ class BackupValidationService {
         BackupValidationIssue(
           severity: BackupValidationSeverity.error,
           code: 'UNSUPPORTED_SCHEMA_VERSION',
-          message: 'Backup schema version (${manifest.schemaVersion}) is higher than supported ($maxSupportedSchemaVersion). Please update the app.',
+          message:
+              'Backup schema version (${manifest.schemaVersion}) is higher than supported ($maxSupportedSchemaVersion). Please update the app.',
           field: 'manifest.schemaVersion',
         ),
       );
@@ -100,28 +107,34 @@ class BackupValidationService {
         BackupValidationIssue(
           severity: BackupValidationSeverity.error,
           code: 'OWNER_MISMATCH',
-          message: 'Backup belongs to dealer "${manifest.dealerBusinessName}" (${manifest.dealerId}), which does not match active account ($expectedDealerId).',
+          message:
+              'Backup belongs to dealer "${manifest.dealerBusinessName}" (${manifest.dealerId}), which does not match active account ($expectedDealerId).',
           field: 'manifest.dealerId',
         ),
       );
     }
 
     // 3. Cryptographic SHA-256 payload checksum validation
-    final computedPayloadChecksum = BackupPackage.calculatePayloadChecksum(payload);
+    final computedPayloadChecksum = BackupPackage.calculatePayloadChecksum(
+      payload,
+    );
     if (manifest.payloadChecksumSha256.isEmpty ||
-        manifest.payloadChecksumSha256.toLowerCase() != computedPayloadChecksum.toLowerCase()) {
+        manifest.payloadChecksumSha256.toLowerCase() !=
+            computedPayloadChecksum.toLowerCase()) {
       issues.add(
         BackupValidationIssue(
           severity: BackupValidationSeverity.error,
           code: 'CHECKSUM_MISMATCH',
-          message: 'Cryptographic payload checksum mismatch! Expected ${manifest.payloadChecksumSha256}, calculated $computedPayloadChecksum. The export was altered or corrupted.',
+          message:
+              'Cryptographic payload checksum mismatch! Expected ${manifest.payloadChecksumSha256}, calculated $computedPayloadChecksum. The export was altered or corrupted.',
           field: 'manifest.payloadChecksumSha256',
         ),
       );
     }
 
     // 4. Manifest metadata checksum check (if present)
-    if (manifest.manifestChecksumSha256 != null && manifest.manifestChecksumSha256!.isNotEmpty) {
+    if (manifest.manifestChecksumSha256 != null &&
+        manifest.manifestChecksumSha256!.isNotEmpty) {
       final expectedManifestChecksum = manifest.calculateManifestChecksum();
       if (manifest.manifestChecksumSha256 != expectedManifestChecksum) {
         issues.add(
@@ -149,7 +162,8 @@ class BackupValidationService {
           BackupValidationIssue(
             severity: BackupValidationSeverity.error,
             code: 'COUNT_MISMATCH',
-            message: 'Incomplete export: table "$table" declared $expectedCount records in manifest, but payload contains $actualCount.',
+            message:
+                'Incomplete export: table "$table" declared $expectedCount records in manifest, but payload contains $actualCount.',
             field: 'payload.$table',
           ),
         );
@@ -163,7 +177,8 @@ class BackupValidationService {
           BackupValidationIssue(
             severity: BackupValidationSeverity.warning,
             code: 'UNDECLARED_TABLE',
-            message: 'Payload contains ${entry.value} records for table "${entry.key}", which is omitted from manifest.',
+            message:
+                'Payload contains ${entry.value} records for table "${entry.key}", which is omitted from manifest.',
             field: 'payload.${entry.key}',
           ),
         );
@@ -177,7 +192,8 @@ class BackupValidationService {
         BackupValidationIssue(
           severity: BackupValidationSeverity.error,
           code: 'CREDENTIAL_LEAK_DETECTED',
-          message: 'Security policy violation (SEC-AUTH-02): Backup package contains prohibited authentication material ($violation).',
+          message:
+              'Security policy violation (SEC-AUTH-02): Backup package contains prohibited authentication material ($violation).',
         ),
       );
     }
@@ -189,7 +205,8 @@ class BackupValidationService {
         BackupValidationIssue(
           severity: BackupValidationSeverity.error,
           code: 'UNBALANCED_JOURNAL',
-          message: 'Double-entry balance check failed: Total debits (${journalTotals.totalDebits} paisas) do not equal total credits (${journalTotals.totalCredits} paisas).',
+          message:
+              'Double-entry balance check failed: Total debits (${journalTotals.totalDebits} paisas) do not equal total credits (${journalTotals.totalCredits} paisas).',
           field: 'payload.journalLines',
         ),
       );
@@ -218,14 +235,19 @@ class BackupValidationService {
       return BackupValidationStatus.valid;
     }
 
-    final errorCodes = issues.where((i) => i.isError).map((i) => i.code).toSet();
+    final errorCodes = issues
+        .where((i) => i.isError)
+        .map((i) => i.code)
+        .toSet();
     if (errorCodes.contains('CREDENTIAL_LEAK_DETECTED')) {
       return BackupValidationStatus.credentialLeakDetected;
     }
-    if (errorCodes.contains('UNSUPPORTED_SCHEMA_VERSION') || errorCodes.contains('INVALID_SCHEMA_VERSION')) {
+    if (errorCodes.contains('UNSUPPORTED_SCHEMA_VERSION') ||
+        errorCodes.contains('INVALID_SCHEMA_VERSION')) {
       return BackupValidationStatus.unsupportedSchema;
     }
-    if (errorCodes.contains('CHECKSUM_MISMATCH') || errorCodes.contains('MANIFEST_CORRUPTED')) {
+    if (errorCodes.contains('CHECKSUM_MISMATCH') ||
+        errorCodes.contains('MANIFEST_CORRUPTED')) {
       return BackupValidationStatus.tamperedChecksum;
     }
     if (errorCodes.contains('COUNT_MISMATCH')) {

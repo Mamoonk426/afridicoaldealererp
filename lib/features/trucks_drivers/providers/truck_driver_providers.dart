@@ -11,7 +11,10 @@ export '../models/truck.dart';
 export '../services/truck_driver_service.dart';
 
 final truckDriverServiceProvider = Provider<TruckDriverService>((ref) {
-  return TruckDriverService(database: ref.watch(appDatabaseProvider), uuidService: ref.watch(uuidServiceProvider));
+  return TruckDriverService(
+    database: ref.watch(appDatabaseProvider),
+    uuidService: ref.watch(uuidServiceProvider),
+  );
 });
 
 final trucksStreamProvider = StreamProvider<List<Truck>>((ref) {

@@ -57,15 +57,15 @@ void main() {
         action: (_) async {},
       );
 
-      final entries = await (db.select(db.journalEntries)
-            ..where((tbl) => tbl.operationId.equals(opId.value)))
-          .get();
+      final entries = await (db.select(
+        db.journalEntries,
+      )..where((tbl) => tbl.operationId.equals(opId.value))).get();
       expect(entries, hasLength(1));
       expect(entries.first.accountingDate, '2026-10-28');
 
-      final lines = await (db.select(db.journalLines)
-            ..where((tbl) => tbl.entryId.equals(entries.first.id)))
-          .get();
+      final lines = await (db.select(
+        db.journalLines,
+      )..where((tbl) => tbl.entryId.equals(entries.first.id))).get();
       expect(lines, hasLength(2));
 
       final debitLine = lines.firstWhere((l) => l.debitPaisa > 0);
@@ -117,7 +117,10 @@ void main() {
         debit: PkrAmount.fromRupees(100),
         credit: PkrAmount.fromRupees(100),
       );
-      expect(() => dualLine.validate(), throwsA(isA<InvalidJournalLineException>()));
+      expect(
+        () => dualLine.validate(),
+        throwsA(isA<InvalidJournalLineException>()),
+      );
 
       // Both zero
       const zeroLine = JournalLineDraft(
@@ -125,7 +128,10 @@ void main() {
         debit: PkrAmount.zero(),
         credit: PkrAmount.zero(),
       );
-      expect(() => zeroLine.validate(), throwsA(isA<InvalidJournalLineException>()));
+      expect(
+        () => zeroLine.validate(),
+        throwsA(isA<InvalidJournalLineException>()),
+      );
     });
 
     test('reversal journal entry links to original entry and preserves audit history (CT-042 Acceptance)', () async {
@@ -158,9 +164,9 @@ void main() {
         action: (_) async {},
       );
 
-      final origEntry = await (db.select(db.journalEntries)
-            ..where((tbl) => tbl.operationId.equals(origOpId.value)))
-          .getSingle();
+      final origEntry = await (db.select(
+        db.journalEntries,
+      )..where((tbl) => tbl.operationId.equals(origOpId.value))).getSingle();
 
       // 2. Post reversal entry linking to original entry ID
       final revJournal = JournalEntryDraft(
@@ -190,9 +196,9 @@ void main() {
       );
 
       // Verify reversal record links to original entry
-      final revEntry = await (db.select(db.journalEntries)
-            ..where((tbl) => tbl.operationId.equals(revOpId.value)))
-          .getSingle();
+      final revEntry = await (db.select(
+        db.journalEntries,
+      )..where((tbl) => tbl.operationId.equals(revOpId.value))).getSingle();
 
       expect(revEntry.reversalOfEntryId, origEntry.id);
       expect(origEntry.reversalOfEntryId, isNull);
@@ -269,26 +275,33 @@ void main() {
       );
 
       final entry = (await db.select(db.journalEntries).get()).single;
-      final line = (await (db.select(db.journalLines)..where((row) => row.entryId.equals(entry.id))).get()).first;
+      final line = (await (db.select(
+        db.journalLines,
+      )..where((row) => row.entryId.equals(entry.id))).get()).first;
 
       expect(
-        () => (db.update(db.journalEntries)..where((row) => row.id.equals(entry.id))).write(
-          const JournalEntriesCompanion(memo: Value('tampered')),
-        ),
+        () =>
+            (db.update(db.journalEntries)
+                  ..where((row) => row.id.equals(entry.id)))
+                .write(const JournalEntriesCompanion(memo: Value('tampered'))),
         throwsA(isA<Exception>()),
       );
       expect(
-        () => (db.delete(db.journalEntries)..where((row) => row.id.equals(entry.id))).go(),
+        () => (db.delete(
+          db.journalEntries,
+        )..where((row) => row.id.equals(entry.id))).go(),
         throwsA(isA<Exception>()),
       );
       expect(
-        () => (db.update(db.journalLines)..where((row) => row.id.equals(line.id))).write(
-          const JournalLinesCompanion(memo: Value('tampered')),
-        ),
+        () =>
+            (db.update(db.journalLines)..where((row) => row.id.equals(line.id)))
+                .write(const JournalLinesCompanion(memo: Value('tampered'))),
         throwsA(isA<Exception>()),
       );
       expect(
-        () => (db.delete(db.journalLines)..where((row) => row.id.equals(line.id))).go(),
+        () => (db.delete(
+          db.journalLines,
+        )..where((row) => row.id.equals(line.id))).go(),
         throwsA(isA<Exception>()),
       );
     });

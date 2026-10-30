@@ -27,7 +27,9 @@ abstract final class SupabaseEnvironment {
 
   /// Invariant: Never allow service_role keys to be loaded or bundled in the client.
   static void validateSecurityInvariants() {
-    final serviceRole = dotenv.env['SUPABASE_SERVICE_ROLE_KEY'] ?? dotenv.env['SERVICE_ROLE_KEY'];
+    final serviceRole =
+        dotenv.env['SUPABASE_SERVICE_ROLE_KEY'] ??
+        dotenv.env['SERVICE_ROLE_KEY'];
     if (serviceRole != null && serviceRole.trim().isNotEmpty) {
       throw SecurityException(
         'SECURITY VIOLATION: SUPABASE_SERVICE_ROLE_KEY must NEVER be supplied to client application.',

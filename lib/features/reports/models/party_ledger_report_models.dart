@@ -53,13 +53,8 @@ class PartyLedgerReportFilter {
           searchQuery == other.searchQuery;
 
   @override
-  int get hashCode => Object.hash(
-        partyId,
-        fromDate,
-        toDate,
-        roleFilter,
-        searchQuery,
-      );
+  int get hashCode =>
+      Object.hash(partyId, fromDate, toDate, roleFilter, searchQuery);
 }
 
 /// Summary item of a party's unified signed balance and period turnover (CT-072).
@@ -237,7 +232,9 @@ class DealershipPartyLedgerSummary {
     settledPartiesCount: 0,
   );
 
-  factory DealershipPartyLedgerSummary.fromPartyItems(List<PartyBalanceSummaryItem> items) {
+  factory DealershipPartyLedgerSummary.fromPartyItems(
+    List<PartyBalanceSummaryItem> items,
+  ) {
     var receivablesPaisa = 0;
     var payablesPaisa = 0;
     var recCount = 0;

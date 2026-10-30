@@ -1,14 +1,14 @@
 import 'package:flutter/foundation.dart';
 
 /// An immutable, calendar-based business date (Year, Month, Day).
-/// 
+///
 /// Represents a discrete business date independent of device clocks or local
 /// timezone drift. Follows the `Asia/Karachi` business-local calendar.
 @immutable
 class BusinessDate implements Comparable<BusinessDate> {
   const BusinessDate(this.year, this.month, this.day)
-      : assert(month >= 1 && month <= 12, 'Month must be between 1 and 12.'),
-        assert(day >= 1 && day <= 31, 'Day must be between 1 and 31.');
+    : assert(month >= 1 && month <= 12, 'Month must be between 1 and 12.'),
+      assert(day >= 1 && day <= 31, 'Day must be between 1 and 31.');
 
   /// Creates a [BusinessDate] representing today in the business timezone.
   factory BusinessDate.today() {
@@ -25,7 +25,9 @@ class BusinessDate implements Comparable<BusinessDate> {
   factory BusinessDate.parse(String isoString) {
     final parts = isoString.trim().split('-');
     if (parts.length != 3) {
-      throw FormatException('Invalid ISO date format: "$isoString". Expected YYYY-MM-DD.');
+      throw FormatException(
+        'Invalid ISO date format: "$isoString". Expected YYYY-MM-DD.',
+      );
     }
 
     final year = int.tryParse(parts[0]);
@@ -67,8 +69,18 @@ class BusinessDate implements Comparable<BusinessDate> {
   /// Formats date for human presentation: e.g. "27 Oct 2026".
   String formatHuman() {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final monthName = months[month - 1];
     final dayStr = day.toString().padLeft(2, '0');
@@ -156,7 +168,8 @@ class AccountingDate {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) || (other is AccountingDate && other.value == value);
+      identical(this, other) ||
+      (other is AccountingDate && other.value == value);
 
   @override
   int get hashCode => value.hashCode;

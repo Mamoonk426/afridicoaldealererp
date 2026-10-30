@@ -20,14 +20,18 @@ class MockDeliveryService implements DeliveryService {
     OperationId? operationId,
   }) async {
     capturedDraft = draft;
-    final shortageKg = draft.deliveredWeight.inKg < 28500 ? (28500 - draft.deliveredWeight.inKg) : 0;
+    final shortageKg = draft.deliveredWeight.inKg < 28500
+        ? (28500 - draft.deliveredWeight.inKg)
+        : 0;
     return DeliveryRecord(
       id: DeliveryId('cccccccc-cccc-4ccc-8ccc-cccccccccccc'),
       dealId: draft.dealId,
       deliveredWeight: draft.deliveredWeight,
       shortage: WeightMt.fromKg(shortageKg),
       deliveryDate: draft.deliveryDate,
-      status: shortageKg > 0 ? DeliveryStatus.deliveredWithShortage : draft.status,
+      status: shortageKg > 0
+          ? DeliveryStatus.deliveredWithShortage
+          : draft.status,
       receiverName: draft.receiverName,
       destinationLocation: draft.destinationLocation,
       receivingSlipNumber: draft.receivingSlipNumber,
@@ -38,7 +42,8 @@ class MockDeliveryService implements DeliveryService {
   }
 
   @override
-  Stream<DeliveryRecord?> watchDeliveryForDeal(DealId dealId) => Stream.value(null);
+  Stream<DeliveryRecord?> watchDeliveryForDeal(DealId dealId) =>
+      Stream.value(null);
 
   @override
   Stream<List<DeliveryRecord>> watchAllDeliveries() => Stream.value([]);
@@ -98,51 +103,67 @@ void main() {
     Widget createSubject() {
       return ProviderScope(
         overrides: [
-          dealAggregateStreamProvider(dealId).overrideWith((ref) => Stream.value(testAggregate)),
+          dealAggregateStreamProvider(dealId)
+              .overrideWith((ref) => Stream.value(testAggregate)),
           deliveryServiceProvider.overrideWithValue(mockService),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
-          home: Scaffold(
-            body: ConfirmDeliveryDialog(dealId: dealId),
-          ),
+          home: Scaffold(body: ConfirmDeliveryDialog(dealId: dealId)),
         ),
       );
     }
 
-    testWidgets('renders dialog title, loading weight context, and invariant notice', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 900));
-      await tester.pumpWidget(createSubject());
-      await tester.pumpAndSettle();
+    testWidgets(
+      'renders dialog title, loading weight context, and invariant notice',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(800, 900));
+        await tester.pumpWidget(createSubject());
+        await tester.pumpAndSettle();
 
-      expect(find.text('Confirm Destination Delivery'), findsOneWidget);
-      expect(find.text('Deal D-DSK-000001'), findsOneWidget);
-      expect(find.text('Loading Weight: 28.500 MT (28500 kg)'), findsOneWidget);
-      expect(find.textContaining('PRD-OPS-02 Invariant:'), findsOneWidget);
-    });
+        expect(find.text('Confirm Destination Delivery'), findsOneWidget);
+        expect(find.text('Deal D-DSK-000001'), findsOneWidget);
+        expect(
+          find.text('Loading Weight: 28.500 MT (28500 kg)'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('PRD-OPS-02 Invariant:'), findsOneWidget);
+      },
+    );
 
-    testWidgets('entering delivered weight calculates live shortage comparison', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 900));
-      await tester.pumpWidget(createSubject());
-      await tester.pumpAndSettle();
+    testWidgets(
+      'entering delivered weight calculates live shortage comparison',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(800, 900));
+        await tester.pumpWidget(createSubject());
+        await tester.pumpAndSettle();
 
-      final weightField = find.widgetWithText(TextFormField, 'Confirmed Delivered Weight (MT) *');
-      expect(weightField, findsOneWidget);
+        final weightField = find.widgetWithText(
+          TextFormField,
+          'Confirmed Delivered Weight (MT) *',
+        );
+        expect(weightField, findsOneWidget);
 
-      // Enter 28.000 MT (shortage of 0.500 MT / 500 kg against 28.500 MT loading weight)
-      await tester.enterText(weightField, '28.000');
-      await tester.pumpAndSettle();
+        // Enter 28.000 MT (shortage of 0.500 MT / 500 kg against 28.500 MT loading weight)
+        await tester.enterText(weightField, '28.000');
+        await tester.pumpAndSettle();
 
-      expect(find.text('Transit Shortage: 0.500 MT (500 kg)'), findsOneWidget);
+        expect(
+          find.text('Transit Shortage: 0.500 MT (500 kg)'),
+          findsOneWidget,
+        );
 
-      // Enter 28.500 MT (exact match)
-      await tester.enterText(weightField, '28.500');
-      await tester.pumpAndSettle();
+        // Enter 28.500 MT (exact match)
+        await tester.enterText(weightField, '28.500');
+        await tester.pumpAndSettle();
 
-      expect(find.text('Full Delivery: +0.000 MT surplus'), findsOneWidget);
-    });
+        expect(find.text('Full Delivery: +0.000 MT surplus'), findsOneWidget);
+      },
+    );
 
-    testWidgets('form validation requires valid delivered weight', (tester) async {
+    testWidgets('form validation requires valid delivered weight', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(800, 900));
       await tester.pumpWidget(createSubject());
       await tester.pumpAndSettle();
@@ -154,15 +175,29 @@ void main() {
       expect(mockService.capturedDraft, isNull);
     });
 
-    testWidgets('submits valid delivery draft with destination details', (tester) async {
+    testWidgets('submits valid delivery draft with destination details', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(800, 900));
       await tester.pumpWidget(createSubject());
       await tester.pumpAndSettle();
 
-      final weightField = find.widgetWithText(TextFormField, 'Confirmed Delivered Weight (MT) *');
-      final receiverField = find.widgetWithText(TextFormField, 'Receiver Name / Gate Signee');
-      final locationField = find.widgetWithText(TextFormField, 'Destination / Unloading Point');
-      final slipField = find.widgetWithText(TextFormField, 'Receiving Slip # / Customer GRN');
+      final weightField = find.widgetWithText(
+        TextFormField,
+        'Confirmed Delivered Weight (MT) *',
+      );
+      final receiverField = find.widgetWithText(
+        TextFormField,
+        'Receiver Name / Gate Signee',
+      );
+      final locationField = find.widgetWithText(
+        TextFormField,
+        'Destination / Unloading Point',
+      );
+      final slipField = find.widgetWithText(
+        TextFormField,
+        'Receiving Slip # / Customer GRN',
+      );
 
       await tester.enterText(weightField, '28.150');
       await tester.enterText(receiverField, 'Haji Karim');
@@ -177,8 +212,14 @@ void main() {
       expect(mockService.capturedDraft!.dealId, equals(dealId));
       expect(mockService.capturedDraft!.deliveredWeight.inKg, equals(28150));
       expect(mockService.capturedDraft!.receiverName, equals('Haji Karim'));
-      expect(mockService.capturedDraft!.destinationLocation, equals('Lucky Cement Pezu'));
-      expect(mockService.capturedDraft!.receivingSlipNumber, equals('GRN-9901'));
+      expect(
+        mockService.capturedDraft!.destinationLocation,
+        equals('Lucky Cement Pezu'),
+      );
+      expect(
+        mockService.capturedDraft!.receivingSlipNumber,
+        equals('GRN-9901'),
+      );
     });
   });
 }

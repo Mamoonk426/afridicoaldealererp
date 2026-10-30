@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/core/accounting/journal_draft.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_service.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide ExpenseVoucher, ExpenseLine;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide ExpenseVoucher, ExpenseLine;
 import 'package:afridicoaldealererp/core/database/unit_of_work.dart';
 import 'package:afridicoaldealererp/core/errors/app_failure.dart';
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
@@ -26,7 +27,9 @@ void main() {
     late ExpenseService expenseService;
     late ProjectionsService projections;
 
-    final accountId = AccountId('11111111-1111-4111-8111-111111111111'); // Meezan Bank
+    final accountId = AccountId(
+      '11111111-1111-4111-8111-111111111111',
+    ); // Meezan Bank
     final pendingDealId = DealId('22222222-2222-4222-8222-222222222222');
     final completedDealId = DealId('33333333-3333-4333-8333-333333333333');
 
@@ -46,7 +49,9 @@ void main() {
       final now = DateTime(2026, 10, 25);
 
       // Seed bank account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: accountId.value,
               dealerId: 'dealer-1',
@@ -84,7 +89,9 @@ void main() {
       );
 
       // Seed Unsold Deal (Pending Sale)
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: pendingDealId.value,
               dealerId: 'dealer-1',
@@ -98,7 +105,9 @@ void main() {
           );
 
       // Seed Completed Deal (Sale Finalized)
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: completedDealId.value,
               dealerId: 'dealer-1',
@@ -161,12 +170,18 @@ void main() {
       expect(balAfter.currentBalance.paisa, equals(84500000));
 
       // 3. Acceptance: Capitalizes to Virtual Coal Inventory (Asset Debit)
-      final journalEntries = await (db.select(db.journalEntries)
-            ..where((e) => e.operationId.equals(voucher.operationId.value.toLowerCase())))
-          .get();
+      final journalEntries =
+          await (db.select(db.journalEntries)..where(
+                (e) => e.operationId.equals(
+                  voucher.operationId.value.toLowerCase(),
+                ),
+              ))
+              .get();
       expect(journalEntries, hasLength(1));
 
-      final lines = await (db.select(db.journalLines)..where((l) => l.entryId.equals(journalEntries.first.id))).get();
+      final lines = await (db.select(
+        db.journalLines,
+      )..where((l) => l.entryId.equals(journalEntries.first.id))).get();
       expect(lines, hasLength(2));
 
       // Debit line: Virtual Inventory Asset
@@ -181,22 +196,29 @@ void main() {
       expect(creditLine.creditPaisa, equals(15500000));
 
       // Zero expense lines posted (since coal is unsold inventory)
-      final expenseLinesInJournal = await (db.select(db.journalLines)
-            ..where((l) => l.accountType.equals(AccountType.expense.name)))
-          .get();
+      final expenseLinesInJournal = await (db.select(
+        db.journalLines,
+      )..where((l) => l.accountType.equals(AccountType.expense.name))).get();
       expect(expenseLinesInJournal, isEmpty);
 
       // 4. Verify itemized direct expenses query and stream
-      final directLines = await expenseService.watchDirectExpensesForDeal(pendingDealId).first;
+      final directLines = await expenseService
+          .watchDirectExpensesForDeal(pendingDealId)
+          .first;
       expect(directLines, hasLength(3));
-      expect(directLines.map((l) => l.category), containsAll([
-        ExpenseCategory.freight,
-        ExpenseCategory.loading,
-        ExpenseCategory.weighbridge,
-      ]));
+      expect(
+        directLines.map((l) => l.category),
+        containsAll([
+          ExpenseCategory.freight,
+          ExpenseCategory.loading,
+          ExpenseCategory.weighbridge,
+        ]),
+      );
 
       // 5. Verify total direct expense aggregate
-      final totalDirect = await expenseService.getTotalDirectExpensesForDeal(pendingDealId);
+      final totalDirect = await expenseService.getTotalDirectExpensesForDeal(
+        pendingDealId,
+      );
       expect(totalDirect.paisa, equals(15500000));
     });
 
@@ -223,10 +245,16 @@ void main() {
       expect(voucher.totalAmount.paisa, equals(4500000));
 
       // Acceptance: Post-sale direct expense debits Cost of Goods Sold (Expense Debit)
-      final journalEntries = await (db.select(db.journalEntries)
-            ..where((e) => e.operationId.equals(voucher.operationId.value.toLowerCase())))
-          .get();
-      final lines = await (db.select(db.journalLines)..where((l) => l.entryId.equals(journalEntries.first.id))).get();
+      final journalEntries =
+          await (db.select(db.journalEntries)..where(
+                (e) => e.operationId.equals(
+                  voucher.operationId.value.toLowerCase(),
+                ),
+              ))
+              .get();
+      final lines = await (db.select(
+        db.journalLines,
+      )..where((l) => l.entryId.equals(journalEntries.first.id))).get();
 
       final debitLine = lines.firstWhere((l) => l.debitPaisa > 0);
       expect(debitLine.accountType, equals(AccountType.expense.name));
@@ -257,11 +285,13 @@ void main() {
           draft: overDraft,
           dealId: pendingDealId,
         ),
-        throwsA(isA<InsufficientFundsFailure>().having(
-          (e) => e.availableFunds.paisa,
-          'availableFunds',
-          equals(100000000),
-        )),
+        throwsA(
+          isA<InsufficientFundsFailure>().having(
+            (e) => e.availableFunds.paisa,
+            'availableFunds',
+            equals(100000000),
+          ),
+        ),
       );
 
       // Account balance remains Rs 1,000,000
@@ -286,11 +316,13 @@ void main() {
           draft: emptyDraft,
           dealId: pendingDealId,
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('at least one itemized line'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('at least one itemized line'),
+          ),
+        ),
       );
 
       // Zero amount line
@@ -310,11 +342,13 @@ void main() {
           draft: zeroDraft,
           dealId: pendingDealId,
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('greater than zero'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('greater than zero'),
+          ),
+        ),
       );
     });
 

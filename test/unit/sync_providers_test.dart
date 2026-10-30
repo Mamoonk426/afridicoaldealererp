@@ -28,16 +28,21 @@ void main() {
       await db.close();
     });
 
-    test('initializes outbox worker and reports initial 0 pending count', () async {
-      final worker = container.read(outboxRetryWorkerProvider);
-      expect(worker, isNotNull);
+    test(
+      'initializes outbox worker and reports initial 0 pending count',
+      () async {
+        final worker = container.read(outboxRetryWorkerProvider);
+        expect(worker, isNotNull);
 
-      final count = await container.read(outboxPendingCountProvider.future);
-      expect(count, equals(0));
-    });
+        final count = await container.read(outboxPendingCountProvider.future);
+        expect(count, equals(0));
+      },
+    );
 
     test('network connectivity provider toggles online/offline correctly', () {
-      final connectivity = container.read(connectivityServiceProvider) as ControllableNetworkConnectivityService;
+      final connectivity = container.read(
+        connectivityServiceProvider,
+      ) as ControllableNetworkConnectivityService;
       expect(connectivity.isOnline, isTrue);
 
       connectivity.setOnline(false);

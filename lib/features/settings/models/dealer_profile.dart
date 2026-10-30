@@ -46,13 +46,25 @@ class DealerProfile {
   /// Validates profile invariants before persistence.
   void validate() {
     if (businessName.trim().isEmpty) {
-      throw ArgumentError.value(businessName, 'businessName', 'Business name cannot be empty.');
+      throw ArgumentError.value(
+        businessName,
+        'businessName',
+        'Business name cannot be empty.',
+      );
     }
     if (currency != 'PKR') {
-      throw ArgumentError.value(currency, 'currency', 'Currency baseline is strictly fixed to PKR.');
+      throw ArgumentError.value(
+        currency,
+        'currency',
+        'Currency baseline is strictly fixed to PKR.',
+      );
     }
     if (weightUnit != 'MT') {
-      throw ArgumentError.value(weightUnit, 'weightUnit', 'Weight unit baseline is strictly fixed to MT.');
+      throw ArgumentError.value(
+        weightUnit,
+        'weightUnit',
+        'Weight unit baseline is strictly fixed to MT.',
+      );
     }
   }
 
@@ -92,13 +104,13 @@ class DealerProfile {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        businessName,
-        contactPhone,
-        address,
-        currency,
-        weightUnit,
-      );
+    id,
+    businessName,
+    contactPhone,
+    address,
+    currency,
+    weightUnit,
+  );
 
   @override
   String toString() =>

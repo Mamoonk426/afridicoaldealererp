@@ -46,25 +46,28 @@ void main() {
   );
 
   group('ReceiptVariant Domain Invariant Tests (CT-040)', () {
-    test('verifies correct document headings and confidentiality properties', () {
-      expect(
-        ReceiptVariant.purchaseOnly.documentHeading,
-        equals('PURCHASE RECEIPT / INWARD GOODS'),
-      );
-      expect(ReceiptVariant.purchaseOnly.isInternalConfidential, isFalse);
+    test(
+      'verifies correct document headings and confidentiality properties',
+      () {
+        expect(
+          ReceiptVariant.purchaseOnly.documentHeading,
+          equals('PURCHASE RECEIPT / INWARD GOODS'),
+        );
+        expect(ReceiptVariant.purchaseOnly.isInternalConfidential, isFalse);
 
-      expect(
-        ReceiptVariant.saleOnly.documentHeading,
-        equals('SALE INVOICE / RECEIPT'),
-      );
-      expect(ReceiptVariant.saleOnly.isInternalConfidential, isFalse);
+        expect(
+          ReceiptVariant.saleOnly.documentHeading,
+          equals('SALE INVOICE / RECEIPT'),
+        );
+        expect(ReceiptVariant.saleOnly.isInternalConfidential, isFalse);
 
-      expect(
-        ReceiptVariant.combined.documentHeading,
-        equals('COMBINED DEAL RECORD (INTERNAL SETTLEMENT)'),
-      );
-      expect(ReceiptVariant.combined.isInternalConfidential, isTrue);
-    });
+        expect(
+          ReceiptVariant.combined.documentHeading,
+          equals('COMBINED DEAL RECORD (INTERNAL SETTLEMENT)'),
+        );
+        expect(ReceiptVariant.combined.isInternalConfidential, isTrue);
+      },
+    );
 
     test('for deal without purchase: all variants are disabled', () {
       final deal = Deal(
@@ -82,13 +85,22 @@ void main() {
       final aggregate = DealAggregate(deal: deal, purchase: null, sale: null);
 
       expect(ReceiptVariant.purchaseOnly.isAvailableFor(aggregate), isFalse);
-      expect(ReceiptVariant.purchaseOnly.unavailableReason(aggregate), contains('No purchase record'));
+      expect(
+        ReceiptVariant.purchaseOnly.unavailableReason(aggregate),
+        contains('No purchase record'),
+      );
 
       expect(ReceiptVariant.saleOnly.isAvailableFor(aggregate), isFalse);
-      expect(ReceiptVariant.saleOnly.unavailableReason(aggregate), contains('sale not finalized yet'));
+      expect(
+        ReceiptVariant.saleOnly.unavailableReason(aggregate),
+        contains('sale not finalized yet'),
+      );
 
       expect(ReceiptVariant.combined.isAvailableFor(aggregate), isFalse);
-      expect(ReceiptVariant.combined.unavailableReason(aggregate), contains('Combined record requires'));
+      expect(
+        ReceiptVariant.combined.unavailableReason(aggregate),
+        contains('Combined record requires'),
+      );
     });
 
     test('for pending_sale deal: purchase-only is available, sale-only and combined are strictly disabled', () {
@@ -104,7 +116,11 @@ void main() {
         updatedAt: DateTime.now(),
       );
 
-      final aggregate = DealAggregate(deal: deal, purchase: basePurchase, sale: null);
+      final aggregate = DealAggregate(
+        deal: deal,
+        purchase: basePurchase,
+        sale: null,
+      );
 
       // Invariant: Purchase Only is available
       expect(ReceiptVariant.purchaseOnly.isAvailableFor(aggregate), isTrue);
@@ -150,49 +166,61 @@ void main() {
       expect(ReceiptVariant.combined.isAvailableFor(aggregate), isTrue);
     });
 
-    test('verifies customer facing defaults and confidentiality rules (CT-077)', () {
-      final deal = Deal(
-        id: dealId,
-        dealerId: 'dealer-1',
-        dealNumber: 'D-DSK-000004',
-        devicePrefix: 'DSK',
-        localSequence: 4,
-        status: DealStatus.completed,
-        isReversed: false,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-        closedAt: DateTime.now(),
-      );
+    test(
+      'verifies customer facing defaults and confidentiality rules (CT-077)',
+      () {
+        final deal = Deal(
+          id: dealId,
+          dealerId: 'dealer-1',
+          dealNumber: 'D-DSK-000004',
+          devicePrefix: 'DSK',
+          localSequence: 4,
+          status: DealStatus.completed,
+          isReversed: false,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+          closedAt: DateTime.now(),
+        );
 
-      final completedAggregate = DealAggregate(
-        deal: deal,
-        purchase: basePurchase,
-        sale: baseSale,
-      );
+        final completedAggregate = DealAggregate(
+          deal: deal,
+          purchase: basePurchase,
+          sale: baseSale,
+        );
 
-      final pendingAggregate = DealAggregate(
-        deal: deal.copyWith(status: DealStatus.pendingSale),
-        purchase: basePurchase,
-        sale: null,
-      );
+        final pendingAggregate = DealAggregate(
+          deal: deal.copyWith(status: DealStatus.pendingSale),
+          purchase: basePurchase,
+          sale: null,
+        );
 
-      final draftAggregate = DealAggregate(
-        deal: deal.copyWith(status: DealStatus.draft),
-        purchase: null,
-        sale: null,
-      );
+        final draftAggregate = DealAggregate(
+          deal: deal.copyWith(status: DealStatus.draft),
+          purchase: null,
+          sale: null,
+        );
 
-      // Invariant: Customer-facing default for completed deal is strictly saleOnly (CT-077)
-      expect(ReceiptVariant.defaultFor(completedAggregate), equals(ReceiptVariant.saleOnly));
+        // Invariant: Customer-facing default for completed deal is strictly saleOnly (CT-077)
+        expect(
+          ReceiptVariant.defaultFor(completedAggregate),
+          equals(ReceiptVariant.saleOnly),
+        );
 
-      // Invariant: Before finalized sale, default is purchaseOnly
-      expect(ReceiptVariant.defaultFor(pendingAggregate), equals(ReceiptVariant.purchaseOnly));
-      expect(ReceiptVariant.defaultFor(draftAggregate), equals(ReceiptVariant.purchaseOnly));
+        // Invariant: Before finalized sale, default is purchaseOnly
+        expect(
+          ReceiptVariant.defaultFor(pendingAggregate),
+          equals(ReceiptVariant.purchaseOnly),
+        );
+        expect(
+          ReceiptVariant.defaultFor(draftAggregate),
+          equals(ReceiptVariant.purchaseOnly),
+        );
 
-      // Flag checks
-      expect(ReceiptVariant.saleOnly.isCustomerFacingDefault, isTrue);
-      expect(ReceiptVariant.purchaseOnly.isCustomerFacingDefault, isFalse);
-      expect(ReceiptVariant.combined.isCustomerFacingDefault, isFalse);
-    });
+        // Flag checks
+        expect(ReceiptVariant.saleOnly.isCustomerFacingDefault, isTrue);
+        expect(ReceiptVariant.purchaseOnly.isCustomerFacingDefault, isFalse);
+        expect(ReceiptVariant.combined.isCustomerFacingDefault, isFalse);
+      },
+    );
   });
 }

@@ -28,7 +28,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final accountsAsync = ref.watch(ownedAccountsStreamProvider);
 
     final accountsMap = accountsAsync.maybeWhen(
-      data: (accounts) => {for (final a in accounts) a.id.value.toLowerCase(): a},
+      data: (accounts) => {
+        for (final a in accounts) a.id.value.toLowerCase(): a,
+      },
       orElse: () => <String, OwnedAccount>{},
     );
 
@@ -91,15 +93,24 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               final filtered = vouchers.where((v) {
                 if (_searchQuery.trim().isEmpty) return true;
                 final query = _searchQuery.toLowerCase();
-                final descMatch = v.description?.toLowerCase().contains(query) ?? false;
-                final dateMatch = v.expenseDate.formatHuman().toLowerCase().contains(query);
-                final lineMatch = v.lines.any((l) =>
-                    l.category.displayName.toLowerCase().contains(query) ||
-                    (l.notes?.toLowerCase().contains(query) ?? false));
+                final descMatch =
+                    v.description?.toLowerCase().contains(query) ?? false;
+                final dateMatch = v.expenseDate
+                    .formatHuman()
+                    .toLowerCase()
+                    .contains(query);
+                final lineMatch = v.lines.any(
+                  (l) =>
+                      l.category.displayName.toLowerCase().contains(query) ||
+                      (l.notes?.toLowerCase().contains(query) ?? false),
+                );
                 return descMatch || dateMatch || lineMatch;
               }).toList();
 
-              final totalPaisa = vouchers.fold<int>(0, (sum, v) => sum + v.totalAmount.paisa);
+              final totalPaisa = vouchers.fold<int>(
+                0,
+                (sum, v) => sum + v.totalAmount.paisa,
+              );
               final totalExpense = PkrAmount.fromPaisa(totalPaisa);
 
               return Column(
@@ -117,12 +128,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                   if (vouchers.isNotEmpty) ...[
                     TextField(
                       decoration: InputDecoration(
-                        hintText: 'Search by description, date, category or notes...',
+                        hintText:
+                            'Search by description, date, category or notes...',
                         prefixIcon: const Icon(LucideIcons.search, size: 18),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(LucideIcons.x, size: 16),
-                                onPressed: () => setState(() => _searchQuery = ''),
+                                onPressed: () =>
+                                    setState(() => _searchQuery = ''),
                               )
                             : null,
                         isDense: true,
@@ -152,7 +165,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               color: ErpColors.error.withValues(alpha: 0.1),
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text('Error loading expenses: $err', style: const TextStyle(color: ErpColors.error)),
+                child: Text(
+                  'Error loading expenses: $err',
+                  style: const TextStyle(color: ErpColors.error),
+                ),
               ),
             ),
           ),
@@ -169,7 +185,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth > 700;
-        final cardWidth = isWide ? (constraints.maxWidth - 32) / 3 : constraints.maxWidth;
+        final cardWidth = isWide
+            ? (constraints.maxWidth - 32) / 3
+            : constraints.maxWidth;
 
         return Wrap(
           spacing: 16,
@@ -232,11 +250,21 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontSize: 12, color: ErpColors.muted)),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: ErpColors.muted,
+                    ),
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     value,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: ErpColors.charcoal,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
@@ -306,7 +334,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               const SizedBox(height: 10),
               Text(
                 'No matching expenses for "$_searchQuery"',
-                style: const TextStyle(fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: ErpColors.charcoal,
+                ),
               ),
             ],
           ),
@@ -315,7 +346,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     );
   }
 
-  Widget _buildVouchersList(List<ExpenseVoucher> vouchers, Map<String, OwnedAccount> accountsMap) {
+  Widget _buildVouchersList(
+    List<ExpenseVoucher> vouchers,
+    Map<String, OwnedAccount> accountsMap,
+  ) {
     return ListView.separated(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -344,7 +378,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                         color: ErpColors.navy.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(ErpRadii.control),
                       ),
-                      child: const Icon(LucideIcons.receipt, color: ErpColors.navy, size: 18),
+                      child: const Icon(
+                        LucideIcons.receipt,
+                        color: ErpColors.navy,
+                        size: 18,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -355,13 +393,21 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                             children: [
                               Text(
                                 voucher.expenseDate.formatHuman(),
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
                               ),
                               const SizedBox(width: 8),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: ErpColors.success.withValues(alpha: 0.12),
+                                  color: ErpColors.success.withValues(
+                                    alpha: 0.12,
+                                  ),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: const Text(
@@ -378,11 +424,18 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                           const SizedBox(height: 2),
                           Row(
                             children: [
-                              const Icon(LucideIcons.wallet, size: 12, color: ErpColors.muted),
+                              const Icon(
+                                LucideIcons.wallet,
+                                size: 12,
+                                color: ErpColors.muted,
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 accountLabel,
-                                style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: ErpColors.muted,
+                                ),
                               ),
                             ],
                           ),
@@ -400,11 +453,16 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                   ],
                 ),
 
-                if (voucher.description != null && voucher.description!.isNotEmpty) ...[
+                if (voucher.description != null &&
+                    voucher.description!.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Text(
                     voucher.description!,
-                    style: const TextStyle(fontSize: 13, color: ErpColors.charcoal, fontStyle: FontStyle.italic),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: ErpColors.charcoal,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
                 ],
 
@@ -415,7 +473,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                 // Itemized Lines
                 Text(
                   'Itemized Lines (${voucher.lines.length})',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ErpColors.muted),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: ErpColors.muted,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Wrap(
@@ -423,7 +485,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                   runSpacing: 6,
                   children: voucher.lines.map((line) {
                     return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: ErpColors.canvas,
                         borderRadius: BorderRadius.circular(ErpRadii.control),
@@ -434,18 +499,29 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                         children: [
                           Text(
                             line.category.displayName,
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           const SizedBox(width: 8),
                           Text(
                             line.amount.formatPkr(),
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ErpColors.navy),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: ErpColors.navy,
+                            ),
                           ),
                           if (line.notes != null && line.notes!.isNotEmpty) ...[
                             const SizedBox(width: 6),
                             Text(
                               '(${line.notes})',
-                              style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.muted,
+                              ),
                             ),
                           ],
                         ],

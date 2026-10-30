@@ -13,9 +13,7 @@ abstract class CloudPullClient {
 
 /// Supabase PostgREST client implementation for cloud event pull (CT-080 / Architecture §7).
 class SupabaseCloudPullClient implements CloudPullClient {
-  const SupabaseCloudPullClient({
-    this.client,
-  });
+  const SupabaseCloudPullClient({this.client});
 
   final SupabaseClient? client;
 
@@ -66,14 +64,21 @@ class SupabaseCloudPullClient implements CloudPullClient {
         try {
           final journalRes = await supabase
               .from('journal_entries')
-              .select('id, operation_id, accounting_date, memo, reversal_of_entry_id, is_reversed, journal_lines(id, account_id, party_id, account_type, debit_paisa, credit_paisa, memo)')
+              .select(
+                'id, operation_id, accounting_date, memo, reversal_of_entry_id, is_reversed, journal_lines(id, account_id, party_id, account_type, debit_paisa, credit_paisa, memo)',
+              )
               .eq('operation_id', opId)
               .maybeSingle();
 
           if (journalRes != null) {
             final jMap = Map<String, dynamic>.from(journalRes);
-            final lines = (jMap['journal_lines'] as List?)
-                    ?.map((l) => CloudJournalLineDto.fromJson(Map<String, dynamic>.from(l as Map)))
+            final lines =
+                (jMap['journal_lines'] as List?)
+                    ?.map(
+                      (l) => CloudJournalLineDto.fromJson(
+                        Map<String, dynamic>.from(l as Map),
+                      ),
+                    )
                     .toList() ??
                 [];
             journalDto = CloudJournalEntryDto(
@@ -101,7 +106,9 @@ class SupabaseCloudPullClient implements CloudPullClient {
             payload: rowMap['payload_json'] is Map
                 ? Map<String, dynamic>.from(rowMap['payload_json'] as Map)
                 : {},
-            createdAt: DateTime.tryParse(rowMap['created_at']?.toString() ?? '') ?? DateTime.now(),
+            createdAt:
+                DateTime.tryParse(rowMap['created_at']?.toString() ?? '') ??
+                DateTime.now(),
             cursor: rowMap['created_at']?.toString() ?? '',
             journalEntry: journalDto,
           ),

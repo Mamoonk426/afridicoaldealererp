@@ -12,11 +12,7 @@ import 'deal_status.dart';
 /// - One customer per deal; multi-customer split is strictly prohibited.
 /// - In Draft state, zero ledger lines are posted.
 class DealAggregate {
-  const DealAggregate({
-    required this.deal,
-    this.purchase,
-    this.sale,
-  });
+  const DealAggregate({required this.deal, this.purchase, this.sale});
 
   final Deal deal;
   final DealPurchase? purchase;
@@ -48,7 +44,8 @@ class DealAggregate {
     // 3. Invariant: PendingSale deals must have a purchase
     if (deal.status == DealStatus.pendingSale && purchase == null) {
       throw const ValidationFailure(
-        message: 'A deal in pending_sale state must have an associated purchase.',
+        message:
+            'A deal in pending_sale state must have an associated purchase.',
       );
     }
   }

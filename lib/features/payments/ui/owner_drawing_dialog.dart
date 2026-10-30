@@ -21,10 +21,7 @@ import '../providers/payment_providers.dart';
 /// - Zero party ledger effect. Zero net profit reduction.
 /// - Insufficient funds strictly enforced on paying account.
 class OwnerDrawingDialog extends ConsumerStatefulWidget {
-  const OwnerDrawingDialog({
-    super.key,
-    this.preselectedAccountId,
-  });
+  const OwnerDrawingDialog({super.key, this.preselectedAccountId});
 
   final AccountId? preselectedAccountId;
 
@@ -36,9 +33,8 @@ class OwnerDrawingDialog extends ConsumerStatefulWidget {
     return showDialog<PaymentVoucher>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => OwnerDrawingDialog(
-        preselectedAccountId: preselectedAccountId,
-      ),
+      builder: (ctx) =>
+          OwnerDrawingDialog(preselectedAccountId: preselectedAccountId),
     );
   }
 
@@ -92,7 +88,10 @@ class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
 
     final amount = _parsedAmount;
     if (amount == null || !amount.isPositive) {
-      setState(() => _errorMessage = 'Please enter a valid withdrawal amount greater than zero.');
+      setState(
+        () => _errorMessage =
+            'Please enter a valid withdrawal amount greater than zero.',
+      );
       return;
     }
 
@@ -103,18 +102,22 @@ class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
         accountId: _selectedAccountId!,
         amount: amount,
         drawingDate: _drawingDate,
-        notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+        notes: _notesController.text.trim().isEmpty
+            ? null
+            : _notesController.text.trim(),
       );
 
-      final voucher = await ref.read(paymentServiceProvider).postOwnerDrawingVoucher(
-            draft: draft,
-          );
+      final voucher = await ref
+          .read(paymentServiceProvider)
+          .postOwnerDrawingVoucher(draft: draft);
 
       if (mounted) {
         Navigator.of(context).pop(voucher);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Owner drawing of ${amount.formatPkr()} recorded successfully.'),
+            content: Text(
+              'Owner drawing of ${amount.formatPkr()} recorded successfully.',
+            ),
             backgroundColor: ErpColors.success,
           ),
         );
@@ -142,7 +145,9 @@ class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
     final accountsAsync = ref.watch(ownedAccountsStreamProvider);
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ErpRadii.card)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ErpRadii.card),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: SingleChildScrollView(
@@ -162,7 +167,11 @@ class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
                         color: ErpColors.navy.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(LucideIcons.userMinus, color: ErpColors.navy, size: 22),
+                      child: const Icon(
+                        LucideIcons.userMinus,
+                        color: ErpColors.navy,
+                        size: 22,
+                      ),
                     ),
                     const SizedBox(width: 14),
                     const Expanded(
@@ -171,12 +180,19 @@ class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
                         children: [
                           Text(
                             'Owner Personal Drawing',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           SizedBox(height: 2),
                           Text(
                             'Dealer personal withdrawal. Reduces equity; never treated as operating expense.',
-                            style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: ErpColors.muted,
+                            ),
                           ),
                         ],
                       ),
@@ -204,7 +220,10 @@ class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
                       Expanded(
                         child: Text(
                           'FN-11 Invariant: Owner drawings debit Equity Contra and credit Bank/Cash. They do NOT alter P&L net profit or any trading party balance.',
-                          style: TextStyle(fontSize: 11, color: ErpColors.slate),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: ErpColors.slate,
+                          ),
                         ),
                       ),
                     ],
@@ -218,16 +237,26 @@ class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
                     decoration: BoxDecoration(
                       color: ErpColors.error.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(ErpRadii.control),
-                      border: Border.all(color: ErpColors.error.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: ErpColors.error.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(LucideIcons.alertCircle, color: ErpColors.error, size: 18),
+                        const Icon(
+                          LucideIcons.alertCircle,
+                          color: ErpColors.error,
+                          size: 18,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             _errorMessage!,
-                            style: const TextStyle(color: ErpColors.error, fontSize: 13, fontWeight: FontWeight.w500),
+                            style: const TextStyle(
+                              color: ErpColors.error,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],
@@ -237,10 +266,16 @@ class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
                 ],
 
                 accountsAsync.when(
-                  loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (err, _) => Text('Error loading accounts: $err', style: const TextStyle(color: ErpColors.error)),
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (err, _) => Text(
+                    'Error loading accounts: $err',
+                    style: const TextStyle(color: ErpColors.error),
+                  ),
                   data: (accounts) {
-                    final activeAccounts = accounts.where((a) => !a.isArchived).toList();
+                    final activeAccounts = accounts
+                        .where((a) => !a.isArchived)
+                        .toList();
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -277,20 +312,34 @@ class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton(
-                      onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       child: const Text('Cancel'),
                     ),
                     const SizedBox(width: 12),
                     ElevatedButton.icon(
                       onPressed: _isSubmitting ? null : _handleSubmit,
                       icon: _isSubmitting
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
                           : const Icon(LucideIcons.userMinus, size: 16),
-                      label: Text(_isSubmitting ? 'Recording...' : 'Record Drawing'),
+                      label: Text(
+                        _isSubmitting ? 'Recording...' : 'Record Drawing',
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ErpColors.navy,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
                       ),
                     ),
                   ],
@@ -315,7 +364,9 @@ class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
             prefixIcon: Icon(LucideIcons.wallet, size: 18),
           ),
           items: accounts.map((account) {
-            final typeLabel = account.type == OwnedAccountType.cash ? 'Cash' : 'Bank';
+            final typeLabel = account.type == OwnedAccountType.cash
+                ? 'Cash'
+                : 'Bank';
             return DropdownMenuItem(
               value: account.id,
               child: Text(
@@ -327,30 +378,49 @@ class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
           onChanged: (val) {
             setState(() => _selectedAccountId = val);
           },
-          validator: (val) => val == null ? 'Please select a paying account' : null,
+          validator: (val) =>
+              val == null ? 'Please select a paying account' : null,
         ),
         if (_selectedAccountId != null) ...[
           const SizedBox(height: 6),
           Consumer(
             builder: (context, ref, _) {
-              final balAsync = ref.watch(accountBalanceProvider(_selectedAccountId!));
+              final balAsync = ref.watch(
+                accountBalanceProvider(_selectedAccountId!),
+              );
               return balAsync.when(
-                loading: () => const Text('Checking balance...', style: TextStyle(fontSize: 12, color: ErpColors.muted)),
-                error: (e, _) => Text('Balance error: $e', style: const TextStyle(fontSize: 12, color: ErpColors.error)),
+                loading: () => const Text(
+                  'Checking balance...',
+                  style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                ),
+                error: (e, _) => Text(
+                  'Balance error: $e',
+                  style: const TextStyle(fontSize: 12, color: ErpColors.error),
+                ),
                 data: (bal) => Row(
                   children: [
                     Text(
                       'Available balance: ${bal.currentBalance.formatPkr()}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.navy),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ErpColors.navy,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     InkWell(
                       onTap: () {
-                        _amountController.text = bal.currentBalance.inRupees.toStringAsFixed(0);
+                        _amountController.text = bal.currentBalance.inRupees
+                            .toStringAsFixed(0);
                       },
                       child: const Text(
                         'Use Max',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ErpColors.amberDark, decoration: TextDecoration.underline),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: ErpColors.amberDark,
+                          decoration: TextDecoration.underline,
+                        ),
                       ),
                     ),
                   ],
@@ -375,7 +445,9 @@ class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
       validator: (val) {
         if (val == null || val.trim().isEmpty) return 'Please enter an amount';
         final parsed = double.tryParse(val.trim().replaceAll(',', ''));
-        if (parsed == null || parsed <= 0) return 'Please enter a valid amount greater than zero';
+        if (parsed == null || parsed <= 0) {
+          return 'Please enter a valid amount greater than zero';
+        }
         return null;
       },
     );
@@ -399,7 +471,10 @@ class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
           labelText: 'Withdrawal Effective Date *',
           prefixIcon: Icon(LucideIcons.calendar, size: 18),
         ),
-        child: Text(_drawingDate.toIsoDate(), style: const TextStyle(fontSize: 14)),
+        child: Text(
+          _drawingDate.toIsoDate(),
+          style: const TextStyle(fontSize: 14),
+        ),
       ),
     );
   }

@@ -10,7 +10,8 @@ import 'package:afridicoaldealererp/features/parties/providers/party_providers.d
 import 'package:afridicoaldealererp/features/reports/providers/party_ledger_report_providers.dart';
 import 'package:afridicoaldealererp/features/reports/ui/party_ledger_report_screen.dart';
 
-class FakePartyLedgerReportService extends Fake implements PartyLedgerReportService {
+class FakePartyLedgerReportService extends Fake
+    implements PartyLedgerReportService {
   @override
   String generateDetailedCsvReport(
     PartyDetailedLedgerStatement statement, {
@@ -138,7 +139,9 @@ void main() {
   Widget createWidget({PartyId? initialPartyId}) {
     return ProviderScope(
       overrides: [
-        partyLedgerReportServiceProvider.overrideWithValue(FakePartyLedgerReportService()),
+        partyLedgerReportServiceProvider.overrideWithValue(
+          FakePartyLedgerReportService(),
+        ),
         partiesStreamProvider.overrideWith(
           (ref) => Stream.value([customerParty, supplierParty]),
         ),
@@ -155,73 +158,86 @@ void main() {
       child: MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(
-          body: PartyLedgerReportScreen(
-            initialPartyId: initialPartyId,
-          ),
+          body: PartyLedgerReportScreen(initialPartyId: initialPartyId),
         ),
       ),
     );
   }
 
   group('PartyLedgerReportScreen Widget Tests (CT-072)', () {
-    testWidgets('renders all parties directory view with KPI cards and directory table', (tester) async {
-      tester.view.physicalSize = const Size(1440, 1000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders all parties directory view with KPI cards and directory table',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 1000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      // Title & Guidance
-      expect(find.text('Unified Party Ledger (CT-072)'), findsOneWidget);
-      expect(find.textContaining('Positive (+) = Receivable from Party'), findsOneWidget);
+        // Title & Guidance
+        expect(find.text('Unified Party Ledger (CT-072)'), findsOneWidget);
+        expect(
+          find.textContaining('Positive (+) = Receivable from Party'),
+          findsOneWidget,
+        );
 
-      // KPI summary cards
-      expect(find.text('TOTAL PARTIES'), findsOneWidget);
-      expect(find.text('TOTAL RECEIVABLES'), findsOneWidget);
-      expect(find.text('TOTAL PAYABLES'), findsOneWidget);
-      expect(find.text('NET DEALERSHIP POSITION'), findsOneWidget);
+        // KPI summary cards
+        expect(find.text('TOTAL PARTIES'), findsOneWidget);
+        expect(find.text('TOTAL RECEIVABLES'), findsOneWidget);
+        expect(find.text('TOTAL PAYABLES'), findsOneWidget);
+        expect(find.text('NET DEALERSHIP POSITION'), findsOneWidget);
 
-      // Directory table rows
-      expect(find.text('Fauji Cement Plant'), findsOneWidget);
-      expect(find.text('Quetta Mining Co'), findsOneWidget);
-      expect(find.text('Receivable'), findsOneWidget);
-      expect(find.text('Payable'), findsOneWidget);
-    });
+        // Directory table rows
+        expect(find.text('Fauji Cement Plant'), findsOneWidget);
+        expect(find.text('Quetta Mining Co'), findsOneWidget);
+        expect(find.text('Receivable'), findsOneWidget);
+        expect(find.text('Payable'), findsOneWidget);
+      },
+    );
 
-    testWidgets('selecting a party switches to detailed running statement view', (tester) async {
-      tester.view.physicalSize = const Size(1600, 1000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'selecting a party switches to detailed running statement view',
+      (tester) async {
+        tester.view.physicalSize = const Size(1600, 1000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      // Tap on "Statement" button for Fauji Cement Plant
-      final statementButtons = find.text('Statement');
-      expect(statementButtons, findsNWidgets(2));
-      await tester.ensureVisible(statementButtons.first);
-      await tester.pumpAndSettle();
-      await tester.tap(statementButtons.first);
-      await tester.pumpAndSettle();
+        // Tap on "Statement" button for Fauji Cement Plant
+        final statementButtons = find.text('Statement');
+        expect(statementButtons, findsNWidgets(2));
+        await tester.ensureVisible(statementButtons.first);
+        await tester.pumpAndSettle();
+        await tester.tap(statementButtons.first);
+        await tester.pumpAndSettle();
 
-      // Statement view verification
-      expect(find.text('Party Statement (CT-072)'), findsOneWidget);
-      expect(find.text('Fauji Cement Plant'), findsWidgets);
-      expect(find.text('Opening Balance (Prior to period window)'), findsOneWidget);
-      expect(find.text('Coal Sale D-002'), findsOneWidget);
-      expect(find.text('Unreferenced Party On-Account Payment'), findsOneWidget);
+        // Statement view verification
+        expect(find.text('Party Statement (CT-072)'), findsOneWidget);
+        expect(find.text('Fauji Cement Plant'), findsWidgets);
+        expect(
+          find.text('Opening Balance (Prior to period window)'),
+          findsOneWidget,
+        );
+        expect(find.text('Coal Sale D-002'), findsOneWidget);
+        expect(
+          find.text('Unreferenced Party On-Account Payment'),
+          findsOneWidget,
+        );
 
-      // Verify "Receive Payment" action button appears for customer
-      expect(find.text('Receive Payment'), findsOneWidget);
+        // Verify "Receive Payment" action button appears for customer
+        expect(find.text('Receive Payment'), findsOneWidget);
 
-      // Tap "All Parties Directory" back button
-      await tester.tap(find.text('All Parties Directory'));
-      await tester.pumpAndSettle();
+        // Tap "All Parties Directory" back button
+        await tester.tap(find.text('All Parties Directory'));
+        await tester.pumpAndSettle();
 
-      // Returns to directory
-      expect(find.text('Unified Party Ledger (CT-072)'), findsOneWidget);
-    });
+        // Returns to directory
+        expect(find.text('Unified Party Ledger (CT-072)'), findsOneWidget);
+      },
+    );
 
     testWidgets('export CSV shows confirmation snackbar', (tester) async {
       tester.view.physicalSize = const Size(1440, 1000);
@@ -238,7 +254,10 @@ void main() {
       await tester.pump();
 
       // Check snackbar
-      expect(find.textContaining('Exported directory of 2 party balances to CSV'), findsOneWidget);
+      expect(
+        find.textContaining('Exported directory of 2 party balances to CSV'),
+        findsOneWidget,
+      );
     });
   });
 }

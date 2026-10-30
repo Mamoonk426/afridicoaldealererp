@@ -129,7 +129,8 @@ class PartyLedgerStatement {
           listEquals(entries, other.entries);
 
   @override
-  int get hashCode => Object.hash(partyId, closingSignedBalance, Object.hashAll(entries));
+  int get hashCode =>
+      Object.hash(partyId, closingSignedBalance, Object.hashAll(entries));
 
   @override
   String toString() =>
@@ -147,7 +148,8 @@ class AccountBalanceProjection {
   final AccountId accountId;
   final PkrAmount currentBalance;
 
-  bool get hasAvailableFunds => !currentBalance.isNegative && !currentBalance.isZero;
+  bool get hasAvailableFunds =>
+      !currentBalance.isNegative && !currentBalance.isZero;
 
   @override
   bool operator ==(Object other) =>
@@ -264,7 +266,12 @@ class AccountStatement {
           listEquals(entries, other.entries);
 
   @override
-  int get hashCode => Object.hash(accountId, openingBalance, closingBalance, Object.hashAll(entries));
+  int get hashCode => Object.hash(
+    accountId,
+    openingBalance,
+    closingBalance,
+    Object.hashAll(entries),
+  );
 
   @override
   String toString() =>
@@ -340,10 +347,9 @@ class DealPaymentStatusProjection {
   final PkrAmount totalPaid;
   final DealPaymentStatus status;
 
-  PkrAmount get remainingBalance =>
-      billableTotal.subtract(totalPaid).isNegative
-          ? const PkrAmount.zero()
-          : billableTotal.subtract(totalPaid);
+  PkrAmount get remainingBalance => billableTotal.subtract(totalPaid).isNegative
+      ? const PkrAmount.zero()
+      : billableTotal.subtract(totalPaid);
 
   @override
   bool operator ==(Object other) =>
@@ -389,8 +395,8 @@ class DealSettlementProjection {
 
   PkrAmount get supplierRemainingBalance =>
       purchasePayable.subtract(supplierPaidAmount).isNegative
-          ? const PkrAmount.zero()
-          : purchasePayable.subtract(supplierPaidAmount);
+      ? const PkrAmount.zero()
+      : purchasePayable.subtract(supplierPaidAmount);
 
   // Customer Leg (Sale)
   final PkrAmount saleReceivable;
@@ -399,8 +405,8 @@ class DealSettlementProjection {
 
   PkrAmount get customerRemainingBalance =>
       saleReceivable.subtract(customerCollectedAmount).isNegative
-          ? const PkrAmount.zero()
-          : saleReceivable.subtract(customerCollectedAmount);
+      ? const PkrAmount.zero()
+      : saleReceivable.subtract(customerCollectedAmount);
 
   @override
   bool operator ==(Object other) =>
@@ -416,14 +422,14 @@ class DealSettlementProjection {
 
   @override
   int get hashCode => Object.hash(
-        dealId,
-        purchasePayable,
-        supplierPaidAmount,
-        supplierPaymentStatus,
-        saleReceivable,
-        customerCollectedAmount,
-        customerCollectionStatus,
-      );
+    dealId,
+    purchasePayable,
+    supplierPaidAmount,
+    supplierPaymentStatus,
+    saleReceivable,
+    customerCollectedAmount,
+    customerCollectionStatus,
+  );
 
   @override
   String toString() =>
@@ -526,7 +532,8 @@ class DealProfitabilityProjection {
           grossProfit == other.grossProfit;
 
   @override
-  int get hashCode => Object.hash(dealId, status, totalLandedCogs, revenue, grossProfit);
+  int get hashCode =>
+      Object.hash(dealId, status, totalLandedCogs, revenue, grossProfit);
 
   @override
   String toString() =>
@@ -626,15 +633,15 @@ class BusinessProfitAndLossProjection {
 
   @override
   int get hashCode => Object.hash(
-        fromDate,
-        toDate,
-        totalRevenue,
-        totalCogs,
-        grossProfit,
-        generalOperatingExpenses,
-        netOperatingProfit,
-        ownerDrawings,
-      );
+    fromDate,
+    toDate,
+    totalRevenue,
+    totalCogs,
+    grossProfit,
+    generalOperatingExpenses,
+    netOperatingProfit,
+    ownerDrawings,
+  );
 
   @override
   String toString() =>

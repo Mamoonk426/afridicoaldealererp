@@ -32,6 +32,6 @@ final allWeighmentsProvider = StreamProvider<List<WeighmentRecord>>((ref) {
 /// Stream provider for weighments linked to a specific deal.
 final weighmentsForDealProvider =
     StreamProvider.family<List<WeighmentRecord>, DealId>((ref, dealId) {
-  final service = ref.watch(weighbridgeServiceProvider);
-  return service.watchWeighmentsForDeal(dealId);
-});
+      final service = ref.watch(weighbridgeServiceProvider);
+      return service.watchWeighmentsForDeal(dealId);
+    });

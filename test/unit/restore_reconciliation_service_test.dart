@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:drift/drift.dart' as drift show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,7 +58,9 @@ void main() {
       );
 
       // Seed Dealer Profile
-      await db.into(db.dealerProfiles).insert(
+      await db
+          .into(db.dealerProfiles)
+          .insert(
             DealerProfilesCompanion.insert(
               id: testDealerId,
               businessName: 'Afridi Coal Traders',
@@ -67,7 +70,9 @@ void main() {
           );
 
       // Seed Initial Device
-      await db.into(db.devices).insert(
+      await db
+          .into(db.devices)
+          .insert(
             DevicesCompanion.insert(
               id: '33333333-3333-4333-8333-333333333333',
               deviceUuid: '22222222-2222-4222-8222-222222222222',
@@ -88,13 +93,17 @@ void main() {
     }) {
       final exportTime = exportedAt ?? DateTime.utc(2026, 1, 10, 12, 0, 0);
 
-      final journalEntries = operationIds.map((opId) => {
-            'id': 'je_$opId',
-            'operationId': opId,
-            'accountingDate': '2026-01-10',
-            'memo': 'Test entry $opId',
-            'createdAt': exportTime.toIso8601String(),
-          }).toList();
+      final journalEntries = operationIds
+          .map(
+            (opId) => {
+              'id': 'je_$opId',
+              'operationId': opId,
+              'accountingDate': '2026-01-10',
+              'memo': 'Test entry $opId',
+              'createdAt': exportTime.toIso8601String(),
+            },
+          )
+          .toList();
 
       final journalLines = <Map<String, dynamic>>[];
       for (final je in journalEntries) {
@@ -176,20 +185,27 @@ void main() {
 
     test('capturePreRestoreState captures pending outbox events, watermarks, and max device sequence', () async {
       // 1. Insert pending and failed outbox operations
-      await db.into(db.syncOutbox).insert(
+      await db
+          .into(db.syncOutbox)
+          .insert(
             SyncOutboxCompanion.insert(
               id: 'outbox_1',
               operationId: 'op_unpushed_1',
               aggregateType: 'PAYMENT_VOUCHER',
               aggregateId: 'pv_1',
               eventType: 'PAYMENT_MADE',
-              payloadJson: jsonEncode({'party_id': 'party_quetta_1', 'amount_paisa': 100000}),
+              payloadJson: jsonEncode({
+                'party_id': 'party_quetta_1',
+                'amount_paisa': 100000,
+              }),
               status: const drift.Value('pending'),
               createdAt: DateTime.utc(2026, 1, 15, 10, 0),
             ),
           );
 
-      await db.into(db.syncOutbox).insert(
+      await db
+          .into(db.syncOutbox)
+          .insert(
             SyncOutboxCompanion.insert(
               id: 'outbox_2',
               operationId: 'op_unpushed_2',
@@ -203,7 +219,9 @@ void main() {
           );
 
       // Already synced outbox event should NOT be captured as unpushed
-      await db.into(db.syncOutbox).insert(
+      await db
+          .into(db.syncOutbox)
+          .insert(
             SyncOutboxCompanion.insert(
               id: 'outbox_synced',
               operationId: 'op_already_synced',
@@ -217,7 +235,9 @@ void main() {
           );
 
       // 2. Set pull watermark
-      await db.into(db.syncWatermarks).insert(
+      await db
+          .into(db.syncWatermarks)
+          .insert(
             SyncWatermarksCompanion.insert(
               streamName: 'cloud_pull',
               lastCursor: const drift.Value('cursor-050'),
@@ -230,7 +250,10 @@ void main() {
       final preState = await reconService.capturePreRestoreState();
 
       expect(preState.unpushedOutboxEvents.length, equals(2));
-      expect(preState.unpushedOutboxEvents.map((e) => e.operationId), containsAll(['op_unpushed_1', 'op_unpushed_2']));
+      expect(
+        preState.unpushedOutboxEvents.map((e) => e.operationId),
+        containsAll(['op_unpushed_1', 'op_unpushed_2']),
+      );
       expect(preState.currentPullWatermark, isNotNull);
       expect(preState.currentPullWatermark!.lastCursor, equals('cursor-050'));
       expect(preState.maxDeviceSequences['DSK1'], equals(10));
@@ -242,7 +265,9 @@ void main() {
       final preState = PreRestoreSyncState(
         unpushedOutboxEvents: const [],
         currentPullWatermark: null,
-        maxDeviceSequences: {'DSK1': 14}, // High-water mark on active device is 14
+        maxDeviceSequences: {
+          'DSK1': 14,
+        }, // High-water mark on active device is 14
         capturedAt: DateTime.utc(2026, 1, 15),
       );
 
@@ -261,9 +286,9 @@ void main() {
       expect(dedupOpIds, contains('op_hist_2'));
 
       // 2. Verify cloud_pull watermark was reset to allow subsequent cloud pull
-      final pullWatermark = await (db.select(db.syncWatermarks)
-            ..where((t) => t.streamName.equals('cloud_pull')))
-          .getSingle();
+      final pullWatermark = await (db.select(
+        db.syncWatermarks,
+      )..where((t) => t.streamName.equals('cloud_pull'))).getSingle();
       expect(pullWatermark.lastCursor, isNull);
 
       // 3. Verify nextDealSeq on device did not regress to backup's older value (5), but remained >= 14
@@ -273,7 +298,9 @@ void main() {
 
     test('reconcileUnpushedOperations preserves unpushed changes: re-enqueues valid, flags broken references as conflicts', () async {
       // 1. Seed Restored Master Data
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: 'party_quetta_1',
               dealerId: testDealerId,
@@ -284,7 +311,9 @@ void main() {
             ),
           );
 
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: 'bank_meezan_1',
               dealerId: testDealerId,
@@ -294,7 +323,9 @@ void main() {
             ),
           );
 
-      await db.into(db.deals).insert(
+      await db
+          .into(db.deals)
+          .insert(
             DealsCompanion.insert(
               id: 'deal_1',
               dealerId: testDealerId,
@@ -453,13 +484,22 @@ void main() {
 
       // Verify missing local financial effects were restored into SQLite (CT-088)
       final restoredVouchers = await db.select(db.paymentVouchers).get();
-      expect(restoredVouchers.any((v) => v.operationId == 'op_compatible'), isTrue);
+      expect(
+        restoredVouchers.any((v) => v.operationId == 'op_compatible'),
+        isTrue,
+      );
 
       final restoredJournals = await db.select(db.journalEntries).get();
-      expect(restoredJournals.any((j) => j.operationId == 'op_compatible'), isTrue);
+      expect(
+        restoredJournals.any((j) => j.operationId == 'op_compatible'),
+        isTrue,
+      );
 
       final restoredLines = await db.select(db.journalLines).get();
-      expect(restoredLines.any((l) => l.entryId == 'journal_compatible_1'), isTrue);
+      expect(
+        restoredLines.any((l) => l.entryId == 'journal_compatible_1'),
+        isTrue,
+      );
 
       // Verify broken operation was preserved in sync_conflicts (zero silent loss)
       final conflicts = await db.select(db.syncConflicts).get();
@@ -477,7 +517,9 @@ void main() {
       // -----------------------------------------------------------------------
       // Setup: Master Data
       // -----------------------------------------------------------------------
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierPartyId,
               dealerId: testDealerId,
@@ -489,7 +531,9 @@ void main() {
             ),
           );
 
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: bankAccountId,
               dealerId: testDealerId,
@@ -509,7 +553,9 @@ void main() {
       );
 
       // Hydrate DB with package T1
-      await db.into(db.journalEntries).insert(
+      await db
+          .into(db.journalEntries)
+          .insert(
             JournalEntriesCompanion.insert(
               id: 'je_t1',
               operationId: 'op_t1_purchase',
@@ -519,24 +565,32 @@ void main() {
             ),
           );
 
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'jl_t1_dr',
               entryId: 'je_t1',
               accountType: 'asset',
-              debitPaisa: const drift.Value(100000000), // Rs. 1,000,000 Inventory
+              debitPaisa: const drift.Value(
+                100000000,
+              ), // Rs. 1,000,000 Inventory
               creditPaisa: const drift.Value(0),
             ),
           );
 
-      await db.into(db.journalLines).insert(
+      await db
+          .into(db.journalLines)
+          .insert(
             JournalLinesCompanion.insert(
               id: 'jl_t1_cr',
               entryId: 'je_t1',
               partyId: const drift.Value(supplierPartyId),
               accountType: 'liability',
               debitPaisa: const drift.Value(0),
-              creditPaisa: const drift.Value(100000000), // Rs. 1,000,000 Supplier Payable
+              creditPaisa: const drift.Value(
+                100000000,
+              ), // Rs. 1,000,000 Supplier Payable
             ),
           );
 
@@ -686,15 +740,24 @@ void main() {
         db: db,
         pullClient: mockCloud,
         projectionsService: projections,
-        connectivityService: ControllableNetworkConnectivityService(initialOnline: true),
+        connectivityService: ControllableNetworkConnectivityService(
+          initialOnline: true,
+        ),
       );
 
       // Prior to pull: Supplier payable is Rs. 1,000,000 (signed balance -Rs. 1,000,000)
-      final prePullBal = await projections.getPartyBalance(PartyId(supplierPartyId));
-      expect(prePullBal.signedNetBalance, equals(PkrAmount.fromRupees(-1000000)));
+      final prePullBal = await projections.getPartyBalance(
+        PartyId(supplierPartyId),
+      );
+      expect(
+        prePullBal.signedNetBalance,
+        equals(PkrAmount.fromRupees(-1000000)),
+      );
 
       // Execute pull and replay
-      final pullResult = await pullService.pullAndReplay(dealerId: testDealerId);
+      final pullResult = await pullService.pullAndReplay(
+        dealerId: testDealerId,
+      );
 
       // CRITICAL ASSERTIONS:
       // 1. Total events pulled: 3
@@ -710,20 +773,32 @@ void main() {
       // Initial payable: 1,000,000
       // Newer payments applied: 400,000 + 200,000 = 600,000
       // Net remaining payable: 1,000,000 - 600,000 = 400,000 (signed balance -Rs. 400,000)
-      final postPullBal = await projections.getPartyBalance(PartyId(supplierPartyId));
-      expect(postPullBal.signedNetBalance, equals(PkrAmount.fromRupees(-400000)));
+      final postPullBal = await projections.getPartyBalance(
+        PartyId(supplierPartyId),
+      );
+      expect(
+        postPullBal.signedNetBalance,
+        equals(PkrAmount.fromRupees(-400000)),
+      );
 
       // 6. Bank outflow recorded from newer remote events (-Rs. 600,000)
-      final bankBal = await projections.getAccountBalance(AccountId(bankAccountId));
+      final bankBal = await projections.getAccountBalance(
+        AccountId(bankAccountId),
+      );
       expect(bankBal.currentBalance, equals(PkrAmount.fromRupees(-600000)));
 
       // 7. Double-entry ledger remains 100% balanced across entire restored + replayed history
-      final glCheck = await db.customSelect(
-        'SELECT COALESCE(SUM(debit_paisa), 0) AS total_debits, '
-        '       COALESCE(SUM(credit_paisa), 0) AS total_credits '
-        'FROM journal_lines;',
-      ).getSingle();
-      expect(glCheck.read<int>('total_debits'), equals(glCheck.read<int>('total_credits')));
+      final glCheck = await db
+          .customSelect(
+            'SELECT COALESCE(SUM(debit_paisa), 0) AS total_debits, '
+            '       COALESCE(SUM(credit_paisa), 0) AS total_credits '
+            'FROM journal_lines;',
+          )
+          .getSingle();
+      expect(
+        glCheck.read<int>('total_debits'),
+        equals(glCheck.read<int>('total_credits')),
+      );
     });
   });
 }

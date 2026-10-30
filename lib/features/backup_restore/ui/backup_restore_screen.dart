@@ -25,7 +25,8 @@ class BackupRestoreScreen extends ConsumerStatefulWidget {
   const BackupRestoreScreen({super.key});
 
   @override
-  ConsumerState<BackupRestoreScreen> createState() => _BackupRestoreScreenState();
+  ConsumerState<BackupRestoreScreen> createState() =>
+      _BackupRestoreScreenState();
 }
 
 class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
@@ -44,9 +45,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     final validationResult = ref.watch(backupValidationStateProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Backup & Recovery (Screen 29)'),
-      ),
+      appBar: AppBar(title: const Text('Backup & Recovery (Screen 29)')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(ErpSpacing.page),
         child: Column(
@@ -95,7 +94,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     );
   }
 
-  Widget _buildExportCard(BuildContext context, AsyncValue<BackupPackage?> exportState) {
+  Widget _buildExportCard(
+    BuildContext context,
+    AsyncValue<BackupPackage?> exportState,
+  ) {
     final package = exportState.valueOrNull;
     final isGenerating = exportState.isLoading;
 
@@ -110,7 +112,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               children: [
                 const Row(
                   children: [
-                    Icon(LucideIcons.hardDriveDownload, color: ErpColors.navy, size: 22),
+                    Icon(
+                      LucideIcons.hardDriveDownload,
+                      color: ErpColors.navy,
+                      size: 22,
+                    ),
                     SizedBox(width: 10),
                     Text(
                       'Local Data Export (CT-084)',
@@ -130,16 +136,25 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                           final pkg = await ref
                               .read(backupExportStateProvider.notifier)
                               .triggerExport();
-                          _jsonInputController.text = pkg.toFormattedJson(pretty: true);
+                          _jsonInputController.text = pkg.toFormattedJson(
+                            pretty: true,
+                          );
                         },
                   icon: isGenerating
                       ? const SizedBox(
                           width: 14,
                           height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Icon(LucideIcons.save, size: 16),
-                  label: Text(isGenerating ? 'Generating Snapshot...' : 'Create Backup Snapshot'),
+                  label: Text(
+                    isGenerating
+                        ? 'Generating Snapshot...'
+                        : 'Create Backup Snapshot',
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: ErpColors.navy,
                     foregroundColor: Colors.white,
@@ -164,12 +179,19 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(LucideIcons.circleAlert, color: ErpColors.error, size: 20),
+                    const Icon(
+                      LucideIcons.circleAlert,
+                      color: ErpColors.error,
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Failed to create backup: ${exportState.error}',
-                        style: const TextStyle(color: ErpColors.error, fontSize: 13),
+                        style: const TextStyle(
+                          color: ErpColors.error,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   ],
@@ -205,11 +227,18 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             children: [
               Row(
                 children: [
-                  const Icon(LucideIcons.circleCheck, color: ErpColors.success, size: 20),
+                  const Icon(
+                    LucideIcons.circleCheck,
+                    color: ErpColors.success,
+                    size: 20,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     'Export Complete: ${manifest.exportId.substring(0, 8)}...',
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
                   ),
                 ],
               ),
@@ -218,9 +247,15 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                   OutlinedButton.icon(
                     key: const ValueKey('copy_json_button'),
                     onPressed: () {
-                      Clipboard.setData(ClipboardData(text: package.toFormattedJson(pretty: true)));
+                      Clipboard.setData(
+                        ClipboardData(
+                          text: package.toFormattedJson(pretty: true),
+                        ),
+                      );
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Backup JSON copied to clipboard.')),
+                        const SnackBar(
+                          content: Text('Backup JSON copied to clipboard.'),
+                        ),
                       );
                     },
                     icon: const Icon(LucideIcons.copy, size: 14),
@@ -232,7 +267,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                     onPressed: () {
                       ref
                           .read(backupValidationStateProvider.notifier)
-                          .validatePackage(package, enforceCurrentDealer: _enforceCurrentDealer);
+                          .validatePackage(
+                            package,
+                            enforceCurrentDealer: _enforceCurrentDealer,
+                          );
                     },
                     icon: const Icon(LucideIcons.shieldCheck, size: 14),
                     label: const Text('Validate Snapshot'),
@@ -254,10 +292,19 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             children: [
               _buildInfoItem('Dealer', manifest.dealerBusinessName),
               _buildInfoItem('Dealer UUID', manifest.dealerId),
-              _buildInfoItem('Device', '${manifest.devicePrefix} (${manifest.deviceId.substring(0, 8)}...)'),
+              _buildInfoItem(
+                'Device',
+                '${manifest.devicePrefix} (${manifest.deviceId.substring(0, 8)}...)',
+              ),
               _buildInfoItem('Schema Version', 'v${manifest.schemaVersion}'),
-              _buildInfoItem('Timestamp', manifest.exportedAt.toLocal().toString().split('.').first),
-              _buildInfoItem('Total Records', '${manifest.totalRecords} across ${manifest.entityCounts.length} tables'),
+              _buildInfoItem(
+                'Timestamp',
+                manifest.exportedAt.toLocal().toString().split('.').first,
+              ),
+              _buildInfoItem(
+                'Total Records',
+                '${manifest.totalRecords} across ${manifest.entityCounts.length} tables',
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -276,7 +323,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 const SizedBox(width: 6),
                 Text(
                   'Payload SHA-256: ${manifest.payloadChecksumSha256}',
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 11, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -286,9 +337,13 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           Row(
             children: [
               Icon(
-                journalTotals.isBalanced ? LucideIcons.badgeCheck : LucideIcons.triangleAlert,
+                journalTotals.isBalanced
+                    ? LucideIcons.badgeCheck
+                    : LucideIcons.triangleAlert,
                 size: 16,
-                color: journalTotals.isBalanced ? ErpColors.success : ErpColors.error,
+                color: journalTotals.isBalanced
+                    ? ErpColors.success
+                    : ErpColors.error,
               ),
               const SizedBox(width: 6),
               Text(
@@ -298,7 +353,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: journalTotals.isBalanced ? ErpColors.success : ErpColors.error,
+                  color: journalTotals.isBalanced
+                      ? ErpColors.success
+                      : ErpColors.error,
                 ),
               ),
             ],
@@ -314,7 +371,8 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     final isUploading = uploadState.isLoading;
     final uploadResult = uploadState.valueOrNull;
 
-    final status = connectionAsync.valueOrNull ?? GoogleDriveConnectionStatus.disconnected;
+    final status =
+        connectionAsync.valueOrNull ?? GoogleDriveConnectionStatus.disconnected;
     final isConnected = status == GoogleDriveConnectionStatus.connected;
 
     return Card(
@@ -380,10 +438,17 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                         ? const SizedBox(
                             width: 14,
                             height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
                         : const Icon(LucideIcons.uploadCloud, size: 16),
-                    label: Text(isUploading ? 'Encrypting & Uploading...' : 'Upload Encrypted Backup'),
+                    label: Text(
+                      isUploading
+                          ? 'Encrypting & Uploading...'
+                          : 'Upload Encrypted Backup',
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: ErpColors.navy,
                       foregroundColor: Colors.white,
@@ -395,7 +460,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                         ? null
                         : () async {
                             await ref
-                                .read(googleDriveConnectionStateProvider.notifier)
+                                .read(
+                                  googleDriveConnectionStateProvider.notifier,
+                                )
                                 .disconnect();
                           },
                     icon: const Icon(LucideIcons.unlink, size: 14),
@@ -464,14 +531,21 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           const SizedBox(width: 6),
           Text(
             label,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildUploadResultBanner(BuildContext context, GoogleDriveUploadResult result) {
+  Widget _buildUploadResultBanner(
+    BuildContext context,
+    GoogleDriveUploadResult result,
+  ) {
     final isSuccess = result.isSuccess;
     final color = isSuccess ? ErpColors.success : const Color(0xFFD97706);
 
@@ -487,14 +561,22 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         children: [
           Row(
             children: [
-              Icon(isSuccess ? LucideIcons.circleCheck : LucideIcons.triangleAlert, size: 18, color: color),
+              Icon(
+                isSuccess ? LucideIcons.circleCheck : LucideIcons.triangleAlert,
+                size: 18,
+                color: color,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   isSuccess
                       ? 'Backup Encrypted & Uploaded Successfully (CT-085)'
                       : 'Cloud Upload Failed — Local Backup Safely Preserved',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: color, fontSize: 14),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                    fontSize: 14,
+                  ),
                 ),
               ),
             ],
@@ -514,12 +596,20 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             const SizedBox(height: 4),
             Row(
               children: [
-                const Icon(LucideIcons.hardDrive, size: 13, color: ErpColors.muted),
+                const Icon(
+                  LucideIcons.hardDrive,
+                  size: 13,
+                  color: ErpColors.muted,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     'Local Preserved Copy: ${result.localBackupPreservedPath}',
-                    style: const TextStyle(fontSize: 11, color: ErpColors.muted, fontFamily: 'monospace'),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: ErpColors.muted,
+                      fontFamily: 'monospace',
+                    ),
                   ),
                 ),
               ],
@@ -544,19 +634,29 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             SizedBox(width: 6),
             Text(
               'Cloud Backups in Google Drive',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: ErpColors.charcoal),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+                color: ErpColors.charcoal,
+              ),
             ),
           ],
         ),
         const SizedBox(height: 8),
         listAsync.when(
           loading: () => const LinearProgressIndicator(),
-          error: (err, _) => Text('Error loading cloud backups: $err', style: const TextStyle(color: ErpColors.error, fontSize: 12)),
+          error: (err, _) => Text(
+            'Error loading cloud backups: $err',
+            style: const TextStyle(color: ErpColors.error, fontSize: 12),
+          ),
           data: (files) {
             if (files.isEmpty) {
               return const Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('No backup files found in authorized Google Drive location.', style: TextStyle(color: ErpColors.muted, fontSize: 12)),
+                child: Text(
+                  'No backup files found in authorized Google Drive location.',
+                  style: TextStyle(color: ErpColors.muted, fontSize: 12),
+                ),
               );
             }
 
@@ -570,7 +670,13 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                     color: file.isEncrypted ? ErpColors.navy : ErpColors.slate,
                     size: 18,
                   ),
-                  title: Text(file.fileName, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  title: Text(
+                    file.fileName,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
                   subtitle: Text(
                     'Size: ${(file.sizeBytes / 1024).toStringAsFixed(1)} KB • Modified: ${file.modifiedAt.toLocal().toString().split('.').first}',
                     style: const TextStyle(fontSize: 11),
@@ -581,17 +687,28 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                         final pkg = await ref
                             .read(googleDriveBackupServiceProvider)
                             .downloadAndDecryptBackup(file.fileId);
-                        _jsonInputController.text = pkg.toFormattedJson(pretty: true);
-                        ref.read(backupValidationStateProvider.notifier).validatePackage(pkg);
+                        _jsonInputController.text = pkg.toFormattedJson(
+                          pretty: true,
+                        );
+                        ref
+                            .read(backupValidationStateProvider.notifier)
+                            .validatePackage(pkg);
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Loaded ${file.fileName} into validation inspector.')),
+                            SnackBar(
+                              content: Text(
+                                'Loaded ${file.fileName} into validation inspector.',
+                              ),
+                            ),
                           );
                         }
                       } catch (e) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Failed to load backup: $e'), backgroundColor: ErpColors.error),
+                            SnackBar(
+                              content: Text('Failed to load backup: $e'),
+                              backgroundColor: ErpColors.error,
+                            ),
                           );
                         }
                       }
@@ -609,7 +726,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
   }
 
   void _showConnectGoogleDriveDialog(BuildContext context) {
-    final folderController = TextEditingController(text: '/GoogleDrive/AfridiCoalBackups');
+    final folderController = TextEditingController(
+      text: '/GoogleDrive/AfridiCoalBackups',
+    );
 
     showDialog<void>(
       context: context,
@@ -666,7 +785,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     );
   }
 
-  Widget _buildValidationCard(BuildContext context, BackupValidationResult? result) {
+  Widget _buildValidationCard(
+    BuildContext context,
+    BackupValidationResult? result,
+  ) {
     final restoreState = ref.watch(restoreExecutionStateProvider);
 
     return Card(
@@ -677,7 +799,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           children: [
             Row(
               children: [
-                const Icon(LucideIcons.shieldAlert, color: ErpColors.navy, size: 22),
+                const Icon(
+                  LucideIcons.shieldAlert,
+                  color: ErpColors.navy,
+                  size: 22,
+                ),
                 const SizedBox(width: 10),
                 const Text(
                   'Backup Validation & Inspection (CT-084 / CT-087)',
@@ -691,7 +817,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Enforce Dealer Match:', style: TextStyle(fontSize: 12, color: ErpColors.muted)),
+                    const Text(
+                      'Enforce Dealer Match:',
+                      style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                    ),
                     Switch(
                       value: _enforceCurrentDealer,
                       onChanged: (val) {
@@ -715,7 +844,8 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               maxLines: 5,
               style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
               decoration: const InputDecoration(
-                hintText: 'Paste backup JSON string here for dry-run inspection...',
+                hintText:
+                    'Paste backup JSON string here for dry-run inspection...',
                 border: OutlineInputBorder(),
               ),
             ),
@@ -728,7 +858,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                     final raw = _jsonInputController.text.trim();
                     ref
                         .read(backupValidationStateProvider.notifier)
-                        .validateRawJson(raw, enforceCurrentDealer: _enforceCurrentDealer);
+                        .validateRawJson(
+                          raw,
+                          enforceCurrentDealer: _enforceCurrentDealer,
+                        );
                   },
                   icon: const Icon(LucideIcons.shieldCheck, size: 16),
                   label: const Text('Run Validation'),
@@ -761,7 +894,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     );
   }
 
-  Widget _buildValidationResultSection(BuildContext context, BackupValidationResult result) {
+  Widget _buildValidationResultSection(
+    BuildContext context,
+    BackupValidationResult result,
+  ) {
     final isValid = result.isValid;
     final color = isValid ? ErpColors.success : ErpColors.error;
 
@@ -777,14 +913,20 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         children: [
           Row(
             children: [
-              Icon(isValid ? LucideIcons.circleCheck : LucideIcons.octagonX, color: color, size: 24),
+              Icon(
+                isValid ? LucideIcons.circleCheck : LucideIcons.octagonX,
+                color: color,
+                size: 24,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isValid ? 'VALID BACKUP PACKAGE' : 'BACKUP VALIDATION REJECTED',
+                      isValid
+                          ? 'VALID BACKUP PACKAGE'
+                          : 'BACKUP VALIDATION REJECTED',
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 16,
@@ -805,7 +947,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           const SizedBox(height: 12),
           const Text(
             'Invariant Verification Checklist:',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: ErpColors.charcoal),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+              color: ErpColors.charcoal,
+            ),
           ),
           const SizedBox(height: 8),
           _buildChecklistItem(
@@ -837,7 +983,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             const SizedBox(height: 16),
             const Text(
               'Detailed Validation Errors:',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: ErpColors.error),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: ErpColors.error,
+              ),
             ),
             const SizedBox(height: 8),
             ...result.errors.map(
@@ -851,7 +1001,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                     Expanded(
                       child: Text(
                         err.message,
-                        style: const TextStyle(fontSize: 12, color: ErpColors.error, fontWeight: FontWeight.w500),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: ErpColors.error,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -872,7 +1026,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                     children: [
                       Text(
                         'Ready for Restoration Review',
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: ErpColors.charcoal),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                          color: ErpColors.charcoal,
+                        ),
                       ),
                       Text(
                         'Review record count delta and data-loss boundaries before deliberate confirmation.',
@@ -888,11 +1046,18 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                       final raw = _jsonInputController.text.trim();
                       final package = BackupPackage.fromJsonString(raw);
                       final profileAsync = ref.read(dealerProfileProvider);
-                      final dealerProfile = profileAsync.valueOrNull ?? await ref.read(dealerProfileProvider.future);
-                      final currentDealerId = dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
-                      final currentBusinessName = dealerProfile?.businessName ?? 'Afridi Coal Traders';
+                      final dealerProfile =
+                          profileAsync.valueOrNull ??
+                          await ref.read(dealerProfileProvider.future);
+                      final currentDealerId =
+                          dealerProfile?.id ??
+                          '00000000-0000-4000-8000-000000000001';
+                      final currentBusinessName =
+                          dealerProfile?.businessName ?? 'Afridi Coal Traders';
 
-                      final impact = await ref.read(databaseRestoreServiceProvider).calculateImpact(
+                      final impact = await ref
+                          .read(databaseRestoreServiceProvider)
+                          .calculateImpact(
                             package: package,
                             currentDealerId: currentDealerId,
                             currentDealerBusinessName: currentBusinessName,
@@ -912,7 +1077,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Failed to calculate restore impact: $e'),
+                            content: Text(
+                              'Failed to calculate restore impact: $e',
+                            ),
                             backgroundColor: ErpColors.error,
                           ),
                         );
@@ -934,7 +1101,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     );
   }
 
-  Widget _buildRestoredSuccessBanner(BuildContext context, RestoreExecutionResult result) {
+  Widget _buildRestoredSuccessBanner(
+    BuildContext context,
+    RestoreExecutionResult result,
+  ) {
     return Container(
       key: const ValueKey('database_restored_success_banner'),
       padding: const EdgeInsets.all(16),
@@ -948,7 +1118,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.checkCheck, color: ErpColors.success, size: 22),
+              const Icon(
+                LucideIcons.checkCheck,
+                color: ErpColors.success,
+                size: 22,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -964,7 +1138,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                     ),
                     Text(
                       'Successfully restored ${result.recordsRestored} records. Live double-entry general ledger is fully balanced.',
-                      style: const TextStyle(fontSize: 12, color: ErpColors.charcoal),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: ErpColors.charcoal,
+                      ),
                     ),
                   ],
                 ),
@@ -1019,9 +1196,19 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 11, color: ErpColors.muted)),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+        ),
         const SizedBox(height: 2),
-        Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ErpColors.charcoal)),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: ErpColors.charcoal,
+          ),
+        ),
       ],
     );
   }
@@ -1043,7 +1230,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               children: [
                 Row(
                   children: [
-                    const Icon(LucideIcons.database, color: ErpColors.navy, size: 22),
+                    const Icon(
+                      LucideIcons.database,
+                      color: ErpColors.navy,
+                      size: 22,
+                    ),
                     const SizedBox(width: 10),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1060,7 +1251,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: ErpColors.navy.withAlpha(25),
                                 borderRadius: BorderRadius.circular(4),
@@ -1077,7 +1271,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                             const SizedBox(width: 6),
                             const Text(
                               'SY-09: Live DB is not a backup',
-                              style: TextStyle(fontSize: 11, color: ErpColors.muted),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.muted,
+                              ),
                             ),
                           ],
                         ),
@@ -1108,7 +1305,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('Failed to create remote snapshot: $e'),
+                                  content: Text(
+                                    'Failed to create remote snapshot: $e',
+                                  ),
                                   backgroundColor: ErpColors.error,
                                 ),
                               );
@@ -1119,10 +1318,17 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Icon(LucideIcons.databaseBackup, size: 16),
-                  label: Text(isCreating ? 'Creating Snapshot...' : 'Create Remote Snapshot'),
+                  label: Text(
+                    isCreating
+                        ? 'Creating Snapshot...'
+                        : 'Create Remote Snapshot',
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: ErpColors.navy,
                     foregroundColor: Colors.white,
@@ -1158,7 +1364,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
 
             // Isolated Restore Result Banner (if tested)
             if (isolatedRestoreState.valueOrNull != null) ...[
-              _buildIsolatedRestoreResultBanner(isolatedRestoreState.valueOrNull!),
+              _buildIsolatedRestoreResultBanner(
+                isolatedRestoreState.valueOrNull!,
+              ),
               const SizedBox(height: 16),
             ] else if (isolatedRestoreState.hasError) ...[
               Container(
@@ -1171,12 +1379,20 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(LucideIcons.alertTriangle, color: ErpColors.error, size: 18),
+                    const Icon(
+                      LucideIcons.alertTriangle,
+                      color: ErpColors.error,
+                      size: 18,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Isolated restore test failed: ${isolatedRestoreState.error}',
-                        style: const TextStyle(fontSize: 12, color: ErpColors.error, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: ErpColors.error,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -1205,7 +1421,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               ),
               error: (err, _) => Padding(
                 padding: const EdgeInsets.all(8),
-                child: Text('Error loading snapshots: $err', style: const TextStyle(color: ErpColors.error, fontSize: 12)),
+                child: Text(
+                  'Error loading snapshots: $err',
+                  style: const TextStyle(color: ErpColors.error, fontSize: 12),
+                ),
               ),
               data: (snapshots) {
                 if (snapshots.isEmpty) {
@@ -1220,11 +1439,18 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                     child: const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(LucideIcons.archive, size: 18, color: ErpColors.muted),
+                        Icon(
+                          LucideIcons.archive,
+                          size: 18,
+                          color: ErpColors.muted,
+                        ),
                         SizedBox(width: 8),
                         Text(
                           'No remote snapshots created yet. Tap "Create Remote Snapshot" above.',
-                          style: TextStyle(fontSize: 13, color: ErpColors.muted),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: ErpColors.muted,
+                          ),
                         ),
                       ],
                     ),
@@ -1232,7 +1458,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 }
 
                 return Column(
-                  children: snapshots.map((s) => _buildSnapshotTile(context, s, isTestingRestore)).toList(),
+                  children: snapshots
+                      .map(
+                        (s) => _buildSnapshotTile(context, s, isTestingRestore),
+                      )
+                      .toList(),
                 );
               },
             ),
@@ -1242,7 +1472,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     );
   }
 
-  Widget _buildSnapshotTile(BuildContext context, PostgresBackupSnapshot snapshot, bool isTestingRestore) {
+  Widget _buildSnapshotTile(
+    BuildContext context,
+    PostgresBackupSnapshot snapshot,
+    bool isTestingRestore,
+  ) {
     return Container(
       key: ValueKey('snapshot_tile_${snapshot.snapshotId}'),
       margin: const EdgeInsets.only(bottom: 8),
@@ -1257,7 +1491,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.fileArchive, color: ErpColors.navy, size: 20),
+              const Icon(
+                LucideIcons.fileArchive,
+                color: ErpColors.navy,
+                size: 20,
+              ),
               const SizedBox(width: 12),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1274,7 +1512,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                       ),
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.purple.shade50,
                           borderRadius: BorderRadius.circular(4),
@@ -1291,20 +1532,31 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                       ),
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
-                          color: snapshot.glIsBalanced ? Colors.green.shade50 : Colors.red.shade50,
+                          color: snapshot.glIsBalanced
+                              ? Colors.green.shade50
+                              : Colors.red.shade50,
                           borderRadius: BorderRadius.circular(4),
                           border: Border.all(
-                            color: snapshot.glIsBalanced ? Colors.green.shade300 : Colors.red.shade300,
+                            color: snapshot.glIsBalanced
+                                ? Colors.green.shade300
+                                : Colors.red.shade300,
                           ),
                         ),
                         child: Text(
-                          snapshot.glIsBalanced ? 'GL Balanced' : 'GL Unbalanced',
+                          snapshot.glIsBalanced
+                              ? 'GL Balanced'
+                              : 'GL Unbalanced',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: snapshot.glIsBalanced ? Colors.green.shade800 : Colors.red.shade800,
+                            color: snapshot.glIsBalanced
+                                ? Colors.green.shade800
+                                : Colors.red.shade800,
                           ),
                         ),
                       ),
@@ -1313,14 +1565,19 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                   const SizedBox(height: 4),
                   Text(
                     'Created: ${snapshot.createdAt.toLocal().toString().split('.').first} • Total Records: ${snapshot.totalRecords}',
-                    style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: ErpColors.muted,
+                    ),
                   ),
                 ],
               ),
             ],
           ),
           OutlinedButton.icon(
-            key: ValueKey('test_isolated_restore_button_${snapshot.snapshotId}'),
+            key: ValueKey(
+              'test_isolated_restore_button_${snapshot.snapshotId}',
+            ),
             onPressed: isTestingRestore
                 ? null
                 : () async {
@@ -1337,7 +1594,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                                   ? 'Isolated restore verified: ${result.recordsRestored} records verified in isolated sandbox. GL balanced.'
                                   : 'Isolated restore failed: ${result.errorMessage}',
                             ),
-                            backgroundColor: result.isSuccess ? ErpColors.success : ErpColors.error,
+                            backgroundColor: result.isSuccess
+                                ? ErpColors.success
+                                : ErpColors.error,
                           ),
                         );
                       }
@@ -1365,7 +1624,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     );
   }
 
-  Widget _buildIsolatedRestoreResultBanner(IsolatedRestoreVerificationResult result) {
+  Widget _buildIsolatedRestoreResultBanner(
+    IsolatedRestoreVerificationResult result,
+  ) {
     final isSuccess = result.isSuccess;
 
     return Container(
@@ -1374,7 +1635,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       decoration: BoxDecoration(
         color: isSuccess ? Colors.green.shade50 : Colors.red.shade50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: isSuccess ? ErpColors.success : ErpColors.error),
+        border: Border.all(
+          color: isSuccess ? ErpColors.success : ErpColors.error,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1388,11 +1651,15 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               ),
               const SizedBox(width: 10),
               Text(
-                isSuccess ? 'Isolated Sandbox Restore: VERIFIED' : 'Isolated Sandbox Restore: FAILED',
+                isSuccess
+                    ? 'Isolated Sandbox Restore: VERIFIED'
+                    : 'Isolated Sandbox Restore: FAILED',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: isSuccess ? Colors.green.shade900 : Colors.red.shade900,
+                  color: isSuccess
+                      ? Colors.green.shade900
+                      : Colors.red.shade900,
                 ),
               ),
               const Spacer(),
@@ -1401,11 +1668,17 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: isSuccess ? ErpColors.success : ErpColors.error),
+                  border: Border.all(
+                    color: isSuccess ? ErpColors.success : ErpColors.error,
+                  ),
                 ),
                 child: const Text(
                   'Live DB Untouched',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: ErpColors.charcoal,
+                  ),
                 ),
               ),
             ],
@@ -1416,12 +1689,18 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             runSpacing: 8,
             children: [
               _buildInfoItem('Target Sandbox', result.targetEnvironment),
-              _buildInfoItem('Records Restored', '${result.recordsRestored} across ${result.restoredEntityCounts.length} tables'),
+              _buildInfoItem(
+                'Records Restored',
+                '${result.recordsRestored} across ${result.restoredEntityCounts.length} tables',
+              ),
               _buildInfoItem(
                 'Sandbox GL Ledger',
                 'Debits: ${PkrAmount.fromPaisa(result.glTotalDebitsPaisa).format()} | Credits: ${PkrAmount.fromPaisa(result.glTotalCreditsPaisa).format()}',
               ),
-              _buildInfoItem('GL Balance Status', result.glIsBalanced ? '100% Balanced' : 'Unbalanced'),
+              _buildInfoItem(
+                'GL Balance Status',
+                result.glIsBalanced ? '100% Balanced' : 'Unbalanced',
+              ),
             ],
           ),
           if (result.diagnostics.isNotEmpty) ...[
@@ -1430,7 +1709,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             const SizedBox(height: 6),
             const Text(
               'Isolation & Integrity Audit Log:',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: ErpColors.charcoal,
+              ),
             ),
             const SizedBox(height: 4),
             ...result.diagnostics.map(
@@ -1439,12 +1722,19 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(LucideIcons.checkCheck, size: 14, color: ErpColors.success),
+                    const Icon(
+                      LucideIcons.checkCheck,
+                      size: 14,
+                      color: ErpColors.success,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         d,
-                        style: const TextStyle(fontSize: 11, color: ErpColors.charcoal),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: ErpColors.charcoal,
+                        ),
                       ),
                     ),
                   ],
@@ -1456,7 +1746,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             const SizedBox(height: 8),
             Text(
               'Reason: ${result.errorMessage}',
-              style: const TextStyle(fontSize: 12, color: ErpColors.error, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: 12,
+                color: ErpColors.error,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ],

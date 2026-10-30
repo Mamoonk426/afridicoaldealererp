@@ -21,13 +21,9 @@ class AuthGate extends ConsumerWidget {
 
     return switch (authState.status) {
       AuthStatus.initial => const Scaffold(
-          backgroundColor: ErpColors.canvas,
-          body: Center(
-            child: CircularProgressIndicator(
-              color: ErpColors.amber,
-            ),
-          ),
-        ),
+        backgroundColor: ErpColors.canvas,
+        body: Center(child: CircularProgressIndicator(color: ErpColors.amber)),
+      ),
       AuthStatus.unauthenticated => const LoginScreen(),
       AuthStatus.locked => const PinUnlockScreen(),
       AuthStatus.authenticated => const AppShell(),

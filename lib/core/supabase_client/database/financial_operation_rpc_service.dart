@@ -66,7 +66,8 @@ class FinancialRpcException implements Exception {
   FinancialRpcException(this.message, [this.code]);
 
   @override
-  String toString() => 'FinancialRpcException: $message ${code != null ? "(Code: $code)" : ""}';
+  String toString() =>
+      'FinancialRpcException: $message ${code != null ? "(Code: $code)" : ""}';
 }
 
 /// Service interfacing with the server-side guarded financial operation RPC.
@@ -98,16 +99,18 @@ class FinancialOperationRpcService {
     }
 
     // 2. Format journal lines for Postgres JSONB parameter
-    final formattedLines = journalEntry?.lines.map((line) {
-      return {
-        'account_id': line.accountId?.value,
-        'party_id': line.partyId?.value,
-        'account_type': line.accountType.name,
-        'debit_paisa': line.debit.paisa,
-        'credit_paisa': line.credit.paisa,
-        'memo': line.memo,
-      };
-    }).toList() ?? [];
+    final formattedLines =
+        journalEntry?.lines.map((line) {
+          return {
+            'account_id': line.accountId?.value,
+            'party_id': line.partyId?.value,
+            'account_type': line.accountType.name,
+            'debit_paisa': line.debit.paisa,
+            'credit_paisa': line.credit.paisa,
+            'memo': line.memo,
+          };
+        }).toList() ??
+        [];
 
     final rpcParams = {
       'p_operation_id': operationId.value.toLowerCase(),
@@ -149,7 +152,8 @@ class FinancialOperationRpcService {
 }
 
 /// Provider for FinancialOperationRpcService.
-final financialOperationRpcServiceProvider = Provider<FinancialOperationRpcService>((ref) {
-  final client = ref.watch(supabaseClientProvider);
-  return FinancialOperationRpcService(client);
-});
+final financialOperationRpcServiceProvider =
+    Provider<FinancialOperationRpcService>((ref) {
+      final client = ref.watch(supabaseClientProvider);
+      return FinancialOperationRpcService(client);
+    });

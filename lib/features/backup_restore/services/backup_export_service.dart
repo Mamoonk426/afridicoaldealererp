@@ -20,7 +20,7 @@ class BackupExportService {
     required AppDatabase database,
     required this.uuidService,
     required this.deviceEnrollmentService,
-  })  : _db = database;
+  }) : _db = database;
 
   final AppDatabase _db;
   final UuidService uuidService;
@@ -38,12 +38,16 @@ class BackupExportService {
   ];
 
   /// Creates a consistent, point-in-time [BackupPackage] snapshot of the local database.
-  Future<BackupPackage> createBackupPackage({String appVersion = '1.0.0+1'}) async {
+  Future<BackupPackage> createBackupPackage({
+    String appVersion = '1.0.0+1',
+  }) async {
     return _db.transaction(() async {
       // 1. Snapshot all business domain tables inside an isolated transaction
       final profileRows = await _db.select(_db.dealerProfiles).get();
       final systemSettingsRows = await _db.select(_db.systemSettings).get();
-      final accountingPeriodsRows = await _db.select(_db.accountingPeriods).get();
+      final accountingPeriodsRows = await _db
+          .select(_db.accountingPeriods)
+          .get();
       final partiesRows = await _db.select(_db.parties).get();
       final trucksRows = await _db.select(_db.trucks).get();
       final driversRows = await _db.select(_db.drivers).get();
@@ -53,7 +57,9 @@ class BackupExportService {
       final salesRows = await _db.select(_db.sales).get();
       final weighmentsRows = await _db.select(_db.weighments).get();
       final deliveriesRows = await _db.select(_db.deliveries).get();
-      final inventoryLotsRows = await _db.select(_db.virtualInventoryLots).get();
+      final inventoryLotsRows = await _db
+          .select(_db.virtualInventoryLots)
+          .get();
       final paymentVouchersRows = await _db.select(_db.paymentVouchers).get();
       final expenseVouchersRows = await _db.select(_db.expenseVouchers).get();
       final expenseLinesRows = await _db.select(_db.expenseLines).get();
@@ -65,14 +71,17 @@ class BackupExportService {
       final currentDevice = await deviceEnrollmentService.getOrEnrollDevice();
 
       final activeProfile = profileRows.isNotEmpty ? profileRows.first : null;
-      final dealerId = activeProfile?.id ?? '00000000-0000-0000-0000-000000000000';
+      final dealerId =
+          activeProfile?.id ?? '00000000-0000-0000-0000-000000000000';
       final businessName = activeProfile?.businessName ?? 'Afridi Coal Traders';
 
       // 2. Build BackupPayload
       final payload = BackupPayload(
         dealerProfile: activeProfile?.toJson(),
         systemSettings: systemSettingsRows.map((r) => r.toJson()).toList(),
-        accountingPeriods: accountingPeriodsRows.map((r) => r.toJson()).toList(),
+        accountingPeriods: accountingPeriodsRows
+            .map((r) => r.toJson())
+            .toList(),
         parties: partiesRows.map((r) => r.toJson()).toList(),
         trucks: trucksRows.map((r) => r.toJson()).toList(),
         drivers: driversRows.map((r) => r.toJson()).toList(),
@@ -118,14 +127,23 @@ class BackupExportService {
   }
 
   /// Exports the backup as a UTF-8 JSON string.
-  Future<String> exportToJsonString({bool pretty = true, String appVersion = '1.0.0+1'}) async {
+  Future<String> exportToJsonString({
+    bool pretty = true,
+    String appVersion = '1.0.0+1',
+  }) async {
     final package = await createBackupPackage(appVersion: appVersion);
     return package.toFormattedJson(pretty: pretty);
   }
 
   /// Exports the backup package as raw byte array (for file saving / cloud upload).
-  Future<Uint8List> exportToBytes({bool pretty = true, String appVersion = '1.0.0+1'}) async {
-    final jsonString = await exportToJsonString(pretty: pretty, appVersion: appVersion);
+  Future<Uint8List> exportToBytes({
+    bool pretty = true,
+    String appVersion = '1.0.0+1',
+  }) async {
+    final jsonString = await exportToJsonString(
+      pretty: pretty,
+      appVersion: appVersion,
+    );
     return Uint8List.fromList(utf8.encode(jsonString));
   }
 
@@ -136,7 +154,9 @@ class BackupExportService {
         final keyStr = entry.key.toString();
         for (final pattern in _credentialPatterns) {
           if (pattern.hasMatch(keyStr)) {
-            throw StateError('Security violation (SEC-AUTH-02): Export key "$keyStr" contains sensitive credential data.');
+            throw StateError(
+              'Security violation (SEC-AUTH-02): Export key "$keyStr" contains sensitive credential data.',
+            );
           }
         }
         _assertNoCredentialLeak(entry.value);
@@ -148,7 +168,9 @@ class BackupExportService {
     } else if (data is String) {
       for (final pattern in _credentialPatterns) {
         if (pattern.hasMatch(data)) {
-          throw StateError('Security violation (SEC-AUTH-02): Export value contains prohibited credential pattern.');
+          throw StateError(
+            'Security violation (SEC-AUTH-02): Export value contains prohibited credential pattern.',
+          );
         }
       }
     }

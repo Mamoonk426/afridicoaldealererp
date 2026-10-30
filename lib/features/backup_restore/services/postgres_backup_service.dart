@@ -59,7 +59,9 @@ class PostgresBackupService {
     // Security check: no credential leaks
     final leaks = payload.scanForCredentialLeaks();
     if (leaks.isNotEmpty) {
-      throw StateError('Security invariant violation: payload contains credentials: $leaks');
+      throw StateError(
+        'Security invariant violation: payload contains credentials: $leaks',
+      );
     }
 
     // Accounting invariant check: GL balance
@@ -72,9 +74,12 @@ class PostgresBackupService {
 
     final entityCounts = payload.getEntityCounts();
     final totalRecords = payload.totalRecords;
-    final payloadChecksum = PostgresBackupPackage.calculatePayloadChecksum(payload);
+    final payloadChecksum = PostgresBackupPackage.calculatePayloadChecksum(
+      payload,
+    );
 
-    final remoteUri = 'supabase://dealer-backups/$dealerId/$snapshotId.cpg.json';
+    final remoteUri =
+        'supabase://dealer-backups/$dealerId/$snapshotId.cpg.json';
 
     final manifest = PostgresBackupSnapshot(
       snapshotId: snapshotId,
@@ -93,10 +98,7 @@ class PostgresBackupService {
       remoteStorageUri: remoteUri,
     ).withComputedChecksum();
 
-    final package = PostgresBackupPackage(
-      manifest: manifest,
-      payload: payload,
-    );
+    final package = PostgresBackupPackage(manifest: manifest, payload: payload);
 
     // Store in independent remote storage adapter
     await storageAdapter.storeSnapshot(package);
@@ -105,7 +107,9 @@ class PostgresBackupService {
   }
 
   /// Lists all independent remote snapshots for [dealerId].
-  Future<List<PostgresBackupSnapshot>> listSnapshots({required String dealerId}) {
+  Future<List<PostgresBackupSnapshot>> listSnapshots({
+    required String dealerId,
+  }) {
     return storageAdapter.listSnapshots(dealerId: dealerId);
   }
 
@@ -114,7 +118,10 @@ class PostgresBackupService {
     required String dealerId,
     required String snapshotId,
   }) {
-    return storageAdapter.fetchSnapshot(dealerId: dealerId, snapshotId: snapshotId);
+    return storageAdapter.fetchSnapshot(
+      dealerId: dealerId,
+      snapshotId: snapshotId,
+    );
   }
 
   /// Deletes an independent remote snapshot.
@@ -122,7 +129,10 @@ class PostgresBackupService {
     required String dealerId,
     required String snapshotId,
   }) {
-    return storageAdapter.deleteSnapshot(dealerId: dealerId, snapshotId: snapshotId);
+    return storageAdapter.deleteSnapshot(
+      dealerId: dealerId,
+      snapshotId: snapshotId,
+    );
   }
 
   /// Extracts dealer data from live Supabase tables.
@@ -132,7 +142,9 @@ class PostgresBackupService {
     Future<List<Map<String, dynamic>>> queryTable(String table) async {
       try {
         final res = await client.from(table).select().eq('dealer_id', dealerId);
-        return (res as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+        return (res as List)
+            .map((row) => Map<String, dynamic>.from(row as Map))
+            .toList();
       } catch (_) {
         return [];
       }
@@ -140,7 +152,11 @@ class PostgresBackupService {
 
     Map<String, dynamic>? dealerProfile;
     try {
-      final res = await client.from('dealer_profiles').select().eq('id', dealerId).maybeSingle();
+      final res = await client
+          .from('dealer_profiles')
+          .select()
+          .eq('id', dealerId)
+          .maybeSingle();
       if (res != null) {
         dealerProfile = Map<String, dynamic>.from(res);
       }
@@ -168,42 +184,81 @@ class PostgresBackupService {
     List<Map<String, dynamic>> expenseLines = [];
     List<Map<String, dynamic>> journalLines = [];
 
-    final dealIds = deals.map((d) => d['id']?.toString()).whereType<String>().toList();
+    final dealIds = deals
+        .map((d) => d['id']?.toString())
+        .whereType<String>()
+        .toList();
     if (dealIds.isNotEmpty) {
       try {
-        final pRes = await client.from('purchases').select().inFilter('deal_id', dealIds);
-        purchases = (pRes as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
+        final pRes = await client
+            .from('purchases')
+            .select()
+            .inFilter('deal_id', dealIds);
+        purchases = (pRes as List)
+            .map((r) => Map<String, dynamic>.from(r as Map))
+            .toList();
       } catch (_) {}
 
       try {
-        final sRes = await client.from('sales').select().inFilter('deal_id', dealIds);
-        sales = (sRes as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
+        final sRes = await client
+            .from('sales')
+            .select()
+            .inFilter('deal_id', dealIds);
+        sales = (sRes as List)
+            .map((r) => Map<String, dynamic>.from(r as Map))
+            .toList();
       } catch (_) {}
 
       try {
-        final wRes = await client.from('weighments').select().inFilter('deal_id', dealIds);
-        weighments = (wRes as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
+        final wRes = await client
+            .from('weighments')
+            .select()
+            .inFilter('deal_id', dealIds);
+        weighments = (wRes as List)
+            .map((r) => Map<String, dynamic>.from(r as Map))
+            .toList();
       } catch (_) {}
 
       try {
-        final vRes = await client.from('virtual_inventory_lots').select().inFilter('deal_id', dealIds);
-        virtualInventoryLots = (vRes as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
+        final vRes = await client
+            .from('virtual_inventory_lots')
+            .select()
+            .inFilter('deal_id', dealIds);
+        virtualInventoryLots = (vRes as List)
+            .map((r) => Map<String, dynamic>.from(r as Map))
+            .toList();
       } catch (_) {}
     }
 
-    final expVoucherIds = expenseVouchers.map((e) => e['id']?.toString()).whereType<String>().toList();
+    final expVoucherIds = expenseVouchers
+        .map((e) => e['id']?.toString())
+        .whereType<String>()
+        .toList();
     if (expVoucherIds.isNotEmpty) {
       try {
-        final linesRes = await client.from('expense_lines').select().inFilter('expense_voucher_id', expVoucherIds);
-        expenseLines = (linesRes as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
+        final linesRes = await client
+            .from('expense_lines')
+            .select()
+            .inFilter('expense_voucher_id', expVoucherIds);
+        expenseLines = (linesRes as List)
+            .map((r) => Map<String, dynamic>.from(r as Map))
+            .toList();
       } catch (_) {}
     }
 
-    final jEntryIds = journalEntries.map((j) => j['id']?.toString()).whereType<String>().toList();
+    final jEntryIds = journalEntries
+        .map((j) => j['id']?.toString())
+        .whereType<String>()
+        .toList();
     if (jEntryIds.isNotEmpty) {
       try {
-        final jLinesRes = await client.from('journal_lines').select().inFilter('entry_id', jEntryIds);
-        journalLines = (jLinesRes as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
+        final jLinesRes = await client
+            .from('journal_lines')
+            .select()
+            .inFilter('entry_id', jEntryIds);
+        journalLines = (jLinesRes as List)
+            .map((r) => Map<String, dynamic>.from(r as Map))
+            .toList();
       } catch (_) {}
     }
 
@@ -232,27 +287,43 @@ class PostgresBackupService {
   }
 
   /// Extracts dealer data from local synchronized database.
-  Future<PostgresBackupPayload> _extractFromLocalDatabase(String dealerId) async {
+  Future<PostgresBackupPayload> _extractFromLocalDatabase(
+    String dealerId,
+  ) async {
     final db = appDatabase!;
 
-    final profileRows = await (db.select(db.dealerProfiles)..where((t) => t.id.equals(dealerId))).get();
+    final profileRows = await (db.select(
+      db.dealerProfiles,
+    )..where((t) => t.id.equals(dealerId))).get();
     final profile = profileRows.isNotEmpty ? profileRows.first : null;
     final devices = await db.select(db.devices).get();
     final settings = await db.select(db.systemSettings).get();
     final periods = await db.select(db.accountingPeriods).get();
-    final parties = await (db.select(db.parties)..where((t) => t.dealerId.equals(dealerId))).get();
+    final parties = await (db.select(
+      db.parties,
+    )..where((t) => t.dealerId.equals(dealerId))).get();
     final trucks = await db.select(db.trucks).get();
     final drivers = await db.select(db.drivers).get();
-    final bankAccounts = await (db.select(db.bankAccounts)..where((t) => t.dealerId.equals(dealerId))).get();
-    final deals = await (db.select(db.deals)..where((t) => t.dealerId.equals(dealerId))).get();
+    final bankAccounts = await (db.select(
+      db.bankAccounts,
+    )..where((t) => t.dealerId.equals(dealerId))).get();
+    final deals = await (db.select(
+      db.deals,
+    )..where((t) => t.dealerId.equals(dealerId))).get();
     final purchases = await db.select(db.purchases).get();
     final sales = await db.select(db.sales).get();
     final weighments = await db.select(db.weighments).get();
     final virtualLots = await db.select(db.virtualInventoryLots).get();
-    final payments = await (db.select(db.paymentVouchers)..where((t) => t.dealerId.equals(dealerId))).get();
-    final expenses = await (db.select(db.expenseVouchers)..where((t) => t.dealerId.equals(dealerId))).get();
+    final payments = await (db.select(
+      db.paymentVouchers,
+    )..where((t) => t.dealerId.equals(dealerId))).get();
+    final expenses = await (db.select(
+      db.expenseVouchers,
+    )..where((t) => t.dealerId.equals(dealerId))).get();
     final expenseLines = await db.select(db.expenseLines).get();
-    final drawings = await (db.select(db.ownerDrawings)..where((t) => t.dealerId.equals(dealerId))).get();
+    final drawings = await (db.select(
+      db.ownerDrawings,
+    )..where((t) => t.dealerId.equals(dealerId))).get();
     final jEntries = await db.select(db.journalEntries).get();
     final jLines = await db.select(db.journalLines).get();
 

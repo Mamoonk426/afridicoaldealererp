@@ -51,9 +51,12 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
   List<WeighmentRecord> _filterWeighments(List<WeighmentRecord> weighments) {
     if (_searchQuery.isEmpty) return weighments;
     return weighments.where((w) {
-      final dealMatch = w.dealNumber?.toLowerCase().contains(_searchQuery) ?? false;
-      final slipMatch = w.slipNumber?.toLowerCase().contains(_searchQuery) ?? false;
-      final scaleMatch = w.scaleName?.toLowerCase().contains(_searchQuery) ?? false;
+      final dealMatch =
+          w.dealNumber?.toLowerCase().contains(_searchQuery) ?? false;
+      final slipMatch =
+          w.slipNumber?.toLowerCase().contains(_searchQuery) ?? false;
+      final scaleMatch =
+          w.scaleName?.toLowerCase().contains(_searchQuery) ?? false;
       return dealMatch || slipMatch || scaleMatch;
     }).toList();
   }
@@ -61,10 +64,14 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
   List<DeliveryRecord> _filterDeliveries(List<DeliveryRecord> deliveries) {
     if (_searchQuery.isEmpty) return deliveries;
     return deliveries.where((d) {
-      final dealMatch = d.dealNumber?.toLowerCase().contains(_searchQuery) ?? false;
-      final slipMatch = d.receivingSlipNumber?.toLowerCase().contains(_searchQuery) ?? false;
-      final locMatch = d.destinationLocation?.toLowerCase().contains(_searchQuery) ?? false;
-      final recvMatch = d.receiverName?.toLowerCase().contains(_searchQuery) ?? false;
+      final dealMatch =
+          d.dealNumber?.toLowerCase().contains(_searchQuery) ?? false;
+      final slipMatch =
+          d.receivingSlipNumber?.toLowerCase().contains(_searchQuery) ?? false;
+      final locMatch =
+          d.destinationLocation?.toLowerCase().contains(_searchQuery) ?? false;
+      final recvMatch =
+          d.receiverName?.toLowerCase().contains(_searchQuery) ?? false;
       return dealMatch || slipMatch || locMatch || recvMatch;
     }).toList();
   }
@@ -168,8 +175,10 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                       Expanded(
                         child: _KpiCard(
                           label: 'Total Verified / Delivered Coal',
-                          value: WeightMt.fromKg(totalNetKg + totalDeliveredKg).format(),
-                          subtitle: '${(totalNetKg + totalDeliveredKg)} kg operational MT',
+                          value: WeightMt.fromKg(totalNetKg + totalDeliveredKg)
+                              .format(),
+                          subtitle:
+                              '${(totalNetKg + totalDeliveredKg)} kg operational MT',
                           icon: LucideIcons.weight,
                           iconColor: ErpColors.success,
                         ),
@@ -183,7 +192,9 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                               ? 'Dealer-borne operational loss'
                               : 'Zero shortage detected',
                           icon: LucideIcons.trendingDown,
-                          iconColor: totalShortageKg > 0 ? ErpColors.error : ErpColors.slate,
+                          iconColor: totalShortageKg > 0
+                              ? ErpColors.error
+                              : ErpColors.slate,
                         ),
                       ),
                     ],
@@ -197,10 +208,17 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                         flex: 3,
                         child: Card(
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
                             child: Row(
                               children: [
-                                const Icon(LucideIcons.search, size: 18, color: ErpColors.muted),
+                                const Icon(
+                                  LucideIcons.search,
+                                  size: 18,
+                                  color: ErpColors.muted,
+                                ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: TextField(
@@ -227,12 +245,16 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                         segments: [
                           ButtonSegment<int>(
                             value: 0,
-                            label: Text('Weighbridge Slips (${weighments.length})'),
+                            label: Text(
+                              'Weighbridge Slips (${weighments.length})',
+                            ),
                             icon: const Icon(LucideIcons.scale, size: 16),
                           ),
                           ButtonSegment<int>(
                             value: 1,
-                            label: Text('Destination Deliveries (${deliveries.length})'),
+                            label: Text(
+                              'Destination Deliveries (${deliveries.length})',
+                            ),
                             icon: const Icon(LucideIcons.truck, size: 16),
                           ),
                         ],
@@ -260,11 +282,17 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                               children: [
                                 Text(
                                   'Recorded Weighbridge Slips (${filteredWeighments.length})',
-                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 16,
+                                  ),
                                 ),
                                 Text(
                                   'Filtered from ${weighments.length} total',
-                                  style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: ErpColors.muted,
+                                  ),
                                 ),
                               ],
                             ),
@@ -272,11 +300,16 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                             if (filteredWeighments.isEmpty)
                               Container(
                                 width: double.infinity,
-                                padding: const EdgeInsets.symmetric(vertical: 32),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 32,
+                                ),
                                 alignment: Alignment.center,
                                 child: const Text(
                                   'No weighbridge slips match your search criteria.',
-                                  style: TextStyle(color: ErpColors.muted, fontSize: 13),
+                                  style: TextStyle(
+                                    color: ErpColors.muted,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               )
                             else
@@ -284,7 +317,8 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),
                                 itemCount: filteredWeighments.length,
-                                separatorBuilder: (_, _) => const Divider(height: 24),
+                                separatorBuilder: (_, _) =>
+                                    const Divider(height: 24),
                                 itemBuilder: (context, index) {
                                   final item = filteredWeighments[index];
                                   return _WeighmentListItem(item: item);
@@ -308,11 +342,17 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                               children: [
                                 Text(
                                   'Destination Delivery Confirmations (${filteredDeliveries.length})',
-                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 16,
+                                  ),
                                 ),
                                 Text(
                                   'Filtered from ${deliveries.length} total',
-                                  style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: ErpColors.muted,
+                                  ),
                                 ),
                               ],
                             ),
@@ -320,20 +360,33 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                             if (filteredDeliveries.isEmpty)
                               Container(
                                 width: double.infinity,
-                                padding: const EdgeInsets.symmetric(vertical: 32),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 32,
+                                ),
                                 alignment: Alignment.center,
                                 child: const Column(
                                   children: [
-                                    Icon(LucideIcons.packageOpen, size: 32, color: ErpColors.muted),
+                                    Icon(
+                                      LucideIcons.packageOpen,
+                                      size: 32,
+                                      color: ErpColors.muted,
+                                    ),
                                     SizedBox(height: 8),
                                     Text(
                                       'No destination deliveries confirmed yet.',
-                                      style: TextStyle(color: ErpColors.charcoal, fontWeight: FontWeight.w600, fontSize: 14),
+                                      style: TextStyle(
+                                        color: ErpColors.charcoal,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 14,
+                                      ),
                                     ),
                                     SizedBox(height: 4),
                                     Text(
                                       'Deliveries can be confirmed from the Operations tab of any active deal.',
-                                      style: TextStyle(color: ErpColors.muted, fontSize: 12),
+                                      style: TextStyle(
+                                        color: ErpColors.muted,
+                                        fontSize: 12,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -343,7 +396,8 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),
                                 itemCount: filteredDeliveries.length,
-                                separatorBuilder: (_, _) => const Divider(height: 24),
+                                separatorBuilder: (_, _) =>
+                                    const Divider(height: 24),
                                 itemBuilder: (context, index) {
                                   final item = filteredDeliveries[index];
                                   return _DeliveryListItem(item: item);
@@ -365,7 +419,10 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
             error: (err, _) => Center(
               child: Padding(
                 padding: const EdgeInsets.all(32),
-                child: Text('Error loading dispatches: $err', style: const TextStyle(color: ErpColors.error)),
+                child: Text(
+                  'Error loading dispatches: $err',
+                  style: const TextStyle(color: ErpColors.error),
+                ),
               ),
             ),
           ),
@@ -392,7 +449,11 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
               ),
               child: Column(
                 children: [
-                  const Icon(LucideIcons.truck, size: 44, color: ErpColors.muted),
+                  const Icon(
+                    LucideIcons.truck,
+                    size: 44,
+                    color: ErpColors.muted,
+                  ),
                   const SizedBox(height: 14),
                   const Text(
                     'No weighbridge slips or deliveries recorded yet',
@@ -449,11 +510,17 @@ class _WeighmentListItem extends StatelessWidget {
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: ErpColors.navy.withValues(alpha: 0.2)),
+                border: Border.all(
+                  color: ErpColors.navy.withValues(alpha: 0.2),
+                ),
               ),
               child: Text(
                 item.dealNumber ?? 'Deal Ref',
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: ErpColors.navy),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: ErpColors.navy,
+                ),
               ),
             ),
             const SizedBox(width: 16),
@@ -472,24 +539,39 @@ class _WeighmentListItem extends StatelessWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(LucideIcons.calendar, size: 13, color: ErpColors.slate),
+                          const Icon(
+                            LucideIcons.calendar,
+                            size: 13,
+                            color: ErpColors.slate,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             item.weighmentDate.formatIso(),
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
                           ),
                         ],
                       ),
-                      if (item.slipNumber != null && item.slipNumber!.isNotEmpty)
+                      if (item.slipNumber != null &&
+                          item.slipNumber!.isNotEmpty)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: ErpColors.border.withValues(alpha: 0.5),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
                             'Slip #${item.slipNumber}',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                         ),
                     ],
@@ -497,11 +579,18 @@ class _WeighmentListItem extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(LucideIcons.mapPin, size: 12, color: ErpColors.muted),
+                      const Icon(
+                        LucideIcons.mapPin,
+                        size: 12,
+                        color: ErpColors.muted,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         item.scaleName ?? 'Unspecified Scale Station',
-                        style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: ErpColors.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -517,16 +606,26 @@ class _WeighmentListItem extends StatelessWidget {
                 children: [
                   Text(
                     'Net: ${item.netWeight.format()} (${item.netWeight.inKg} kg)',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: ErpColors.navy),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      color: ErpColors.navy,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   if (item.hasGrossAndTare) ...[
                     Text(
                       'Gross: ${item.grossWeight!.format()} | Tare: ${item.tareWeight!.format()}',
-                      style: const TextStyle(fontSize: 11, color: ErpColors.slate),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: ErpColors.slate,
+                      ),
                     ),
                   ] else ...[
-                    const Text('Direct net measurement', style: TextStyle(fontSize: 11, color: ErpColors.muted)),
+                    const Text(
+                      'Direct net measurement',
+                      style: TextStyle(fontSize: 11, color: ErpColors.muted),
+                    ),
                   ],
                 ],
               ),
@@ -558,7 +657,11 @@ class _WeighmentListItem extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            const Icon(LucideIcons.chevronRight, size: 16, color: ErpColors.slate),
+            const Icon(
+              LucideIcons.chevronRight,
+              size: 16,
+              color: ErpColors.slate,
+            ),
           ],
         ),
       ),
@@ -593,11 +696,17 @@ class _DeliveryListItem extends StatelessWidget {
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: ErpColors.navy.withValues(alpha: 0.2)),
+                border: Border.all(
+                  color: ErpColors.navy.withValues(alpha: 0.2),
+                ),
               ),
               child: Text(
                 item.dealNumber ?? 'Deal Ref',
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: ErpColors.navy),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: ErpColors.navy,
+                ),
               ),
             ),
             const SizedBox(width: 16),
@@ -616,24 +725,39 @@ class _DeliveryListItem extends StatelessWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(LucideIcons.calendar, size: 13, color: ErpColors.slate),
+                          const Icon(
+                            LucideIcons.calendar,
+                            size: 13,
+                            color: ErpColors.slate,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             item.deliveryDate.formatIso(),
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
                           ),
                         ],
                       ),
-                      if (item.receivingSlipNumber != null && item.receivingSlipNumber!.isNotEmpty)
+                      if (item.receivingSlipNumber != null &&
+                          item.receivingSlipNumber!.isNotEmpty)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: ErpColors.border.withValues(alpha: 0.5),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
                             'GRN #${item.receivingSlipNumber}',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                         ),
                     ],
@@ -641,12 +765,19 @@ class _DeliveryListItem extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(LucideIcons.mapPin, size: 12, color: ErpColors.muted),
+                      const Icon(
+                        LucideIcons.mapPin,
+                        size: 12,
+                        color: ErpColors.muted,
+                      ),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           item.destinationLocation ?? 'Destination unassigned',
-                          style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: ErpColors.muted,
+                          ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -656,12 +787,19 @@ class _DeliveryListItem extends StatelessWidget {
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        const Icon(LucideIcons.userCheck, size: 12, color: ErpColors.muted),
+                        const Icon(
+                          LucideIcons.userCheck,
+                          size: 12,
+                          color: ErpColors.muted,
+                        ),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             'Receiver: ${item.receiverName}',
-                            style: const TextStyle(fontSize: 11, color: ErpColors.slate),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.slate,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -680,10 +818,17 @@ class _DeliveryListItem extends StatelessWidget {
                 children: [
                   Text(
                     'Delivered: ${item.deliveredWeight.format()} (${item.deliveredWeight.inKg} kg)',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: ErpColors.navy),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      color: ErpColors.navy,
+                    ),
                   ),
                   const SizedBox(height: 2),
-                  const Text('Destination confirmation', style: TextStyle(fontSize: 11, color: ErpColors.muted)),
+                  const Text(
+                    'Destination confirmation',
+                    style: TextStyle(fontSize: 11, color: ErpColors.muted),
+                  ),
                 ],
               ),
             ),
@@ -715,14 +860,22 @@ class _DeliveryListItem extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             IconButton(
-              icon: const Icon(LucideIcons.pencil, size: 15, color: ErpColors.navy),
+              icon: const Icon(
+                LucideIcons.pencil,
+                size: 15,
+                color: ErpColors.navy,
+              ),
               tooltip: 'Edit Delivery Confirmation',
               onPressed: () {
                 ConfirmDeliveryDialog.show(context, dealId: item.dealId);
               },
             ),
             IconButton(
-              icon: const Icon(LucideIcons.banknote, size: 16, color: ErpColors.navy),
+              icon: const Icon(
+                LucideIcons.banknote,
+                size: 16,
+                color: ErpColors.navy,
+              ),
               tooltip: 'Pay Transport Freight (CT-065)',
               onPressed: () {
                 PayFreightDialog.show(
@@ -734,7 +887,11 @@ class _DeliveryListItem extends StatelessWidget {
               },
             ),
             const SizedBox(width: 4),
-            const Icon(LucideIcons.chevronRight, size: 16, color: ErpColors.slate),
+            const Icon(
+              LucideIcons.chevronRight,
+              size: 16,
+              color: ErpColors.slate,
+            ),
           ],
         ),
       ),
@@ -776,7 +933,11 @@ class _KpiCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     label,
-                    style: const TextStyle(fontSize: 12, color: ErpColors.slate, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: ErpColors.slate,
+                      fontWeight: FontWeight.w600,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -785,9 +946,19 @@ class _KpiCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ErpColors.navy)),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: ErpColors.navy,
+              ),
+            ),
             const SizedBox(height: 4),
-            Text(subtitle, style: const TextStyle(fontSize: 12, color: ErpColors.slate)),
+            Text(
+              subtitle,
+              style: const TextStyle(fontSize: 12, color: ErpColors.slate),
+            ),
           ],
         ),
       ),

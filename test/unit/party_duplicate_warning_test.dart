@@ -44,60 +44,76 @@ void main() {
       expect(matches.first.name, equals('Al-Madina Coal Traders'));
     });
 
-    test('case and punctuation variation detects potential duplicate', () async {
-      // Different casing and no hyphen
-      final matches = await partyService.findPotentialDuplicates(
-        name: 'al madina coal traders',
-      );
+    test(
+      'case and punctuation variation detects potential duplicate',
+      () async {
+        // Different casing and no hyphen
+        final matches = await partyService.findPotentialDuplicates(
+          name: 'al madina coal traders',
+        );
 
-      expect(matches, hasLength(1));
-      expect(matches.first.name, equals('Al-Madina Coal Traders'));
-    });
+        expect(matches, hasLength(1));
+        expect(matches.first.name, equals('Al-Madina Coal Traders'));
+      },
+    );
 
-    test('substring match detects potential duplicate when length >= 4', () async {
-      final matches = await partyService.findPotentialDuplicates(
-        name: 'Al-Madina',
-      );
+    test(
+      'substring match detects potential duplicate when length >= 4',
+      () async {
+        final matches = await partyService.findPotentialDuplicates(
+          name: 'Al-Madina',
+        );
 
-      expect(matches, hasLength(1));
-      expect(matches.first.name, equals('Al-Madina Coal Traders'));
-    });
+        expect(matches, hasLength(1));
+        expect(matches.first.name, equals('Al-Madina Coal Traders'));
+      },
+    );
 
-    test('significant word token overlap detects potential duplicate', () async {
-      final matches = await partyService.findPotentialDuplicates(
-        name: 'Madina Coal Enterprise',
-      );
+    test(
+      'significant word token overlap detects potential duplicate',
+      () async {
+        final matches = await partyService.findPotentialDuplicates(
+          name: 'Madina Coal Enterprise',
+        );
 
-      expect(matches, hasLength(1));
-      expect(matches.first.name, equals('Al-Madina Coal Traders'));
-    });
+        expect(matches, hasLength(1));
+        expect(matches.first.name, equals('Al-Madina Coal Traders'));
+      },
+    );
 
-    test('completely distinct party name returns zero potential duplicates', () async {
-      final matches = await partyService.findPotentialDuplicates(
-        name: 'Punjab Cement Corporation',
-      );
+    test(
+      'completely distinct party name returns zero potential duplicates',
+      () async {
+        final matches = await partyService.findPotentialDuplicates(
+          name: 'Punjab Cement Corporation',
+        );
 
-      expect(matches, isEmpty);
-    });
+        expect(matches, isEmpty);
+      },
+    );
 
-    test('short input under 2 characters returns zero potential duplicates', () async {
-      final matches = await partyService.findPotentialDuplicates(
-        name: 'A',
-      );
+    test(
+      'short input under 2 characters returns zero potential duplicates',
+      () async {
+        final matches = await partyService.findPotentialDuplicates(name: 'A');
 
-      expect(matches, isEmpty);
-    });
+        expect(matches, isEmpty);
+      },
+    );
 
-    test('excludePartyId excludes current party when updating existing record', () async {
-      final existing = (await partyService.getParties()).first;
+    test(
+      'excludePartyId excludes current party when updating existing record',
+      () async {
+        final existing = (await partyService.getParties()).first;
 
-      final matches = await partyService.findPotentialDuplicates(
-        name: existing.name,
-        excludePartyId: existing.id,
-      );
+        final matches = await partyService.findPotentialDuplicates(
+          name: existing.name,
+          excludePartyId: existing.id,
+        );
 
-      expect(matches, isEmpty);
-    });
+        expect(matches, isEmpty);
+      },
+    );
 
     test('acceptance invariant: deliberate review allows creating distinct same-name party without auto-merge', () async {
       // Existing party exists
@@ -123,8 +139,14 @@ void main() {
 
       final allParties = await partyService.getParties();
       expect(allParties, hasLength(2));
-      expect(allParties.map((p) => p.id), containsAll([firstPartyId, secondParty.id]));
-      expect(allParties.map((p) => p.phone), containsAll(['+92 300 1234567', '+92 321 9876543']));
+      expect(
+        allParties.map((p) => p.id),
+        containsAll([firstPartyId, secondParty.id]),
+      );
+      expect(
+        allParties.map((p) => p.phone),
+        containsAll(['+92 300 1234567', '+92 321 9876543']),
+      );
     });
   });
 }

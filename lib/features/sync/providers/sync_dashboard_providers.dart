@@ -10,7 +10,9 @@ import '../../settings/providers/settings_providers.dart';
 import '../models/sync_summary_stats.dart';
 
 /// Stream of all recorded sync conflicts ordered by most recent (CT-081 / CT-082).
-final syncConflictsStreamProvider = StreamProvider<List<SyncConflictRecord>>((ref) {
+final syncConflictsStreamProvider = StreamProvider<List<SyncConflictRecord>>((
+  ref,
+) {
   final db = ref.watch(appDatabaseProvider);
   return (db.select(db.syncConflicts)
         ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
@@ -19,12 +21,13 @@ final syncConflictsStreamProvider = StreamProvider<List<SyncConflictRecord>>((re
 });
 
 /// Stream of events waiting in the causal dependency queue (CT-081).
-final syncDependencyQueueStreamProvider = StreamProvider<List<SyncDependencyQueueData>>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return (db.select(db.syncDependencyQueue)
-        ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
-      .watch();
-});
+final syncDependencyQueueStreamProvider =
+    StreamProvider<List<SyncDependencyQueueData>>((ref) {
+      final db = ref.watch(appDatabaseProvider);
+      return (db.select(
+        db.syncDependencyQueue,
+      )..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)])).watch();
+    });
 
 /// Stream of watermark records for tracking push/pull stream states (CT-079 / CT-080).
 final syncWatermarksStreamProvider = StreamProvider<List<SyncWatermark>>((ref) {
@@ -35,8 +38,10 @@ final syncWatermarksStreamProvider = StreamProvider<List<SyncWatermark>>((ref) {
 /// Real-time computed summary statistics of the entire synchronization engine (CT-082).
 final syncSummaryStatsProvider = Provider<SyncSummaryStats>((ref) {
   final outboxList = ref.watch(outboxEventsStreamProvider).valueOrNull ?? [];
-  final conflictsList = ref.watch(syncConflictsStreamProvider).valueOrNull ?? [];
-  final dependencyList = ref.watch(syncDependencyQueueStreamProvider).valueOrNull ?? [];
+  final conflictsList =
+      ref.watch(syncConflictsStreamProvider).valueOrNull ?? [];
+  final dependencyList =
+      ref.watch(syncDependencyQueueStreamProvider).valueOrNull ?? [];
   final isOnline = ref.watch(isOnlineProvider).valueOrNull ?? true;
 
   int pending = 0;
@@ -55,7 +60,8 @@ final syncSummaryStatsProvider = Provider<SyncSummaryStats>((ref) {
         break;
       case 'synced':
         synced++;
-        if (item.syncedAt != null && (lastSynced == null || item.syncedAt!.isAfter(lastSynced))) {
+        if (item.syncedAt != null &&
+            (lastSynced == null || item.syncedAt!.isAfter(lastSynced))) {
           lastSynced = item.syncedAt;
         }
         break;
@@ -93,13 +99,13 @@ class SyncExecutionResult {
   });
 
   const SyncExecutionResult.offline()
-      : pushedCount = 0,
-        pulledCount = 0,
-        conflictsFlagged = 0,
-        requeuedCount = 0,
-        isOnline = false,
-        errorMessage = 'Device is currently offline. All changes remain saved safely in the local database.',
-        isSuccess = false;
+    : pushedCount = 0,
+      pulledCount = 0,
+      conflictsFlagged = 0,
+      requeuedCount = 0,
+      isOnline = false,
+      errorMessage = 'Device is currently offline. All changes remain saved safely in the local database.',
+      isSuccess = false;
 
   final int pushedCount;
   final int pulledCount;
@@ -133,7 +139,9 @@ class ManualSyncController extends Notifier<AsyncValue<SyncExecutionResult?>> {
       await retryWorker.recoverInFlight();
 
       // 2. Process outbox push
-      final pushed = await retryWorker.processPendingQueue(forceRetry: forceRetry);
+      final pushed = await retryWorker.processPendingQueue(
+        forceRetry: forceRetry,
+      );
 
       // 3. Process cloud pull and replay
       final dealerProfile = ref.read(dealerProfileProvider).valueOrNull;
@@ -170,7 +178,9 @@ class ManualSyncController extends Notifier<AsyncValue<SyncExecutionResult?>> {
   /// Marks an open conflict as resolved in the audit ledger without altering immutable posted financial entries.
   Future<void> resolveConflict(String conflictId) async {
     final db = ref.read(appDatabaseProvider);
-    await (db.update(db.syncConflicts)..where((tbl) => tbl.id.equals(conflictId))).write(
+    await (db.update(
+      db.syncConflicts,
+    )..where((tbl) => tbl.id.equals(conflictId))).write(
       SyncConflictsCompanion(
         status: const Value('resolved'),
         resolvedAt: Value(DateTime.now()),
@@ -182,5 +192,5 @@ class ManualSyncController extends Notifier<AsyncValue<SyncExecutionResult?>> {
 /// Provider for user-triggered sync operations and state.
 final manualSyncControllerProvider =
     NotifierProvider<ManualSyncController, AsyncValue<SyncExecutionResult?>>(
-  ManualSyncController.new,
-);
+      ManualSyncController.new,
+    );

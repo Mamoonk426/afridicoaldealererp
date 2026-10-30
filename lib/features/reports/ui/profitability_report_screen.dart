@@ -40,13 +40,16 @@ class ProfitabilityReportScreen extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<ProfitabilityReportScreen> createState() => _ProfitabilityReportScreenState();
+  ConsumerState<ProfitabilityReportScreen> createState() =>
+      _ProfitabilityReportScreenState();
 }
 
 enum _DatePreset { allTime, thisMonth, last30Days, custom }
+
 enum _ReportViewMode { incomeStatement, dealLedger }
 
-class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportScreen> {
+class _ProfitabilityReportScreenState
+    extends ConsumerState<ProfitabilityReportScreen> {
   _DatePreset _preset = _DatePreset.allTime;
   _ReportViewMode _viewMode = _ReportViewMode.incomeStatement;
   BusinessDate? _fromDate;
@@ -67,7 +70,11 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
           _toDate = BusinessDate(today.year, today.month, lastDay);
           break;
         case _DatePreset.last30Days:
-          final start = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 30));
+          final start = DateTime(
+            today.year,
+            today.month,
+            today.day,
+          ).subtract(const Duration(days: 30));
           _fromDate = BusinessDate(start.year, start.month, start.day);
           _toDate = today;
           break;
@@ -85,7 +92,11 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
       lastDate: DateTime(now.year + 2),
       initialDateRange: _fromDate != null && _toDate != null
           ? DateTimeRange(
-              start: DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day),
+              start: DateTime(
+                _fromDate!.year,
+                _fromDate!.month,
+                _fromDate!.day,
+              ),
               end: DateTime(_toDate!.year, _toDate!.month, _toDate!.day),
             )
           : null,
@@ -94,8 +105,16 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
     if (picked != null) {
       setState(() {
         _preset = _DatePreset.custom;
-        _fromDate = BusinessDate(picked.start.year, picked.start.month, picked.start.day);
-        _toDate = BusinessDate(picked.end.year, picked.end.month, picked.end.day);
+        _fromDate = BusinessDate(
+          picked.start.year,
+          picked.start.month,
+          picked.start.day,
+        );
+        _toDate = BusinessDate(
+          picked.end.year,
+          picked.end.month,
+          picked.end.day,
+        );
       });
     }
   }
@@ -136,7 +155,8 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
 
     await Printing.layoutPdf(
       onLayout: (_) async => pdfBytes,
-      name: 'Deal_Profitability_Report_${DateTime.now().millisecondsSinceEpoch}.pdf',
+      name:
+          'Deal_Profitability_Report_${DateTime.now().millisecondsSinceEpoch}.pdf',
     );
   }
 
@@ -165,7 +185,10 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
           // Financial Summary Cards
           pnlAsync.when(
             loading: () => const Center(child: LinearProgressIndicator()),
-            error: (err, _) => Text('Error loading P&L: $err', style: const TextStyle(color: ErpColors.error)),
+            error: (err, _) => Text(
+              'Error loading P&L: $err',
+              style: const TextStyle(color: ErpColors.error),
+            ),
             data: (pnl) => _buildExecutiveSummaryCards(pnl),
           ),
           const SizedBox(height: 16),
@@ -174,13 +197,25 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
           Expanded(
             child: _viewMode == _ReportViewMode.incomeStatement
                 ? pnlAsync.when(
-                    loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (err, _) => Center(child: Text('Error: $err', style: const TextStyle(color: ErpColors.error))),
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
+                    error: (err, _) => Center(
+                      child: Text(
+                        'Error: $err',
+                        style: const TextStyle(color: ErpColors.error),
+                      ),
+                    ),
                     data: (pnl) => _buildIncomeStatementView(pnl),
                   )
                 : dealsAsync.when(
-                    loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (err, _) => Center(child: Text('Error: $err', style: const TextStyle(color: ErpColors.error))),
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
+                    error: (err, _) => Center(
+                      child: Text(
+                        'Error: $err',
+                        style: const TextStyle(color: ErpColors.error),
+                      ),
+                    ),
                     data: (deals) => _buildDealLedgerView(deals),
                   ),
           ),
@@ -226,7 +261,11 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
             children: [
               Text(
                 'Deal Profitability & Period Income Statement',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: ErpColors.charcoal,
+                ),
               ),
               SizedBox(height: 4),
               Text(
@@ -238,12 +277,20 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
         ),
         if (pnl != null) ...[
           IconButton(
-            icon: const Icon(LucideIcons.fileSpreadsheet, size: 20, color: ErpColors.navy),
+            icon: const Icon(
+              LucideIcons.fileSpreadsheet,
+              size: 20,
+              color: ErpColors.navy,
+            ),
             tooltip: 'Export CSV (Pure Read)',
             onPressed: () => _exportCsv(pnl, deals ?? const []),
           ),
           IconButton(
-            icon: const Icon(LucideIcons.printer, size: 20, color: ErpColors.navy),
+            icon: const Icon(
+              LucideIcons.printer,
+              size: 20,
+              color: ErpColors.navy,
+            ),
             tooltip: 'Print / Export PDF (Pure Read)',
             onPressed: () => _exportPdf(pnl, deals ?? const [], filter),
           ),
@@ -278,11 +325,22 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text('Period:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.slate)),
+              const Text(
+                'Period:',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: ErpColors.slate,
+                ),
+              ),
               _buildFilterChip('All Time', _DatePreset.allTime),
               _buildFilterChip('This Month', _DatePreset.thisMonth),
               _buildFilterChip('Last 30 Days', _DatePreset.last30Days),
-              _buildFilterChip('Custom Range', _DatePreset.custom, onTap: _pickCustomDateRange),
+              _buildFilterChip(
+                'Custom Range',
+                _DatePreset.custom,
+                onTap: _pickCustomDateRange,
+              ),
             ],
           ),
 
@@ -296,7 +354,10 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
               ),
               ButtonSegment(
                 value: _ReportViewMode.dealLedger,
-                label: Text('Deal Profitability Ledger', style: TextStyle(fontSize: 12)),
+                label: Text(
+                  'Deal Profitability Ledger',
+                  style: TextStyle(fontSize: 12),
+                ),
                 icon: Icon(LucideIcons.table, size: 14),
               ),
             ],
@@ -310,7 +371,11 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
     );
   }
 
-  Widget _buildFilterChip(String label, _DatePreset preset, {VoidCallback? onTap}) {
+  Widget _buildFilterChip(
+    String label,
+    _DatePreset preset, {
+    VoidCallback? onTap,
+  }) {
     final isSelected = _preset == preset;
     return InkWell(
       onTap: onTap ?? () => _applyPreset(preset),
@@ -320,7 +385,9 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
         decoration: BoxDecoration(
           color: isSelected ? ErpColors.navy : Colors.white,
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: isSelected ? ErpColors.navy : ErpColors.border),
+          border: Border.all(
+            color: isSelected ? ErpColors.navy : ErpColors.border,
+          ),
         ),
         child: Text(
           label,
@@ -364,8 +431,11 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
           child: _SummaryBox(
             title: 'Gross Profit',
             value: pnl.grossProfit.formatPkr(),
-            subtitle: 'Gross Margin: ${pnl.grossMarginPercent.toStringAsFixed(1)}%',
-            color: pnl.grossProfit.isNegative ? ErpColors.error : ErpColors.success,
+            subtitle:
+                'Gross Margin: ${pnl.grossMarginPercent.toStringAsFixed(1)}%',
+            color: pnl.grossProfit.isNegative
+                ? ErpColors.error
+                : ErpColors.success,
             isHighlight: true,
           ),
         ),
@@ -388,7 +458,9 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
             title: 'Net Operating Profit',
             value: pnl.netOperatingProfit.formatPkr(),
             subtitle: 'Net Margin: ${pnl.netMarginPercent.toStringAsFixed(1)}%',
-            color: pnl.netOperatingProfit.isNegative ? ErpColors.error : ErpColors.navy,
+            color: pnl.netOperatingProfit.isNegative
+                ? ErpColors.error
+                : ErpColors.navy,
             isHighlight: true,
           ),
         ),
@@ -409,9 +481,18 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
           _buildScheduleSection(
             title: '1. Operating Sales Revenue',
             children: [
-              _buildScheduleRow('Coal Sales Revenue (Realized on finalized sales)', pnl.totalRevenue.formatPkr(), isBold: false),
+              _buildScheduleRow(
+                'Coal Sales Revenue (Realized on finalized sales)',
+                pnl.totalRevenue.formatPkr(),
+                isBold: false,
+              ),
               const Divider(height: 16),
-              _buildScheduleRow('Gross Operating Revenue', pnl.totalRevenue.formatPkr(), isBold: true, color: ErpColors.navy),
+              _buildScheduleRow(
+                'Gross Operating Revenue',
+                pnl.totalRevenue.formatPkr(),
+                isBold: true,
+                color: ErpColors.navy,
+              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -419,10 +500,21 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
           _buildScheduleSection(
             title: '2. Cost of Goods Sold (Landed Attributable Basis)',
             children: [
-              _buildScheduleRow('Coal Purchase Cost (Released from virtual inventory upon sale)', pnl.coalPurchaseCogs.formatPkr()),
-              _buildScheduleRow('Capitalized Direct Landed Costs (Freight, Loading, Weighbridge)', pnl.directExpensesCogs.formatPkr()),
+              _buildScheduleRow(
+                'Coal Purchase Cost (Released from virtual inventory upon sale)',
+                pnl.coalPurchaseCogs.formatPkr(),
+              ),
+              _buildScheduleRow(
+                'Capitalized Direct Landed Costs (Freight, Loading, Weighbridge)',
+                pnl.directExpensesCogs.formatPkr(),
+              ),
               const Divider(height: 16),
-              _buildScheduleRow('Total Cost of Goods Sold (COGS)', pnl.totalCogs.formatPkr(), isBold: true, color: ErpColors.slate),
+              _buildScheduleRow(
+                'Total Cost of Goods Sold (COGS)',
+                pnl.totalCogs.formatPkr(),
+                isBold: true,
+                color: ErpColors.slate,
+              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -431,14 +523,18 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: pnl.grossProfit.isNegative ? ErpColors.error.withValues(alpha: 0.1) : ErpColors.success.withValues(alpha: 0.1),
+              color: pnl.grossProfit.isNegative
+                  ? ErpColors.error.withValues(alpha: 0.1)
+                  : ErpColors.success.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(6),
             ),
             child: _buildScheduleRow(
               'GROSS PROFIT (${pnl.grossMarginPercent.toStringAsFixed(1)}% Gross Margin)',
               pnl.grossProfit.formatPkr(),
               isBold: true,
-              color: pnl.grossProfit.isNegative ? ErpColors.error : ErpColors.success,
+              color: pnl.grossProfit.isNegative
+                  ? ErpColors.error
+                  : ErpColors.success,
             ),
           ),
           const SizedBox(height: 20),
@@ -446,11 +542,22 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
           _buildScheduleSection(
             title: '3. General Operating Overhead Expenses',
             children: [
-              _buildScheduleRow('Office Rent, Utilities, Staff Salaries & Refreshments', pnl.generalOperatingExpenses.formatPkr()),
+              _buildScheduleRow(
+                'Office Rent, Utilities, Staff Salaries & Refreshments',
+                pnl.generalOperatingExpenses.formatPkr(),
+              ),
               if (pnl.recognizedShortageLoss.isPositive)
-                _buildScheduleRow('Recognized Physical Shortage Loss', pnl.recognizedShortageLoss.formatPkr()),
+                _buildScheduleRow(
+                  'Recognized Physical Shortage Loss',
+                  pnl.recognizedShortageLoss.formatPkr(),
+                ),
               const Divider(height: 16),
-              _buildScheduleRow('Total Operating Expenses', pnl.generalOperatingExpenses.formatPkr(), isBold: true, color: ErpColors.charcoal),
+              _buildScheduleRow(
+                'Total Operating Expenses',
+                pnl.generalOperatingExpenses.formatPkr(),
+                isBold: true,
+                color: ErpColors.charcoal,
+              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -459,10 +566,14 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: pnl.netOperatingProfit.isNegative ? ErpColors.error.withValues(alpha: 0.12) : ErpColors.navy.withValues(alpha: 0.08),
+              color: pnl.netOperatingProfit.isNegative
+                  ? ErpColors.error.withValues(alpha: 0.12)
+                  : ErpColors.navy.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
-                color: pnl.netOperatingProfit.isNegative ? ErpColors.error : ErpColors.navy,
+                color: pnl.netOperatingProfit.isNegative
+                    ? ErpColors.error
+                    : ErpColors.navy,
                 width: 1.5,
               ),
             ),
@@ -471,7 +582,9 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
               pnl.netOperatingProfit.formatPkr(),
               isBold: true,
               fontSize: 16,
-              color: pnl.netOperatingProfit.isNegative ? ErpColors.error : ErpColors.navy,
+              color: pnl.netOperatingProfit.isNegative
+                  ? ErpColors.error
+                  : ErpColors.navy,
             ),
           ),
           const SizedBox(height: 24),
@@ -496,18 +609,35 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
     );
   }
 
-  Widget _buildScheduleSection({required String title, required List<Widget> children}) {
+  Widget _buildScheduleSection({
+    required String title,
+    required List<Widget> children,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ErpColors.charcoal)),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: ErpColors.charcoal,
+          ),
+        ),
         const SizedBox(height: 10),
         ...children,
       ],
     );
   }
 
-  Widget _buildScheduleRow(String label, String value, {bool isBold = false, double fontSize = 13, Color? color, String? subtitle}) {
+  Widget _buildScheduleRow(
+    String label,
+    String value, {
+    bool isBold = false,
+    double fontSize = 13,
+    Color? color,
+    String? subtitle,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
@@ -539,7 +669,10 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
           if (subtitle != null)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(subtitle, style: const TextStyle(fontSize: 11, color: ErpColors.muted)),
+              child: Text(
+                subtitle,
+                style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+              ),
             ),
         ],
       ),
@@ -572,24 +705,121 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
                 horizontalMargin: 16,
                 columnSpacing: 18,
                 columns: const [
-                  DataColumn(label: Text('Deal #', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-                  DataColumn(label: Text('Status', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-                  DataColumn(label: Text('Purchase Date', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-                  DataColumn(label: Text('Sale Date', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-                  DataColumn(label: Text('Purchased MT', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), numeric: true),
-                  DataColumn(label: Text('Sold MT', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), numeric: true),
-                  DataColumn(label: Text('Landed COGS', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), numeric: true),
-                  DataColumn(label: Text('Sales Revenue', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), numeric: true),
-                  DataColumn(label: Text('Gross Profit', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), numeric: true),
-                  DataColumn(label: Text('Margin %', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), numeric: true),
+                  DataColumn(
+                    label: Text(
+                      'Deal #',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Status',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Purchase Date',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Sale Date',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Purchased MT',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    numeric: true,
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Sold MT',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    numeric: true,
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Landed COGS',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    numeric: true,
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Sales Revenue',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    numeric: true,
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Gross Profit',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    numeric: true,
+                  ),
+                  DataColumn(
+                    label: Text(
+                      'Margin %',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    numeric: true,
+                  ),
                 ],
                 rows: deals.map((d) {
                   return DataRow(
                     cells: [
-                      DataCell(Text(d.dealNumber, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+                      DataCell(
+                        Text(
+                          d.dealNumber,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                       DataCell(
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: d.isFinalized
                                 ? ErpColors.success.withValues(alpha: 0.12)
@@ -601,42 +831,88 @@ class _ProfitabilityReportScreenState extends ConsumerState<ProfitabilityReportS
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: d.isFinalized ? ErpColors.success : ErpColors.amberDark,
+                              color: d.isFinalized
+                                  ? ErpColors.success
+                                  : ErpColors.amberDark,
                             ),
                           ),
                         ),
                       ),
-                      DataCell(Text(d.purchaseDate?.formatIso() ?? '—', style: const TextStyle(fontSize: 12))),
-                      DataCell(Text(d.saleDate?.formatIso() ?? '—', style: const TextStyle(fontSize: 12))),
-                      DataCell(Text(d.purchasedWeight.formatMt(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
-                      DataCell(Text(d.soldWeight?.formatMt() ?? '—', style: const TextStyle(fontSize: 12))),
-                      DataCell(Text(d.totalLandedCogs.formatPkr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
                       DataCell(
                         Text(
-                          d.revenue != null ? d.revenue!.formatPkr() : 'Pending',
-                          style: TextStyle(
+                          d.purchaseDate?.formatIso() ?? '—',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          d.saleDate?.formatIso() ?? '—',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          d.purchasedWeight.formatMt(),
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: d.revenue != null ? ErpColors.navy : ErpColors.muted,
                           ),
                         ),
                       ),
                       DataCell(
                         Text(
-                          d.grossProfit != null ? d.grossProfit!.formatPkr() : 'Pending',
+                          d.soldWeight?.formatMt() ?? '—',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          d.totalLandedCogs.formatPkr(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          d.revenue != null
+                              ? d.revenue!.formatPkr()
+                              : 'Pending',
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: d.grossProfit != null
-                                ? (d.grossProfit!.isNegative ? ErpColors.error : ErpColors.success)
+                            fontWeight: FontWeight.w600,
+                            color: d.revenue != null
+                                ? ErpColors.navy
                                 : ErpColors.muted,
                           ),
                         ),
                       ),
                       DataCell(
                         Text(
-                          d.grossMarginPercent != null ? '${d.grossMarginPercent!.toStringAsFixed(1)}%' : '—',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                          d.grossProfit != null
+                              ? d.grossProfit!.formatPkr()
+                              : 'Pending',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: d.grossProfit != null
+                                ? (d.grossProfit!.isNegative
+                                      ? ErpColors.error
+                                      : ErpColors.success)
+                                : ErpColors.muted,
+                          ),
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          d.grossMarginPercent != null
+                              ? '${d.grossMarginPercent!.toStringAsFixed(1)}%'
+                              : '—',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],
@@ -681,15 +957,30 @@ class _SummaryBox extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ErpColors.slate)),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: ErpColors.slate,
+            ),
+          ),
           const SizedBox(height: 4),
           Text(
             value,
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: color),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 2),
-          Text(subtitle, style: const TextStyle(fontSize: 10, color: ErpColors.muted), overflow: TextOverflow.ellipsis),
+          Text(
+            subtitle,
+            style: const TextStyle(fontSize: 10, color: ErpColors.muted),
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );

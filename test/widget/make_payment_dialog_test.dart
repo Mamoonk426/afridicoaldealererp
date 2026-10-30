@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide Deal, Party, PaymentVoucher;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide Deal, Party, PaymentVoucher;
 import 'package:afridicoaldealererp/core/errors/app_failure.dart';
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
@@ -32,12 +33,14 @@ class FakePaymentService extends PaymentService {
       throw InsufficientFundsFailure(
         availableFunds: const PkrAmount.zero(),
         requestedAmount: draft.amount,
-        message: 'Insufficient funds: Available Rs 0, requested ${draft.amount.formatPkr()}.',
+        message:
+            'Insufficient funds: Available Rs 0, requested ${draft.amount.formatPkr()}.',
       );
     }
     return PaymentVoucher(
       id: VoucherId('99999999-9999-4999-8999-999999999999'),
-      operationId: operationId ?? OperationId('88888888-8888-4888-8888-888888888888'),
+      operationId:
+          operationId ?? OperationId('88888888-8888-4888-8888-888888888888'),
       dealerId: 'dealer-1',
       voucherType: PaymentVoucherType.partyPaymentMade,
       accountId: draft.accountId,
@@ -106,7 +109,9 @@ void main() {
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
         paymentServiceProvider.overrideWithValue(fakePaymentService),
-        ownedAccountsStreamProvider.overrideWith((ref) => Stream.value([testAccount])),
+        ownedAccountsStreamProvider.overrideWith(
+          (ref) => Stream.value([testAccount]),
+        ),
         partiesStreamProvider.overrideWith((ref) => Stream.value([testParty])),
         dealsStreamProvider.overrideWith((ref) => Stream.value([testDeal])),
         accountBalanceProvider(accountId).overrideWith(
@@ -121,7 +126,8 @@ void main() {
       child: MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(
-          body: child ??
+          body:
+              child ??
               Builder(
                 builder: (context) => ElevatedButton(
                   onPressed: () => MakePaymentDialog.show(
@@ -150,95 +156,120 @@ void main() {
       await db.close();
     });
 
-    testWidgets('renders all form fields, available funds, and unreferenced guidance badge', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders all form fields, available funds, and unreferenced guidance badge',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final fakeService = FakePaymentService(db);
-      await tester.pumpWidget(createWidget(fakePaymentService: fakeService, database: db));
+        final fakeService = FakePaymentService(db);
+        await tester.pumpWidget(
+          createWidget(fakePaymentService: fakeService, database: db),
+        );
 
-      await tester.tap(find.text('Open Dialog'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open Dialog'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Make Payment Voucher'), findsOneWidget);
-      expect(find.text('Paying Account (Source) *'), findsOneWidget);
-      expect(find.textContaining('Available: Rs 1,500,000'), findsOneWidget);
-      expect(find.text('Payee Supplier / Party *'), findsOneWidget);
-      expect(find.text('Amount (PKR) *'), findsOneWidget);
-      expect(find.text('Payment Date *'), findsOneWidget);
-      expect(find.text('Deal Reference (Optional)'), findsOneWidget);
+        expect(find.text('Make Payment Voucher'), findsOneWidget);
+        expect(find.text('Paying Account (Source) *'), findsOneWidget);
+        expect(find.textContaining('Available: Rs 1,500,000'), findsOneWidget);
+        expect(find.text('Payee Supplier / Party *'), findsOneWidget);
+        expect(find.text('Amount (PKR) *'), findsOneWidget);
+        expect(find.text('Payment Date *'), findsOneWidget);
+        expect(find.text('Deal Reference (Optional)'), findsOneWidget);
 
-      // FN-04 Information badge
-      expect(
-        find.textContaining('Unreferenced payment: Updates party balance and account only'),
-        findsOneWidget,
-      );
-      expect(find.text('Post Make Voucher'), findsOneWidget);
-    });
+        // FN-04 Information badge
+        expect(
+          find.textContaining(
+            'Unreferenced payment: Updates party balance and account only',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Post Make Voucher'), findsOneWidget);
+      },
+    );
 
-    testWidgets('validates positive amount when submitting empty or zero amount', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'validates positive amount when submitting empty or zero amount',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final fakeService = FakePaymentService(db);
-      await tester.pumpWidget(createWidget(fakePaymentService: fakeService, database: db));
+        final fakeService = FakePaymentService(db);
+        await tester.pumpWidget(
+          createWidget(fakePaymentService: fakeService, database: db),
+        );
 
-      await tester.tap(find.text('Open Dialog'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open Dialog'));
+        await tester.pumpAndSettle();
 
-      // Tap Post without entering amount
-      await tester.tap(find.text('Post Make Voucher'));
-      await tester.pumpAndSettle();
+        // Tap Post without entering amount
+        await tester.tap(find.text('Post Make Voucher'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Enter amount'), findsOneWidget);
-      expect(fakeService.lastDraft, isNull);
-    });
+        expect(find.text('Enter amount'), findsOneWidget);
+        expect(fakeService.lastDraft, isNull);
+      },
+    );
 
-    testWidgets('successfully posts unreferenced make payment voucher (FN-04)', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'successfully posts unreferenced make payment voucher (FN-04)',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final fakeService = FakePaymentService(db);
-      await tester.pumpWidget(createWidget(
-        fakePaymentService: fakeService,
-        database: db,
-        preselectedPartyId: supplierPartyId,
-        preselectedAccountId: accountId,
-      ));
+        final fakeService = FakePaymentService(db);
+        await tester.pumpWidget(
+          createWidget(
+            fakePaymentService: fakeService,
+            database: db,
+            preselectedPartyId: supplierPartyId,
+            preselectedAccountId: accountId,
+          ),
+        );
 
-      await tester.tap(find.text('Open Dialog'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open Dialog'));
+        await tester.pumpAndSettle();
 
-      // Enter amount: 450000
-      await tester.enterText(find.byType(TextFormField).first, '450000');
-      await tester.pump();
+        // Enter amount: 450000
+        await tester.enterText(find.byType(TextFormField).first, '450000');
+        await tester.pump();
 
-      // Enter notes
-      await tester.enterText(find.byType(TextFormField).last, 'Cheque #119280');
-      await tester.pump();
+        // Enter notes
+        await tester.enterText(
+          find.byType(TextFormField).last,
+          'Cheque #119280',
+        );
+        await tester.pump();
 
-      // Submit
-      await tester.tap(find.text('Post Make Voucher'));
-      await tester.pumpAndSettle();
+        // Submit
+        await tester.tap(find.text('Post Make Voucher'));
+        await tester.pumpAndSettle();
 
-      // Verify draft captured by service
-      expect(fakeService.lastDraft, isNotNull);
-      final draft = fakeService.lastDraft!;
-      expect(draft.accountId, equals(accountId));
-      expect(draft.partyId, equals(supplierPartyId));
-      expect(draft.dealId, isNull); // FN-04: unreferenced
-      expect(draft.amount.paisa, equals(45000000));
-      expect(draft.notes, equals('Cheque #119280'));
+        // Verify draft captured by service
+        expect(fakeService.lastDraft, isNotNull);
+        final draft = fakeService.lastDraft!;
+        expect(draft.accountId, equals(accountId));
+        expect(draft.partyId, equals(supplierPartyId));
+        expect(draft.dealId, isNull); // FN-04: unreferenced
+        expect(draft.amount.paisa, equals(45000000));
+        expect(draft.notes, equals('Cheque #119280'));
 
-      // Verify dialog dismissed and success message shown
-      expect(find.text('Make Payment Voucher'), findsNothing);
-      expect(find.textContaining('Payment voucher posted successfully!'), findsOneWidget);
-    });
+        // Verify dialog dismissed and success message shown
+        expect(find.text('Make Payment Voucher'), findsNothing);
+        expect(
+          find.textContaining('Payment voucher posted successfully!'),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('displays error snackbar when insufficient funds occur', (tester) async {
+    testWidgets('displays error snackbar when insufficient funds occur', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -246,12 +277,14 @@ void main() {
       final fakeService = FakePaymentService(db);
       fakeService.shouldThrowInsufficientFunds = true;
 
-      await tester.pumpWidget(createWidget(
-        fakePaymentService: fakeService,
-        database: db,
-        preselectedPartyId: supplierPartyId,
-        preselectedAccountId: accountId,
-      ));
+      await tester.pumpWidget(
+        createWidget(
+          fakePaymentService: fakeService,
+          database: db,
+          preselectedPartyId: supplierPartyId,
+          preselectedAccountId: accountId,
+        ),
+      );
 
       await tester.tap(find.text('Open Dialog'));
       await tester.pumpAndSettle();

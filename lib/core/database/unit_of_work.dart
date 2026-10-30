@@ -33,10 +33,10 @@ class UnitOfWork {
     UuidService? uuidService,
     OperationDedupService? dedupService,
     PeriodManagementService? periodService,
-  })  : _db = db,
-        _uuidService = uuidService ?? const UuidService(),
-        _dedupService = dedupService ?? OperationDedupService(db),
-        _periodService = periodService ?? PeriodManagementService(db);
+  }) : _db = db,
+       _uuidService = uuidService ?? const UuidService(),
+       _dedupService = dedupService ?? OperationDedupService(db),
+       _periodService = periodService ?? PeriodManagementService(db);
 
   final AppDatabase _db;
   final UuidService _uuidService;
@@ -95,7 +95,9 @@ class UnitOfWork {
       // Step B: Commit double-entry journal if provided
       if (journalEntry != null) {
         final journalEntryId = _uuidService.generate();
-        await _db.into(_db.journalEntries).insert(
+        await _db
+            .into(_db.journalEntries)
+            .insert(
               JournalEntriesCompanion.insert(
                 id: journalEntryId,
                 operationId: operationId.value.toLowerCase(),
@@ -108,7 +110,9 @@ class UnitOfWork {
 
         for (final line in journalEntry.lines) {
           final lineId = _uuidService.generate();
-          await _db.into(_db.journalLines).insert(
+          await _db
+              .into(_db.journalLines)
+              .insert(
                 JournalLinesCompanion.insert(
                   id: lineId,
                   entryId: journalEntryId,
@@ -127,7 +131,9 @@ class UnitOfWork {
       final outboxId = _uuidService.generate();
       final payloadJsonString = jsonEncode(payload);
       final payloadHash = computePayloadHash(payload);
-      await _db.into(_db.syncOutbox).insert(
+      await _db
+          .into(_db.syncOutbox)
+          .insert(
             SyncOutboxCompanion.insert(
               id: outboxId,
               operationId: operationId.value.toLowerCase(),
@@ -145,7 +151,9 @@ class UnitOfWork {
           );
 
       // Step D: Record in deduplication table
-      await _db.into(_db.inboxDedup).insert(
+      await _db
+          .into(_db.inboxDedup)
+          .insert(
             InboxDedupCompanion.insert(
               operationId: operationId.value.toLowerCase(),
               processedAt: DateTime.now(),

@@ -10,11 +10,7 @@ enum AppNavDestination {
     route: '/dashboard',
     icon: LucideIcons.layoutDashboard,
   ),
-  coalDeals(
-    label: 'Coal Deals',
-    route: '/deals',
-    icon: LucideIcons.handshake,
-  ),
+  coalDeals(label: 'Coal Deals', route: '/deals', icon: LucideIcons.handshake),
   pendingSales(
     label: 'Pending Sales',
     route: '/pending-sales',
@@ -35,21 +31,9 @@ enum AppNavDestination {
     route: '/bank-cash',
     icon: LucideIcons.landmark,
   ),
-  expenses(
-    label: 'Expenses',
-    route: '/expenses',
-    icon: LucideIcons.receipt,
-  ),
-  reports(
-    label: 'Reports',
-    route: '/reports',
-    icon: LucideIcons.barChart3,
-  ),
-  settings(
-    label: 'Settings',
-    route: '/settings',
-    icon: LucideIcons.settings,
-  );
+  expenses(label: 'Expenses', route: '/expenses', icon: LucideIcons.receipt),
+  reports(label: 'Reports', route: '/reports', icon: LucideIcons.barChart3),
+  settings(label: 'Settings', route: '/settings', icon: LucideIcons.settings);
 
   const AppNavDestination({
     required this.label,
@@ -78,4 +62,6 @@ class NavigationNotifier extends Notifier<AppNavDestination> {
 }
 
 final navigationProvider =
-    NotifierProvider<NavigationNotifier, AppNavDestination>(NavigationNotifier.new);
+    NotifierProvider<NavigationNotifier, AppNavDestination>(
+      NavigationNotifier.new,
+    );

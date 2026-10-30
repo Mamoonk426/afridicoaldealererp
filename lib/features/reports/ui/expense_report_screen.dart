@@ -27,10 +27,7 @@ class ExpenseReportScreen extends ConsumerStatefulWidget {
       builder: (ctx) => Dialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 1300,
-            maxHeight: 900,
-          ),
+          constraints: const BoxConstraints(maxWidth: 1300, maxHeight: 900),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: const ExpenseReportScreen(),
@@ -41,7 +38,8 @@ class ExpenseReportScreen extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<ExpenseReportScreen> createState() => _ExpenseReportScreenState();
+  ConsumerState<ExpenseReportScreen> createState() =>
+      _ExpenseReportScreenState();
 }
 
 class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
@@ -84,7 +82,11 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
       lastDate: DateTime(2035),
       initialDateRange: _fromDate != null && _toDate != null
           ? DateTimeRange(
-              start: DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day),
+              start: DateTime(
+                _fromDate!.year,
+                _fromDate!.month,
+                _fromDate!.day,
+              ),
               end: DateTime(_toDate!.year, _toDate!.month, _toDate!.day),
             )
           : DateTimeRange(
@@ -96,8 +98,16 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
     if (picked != null) {
       setState(() {
         _datePreset = 'custom';
-        _fromDate = BusinessDate(picked.start.year, picked.start.month, picked.start.day);
-        _toDate = BusinessDate(picked.end.year, picked.end.month, picked.end.day);
+        _fromDate = BusinessDate(
+          picked.start.year,
+          picked.start.month,
+          picked.start.day,
+        );
+        _toDate = BusinessDate(
+          picked.end.year,
+          picked.end.month,
+          picked.end.day,
+        );
       });
     }
   }
@@ -118,7 +128,10 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
     );
   }
 
-  Future<void> _exportPdf(List<ExpenseReportItem> items, ExpenseReportSummary summary) async {
+  Future<void> _exportPdf(
+    List<ExpenseReportItem> items,
+    ExpenseReportSummary summary,
+  ) async {
     final service = ref.read(expenseReportServiceProvider);
     final profile = await ref.read(dealerProfileServiceProvider).getProfile();
 
@@ -143,7 +156,9 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
       toDate: _toDate,
       typeFilter: _typeFilter,
       category: _selectedCategory,
-      searchQuery: _searchController.text.trim().isEmpty ? null : _searchController.text.trim(),
+      searchQuery: _searchController.text.trim().isEmpty
+          ? null
+          : _searchController.text.trim(),
     );
 
     final reportAsync = ref.watch(expenseReportStreamProvider(filter));
@@ -173,7 +188,9 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: ErpColors.navy.withValues(alpha: 0.15)),
+                border: Border.all(
+                  color: ErpColors.navy.withValues(alpha: 0.15),
+                ),
               ),
               child: const Row(
                 children: [
@@ -184,7 +201,11 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                       'CT-074 Invariant: Direct expenses attached to coal deals are capitalized into inventory (unsold) or recognized into COGS (sold). '
                       'General operating overheads appear in the period income statement without deal attribution. '
                       'Derived aggregates never double count itemized costs. Owner personal drawings are strictly excluded from operating expenses.',
-                      style: TextStyle(fontSize: 12, color: ErpColors.navy, fontWeight: FontWeight.w500),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: ErpColors.navy,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
@@ -205,7 +226,10 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                 ),
               ),
               error: (err, st) => Center(
-                child: Text('Error loading expenses: $err', style: const TextStyle(color: ErpColors.error)),
+                child: Text(
+                  'Error loading expenses: $err',
+                  style: const TextStyle(color: ErpColors.error),
+                ),
               ),
               data: (data) {
                 final summary = data.summary;
@@ -259,15 +283,24 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                 _buildDateChip('Last 30 Days', 'last30Days'),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: _datePreset == 'custom' ? ErpColors.navy : ErpColors.charcoal,
+                    foregroundColor: _datePreset == 'custom'
+                        ? ErpColors.navy
+                        : ErpColors.charcoal,
                     side: BorderSide(
-                      color: _datePreset == 'custom' ? ErpColors.navy : ErpColors.border,
+                      color: _datePreset == 'custom'
+                          ? ErpColors.navy
+                          : ErpColors.border,
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
                   ),
                   icon: const Icon(LucideIcons.calendar, size: 14),
                   label: Text(
-                    _datePreset == 'custom' && _fromDate != null && _toDate != null
+                    _datePreset == 'custom' &&
+                            _fromDate != null &&
+                            _toDate != null
                         ? '${_fromDate!.formatIso()} to ${_toDate!.formatIso()}'
                         : 'Custom Range',
                     style: const TextStyle(fontSize: 12),
@@ -279,17 +312,26 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                 // Category Dropdown
                 DropdownButton<ExpenseCategory?>(
                   value: _selectedCategory,
-                  hint: const Text('All Categories', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                  hint: const Text(
+                    'All Categories',
+                    style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                  ),
                   underline: const SizedBox.shrink(),
                   items: [
                     const DropdownMenuItem<ExpenseCategory?>(
                       value: null,
-                      child: Text('All Categories', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                      child: Text(
+                        'All Categories',
+                        style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                      ),
                     ),
                     ...ExpenseCategory.values.map(
                       (cat) => DropdownMenuItem<ExpenseCategory?>(
                         value: cat,
-                        child: Text(cat.displayName, style: const TextStyle(fontSize: 13)),
+                        child: Text(
+                          cat.displayName,
+                          style: const TextStyle(fontSize: 13),
+                        ),
                       ),
                     ),
                   ],
@@ -329,7 +371,10 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                               },
                             )
                           : null,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(6),
                         borderSide: const BorderSide(color: ErpColors.border),
@@ -353,7 +398,13 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
   Widget _buildDateChip(String label, String preset) {
     final isSelected = _datePreset == preset;
     return ChoiceChip(
-      label: Text(label, style: TextStyle(fontSize: 12, color: isSelected ? Colors.white : ErpColors.charcoal)),
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          color: isSelected ? Colors.white : ErpColors.charcoal,
+        ),
+      ),
       selected: isSelected,
       selectedColor: ErpColors.navy,
       backgroundColor: ErpColors.surface,
@@ -368,7 +419,13 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
   Widget _buildTypeFilterChip(String label, String value) {
     final isSelected = _typeFilter == value;
     return FilterChip(
-      label: Text(label, style: TextStyle(fontSize: 11, color: isSelected ? Colors.white : ErpColors.charcoal)),
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          color: isSelected ? Colors.white : ErpColors.charcoal,
+        ),
+      ),
       selected: isSelected,
       selectedColor: ErpColors.navy,
       backgroundColor: ErpColors.surface,
@@ -394,7 +451,8 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
             _buildKpiCard(
               title: 'TOTAL OPERATIONAL EXPENSES',
               value: summary.totalExpenses.format(),
-              subtitle: '${summary.totalLineCount} items across ${summary.totalVouchersCount} vouchers',
+              subtitle:
+                  '${summary.totalLineCount} items across ${summary.totalVouchersCount} vouchers',
               icon: LucideIcons.receipt,
               accentColor: ErpColors.navy,
               width: cardWidth.clamp(200.0, 320.0),
@@ -402,7 +460,8 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
             _buildKpiCard(
               title: 'DIRECT LANDED COSTS',
               value: summary.totalDirectExpenses.format(),
-              subtitle: '${summary.directExpensesRatio.toStringAsFixed(1)}% of total (Freight & Handling)',
+              subtitle:
+                  '${summary.directExpensesRatio.toStringAsFixed(1)}% of total (Freight & Handling)',
               icon: LucideIcons.truck,
               accentColor: ErpColors.slate,
               width: cardWidth.clamp(200.0, 320.0),
@@ -410,7 +469,8 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
             _buildKpiCard(
               title: 'GENERAL OVERHEAD',
               value: summary.totalGeneralExpenses.format(),
-              subtitle: '${summary.generalExpensesRatio.toStringAsFixed(1)}% of total (Rent, utilities, etc.)',
+              subtitle:
+                  '${summary.generalExpensesRatio.toStringAsFixed(1)}% of total (Rent, utilities, etc.)',
               icon: LucideIcons.building,
               accentColor: ErpColors.navy,
               width: cardWidth.clamp(200.0, 320.0),
@@ -443,7 +503,11 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
           children: [
             const Text(
               'Category Distribution & Allocation',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: ErpColors.charcoal,
+              ),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -455,7 +519,9 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                   width: 220,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isDirect ? ErpColors.navy.withValues(alpha: 0.03) : ErpColors.slate.withValues(alpha: 0.03),
+                    color: isDirect
+                        ? ErpColors.navy.withValues(alpha: 0.03)
+                        : ErpColors.slate.withValues(alpha: 0.03),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: ErpColors.border),
                   ),
@@ -468,13 +534,20 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                           Expanded(
                             child: Text(
                               b.categoryDisplayName,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           Text(
                             '${b.percentageOfTotal.toStringAsFixed(1)}%',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: ErpColors.muted),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.muted,
+                            ),
                           ),
                         ],
                       ),
@@ -490,7 +563,10 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                       const SizedBox(height: 2),
                       Text(
                         '${b.itemCount} items • ${isDirect ? "Direct Deal Cost" : "General Overhead"}',
-                        style: const TextStyle(fontSize: 10, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: ErpColors.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -523,7 +599,11 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
               children: [
                 Text(
                   'Itemized Expenses (${items.length} records)',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: ErpColors.charcoal,
+                  ),
                 ),
                 Row(
                   children: [
@@ -551,25 +631,91 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                   horizontalMargin: 12,
                   columnSpacing: 16,
                   columns: const [
-                    DataColumn(label: Text('Date', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                    DataColumn(label: Text('Classification', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                    DataColumn(label: Text('Category', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                    DataColumn(label: Text('Deal #', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                    DataColumn(label: Text('Description / Notes', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                    DataColumn(label: Text('Paying Account', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                    DataColumn(label: Text('Amount (PKR)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), numeric: true),
+                    DataColumn(
+                      label: Text(
+                        'Date',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Classification',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Category',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Deal #',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Description / Notes',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Paying Account',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Text(
+                        'Amount (PKR)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                      numeric: true,
+                    ),
                   ],
                   rows: items.map((item) {
-                    final descNotes = [item.voucherDescription, item.notes]
-                        .where((s) => s != null && s.isNotEmpty)
-                        .join(' • ');
+                    final descNotes = [
+                      item.voucherDescription,
+                      item.notes,
+                    ].where((s) => s != null && s.isNotEmpty).join(' • ');
 
                     return DataRow(
                       cells: [
-                        DataCell(Text(item.expenseDate.formatIso(), style: const TextStyle(fontSize: 11))),
+                        DataCell(
+                          Text(
+                            item.expenseDate.formatIso(),
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ),
                         DataCell(
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: item.isDirect
                                   ? ErpColors.navy.withValues(alpha: 0.1)
@@ -577,37 +723,65 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              item.isDirect ? 'Direct (Deal)' : 'General (Overhead)',
+                              item.isDirect
+                                  ? 'Direct (Deal)'
+                                  : 'General (Overhead)',
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
-                                color: item.isDirect ? ErpColors.navy : ErpColors.slate,
+                                color: item.isDirect
+                                    ? ErpColors.navy
+                                    : ErpColors.slate,
                               ),
                             ),
                           ),
                         ),
-                        DataCell(Text(item.categoryDisplayName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+                        DataCell(
+                          Text(
+                            item.categoryDisplayName,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                         DataCell(
                           Text(
                             item.dealNumber ?? '—',
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: item.dealNumber != null ? FontWeight.bold : FontWeight.normal,
-                              color: item.dealNumber != null ? ErpColors.navy : ErpColors.muted,
+                              fontWeight: item.dealNumber != null
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              color: item.dealNumber != null
+                                  ? ErpColors.navy
+                                  : ErpColors.muted,
                             ),
                           ),
                         ),
                         DataCell(
                           Text(
                             descNotes.isNotEmpty ? descNotes : '—',
-                            style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
                           ),
                         ),
-                        DataCell(Text(item.payingAccountLabel, style: const TextStyle(fontSize: 11))),
+                        DataCell(
+                          Text(
+                            item.payingAccountLabel,
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ),
                         DataCell(
                           Text(
                             item.amount.format(),
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                         ),
                       ],
@@ -652,7 +826,12 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                   title,
                   textAlign: TextAlign.right,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ErpColors.muted, letterSpacing: 0.5),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: ErpColors.muted,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
             ],

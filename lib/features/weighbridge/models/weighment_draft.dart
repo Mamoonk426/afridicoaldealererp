@@ -36,7 +36,8 @@ class WeighmentDraft {
       if (grossWeight!.inKg < tareWeight!.inKg) {
         throw const ValidationFailure(
           fieldName: 'grossWeight',
-          message: 'Gross laden weight cannot be less than empty truck tare weight.',
+          message:
+              'Gross laden weight cannot be less than empty truck tare weight.',
         );
       }
       return WeightMt.fromKg(grossWeight!.inKg - tareWeight!.inKg);

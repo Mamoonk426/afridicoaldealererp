@@ -16,10 +16,7 @@ import '../../sales/ui/finalize_sale_screen.dart';
 /// - Strictly NO estimated sale, customer, or profit fabricated before finalization.
 /// - Every pending deal links directly to the sale completion workflow.
 class PendingSalesScreen extends ConsumerStatefulWidget {
-  const PendingSalesScreen({
-    super.key,
-    this.onFinalizeSale,
-  });
+  const PendingSalesScreen({super.key, this.onFinalizeSale});
 
   /// Optional callback invoked when the user initiates finalizing a sale for a deal.
   final void Function(Deal deal)? onFinalizeSale;
@@ -58,9 +55,7 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
     }
 
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => FinalizeSaleScreen(dealId: deal.id),
-      ),
+      MaterialPageRoute(builder: (_) => FinalizeSaleScreen(dealId: deal.id)),
     );
   }
 
@@ -155,12 +150,18 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 260, maxWidth: 440),
+                        constraints: const BoxConstraints(
+                          minWidth: 260,
+                          maxWidth: 440,
+                        ),
                         child: TextField(
                           controller: _searchController,
                           decoration: InputDecoration(
                             hintText: 'Search deal #, supplier, truck, driver, or mine...',
-                            prefixIcon: const Icon(LucideIcons.search, size: 18),
+                            prefixIcon: const Icon(
+                              LucideIcons.search,
+                              size: 18,
+                            ),
                             suffixIcon: _searchController.text.isNotEmpty
                                 ? IconButton(
                                     icon: const Icon(LucideIcons.x, size: 16),
@@ -170,7 +171,10 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                                     },
                                   )
                                 : null,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
                             isDense: true,
                           ),
                           onChanged: (_) => setState(() {}),
@@ -178,9 +182,11 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                       ),
                       OutlinedButton.icon(
                         icon: const Icon(LucideIcons.calendar, size: 16),
-                        label: Text(_dateRange == null
-                            ? 'All Purchase Dates'
-                            : '${_dateRange!.start.day}/${_dateRange!.start.month} - ${_dateRange!.end.day}/${_dateRange!.end.month}/${_dateRange!.end.year}'),
+                        label: Text(
+                          _dateRange == null
+                              ? 'All Purchase Dates'
+                              : '${_dateRange!.start.day}/${_dateRange!.start.month} - ${_dateRange!.end.day}/${_dateRange!.end.month}/${_dateRange!.end.year}',
+                        ),
                         onPressed: _pickDateRange,
                       ),
                       if (_dateRange != null)
@@ -211,12 +217,18 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: ErpColors.canvas,
-                            borderRadius: BorderRadius.circular(ErpRadii.control),
+                            borderRadius: BorderRadius.circular(
+                              ErpRadii.control,
+                            ),
                             border: Border.all(color: ErpColors.border),
                           ),
                           child: Column(
                             children: [
-                              const Icon(LucideIcons.hourglass, size: 40, color: ErpColors.muted),
+                              const Icon(
+                                LucideIcons.hourglass,
+                                size: 40,
+                                color: ErpColors.muted,
+                              ),
                               const SizedBox(height: 12),
                               const Text(
                                 'No pending sales in queue',
@@ -229,14 +241,22 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                               const SizedBox(height: 4),
                               const Text(
                                 'All committed purchases have been finalized or no purchases exist.',
-                                style: TextStyle(fontSize: 13, color: ErpColors.muted),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: ErpColors.muted,
+                                ),
                               ),
                               const SizedBox(height: 16),
                               OutlinedButton.icon(
                                 onPressed: () {
-                                  ref.read(navigationProvider.notifier).select(AppNavDestination.coalDeals);
+                                  ref
+                                      .read(navigationProvider.notifier)
+                                      .select(AppNavDestination.coalDeals);
                                 },
-                                icon: const Icon(LucideIcons.handshake, size: 16),
+                                icon: const Icon(
+                                  LucideIcons.handshake,
+                                  size: 16,
+                                ),
                                 label: const Text('View Coal Deals'),
                               ),
                             ],
@@ -249,12 +269,23 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                       if (_searchController.text.trim().isNotEmpty) {
                         final q = _searchController.text.trim().toLowerCase();
                         filtered = filtered.where((d) {
-                          final matchNum = d.dealNumber.toLowerCase().contains(q);
-                          final matchSup = d.supplierName?.toLowerCase().contains(q) ?? false;
-                          final matchTruck = d.truckPlate?.toLowerCase().contains(q) ?? false;
-                          final matchDriver = d.driverName?.toLowerCase().contains(q) ?? false;
-                          final matchMine = d.mineName?.toLowerCase().contains(q) ?? false;
-                          return matchNum || matchSup || matchTruck || matchDriver || matchMine;
+                          final matchNum = d.dealNumber.toLowerCase().contains(
+                            q,
+                          );
+                          final matchSup =
+                              d.supplierName?.toLowerCase().contains(q) ??
+                              false;
+                          final matchTruck =
+                              d.truckPlate?.toLowerCase().contains(q) ?? false;
+                          final matchDriver =
+                              d.driverName?.toLowerCase().contains(q) ?? false;
+                          final matchMine =
+                              d.mineName?.toLowerCase().contains(q) ?? false;
+                          return matchNum ||
+                              matchSup ||
+                              matchTruck ||
+                              matchDriver ||
+                              matchMine;
                         }).toList();
                       }
 
@@ -263,7 +294,9 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                           if (d.purchaseDate == null) return false;
                           final dt = d.purchaseDate!.toDateTime();
                           return !dt.isBefore(_dateRange!.start) &&
-                              !dt.isAfter(_dateRange!.end.add(const Duration(days: 1)));
+                              !dt.isAfter(
+                                _dateRange!.end.add(const Duration(days: 1)),
+                              );
                         }).toList();
                       }
 
@@ -274,12 +307,18 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: ErpColors.canvas,
-                            borderRadius: BorderRadius.circular(ErpRadii.control),
+                            borderRadius: BorderRadius.circular(
+                              ErpRadii.control,
+                            ),
                             border: Border.all(color: ErpColors.border),
                           ),
                           child: Column(
                             children: [
-                              const Icon(LucideIcons.searchX, size: 36, color: ErpColors.muted),
+                              const Icon(
+                                LucideIcons.searchX,
+                                size: 36,
+                                color: ErpColors.muted,
+                              ),
                               const SizedBox(height: 12),
                               const Text(
                                 'No pending sales match your search',
@@ -292,7 +331,10 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                               const SizedBox(height: 4),
                               const Text(
                                 'Try clearing the search query or date filter.',
-                                style: TextStyle(fontSize: 13, color: ErpColors.muted),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: ErpColors.muted,
+                                ),
                               ),
                               const SizedBox(height: 16),
                               OutlinedButton(
@@ -335,10 +377,7 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
 }
 
 class _PendingSaleCard extends StatelessWidget {
-  const _PendingSaleCard({
-    required this.deal,
-    required this.onFinalizeSale,
-  });
+  const _PendingSaleCard({required this.deal, required this.onFinalizeSale});
 
   final Deal deal;
   final VoidCallback onFinalizeSale;
@@ -369,7 +408,11 @@ class _PendingSaleCard extends StatelessWidget {
                   color: ErpColors.amberSurface,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(LucideIcons.hourglass, size: 20, color: ErpColors.amberDark),
+                child: const Icon(
+                  LucideIcons.hourglass,
+                  size: 20,
+                  color: ErpColors.amberDark,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -380,15 +423,23 @@ class _PendingSaleCard extends StatelessWidget {
                       children: [
                         Text(
                           deal.dealNumber,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                          ),
                         ),
                         const SizedBox(width: 10),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: ErpColors.amberSurface,
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: ErpColors.amber.withValues(alpha: 0.3)),
+                            border: Border.all(
+                              color: ErpColors.amber.withValues(alpha: 0.3),
+                            ),
                           ),
                           child: const Text(
                             'Pending Sale',
@@ -404,7 +455,10 @@ class _PendingSaleCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'Seq #${deal.localSequence} • Prefix: ${deal.devicePrefix}',
-                      style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: ErpColors.muted,
+                      ),
                     ),
                   ],
                 ),
@@ -414,7 +468,10 @@ class _PendingSaleCard extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ErpColors.navy,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                 ),
                 onPressed: onFinalizeSale,
                 icon: const Icon(LucideIcons.checkCheck, size: 16),
@@ -533,7 +590,11 @@ class _InfoItem extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(fontSize: 11, color: ErpColors.muted, fontWeight: FontWeight.w500),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: ErpColors.muted,
+                    fontWeight: FontWeight.w500,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -586,7 +647,11 @@ class _SummaryKpiCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       title,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.muted),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ErpColors.muted,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -597,7 +662,11 @@ class _SummaryKpiCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 value,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: ErpColors.charcoal),
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: ErpColors.charcoal,
+                ),
               ),
               const SizedBox(height: 4),
               Text(

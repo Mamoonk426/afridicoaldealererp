@@ -88,7 +88,11 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
           _toDate = BusinessDate(today.year, today.month, lastDay);
           break;
         case _DatePreset.last30Days:
-          final start = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 30));
+          final start = DateTime(
+            today.year,
+            today.month,
+            today.day,
+          ).subtract(const Duration(days: 30));
           _fromDate = BusinessDate(start.year, start.month, start.day);
           _toDate = today;
           break;
@@ -106,7 +110,11 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
       lastDate: DateTime(now.year + 2),
       initialDateRange: _fromDate != null && _toDate != null
           ? DateTimeRange(
-              start: DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day),
+              start: DateTime(
+                _fromDate!.year,
+                _fromDate!.month,
+                _fromDate!.day,
+              ),
               end: DateTime(_toDate!.year, _toDate!.month, _toDate!.day),
             )
           : null,
@@ -115,16 +123,21 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
     if (picked != null) {
       setState(() {
         _preset = _DatePreset.custom;
-        _fromDate = BusinessDate(picked.start.year, picked.start.month, picked.start.day);
-        _toDate = BusinessDate(picked.end.year, picked.end.month, picked.end.day);
+        _fromDate = BusinessDate(
+          picked.start.year,
+          picked.start.month,
+          picked.start.day,
+        );
+        _toDate = BusinessDate(
+          picked.end.year,
+          picked.end.month,
+          picked.end.day,
+        );
       });
     }
   }
 
-  void _exportCsv(
-    List<SalesReportItem> items,
-    SalesReportSummary summary,
-  ) {
+  void _exportCsv(List<SalesReportItem> items, SalesReportSummary summary) {
     final service = ref.read(salesReportServiceProvider);
     final csv = service.generateCsvReport(items: items, summary: summary);
 
@@ -216,7 +229,9 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: ErpColors.navy.withValues(alpha: 0.15)),
+                border: Border.all(
+                  color: ErpColors.navy.withValues(alpha: 0.15),
+                ),
               ),
               child: const Row(
                 children: [
@@ -228,7 +243,11 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                       'Includes completed deals with finalized sales only (no pending sales or drafts). '
                       'Customer collection status is derived SOLELY from explicitly linked unreversed vouchers. '
                       'Landed COGS recognizes purchase cost + capitalized direct expenses.',
-                      style: TextStyle(fontSize: 12, color: ErpColors.navy, fontWeight: FontWeight.w500),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: ErpColors.navy,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
@@ -251,7 +270,10 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
               error: (err, stack) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(32),
-                  child: Text('Error loading sales report: $err', style: const TextStyle(color: ErpColors.error)),
+                  child: Text(
+                    'Error loading sales report: $err',
+                    style: const TextStyle(color: ErpColors.error),
+                  ),
                 ),
               ),
               data: (data) => Column(
@@ -270,7 +292,8 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
   }
 
   Widget _buildControlsBar() {
-    final hasActiveFilter = _preset != _DatePreset.allTime ||
+    final hasActiveFilter =
+        _preset != _DatePreset.allTime ||
         _collectionStatusFilter != null ||
         _profitableOnly ||
         _searchQuery.isNotEmpty;
@@ -310,7 +333,9 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                 ActionChip(
                   avatar: const Icon(LucideIcons.calendar, size: 14),
                   label: Text(
-                    _preset == _DatePreset.custom && _fromDate != null && _toDate != null
+                    _preset == _DatePreset.custom &&
+                            _fromDate != null &&
+                            _toDate != null
                         ? '${_fromDate!.formatIso()} - ${_toDate!.formatIso()}'
                         : 'Custom Range',
                   ),
@@ -322,24 +347,39 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                 // Collection Status Dropdown
                 DropdownButton<DealPaymentStatus?>(
                   value: _collectionStatusFilter,
-                  hint: const Text('All Collections', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                  hint: const Text(
+                    'All Collections',
+                    style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                  ),
                   underline: const SizedBox.shrink(),
                   items: const [
                     DropdownMenuItem<DealPaymentStatus?>(
                       value: null,
-                      child: Text('All Collections', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                      child: Text(
+                        'All Collections',
+                        style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                      ),
                     ),
                     DropdownMenuItem<DealPaymentStatus?>(
                       value: DealPaymentStatus.paid,
-                      child: Text('Paid Deals', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                      child: Text(
+                        'Paid Deals',
+                        style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                      ),
                     ),
                     DropdownMenuItem<DealPaymentStatus?>(
                       value: DealPaymentStatus.partial,
-                      child: Text('Partial Deals', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                      child: Text(
+                        'Partial Deals',
+                        style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                      ),
                     ),
                     DropdownMenuItem<DealPaymentStatus?>(
                       value: DealPaymentStatus.unpaid,
-                      child: Text('Unpaid Deals', style: TextStyle(fontSize: 13, color: ErpColors.navy)),
+                      child: Text(
+                        'Unpaid Deals',
+                        style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                      ),
                     ),
                   ],
                   onChanged: (val) {
@@ -351,7 +391,10 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
 
                 // Profitable Only Filter Chip
                 FilterChip(
-                  label: const Text('Profitable Only', style: TextStyle(fontSize: 13)),
+                  label: const Text(
+                    'Profitable Only',
+                    style: TextStyle(fontSize: 13),
+                  ),
                   selected: _profitableOnly,
                   onSelected: (val) {
                     setState(() {
@@ -363,7 +406,10 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                 if (hasActiveFilter)
                   TextButton.icon(
                     icon: const Icon(LucideIcons.rotateCcw, size: 14),
-                    label: const Text('Reset Filters', style: TextStyle(fontSize: 12)),
+                    label: const Text(
+                      'Reset Filters',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     onPressed: () {
                       setState(() {
                         _preset = _DatePreset.allTime;
@@ -417,7 +463,8 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
             _KpiSummaryCard(
               title: 'TOTAL FINALIZED SALES',
               value: '${summary.totalSalesCount} Deals',
-              subtitle: '${summary.profitableDealsCount} Profitable | ${summary.lossDealsCount} Loss',
+              subtitle:
+                  '${summary.profitableDealsCount} Profitable | ${summary.lossDealsCount} Loss',
               icon: LucideIcons.badgeCheck,
               width: cardWidth.clamp(200.0, 320.0),
             ),
@@ -438,7 +485,8 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
             _KpiSummaryCard(
               title: 'GROSS PROFIT & MARGIN',
               value: summary.totalGrossProfit.format(),
-              subtitle: 'Margin: ${summary.overallGrossMarginPercent.toStringAsFixed(1)}% | Recv: ${summary.totalCustomerReceivable.format()}',
+              subtitle:
+                  'Margin: ${summary.overallGrossMarginPercent.toStringAsFixed(1)}% | Recv: ${summary.totalCustomerReceivable.format()}',
               icon: LucideIcons.trendingUp,
               width: cardWidth.clamp(200.0, 320.0),
             ),
@@ -448,7 +496,10 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
     );
   }
 
-  Widget _buildItemsSection(List<SalesReportItem> items, SalesReportSummary summary) {
+  Widget _buildItemsSection(
+    List<SalesReportItem> items,
+    SalesReportSummary summary,
+  ) {
     if (items.isEmpty) {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
@@ -464,7 +515,11 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
             const SizedBox(height: 12),
             const Text(
               'No finalized sales found matching current criteria.',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: ErpColors.slate),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: ErpColors.slate,
+              ),
             ),
             const SizedBox(height: 4),
             const Text(
@@ -500,7 +555,11 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
           children: [
             Text(
               'Finalized Sales (${items.length} records)',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ErpColors.charcoal),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: ErpColors.charcoal,
+              ),
             ),
             Text(
               'Collections: ${summary.paidCount} Paid | ${summary.partialCount} Partial | ${summary.unpaidCount} Unpaid',
@@ -557,7 +616,12 @@ class _KpiSummaryCard extends StatelessWidget {
               const Spacer(),
               Text(
                 title,
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ErpColors.muted, letterSpacing: 0.5),
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: ErpColors.muted,
+                  letterSpacing: 0.5,
+                ),
               ),
             ],
           ),
@@ -631,7 +695,8 @@ class _SalesReportCard extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => DealDetailScreen(dealId: item.dealId),
+                            builder: (_) =>
+                                DealDetailScreen(dealId: item.dealId),
                           ),
                         );
                       },
@@ -647,19 +712,29 @@ class _SalesReportCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 4),
-                          const Icon(LucideIcons.externalLink, size: 12, color: ErpColors.navy),
+                          const Icon(
+                            LucideIcons.externalLink,
+                            size: 12,
+                            color: ErpColors.navy,
+                          ),
                         ],
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(
                       'Sale: ${item.saleDate.formatIso()}',
-                      style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: ErpColors.muted,
+                      ),
                     ),
                     if (item.mineNo != null) ...[
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: ErpColors.surface,
                           borderRadius: BorderRadius.circular(4),
@@ -667,7 +742,10 @@ class _SalesReportCard extends StatelessWidget {
                         ),
                         child: Text(
                           'Mine: ${item.mineNo}',
-                          style: const TextStyle(fontSize: 10, color: ErpColors.muted),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: ErpColors.muted,
+                          ),
                         ),
                       ),
                     ],
@@ -678,11 +756,16 @@ class _SalesReportCard extends StatelessWidget {
                   children: [
                     // Gross Margin Badge
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: profitColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: profitColor.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: profitColor.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Text(
                         '${item.grossMarginPercent >= 0 ? '+' : ''}${item.grossMarginPercent.toStringAsFixed(1)}% Margin',
@@ -696,11 +779,16 @@ class _SalesReportCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     // Collection Status Badge
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: statusColor.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Text(
                         statusLabel,
@@ -728,12 +816,20 @@ class _SalesReportCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const Icon(LucideIcons.user, size: 14, color: ErpColors.navy),
+                          const Icon(
+                            LucideIcons.user,
+                            size: 14,
+                            color: ErpColors.navy,
+                          ),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               'Customer: ${item.customerName}',
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: ErpColors.charcoal,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -743,13 +839,20 @@ class _SalesReportCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         'Supplier: ${item.supplierName} • Purchased: ${item.purchaseDate.formatIso()}',
-                        style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: ErpColors.muted,
+                        ),
                       ),
-                      if (item.truckPlate != null || item.driverName != null) ...[
+                      if (item.truckPlate != null ||
+                          item.driverName != null) ...[
                         const SizedBox(height: 2),
                         Text(
                           'Truck: ${item.truckPlate ?? '-'} • Driver: ${item.driverName ?? '-'}${item.driverPhone != null ? ' (${item.driverPhone})' : ''}',
-                          style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: ErpColors.muted,
+                          ),
                         ),
                       ],
                     ],
@@ -762,15 +865,25 @@ class _SalesReportCard extends StatelessWidget {
                     children: [
                       Text(
                         'Sold Weight: ${item.soldWeight.inMt.toStringAsFixed(3)} MT',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: ErpColors.charcoal,
+                        ),
                       ),
                       Text(
                         'Rate: ${item.saleRate.format()} (Revenue: ${item.revenue.format()})',
-                        style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: ErpColors.muted,
+                        ),
                       ),
                       Text(
                         'Purchased: ${item.purchasedWeight.inMt.toStringAsFixed(3)} MT (${item.weightVarianceKg >= 0 ? '+' : ''}${item.weightVarianceKg} kg)',
-                        style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: ErpColors.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -785,12 +898,17 @@ class _SalesReportCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: isProfitable ? ErpColors.success : ErpColors.error,
+                          color: isProfitable
+                              ? ErpColors.success
+                              : ErpColors.error,
                         ),
                       ),
                       Text(
                         'Landed COGS: ${item.landedCogs.format()} (Base: ${item.purchaseCost.format()} + Direct: ${item.directExpenses.format()})',
-                        style: const TextStyle(fontSize: 11, color: ErpColors.muted),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: ErpColors.muted,
+                        ),
                         textAlign: TextAlign.end,
                       ),
                       const SizedBox(height: 2),
@@ -799,7 +917,9 @@ class _SalesReportCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
-                          color: item.customerRemainingReceivable.isZero ? ErpColors.muted : ErpColors.error,
+                          color: item.customerRemainingReceivable.isZero
+                              ? ErpColors.muted
+                              : ErpColors.error,
                         ),
                       ),
                     ],

@@ -23,15 +23,14 @@ void main() {
       overrides: [
         appAuthStateProvider.overrideWith(() => TestAuthNotifier(state)),
       ],
-      child: MaterialApp(
-        theme: AppTheme.light,
-        home: const AuthGate(),
-      ),
+      child: MaterialApp(theme: AppTheme.light, home: const AuthGate()),
     );
   }
 
   group('AuthGate Widget Routing (CT-013)', () {
-    testWidgets('renders loading spinner when auth status is initial', (tester) async {
+    testWidgets('renders loading spinner when auth status is initial', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -46,7 +45,9 @@ void main() {
       expect(find.byType(AppShell), findsNothing);
     });
 
-    testWidgets('renders LoginScreen when auth status is unauthenticated', (tester) async {
+    testWidgets('renders LoginScreen when auth status is unauthenticated', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -63,24 +64,33 @@ void main() {
       expect(find.byType(PinUnlockScreen), findsNothing);
     });
 
-    testWidgets('renders PinUnlockScreen when auth status is locked', (tester) async {
+    testWidgets('renders PinUnlockScreen when auth status is locked', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
       await tester.pumpWidget(
-        buildTestApp(const AppAuthState(status: AuthStatus.locked, hasEnrolledPin: true)),
+        buildTestApp(
+          const AppAuthState(status: AuthStatus.locked, hasEnrolledPin: true),
+        ),
       );
       await tester.pumpAndSettle();
 
       expect(find.byType(PinUnlockScreen), findsOneWidget);
-      expect(find.text('Enter your 6-digit PIN to unlock the application.'), findsOneWidget);
+      expect(
+        find.text('Enter your 6-digit PIN to unlock the application.'),
+        findsOneWidget,
+      );
       expect(find.text('Sign In with Password'), findsOneWidget);
       expect(find.byType(LoginScreen), findsNothing);
       expect(find.byType(AppShell), findsNothing);
     });
 
-    testWidgets('renders AppShell when auth status is authenticated', (tester) async {
+    testWidgets('renders AppShell when auth status is authenticated', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);

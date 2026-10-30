@@ -38,10 +38,14 @@ class ReceivePaymentDraft {
   /// Validates receive payment input parameters before database posting.
   void validate() {
     if (amount.paisa <= 0) {
-      throw const ValidationFailure(message: 'Payment receipt amount must be greater than zero.');
+      throw const ValidationFailure(
+        message: 'Payment receipt amount must be greater than zero.',
+      );
     }
     if (accountId.value.trim().isEmpty) {
-      throw const ValidationFailure(message: 'Receiving bank or cash account must be selected.');
+      throw const ValidationFailure(
+        message: 'Receiving bank or cash account must be selected.',
+      );
     }
     if (partyId.value.trim().isEmpty) {
       throw const ValidationFailure(message: 'Paying party must be selected.');

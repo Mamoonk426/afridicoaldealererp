@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
 
 /// Produces a deterministic canonical representation of any JSON-encodable structure.

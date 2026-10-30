@@ -36,24 +36,36 @@ void main() {
     projectionsService = ProjectionsService(db);
 
     // Seed master data
-    await db.into(db.parties).insert(PartiesCompanion.insert(
-          id: supplierPartyId.value,
-          dealerId: '00000000-0000-0000-0000-000000000001',
-          name: 'Bolan Coal Mines',
-          normalizedName: 'bolan coal mines',
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        ));
-    await db.into(db.trucks).insert(TrucksCompanion.insert(
-          id: truckId.value,
-          plateNumber: 'TK-7788',
-          createdAt: DateTime.now(),
-        ));
-    await db.into(db.drivers).insert(DriversCompanion.insert(
-          id: driverId.value,
-          name: 'Gul Muhammad',
-          createdAt: DateTime.now(),
-        ));
+    await db
+        .into(db.parties)
+        .insert(
+          PartiesCompanion.insert(
+            id: supplierPartyId.value,
+            dealerId: '00000000-0000-0000-0000-000000000001',
+            name: 'Bolan Coal Mines',
+            normalizedName: 'bolan coal mines',
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          ),
+        );
+    await db
+        .into(db.trucks)
+        .insert(
+          TrucksCompanion.insert(
+            id: truckId.value,
+            plateNumber: 'TK-7788',
+            createdAt: DateTime.now(),
+          ),
+        );
+    await db
+        .into(db.drivers)
+        .insert(
+          DriversCompanion.insert(
+            id: driverId.value,
+            name: 'Gul Muhammad',
+            createdAt: DateTime.now(),
+          ),
+        );
   });
 
   tearDown(() => db.close());
@@ -102,7 +114,10 @@ void main() {
       // 5. Verify exactly one balanced journal entry
       final journalEntries = await db.select(db.journalEntries).get();
       expect(journalEntries.length, equals(1));
-      expect(journalEntries.first.operationId, equals(operationId.value.toLowerCase()));
+      expect(
+        journalEntries.first.operationId,
+        equals(operationId.value.toLowerCase()),
+      );
 
       // 6. Verify exactly two journal lines with equal debit and credit (Acceptance: One purchase journal with equal debit/credit)
       final journalLines = await db.select(db.journalLines).get();
@@ -131,12 +146,15 @@ void main() {
       expect(inventoryLots.first.isReleased, isFalse);
 
       // 8. Verify projections update accurately
-      final inventoryPosition = await projectionsService.getVirtualInventoryPosition();
+      final inventoryPosition = await projectionsService
+          .getVirtualInventoryPosition();
       expect(inventoryPosition.activeLotsCount, equals(1));
       expect(inventoryPosition.totalWeight.inMt, equals(40.5));
       expect(inventoryPosition.totalCostBasis.paisa, equals(141750000));
 
-      final partyBalance = await projectionsService.getPartyBalance(supplierPartyId);
+      final partyBalance = await projectionsService.getPartyBalance(
+        supplierPartyId,
+      );
       // Credit to liability = -1,417,500.00 (dealer owes supplier money)
       expect(partyBalance.signedNetBalance.paisa, equals(-141750000));
       expect(partyBalance.isPayable, isTrue);
@@ -218,7 +236,13 @@ void main() {
       // Second attempt with fresh opId fails because state is already pendingSale
       expect(
         () => dealService.confirmPurchasePosting(dealId: deal.id),
-        throwsA(isA<ValidationFailure>().having((e) => e.message, 'message', contains('already in "pendingSale"'))),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('already in "pendingSale"'),
+          ),
+        ),
       );
     });
 
@@ -231,7 +255,13 @@ void main() {
 
       expect(
         () => dealService.confirmPurchasePosting(dealId: deal.id),
-        throwsA(isA<ValidationFailure>().having((e) => e.message, 'message', contains('No purchase record'))),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('No purchase record'),
+          ),
+        ),
       );
     });
   });

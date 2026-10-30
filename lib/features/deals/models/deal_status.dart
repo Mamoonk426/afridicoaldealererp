@@ -53,7 +53,8 @@ enum DealStatus {
     switch (this) {
       case DealStatus.draft:
         // Draft can transition to PendingSale (purchase committed) or Reversed/Discarded
-        return target == DealStatus.pendingSale || target == DealStatus.reversed;
+        return target == DealStatus.pendingSale ||
+            target == DealStatus.reversed;
       case DealStatus.pendingSale:
         // PendingSale can transition to Completed (sale finalized) or Reversed
         return target == DealStatus.completed || target == DealStatus.reversed;
@@ -70,7 +71,8 @@ enum DealStatus {
   DealStatus transitionTo(DealStatus target) {
     if (!canTransitionTo(target)) {
       throw ValidationFailure(
-        message: 'Invalid deal transition from "$dbValue" to "${target.dbValue}". '
+        message:
+            'Invalid deal transition from "$dbValue" to "${target.dbValue}". '
             'Draft deals cannot skip to Completed, and committed deals cannot revert to Draft.',
       );
     }

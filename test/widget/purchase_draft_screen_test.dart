@@ -5,7 +5,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide Party, Truck, Driver;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide Party, Truck, Driver;
 import 'package:afridicoaldealererp/core/identity/identity_providers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/core/types/weight_mt.dart';
@@ -61,24 +62,36 @@ void main() {
     );
 
     // Seed master data
-    await db.into(db.parties).insert(PartiesCompanion.insert(
-          id: supplierParty.id.value,
-          dealerId: supplierParty.dealerId,
-          name: supplierParty.name,
-          normalizedName: supplierParty.normalizedName,
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        ));
-    await db.into(db.trucks).insert(TrucksCompanion.insert(
-          id: testTruck.id.value,
-          plateNumber: testTruck.plateNumber,
-          createdAt: DateTime.now(),
-        ));
-    await db.into(db.drivers).insert(DriversCompanion.insert(
-          id: testDriver.id.value,
-          name: testDriver.name,
-          createdAt: DateTime.now(),
-        ));
+    await db
+        .into(db.parties)
+        .insert(
+          PartiesCompanion.insert(
+            id: supplierParty.id.value,
+            dealerId: supplierParty.dealerId,
+            name: supplierParty.name,
+            normalizedName: supplierParty.normalizedName,
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          ),
+        );
+    await db
+        .into(db.trucks)
+        .insert(
+          TrucksCompanion.insert(
+            id: testTruck.id.value,
+            plateNumber: testTruck.plateNumber,
+            createdAt: DateTime.now(),
+          ),
+        );
+    await db
+        .into(db.drivers)
+        .insert(
+          DriversCompanion.insert(
+            id: testDriver.id.value,
+            name: testDriver.name,
+            createdAt: DateTime.now(),
+          ),
+        );
   });
 
   tearDown(() async {
@@ -92,21 +105,23 @@ void main() {
         uuidServiceProvider.overrideWithValue(uuidService),
         deviceEnrollmentServiceProvider.overrideWithValue(deviceService),
         dealServiceProvider.overrideWithValue(dealService),
-        partiesStreamProvider.overrideWith((ref) => Stream.value([supplierParty])),
+        partiesStreamProvider.overrideWith(
+          (ref) => Stream.value([supplierParty]),
+        ),
         trucksStreamProvider.overrideWith((ref) => Stream.value([testTruck])),
         driversStreamProvider.overrideWith((ref) => Stream.value([testDriver])),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: Scaffold(
-          body: PurchaseDraftScreen(dealId: dealId),
-        ),
+        home: Scaffold(body: PurchaseDraftScreen(dealId: dealId)),
       ),
     );
   }
 
   group('PurchaseDraftScreen Widget Tests (CT-031)', () {
-    testWidgets('renders all fields and validates required inputs', (tester) async {
+    testWidgets('renders all fields and validates required inputs', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -116,7 +131,10 @@ void main() {
 
       expect(find.text('New Purchase Draft'), findsOneWidget);
       expect(find.text('Purchase details'), findsOneWidget);
-      expect(find.textContaining('Drafts are editable and post no payable'), findsOneWidget);
+      expect(
+        find.textContaining('Drafts are editable and post no payable'),
+        findsOneWidget,
+      );
 
       // Attempt to save empty form
       await tester.tap(find.text('Save Draft'));
@@ -127,7 +145,9 @@ void main() {
       expect(find.text('Purchase rate is required.'), findsOneWidget);
     });
 
-    testWidgets('saves new draft purchase with zero ledger postings', (tester) async {
+    testWidgets('saves new draft purchase with zero ledger postings', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -185,7 +205,9 @@ void main() {
       expect(await db.select(db.journalLines).get(), isEmpty);
     });
 
-    testWidgets('edits existing draft purchase without ledger side effects', (tester) async {
+    testWidgets('edits existing draft purchase without ledger side effects', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -271,7 +293,12 @@ void main() {
 
       // Modal prompt confirms zero financial consequences
       expect(find.text('Delete Draft Deal?'), findsOneWidget);
-      expect(find.textContaining('deleting it has zero financial or inventory consequences'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'deleting it has zero financial or inventory consequences',
+        ),
+        findsOneWidget,
+      );
 
       // Confirm deletion
       await tester.tap(find.widgetWithText(ElevatedButton, 'Delete Draft'));
@@ -285,7 +312,9 @@ void main() {
       expect(purchases, isEmpty);
     });
 
-    testWidgets('cancel button leaves database completely untouched', (tester) async {
+    testWidgets('cancel button leaves database completely untouched', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -307,69 +336,83 @@ void main() {
       expect(await db.select(db.purchases).get(), isEmpty);
     });
 
-    testWidgets('confirm and post purchase commits journal, virtual lot, and transitions to PendingSale (CT-033)', (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'confirm and post purchase commits journal, virtual lot, and transitions to PendingSale (CT-033)',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      // Select supplier
-      await tester.tap(find.text('Supplier *'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Balochistan Mines Ltd').last);
-      await tester.pumpAndSettle();
+        // Select supplier
+        await tester.tap(find.text('Supplier *'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Balochistan Mines Ltd').last);
+        await tester.pumpAndSettle();
 
-      // Enter weight and rate
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Purchased weight (MT) *'),
-        '40.0',
-      );
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Purchase rate (PKR/MT) *'),
-        '30000',
-      );
-      await tester.pump();
+        // Enter weight and rate
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Purchased weight (MT) *'),
+          '40.0',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Purchase rate (PKR/MT) *'),
+          '30000',
+        );
+        await tester.pump();
 
-      // Tap Confirm & Post
-      await tester.tap(find.text('Confirm & Post'));
-      await tester.pumpAndSettle();
+        // Tap Confirm & Post
+        await tester.tap(find.text('Confirm & Post'));
+        await tester.pumpAndSettle();
 
-      // Modal prompt confirms double-entry journal and virtual inventory
-      expect(find.text('Confirm Purchase Posting?'), findsOneWidget);
-      expect(find.textContaining('Post a balanced double-entry journal'), findsOneWidget);
-      expect(find.textContaining('Recognize virtual coal inventory lot'), findsOneWidget);
+        // Modal prompt confirms double-entry journal and virtual inventory
+        expect(find.text('Confirm Purchase Posting?'), findsOneWidget);
+        expect(
+          find.textContaining('Post a balanced double-entry journal'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Recognize virtual coal inventory lot'),
+          findsOneWidget,
+        );
 
-      // Confirm dialog submission
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Confirm & Post').last);
-      await tester.pump();
-      await tester.pumpAndSettle();
+        // Confirm dialog submission
+        await tester.tap(
+          find.widgetWithText(ElevatedButton, 'Confirm & Post').last,
+        );
+        await tester.pump();
+        await tester.pumpAndSettle();
 
-      // Verify deal status changed to pending_sale
-      final deals = await db.select(db.deals).get();
-      expect(deals.first.status, equals('pending_sale'));
+        // Verify deal status changed to pending_sale
+        final deals = await db.select(db.deals).get();
+        expect(deals.first.status, equals('pending_sale'));
 
-      // Verify purchase status changed to posted
-      final purchases = await db.select(db.purchases).get();
-      expect(purchases.first.status, equals('posted'));
+        // Verify purchase status changed to posted
+        final purchases = await db.select(db.purchases).get();
+        expect(purchases.first.status, equals('posted'));
 
-      // Verify virtual inventory lot created
-      final lots = await db.select(db.virtualInventoryLots).get();
-      expect(lots.length, equals(1));
-      expect(lots.first.weightKg, equals(40000));
-      expect(lots.first.costBasisPaisa, equals(120000000)); // 40 MT * 30,000 = 1,200,000 PKR
+        // Verify virtual inventory lot created
+        final lots = await db.select(db.virtualInventoryLots).get();
+        expect(lots.length, equals(1));
+        expect(lots.first.weightKg, equals(40000));
+        expect(
+          lots.first.costBasisPaisa,
+          equals(120000000),
+        ); // 40 MT * 30,000 = 1,200,000 PKR
 
-      // Verify balanced double-entry journal
-      final journals = await db.select(db.journalEntries).get();
-      final lines = await db.select(db.journalLines).get();
-      expect(journals.length, equals(1));
-      expect(lines.length, equals(2));
+        // Verify balanced double-entry journal
+        final journals = await db.select(db.journalEntries).get();
+        final lines = await db.select(db.journalLines).get();
+        expect(journals.length, equals(1));
+        expect(lines.length, equals(2));
 
-      final debit = lines.firstWhere((l) => l.debitPaisa > 0);
-      final credit = lines.firstWhere((l) => l.creditPaisa > 0);
-      expect(debit.debitPaisa, equals(120000000));
-      expect(credit.creditPaisa, equals(120000000));
-    });
+        final debit = lines.firstWhere((l) => l.debitPaisa > 0);
+        final credit = lines.firstWhere((l) => l.creditPaisa > 0);
+        expect(debit.debitPaisa, equals(120000000));
+        expect(credit.creditPaisa, equals(120000000));
+      },
+    );
   });
 }

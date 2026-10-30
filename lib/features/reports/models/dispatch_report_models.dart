@@ -65,7 +65,9 @@ class DispatchReportFilter {
       dealNumberQuery: dealNumberQuery ?? this.dealNumberQuery,
       truckOrDriverQuery: truckOrDriverQuery ?? this.truckOrDriverQuery,
       shortageOnly: shortageOnly ?? this.shortageOnly,
-      deliveryStatus: clearDeliveryStatus ? null : (deliveryStatus ?? this.deliveryStatus),
+      deliveryStatus: clearDeliveryStatus
+          ? null
+          : (deliveryStatus ?? this.deliveryStatus),
     );
   }
 
@@ -84,14 +86,14 @@ class DispatchReportFilter {
 
   @override
   int get hashCode => Object.hash(
-        fromDate,
-        toDate,
-        dateField,
-        dealNumberQuery,
-        truckOrDriverQuery,
-        shortageOnly,
-        deliveryStatus,
-      );
+    fromDate,
+    toDate,
+    dateField,
+    dealNumberQuery,
+    truckOrDriverQuery,
+    shortageOnly,
+    deliveryStatus,
+  );
 }
 
 /// Itemized row for a single deal truck dispatch and its operational logistics events (CT-066).
@@ -178,11 +180,14 @@ class DispatchWeighmentReportItem {
 
   /// Effective operational event date: actual delivery date, fallback to weighment date,
   /// fallback to dispatch date (CT-066 invariant: uses event timestamp, not purchase date).
-  BusinessDate get effectiveEventDate => deliveryDate ?? weighmentDate ?? dispatchDate;
+  BusinessDate get effectiveEventDate =>
+      deliveryDate ?? weighmentDate ?? dispatchDate;
 
   /// Transit shortage percentage compared to initial loading weight.
   double get shortagePercentage {
-    if (transitShortage == null || loadingWeight.inKg <= 0 || transitShortage!.inKg <= 0) {
+    if (transitShortage == null ||
+        loadingWeight.inKg <= 0 ||
+        transitShortage!.inKg <= 0) {
       return 0.0;
     }
     return (transitShortage!.inKg / loadingWeight.inKg) * 100.0;
@@ -225,7 +230,9 @@ class DispatchWeighmentReportSummary {
     return (totalTransitShortage.inKg / totalLoadingWeight.inKg) * 100.0;
   }
 
-  factory DispatchWeighmentReportSummary.fromItems(List<DispatchWeighmentReportItem> items) {
+  factory DispatchWeighmentReportSummary.fromItems(
+    List<DispatchWeighmentReportItem> items,
+  ) {
     int totalDispatches = items.length;
     int deliveredCount = 0;
     int inTransitCount = 0;

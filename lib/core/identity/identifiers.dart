@@ -140,4 +140,3 @@ class DeliveryId extends UuidIdentifier {
     UuidIdentifier.validate(value, 'DeliveryId');
   }
 }
-

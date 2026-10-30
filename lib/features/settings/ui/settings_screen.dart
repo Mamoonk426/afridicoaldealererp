@@ -66,9 +66,13 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 error: (err, _) => Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text('Failed to load profile: $err', style: const TextStyle(color: ErpColors.error)),
+                  child: Text(
+                    'Failed to load profile: $err',
+                    style: const TextStyle(color: ErpColors.error),
+                  ),
                 ),
-                data: (profile) => _buildBusinessProfileSection(context, profile),
+                data: (profile) =>
+                    _buildBusinessProfileSection(context, profile),
               ),
             ),
           ),
@@ -91,11 +95,19 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   deviceAsync.when(
-                    loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (err, _) => Text('Device error: $err', style: const TextStyle(color: ErpColors.error)),
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
+                    error: (err, _) => Text(
+                      'Device error: $err',
+                      style: const TextStyle(color: ErpColors.error),
+                    ),
                     data: (device) => ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(LucideIcons.shieldCheck, color: ErpColors.amber, size: 24),
+                      leading: const Icon(
+                        LucideIcons.shieldCheck,
+                        color: ErpColors.amber,
+                        size: 24,
+                      ),
                       title: Text(
                         'Device Prefix: ${device.devicePrefix}',
                         style: const TextStyle(fontWeight: FontWeight.w600),
@@ -131,7 +143,11 @@ class SettingsScreen extends ConsumerWidget {
                           const Expanded(
                             child: Row(
                               children: [
-                                Icon(LucideIcons.refreshCw, color: ErpColors.navy, size: 22),
+                                Icon(
+                                  LucideIcons.refreshCw,
+                                  color: ErpColors.navy,
+                                  size: 22,
+                                ),
                                 SizedBox(width: 10),
                                 Flexible(
                                   child: Text(
@@ -151,9 +167,15 @@ class SettingsScreen extends ConsumerWidget {
                           OutlinedButton.icon(
                             key: const ValueKey('open_sync_center_button'),
                             onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const DataSynchronizationScreen()),
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const DataSynchronizationScreen(),
+                              ),
                             ),
-                            icon: const Icon(LucideIcons.arrowUpRight, size: 16),
+                            icon: const Icon(
+                              LucideIcons.arrowUpRight,
+                              size: 16,
+                            ),
                             label: const Text('Open Sync Center'),
                           ),
                         ],
@@ -168,12 +190,20 @@ class SettingsScreen extends ConsumerWidget {
                         spacing: 12,
                         runSpacing: 8,
                         children: [
-                          _buildBadge('Queued: ${syncStats.pendingCount}', LucideIcons.clock),
-                          _buildBadge('Synced: ${syncStats.syncedCount}', LucideIcons.cloudCheck),
+                          _buildBadge(
+                            'Queued: ${syncStats.pendingCount}',
+                            LucideIcons.clock,
+                          ),
+                          _buildBadge(
+                            'Synced: ${syncStats.syncedCount}',
+                            LucideIcons.cloudCheck,
+                          ),
                           _buildBadge(
                             'Conflicts: ${syncStats.openConflictsCount}',
                             LucideIcons.triangleAlert,
-                            color: syncStats.hasConflicts ? const Color(0xFFD97706) : null,
+                            color: syncStats.hasConflicts
+                                ? const Color(0xFFD97706)
+                                : null,
                           ),
                           _buildBadge(
                             'Errors: ${syncStats.failedCount}',
@@ -181,9 +211,15 @@ class SettingsScreen extends ConsumerWidget {
                             color: syncStats.hasErrors ? ErpColors.error : null,
                           ),
                           _buildBadge(
-                            syncStats.isOnline ? 'Online (Connected)' : 'Offline (Local DB)',
-                            syncStats.isOnline ? LucideIcons.wifi : LucideIcons.wifiOff,
-                            color: syncStats.isOnline ? ErpColors.success : ErpColors.slate,
+                            syncStats.isOnline
+                                ? 'Online (Connected)'
+                                : 'Offline (Local DB)',
+                            syncStats.isOnline
+                                ? LucideIcons.wifi
+                                : LucideIcons.wifiOff,
+                            color: syncStats.isOnline
+                                ? ErpColors.success
+                                : ErpColors.slate,
                           ),
                         ],
                       ),
@@ -196,14 +232,19 @@ class SettingsScreen extends ConsumerWidget {
                                 ? null
                                 : () async {
                                     await ref
-                                        .read(manualSyncControllerProvider.notifier)
+                                        .read(
+                                          manualSyncControllerProvider.notifier,
+                                        )
                                         .triggerSync(forceRetry: true);
                                   },
                             icon: isSyncing
                                 ? const SizedBox(
                                     width: 14,
                                     height: 14,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
                                   )
                                 : const Icon(LucideIcons.refreshCw, size: 14),
                             label: Text(isSyncing ? 'Syncing...' : 'Sync Now'),
@@ -212,7 +253,8 @@ class SettingsScreen extends ConsumerWidget {
                               foregroundColor: Colors.white,
                             ),
                           ),
-                          if (syncState.hasValue && syncState.value != null) ...[
+                          if (syncState.hasValue &&
+                              syncState.value != null) ...[
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
@@ -222,7 +264,9 @@ class SettingsScreen extends ConsumerWidget {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: syncState.value!.isOnline ? ErpColors.success : const Color(0xFFB45309),
+                                  color: syncState.value!.isOnline
+                                      ? ErpColors.success
+                                      : const Color(0xFFB45309),
                                 ),
                               ),
                             ),
@@ -240,10 +284,19 @@ class SettingsScreen extends ConsumerWidget {
           Card(
             child: ListTile(
               leading: const Icon(LucideIcons.truck, color: ErpColors.slate),
-              title: const Text('Truck & Driver Directory', style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: const Text('Manage reusable truck and driver records used in purchases and dispatches.'),
+              title: const Text(
+                'Truck & Driver Directory',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Manage reusable truck and driver records used in purchases and dispatches.',
+              ),
               trailing: OutlinedButton(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TrucksDriversScreen())),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const TrucksDriversScreen(),
+                  ),
+                ),
                 child: const Text('Open Directory'),
               ),
             ),
@@ -253,13 +306,23 @@ class SettingsScreen extends ConsumerWidget {
           // Backup & Recovery Card (CT-084 / CT-087 / Screen 29)
           Card(
             child: ListTile(
-              leading: const Icon(LucideIcons.hardDriveDownload, color: ErpColors.navy),
-              title: const Text('Backup & Recovery', style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: const Text('Versioned database export, SHA-256 manifests, and dry-run restore validation.'),
+              leading: const Icon(
+                LucideIcons.hardDriveDownload,
+                color: ErpColors.navy,
+              ),
+              title: const Text(
+                'Backup & Recovery',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Versioned database export, SHA-256 manifests, and dry-run restore validation.',
+              ),
               trailing: OutlinedButton.icon(
                 key: const ValueKey('open_backup_restore_button'),
                 onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const BackupRestoreScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => const BackupRestoreScreen(),
+                  ),
                 ),
                 icon: const Icon(LucideIcons.arrowUpRight, size: 16),
                 label: const Text('Backup & Restore'),
@@ -270,9 +333,17 @@ class SettingsScreen extends ConsumerWidget {
 
           Card(
             child: ListTile(
-              leading: const Icon(LucideIcons.fileWarning, color: ErpColors.amberDark),
-              title: const Text('Financial Corrections', style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: const Text('Reverse and reissue a posted financial entry with an audit-linked correction.'),
+              leading: const Icon(
+                LucideIcons.fileWarning,
+                color: ErpColors.amberDark,
+              ),
+              title: const Text(
+                'Financial Corrections',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Reverse and reissue a posted financial entry with an audit-linked correction.',
+              ),
               trailing: OutlinedButton.icon(
                 onPressed: () => FinancialReversalDialog.show(context),
                 icon: const Icon(LucideIcons.rotateCcw, size: 16),
@@ -300,13 +371,24 @@ class SettingsScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(LucideIcons.keyRound, color: ErpColors.slate, size: 24),
-                    title: const Text('Local Security PIN', style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text('6-digit device PIN with 10-minute lockout policy (SEC-AUTH-02)'),
+                    leading: const Icon(
+                      LucideIcons.keyRound,
+                      color: ErpColors.slate,
+                      size: 24,
+                    ),
+                    title: const Text(
+                      'Local Security PIN',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      '6-digit device PIN with 10-minute lockout policy (SEC-AUTH-02)',
+                    ),
                     trailing: OutlinedButton(
                       onPressed: () {
                         Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const PinSetupScreen()),
+                          MaterialPageRoute(
+                            builder: (_) => const PinSetupScreen(),
+                          ),
                         );
                       },
                       child: const Text('Change PIN'),
@@ -346,28 +428,48 @@ class SettingsScreen extends ConsumerWidget {
                               children: [
                                 ListTile(
                                   contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(LucideIcons.calendarCheck, color: ErpColors.success, size: 24),
+                                  leading: const Icon(
+                                    LucideIcons.calendarCheck,
+                                    color: ErpColors.success,
+                                    size: 24,
+                                  ),
                                   title: Text(
                                     'Go-Live Cutoff Established (${date.formatHuman()})',
-                                    style: const TextStyle(fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: ErpColors.charcoal,
+                                    ),
                                   ),
                                   subtitle: const Text(
                                     'Official accounting start date is active. Routine pre-cutoff transactions are strictly prohibited (CT-054 / DT-04).',
                                   ),
                                   trailing: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: ErpColors.success.withValues(alpha: 0.12),
+                                      color: ErpColors.success.withValues(
+                                        alpha: 0.12,
+                                      ),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: const Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(LucideIcons.lock, size: 12, color: ErpColors.success),
+                                        Icon(
+                                          LucideIcons.lock,
+                                          size: 12,
+                                          color: ErpColors.success,
+                                        ),
                                         SizedBox(width: 4),
                                         Text(
                                           'LOCKED',
-                                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ErpColors.success),
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: ErpColors.success,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -375,9 +477,17 @@ class SettingsScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 12),
                                 OutlinedButton.icon(
-                                  onPressed: () => OpeningBalanceAdjustmentDialog.show(context),
-                                  icon: const Icon(LucideIcons.fileDiff, size: 16),
-                                  label: const Text('Adjust Opening Balance (CT-055)'),
+                                  onPressed: () =>
+                                      OpeningBalanceAdjustmentDialog.show(
+                                        context,
+                                      ),
+                                  icon: const Icon(
+                                    LucideIcons.fileDiff,
+                                    size: 16,
+                                  ),
+                                  label: const Text(
+                                    'Adjust Opening Balance (CT-055)',
+                                  ),
                                 ),
                               ],
                             );
@@ -385,10 +495,17 @@ class SettingsScreen extends ConsumerWidget {
 
                           return ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(LucideIcons.flag, color: ErpColors.amberDark, size: 24),
+                            leading: const Icon(
+                              LucideIcons.flag,
+                              color: ErpColors.amberDark,
+                              size: 24,
+                            ),
                             title: const Text(
                               'Opening Balances Not Configured',
-                              style: TextStyle(fontWeight: FontWeight.w600, color: ErpColors.charcoal),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: ErpColors.charcoal,
+                              ),
                             ),
                             subtitle: const Text(
                               'Establish cutoff date, opening bank/cash funds, signed customer/supplier balances, and virtual inventory.',
@@ -405,7 +522,8 @@ class SettingsScreen extends ConsumerWidget {
                           );
                         },
                         loading: () => const LinearProgressIndicator(),
-                        error: (err, _) => Text('Error loading go-live status: $err'),
+                        error: (err, _) =>
+                            Text('Error loading go-live status: $err'),
                       );
                     },
                   ),
@@ -418,7 +536,10 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildBusinessProfileSection(BuildContext context, DealerProfile profile) {
+  Widget _buildBusinessProfileSection(
+    BuildContext context,
+    DealerProfile profile,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -443,8 +564,15 @@ class SettingsScreen extends ConsumerWidget {
         const SizedBox(height: 16),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(LucideIcons.building, color: ErpColors.slate, size: 24),
-          title: Text(profile.businessName, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+          leading: const Icon(
+            LucideIcons.building,
+            color: ErpColors.slate,
+            size: 24,
+          ),
+          title: Text(
+            profile.businessName,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+          ),
           subtitle: Text(
             '${profile.address ?? "No address specified"}\nContact: ${profile.contactPhone ?? "No contact phone"}',
           ),
@@ -454,9 +582,15 @@ class SettingsScreen extends ConsumerWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            _buildBadge('Currency: ${profile.currency}', LucideIcons.badgeDollarSign),
+            _buildBadge(
+              'Currency: ${profile.currency}',
+              LucideIcons.badgeDollarSign,
+            ),
             const SizedBox(width: 12),
-            _buildBadge('Weight Unit: ${profile.weightUnit}', LucideIcons.scale),
+            _buildBadge(
+              'Weight Unit: ${profile.weightUnit}',
+              LucideIcons.scale,
+            ),
           ],
         ),
       ],
@@ -469,14 +603,23 @@ class SettingsScreen extends ConsumerWidget {
       decoration: BoxDecoration(
         color: ErpColors.surfaceLow,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color?.withValues(alpha: 0.3) ?? ErpColors.border),
+        border: Border.all(
+          color: color?.withValues(alpha: 0.3) ?? ErpColors.border,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 14, color: color ?? ErpColors.slate),
           const SizedBox(width: 6),
-          Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color ?? ErpColors.slate)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: color ?? ErpColors.slate,
+            ),
+          ),
         ],
       ),
     );

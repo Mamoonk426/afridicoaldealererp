@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/accounting/projections_providers.dart';
-import '../../../core/database/app_database.dart' hide ExpenseVoucher, ExpenseLine;
+import '../../../core/database/app_database.dart'
+    hide ExpenseVoucher, ExpenseLine;
 import '../../../core/database/unit_of_work.dart';
 import '../../../core/identity/identity_providers.dart';
 import '../../../core/types/pkr_amount.dart';
@@ -30,34 +31,36 @@ final expenseServiceProvider = Provider<ExpenseService>((ref) {
 /// Streams itemized direct expense lines for a specific deal (CT-051).
 final dealDirectExpensesStreamProvider =
     StreamProvider.family<List<ExpenseLine>, DealId>((ref, dealId) {
-  final service = ref.watch(expenseServiceProvider);
-  return service.watchDirectExpensesForDeal(dealId);
-});
+      final service = ref.watch(expenseServiceProvider);
+      return service.watchDirectExpensesForDeal(dealId);
+    });
 
 /// Streams freight expense lines specifically for a deal (CT-065).
 final dealFreightExpensesStreamProvider =
     StreamProvider.family<List<ExpenseLine>, DealId>((ref, dealId) {
-  final service = ref.watch(expenseServiceProvider);
-  return service.watchFreightExpensesForDeal(dealId);
-});
+      final service = ref.watch(expenseServiceProvider);
+      return service.watchFreightExpensesForDeal(dealId);
+    });
 
 /// Streams the aggregated total direct expenses for a specific deal.
 final dealDirectExpensesTotalProvider =
     StreamProvider.family<PkrAmount, DealId>((ref, dealId) {
-  final service = ref.watch(expenseServiceProvider);
-  return service.watchTotalDirectExpensesForDeal(dealId);
-});
+      final service = ref.watch(expenseServiceProvider);
+      return service.watchTotalDirectExpensesForDeal(dealId);
+    });
 
 /// Streams all expense vouchers with itemized lines (CT-051 / CT-052).
-final allExpenseVouchersStreamProvider =
-    StreamProvider<List<ExpenseVoucher>>((ref) {
+final allExpenseVouchersStreamProvider = StreamProvider<List<ExpenseVoucher>>((
+  ref,
+) {
   final service = ref.watch(expenseServiceProvider);
   return service.watchAllExpenseVouchers();
 });
 
 /// Streams general operating expense vouchers without deal attribution (CT-052).
-final generalExpensesStreamProvider =
-    StreamProvider<List<ExpenseVoucher>>((ref) {
+final generalExpensesStreamProvider = StreamProvider<List<ExpenseVoucher>>((
+  ref,
+) {
   final service = ref.watch(expenseServiceProvider);
   return service.watchGeneralExpenseVouchers();
 });

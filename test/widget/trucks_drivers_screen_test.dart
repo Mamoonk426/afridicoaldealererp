@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide Driver, Truck;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide Driver, Truck;
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/identity/uuid_service.dart';
 import 'package:afridicoaldealererp/features/trucks_drivers/providers/truck_driver_providers.dart';
@@ -25,8 +26,14 @@ void main() {
       );
 
       // Pre-seed a truck and a driver
-      await service.createTruck(plateNumber: 'TK-786', notes: 'Bedford 10-wheeler');
-      await service.createDriver(name: 'Gul Muhammad', phone: '+92 301 7778899');
+      await service.createTruck(
+        plateNumber: 'TK-786',
+        notes: 'Bedford 10-wheeler',
+      );
+      await service.createDriver(
+        name: 'Gul Muhammad',
+        phone: '+92 301 7778899',
+      );
     });
 
     tearDown(() async {
@@ -47,58 +54,66 @@ void main() {
       createdAt: DateTime.now(),
     );
 
-    Widget createWidget({
-      List<Truck>? trucks,
-      List<Driver>? drivers,
-    }) {
+    Widget createWidget({List<Truck>? trucks, List<Driver>? drivers}) {
       return ProviderScope(
         overrides: [
-          trucksStreamProvider.overrideWith((ref) => Stream.value(trucks ?? [t1])),
-          driversStreamProvider.overrideWith((ref) => Stream.value(drivers ?? [d1])),
+          trucksStreamProvider.overrideWith(
+            (ref) => Stream.value(trucks ?? [t1]),
+          ),
+          driversStreamProvider.overrideWith(
+            (ref) => Stream.value(drivers ?? [d1]),
+          ),
           truckDriverServiceProvider.overrideWithValue(service),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
-          home: const Scaffold(
-            body: TrucksDriversScreen(),
-          ),
+          home: const Scaffold(body: TrucksDriversScreen()),
         ),
       );
     }
 
-    testWidgets('renders Trucks tab with pre-seeded truck and allows adding new truck',
-        (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders Trucks tab with pre-seeded truck and allows adding new truck',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
 
-      expect(find.text('Trucks & Drivers'), findsOneWidget);
-      expect(find.text('TK-786'), findsOneWidget);
-      expect(find.text('Bedford 10-wheeler'), findsOneWidget);
+        expect(find.text('Trucks & Drivers'), findsOneWidget);
+        expect(find.text('TK-786'), findsOneWidget);
+        expect(find.text('Bedford 10-wheeler'), findsOneWidget);
 
-      // Tap Add Truck
-      final addTruckButton = find.text('Add Truck');
-      expect(addTruckButton, findsOneWidget);
-      await tester.tap(addTruckButton);
-      await tester.pumpAndSettle();
+        // Tap Add Truck
+        final addTruckButton = find.text('Add Truck');
+        expect(addTruckButton, findsOneWidget);
+        await tester.tap(addTruckButton);
+        await tester.pumpAndSettle();
 
-      // Modal dialog appears
-      expect(find.text('Plate number'), findsOneWidget);
-      await tester.enterText(find.widgetWithText(TextField, 'Plate number'), 'QTA-999');
-      await tester.enterText(find.widgetWithText(TextField, 'Notes'), 'Hino FM 6-wheeler');
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
+        // Modal dialog appears
+        expect(find.text('Plate number'), findsOneWidget);
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Plate number'),
+          'QTA-999',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Notes'),
+          'Hino FM 6-wheeler',
+        );
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
 
-      // Verify service recorded the new truck
-      final allTrucks = await service.getTrucks();
-      expect(allTrucks.any((t) => t.plateNumber == 'QTA-999'), isTrue);
-    });
+        // Verify service recorded the new truck
+        final allTrucks = await service.getTrucks();
+        expect(allTrucks.any((t) => t.plateNumber == 'QTA-999'), isTrue);
+      },
+    );
 
-    testWidgets('switches to Drivers tab and displays pre-seeded driver',
-        (tester) async {
+    testWidgets('switches to Drivers tab and displays pre-seeded driver', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);

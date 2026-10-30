@@ -1,11 +1,13 @@
 import 'dart:convert';
+
 import 'package:drift/drift.dart' as drift show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/core/accounting/period_management_service.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_service.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide Party, Truck, Driver, DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide Party, Truck, Driver, DealerProfile;
 import 'package:afridicoaldealererp/core/database/unit_of_work.dart';
 import 'package:afridicoaldealererp/core/errors/app_failure.dart';
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
@@ -74,9 +76,17 @@ void main() {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       uuidService = const UuidService();
       periodService = PeriodManagementService(db);
-      uow = UnitOfWork(db: db, uuidService: uuidService, periodService: periodService);
+      uow = UnitOfWork(
+        db: db,
+        uuidService: uuidService,
+        periodService: periodService,
+      );
       projections = ProjectionsService(db);
-      dealService = DealService(database: db, uuidService: uuidService, unitOfWork: uow);
+      dealService = DealService(
+        database: db,
+        uuidService: uuidService,
+        unitOfWork: uow,
+      );
       paymentService = PaymentService(
         db: db,
         unitOfWork: uow,
@@ -85,7 +95,9 @@ void main() {
       );
 
       // Seed Dealer Profile
-      await db.into(db.dealerProfiles).insert(
+      await db
+          .into(db.dealerProfiles)
+          .insert(
             DealerProfilesCompanion.insert(
               id: dealerId,
               businessName: testProfile.businessName,
@@ -97,7 +109,9 @@ void main() {
           );
 
       // Seed Device
-      await db.into(db.devices).insert(
+      await db
+          .into(db.devices)
+          .insert(
             DevicesCompanion.insert(
               id: '88888888-8888-4888-8888-888888888888',
               deviceUuid: '99999999-9999-4999-8999-999999999999',
@@ -107,7 +121,9 @@ void main() {
           );
 
       // Seed Supplier Party
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: supplierPartyId.value,
               dealerId: dealerId,
@@ -130,7 +146,9 @@ void main() {
       );
 
       // Seed Customer Party
-      await db.into(db.parties).insert(
+      await db
+          .into(db.parties)
+          .insert(
             PartiesCompanion.insert(
               id: customerPartyId.value,
               dealerId: dealerId,
@@ -153,7 +171,9 @@ void main() {
       );
 
       // Seed Bank Account
-      await db.into(db.bankAccounts).insert(
+      await db
+          .into(db.bankAccounts)
+          .insert(
             BankAccountsCompanion.insert(
               id: bankAccountId.value,
               dealerId: dealerId,
@@ -164,7 +184,9 @@ void main() {
           );
 
       // Seed Truck & Driver
-      await db.into(db.trucks).insert(
+      await db
+          .into(db.trucks)
+          .insert(
             TrucksCompanion.insert(
               id: truckId.value,
               plateNumber: 'TK-8899',
@@ -177,7 +199,9 @@ void main() {
         createdAt: DateTime.utc(2026, 1, 1),
       );
 
-      await db.into(db.drivers).insert(
+      await db
+          .into(db.drivers)
+          .insert(
             DriversCompanion.insert(
               id: driverId.value,
               name: 'Sher Muhammad',
@@ -199,14 +223,48 @@ void main() {
 
     /// Helper taking a complete count snapshot of all sensitive financial and transactional tables.
     Future<Map<String, int>> getDatabaseRowCounts() async {
-      final entriesCount = (await db.customSelect('SELECT COUNT(*) as c FROM journal_entries;').getSingle()).read<int>('c');
-      final linesCount = (await db.customSelect('SELECT COUNT(*) as c FROM journal_lines;').getSingle()).read<int>('c');
-      final outboxCount = (await db.customSelect('SELECT COUNT(*) as c FROM sync_outbox;').getSingle()).read<int>('c');
-      final dealsCount = (await db.customSelect('SELECT COUNT(*) as c FROM deals;').getSingle()).read<int>('c');
-      final purchasesCount = (await db.customSelect('SELECT COUNT(*) as c FROM purchases;').getSingle()).read<int>('c');
-      final salesCount = (await db.customSelect('SELECT COUNT(*) as c FROM sales;').getSingle()).read<int>('c');
-      final vouchersCount = (await db.customSelect('SELECT COUNT(*) as c FROM payment_vouchers;').getSingle()).read<int>('c');
-      final inventoryLotsCount = (await db.customSelect('SELECT COUNT(*) as c FROM virtual_inventory_lots;').getSingle()).read<int>('c');
+      final entriesCount =
+          (await db
+                  .customSelect('SELECT COUNT(*) as c FROM journal_entries;')
+                  .getSingle())
+              .read<int>('c');
+      final linesCount =
+          (await db
+                  .customSelect('SELECT COUNT(*) as c FROM journal_lines;')
+                  .getSingle())
+              .read<int>('c');
+      final outboxCount =
+          (await db
+                  .customSelect('SELECT COUNT(*) as c FROM sync_outbox;')
+                  .getSingle())
+              .read<int>('c');
+      final dealsCount =
+          (await db
+                  .customSelect('SELECT COUNT(*) as c FROM deals;')
+                  .getSingle())
+              .read<int>('c');
+      final purchasesCount =
+          (await db
+                  .customSelect('SELECT COUNT(*) as c FROM purchases;')
+                  .getSingle())
+              .read<int>('c');
+      final salesCount =
+          (await db
+                  .customSelect('SELECT COUNT(*) as c FROM sales;')
+                  .getSingle())
+              .read<int>('c');
+      final vouchersCount =
+          (await db
+                  .customSelect('SELECT COUNT(*) as c FROM payment_vouchers;')
+                  .getSingle())
+              .read<int>('c');
+      final inventoryLotsCount =
+          (await db
+                  .customSelect(
+                    'SELECT COUNT(*) as c FROM virtual_inventory_lots;',
+                  )
+                  .getSingle())
+              .read<int>('c');
 
       return {
         'journal_entries': entriesCount,
@@ -255,8 +313,12 @@ void main() {
 
       // 2. Capture baseline database state before generating receipts
       final initialCounts = await getDatabaseRowCounts();
-      final initialSupplierBal = await projections.getPartyBalance(supplierPartyId);
-      final initialCustomerBal = await projections.getPartyBalance(customerPartyId);
+      final initialSupplierBal = await projections.getPartyBalance(
+        supplierPartyId,
+      );
+      final initialCustomerBal = await projections.getPartyBalance(
+        customerPartyId,
+      );
       final initialBankBal = await projections.getAccountBalance(bankAccountId);
 
       // Verify that initial state has actual ledger records
@@ -321,17 +383,28 @@ void main() {
         expect(
           postCounts[table],
           equals(initialCounts[table]),
-          reason: 'Pure read invariant violated: Table "$table" row count changed from ${initialCounts[table]} to ${postCounts[table]} after receipt generation.',
+          reason:
+              'Pure read invariant violated: Table "$table" row count changed from ${initialCounts[table]} to ${postCounts[table]} after receipt generation.',
         );
       }
 
       // 5. Automated Financial Assertion: Zero party or cash balance drift
-      final postSupplierBal = await projections.getPartyBalance(supplierPartyId);
-      final postCustomerBal = await projections.getPartyBalance(customerPartyId);
+      final postSupplierBal = await projections.getPartyBalance(
+        supplierPartyId,
+      );
+      final postCustomerBal = await projections.getPartyBalance(
+        customerPartyId,
+      );
       final postBankBal = await projections.getAccountBalance(bankAccountId);
 
-      expect(postSupplierBal.signedNetBalance, equals(initialSupplierBal.signedNetBalance));
-      expect(postCustomerBal.signedNetBalance, equals(initialCustomerBal.signedNetBalance));
+      expect(
+        postSupplierBal.signedNetBalance,
+        equals(initialSupplierBal.signedNetBalance),
+      );
+      expect(
+        postCustomerBal.signedNetBalance,
+        equals(initialCustomerBal.signedNetBalance),
+      );
       expect(postBankBal.currentBalance, equals(initialBankBal.currentBalance));
     });
 
@@ -386,12 +459,20 @@ void main() {
       );
       await dealService.confirmPurchasePosting(dealId: draftDeal.id);
 
-      final pendingSaleAgg = (await dealService.getDealAggregate(draftDeal.id))!;
+      final pendingSaleAgg = (await dealService.getDealAggregate(
+        draftDeal.id,
+      ))!;
       expect(pendingSaleAgg.deal.status, equals(DealStatus.pendingSale));
 
       // Purchase Only is AVAILABLE
-      expect(ReceiptVariant.purchaseOnly.isAvailableFor(pendingSaleAgg), isTrue);
-      expect(ReceiptVariant.purchaseOnly.unavailableReason(pendingSaleAgg), isNull);
+      expect(
+        ReceiptVariant.purchaseOnly.isAvailableFor(pendingSaleAgg),
+        isTrue,
+      );
+      expect(
+        ReceiptVariant.purchaseOnly.unavailableReason(pendingSaleAgg),
+        isNull,
+      );
 
       // Sale Only is STRICTLY DISABLED (DL-06)
       expect(ReceiptVariant.saleOnly.isAvailableFor(pendingSaleAgg), isFalse);
@@ -405,18 +486,22 @@ void main() {
           aggregate: pendingSaleAgg,
           profile: testProfile,
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Sale receipt disabled until customer sale is finalized'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('Sale receipt disabled until customer sale is finalized'),
+          ),
+        ),
       );
 
       // Combined is STRICTLY DISABLED
       expect(ReceiptVariant.combined.isAvailableFor(pendingSaleAgg), isFalse);
       expect(
         ReceiptVariant.combined.unavailableReason(pendingSaleAgg),
-        contains('Combined record requires both committed purchase and finalized customer sale'),
+        contains(
+          'Combined record requires both committed purchase and finalized customer sale',
+        ),
       );
       expect(
         () => pdfService.generateReceiptPdf(
@@ -425,15 +510,22 @@ void main() {
           profile: testProfile,
           isInternalAuthorized: true,
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Combined receipt requires a committed purchase and finalized customer sale'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains(
+              'Combined receipt requires a committed purchase and finalized customer sale',
+            ),
+          ),
+        ),
       );
 
       // 3. Recommended default for pending sale is strictly Purchase Only
-      expect(ReceiptVariant.defaultFor(pendingSaleAgg), equals(ReceiptVariant.purchaseOnly));
+      expect(
+        ReceiptVariant.defaultFor(pendingSaleAgg),
+        equals(ReceiptVariant.purchaseOnly),
+      );
 
       // 4. Now finalize sale -> all 3 variants become available
       await dealService.finalizeSalePosting(
@@ -452,7 +544,10 @@ void main() {
       expect(ReceiptVariant.combined.isAvailableFor(completedAgg), isTrue);
 
       // Recommended default for completed deal is strictly customer-facing Sale Only
-      expect(ReceiptVariant.defaultFor(completedAgg), equals(ReceiptVariant.saleOnly));
+      expect(
+        ReceiptVariant.defaultFor(completedAgg),
+        equals(ReceiptVariant.saleOnly),
+      );
     });
 
     test('ACCEPTANCE INVARIANT 3: Permanent deal number D-<prefix>-<sequence> is identical across all three variants (DL-08)', () async {
@@ -549,11 +644,13 @@ void main() {
           profile: testProfile,
           isInternalAuthorized: false, // Unauthorized!
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('explicit internal authorization required'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('explicit internal authorization required'),
+          ),
+        ),
       );
 
       // 2. Generating with explicit authorization succeeds
@@ -657,11 +754,20 @@ void main() {
       final aggregate = (await dealService.getDealAggregate(deal.id))!;
 
       // Purchase Only document metadata
-      expect(ReceiptVariant.purchaseOnly.documentHeading, equals('PURCHASE RECEIPT / INWARD GOODS'));
+      expect(
+        ReceiptVariant.purchaseOnly.documentHeading,
+        equals('PURCHASE RECEIPT / INWARD GOODS'),
+      );
       // Sale Only document metadata
-      expect(ReceiptVariant.saleOnly.documentHeading, equals('SALE INVOICE / RECEIPT'));
+      expect(
+        ReceiptVariant.saleOnly.documentHeading,
+        equals('SALE INVOICE / RECEIPT'),
+      );
       // Combined document metadata
-      expect(ReceiptVariant.combined.documentHeading, equals('COMBINED DEAL RECORD (INTERNAL SETTLEMENT)'));
+      expect(
+        ReceiptVariant.combined.documentHeading,
+        equals('COMBINED DEAL RECORD (INTERNAL SETTLEMENT)'),
+      );
 
       // Both purchase and sale rates are real and stored in integer paisa
       expect(aggregate.purchase!.ratePaisaPerMt, equals(3500000));

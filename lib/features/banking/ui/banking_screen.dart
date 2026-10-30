@@ -20,131 +20,210 @@ class BankingScreen extends ConsumerWidget {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(ErpSpacing.page),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (isCompact) ...[
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Bank & Cash Accounts', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              const Text('Owned accounts used for real receipts and payments. Creating an account posts no opening balance.', style: TextStyle(color: ErpColors.muted)),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () => _ensureCash(context, ref),
-                    icon: const Icon(LucideIcons.wallet, size: 16),
-                    label: const Text('Set Up Cash in Hand'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => TransferFundsDialog.show(context),
-                    icon: const Icon(LucideIcons.arrowLeftRight, size: 16),
-                    label: const Text('Transfer Funds'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => OwnerDrawingDialog.show(context),
-                    icon: const Icon(LucideIcons.userMinus, size: 16),
-                    label: const Text('Owner Drawing'),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: () => _addBank(context, ref),
-                    icon: const Icon(LucideIcons.plus, size: 16),
-                    label: const Text('Add Bank Account'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ] else ...[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (isCompact) ...[
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Bank & Cash Accounts',
+                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Owned accounts used for real receipts and payments. Creating an account posts no opening balance.',
+                  style: TextStyle(color: ErpColors.muted),
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
                   children: [
-                    Text('Bank & Cash Accounts', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-                    SizedBox(height: 4),
-                    Text('Owned accounts used for real receipts and payments. Creating an account posts no opening balance.', style: TextStyle(color: ErpColors.muted)),
+                    OutlinedButton.icon(
+                      onPressed: () => _ensureCash(context, ref),
+                      icon: const Icon(LucideIcons.wallet, size: 16),
+                      label: const Text('Set Up Cash in Hand'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => TransferFundsDialog.show(context),
+                      icon: const Icon(LucideIcons.arrowLeftRight, size: 16),
+                      label: const Text('Transfer Funds'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => OwnerDrawingDialog.show(context),
+                      icon: const Icon(LucideIcons.userMinus, size: 16),
+                      label: const Text('Owner Drawing'),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () => _addBank(context, ref),
+                      icon: const Icon(LucideIcons.plus, size: 16),
+                      label: const Text('Add Bank Account'),
+                    ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.topRight,
-                  child: Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    alignment: WrapAlignment.end,
+              ],
+            ),
+          ] else ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      OutlinedButton.icon(
-                        onPressed: () => _ensureCash(context, ref),
-                        icon: const Icon(LucideIcons.wallet, size: 16),
-                        label: const Text('Set Up Cash in Hand'),
+                      Text(
+                        'Bank & Cash Accounts',
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      OutlinedButton.icon(
-                        onPressed: () => TransferFundsDialog.show(context),
-                        icon: const Icon(LucideIcons.arrowLeftRight, size: 16),
-                        label: const Text('Transfer Funds'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () => OwnerDrawingDialog.show(context),
-                        icon: const Icon(LucideIcons.userMinus, size: 16),
-                        label: const Text('Owner Drawing'),
-                      ),
-                      ElevatedButton.icon(
-                        onPressed: () => _addBank(context, ref),
-                        icon: const Icon(LucideIcons.plus, size: 16),
-                        label: const Text('Add Bank Account'),
+                      SizedBox(height: 4),
+                      Text(
+                        'Owned accounts used for real receipts and payments. Creating an account posts no opening balance.',
+                        style: TextStyle(color: ErpColors.muted),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topRight,
+                    child: Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      alignment: WrapAlignment.end,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => _ensureCash(context, ref),
+                          icon: const Icon(LucideIcons.wallet, size: 16),
+                          label: const Text('Set Up Cash in Hand'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => TransferFundsDialog.show(context),
+                          icon: const Icon(
+                            LucideIcons.arrowLeftRight,
+                            size: 16,
+                          ),
+                          label: const Text('Transfer Funds'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => OwnerDrawingDialog.show(context),
+                          icon: const Icon(LucideIcons.userMinus, size: 16),
+                          label: const Text('Owner Drawing'),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: () => _addBank(context, ref),
+                          icon: const Icon(LucideIcons.plus, size: 16),
+                          label: const Text('Add Bank Account'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 24),
+          Card(
+            child: accounts.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.all(40),
+                child: Center(child: CircularProgressIndicator()),
               ),
-            ],
+              error: (e, _) => Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text('Unable to load accounts: $e'),
+              ),
+              data: (items) => items.isEmpty
+                  ? const Padding(
+                      padding: EdgeInsets.all(48),
+                      child: Center(
+                        child: Text(
+                          'No owned bank or cash accounts configured.',
+                        ),
+                      ),
+                    )
+                  : Column(
+                      children: items
+                          .map(
+                            (account) => _AccountRow(
+                              account: account,
+                              onArchive: account.isSystemCash
+                                  ? null
+                                  : () => _archive(context, ref, account),
+                              onDelete: account.isSystemCash
+                                  ? null
+                                  : () => _delete(context, ref, account),
+                            ),
+                          )
+                          .toList(),
+                    ),
+            ),
           ),
         ],
-        const SizedBox(height: 24),
-        Card(child: accounts.when(
-          loading: () => const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
-          error: (e, _) => Padding(padding: const EdgeInsets.all(24), child: Text('Unable to load accounts: $e')),
-          data: (items) => items.isEmpty ? const Padding(padding: EdgeInsets.all(48), child: Center(child: Text('No owned bank or cash accounts configured.'))) : Column(children: items.map((account) => _AccountRow(
-            account: account,
-            onArchive: account.isSystemCash ? null : () => _archive(context, ref, account),
-            onDelete: account.isSystemCash ? null : () => _delete(context, ref, account),
-          )).toList()),
-        )),
-      ]),
+      ),
     );
   }
 
   Future<void> _ensureCash(BuildContext context, WidgetRef ref) async {
-    try { await ref.read(ownedAccountServiceProvider).ensureCashInHand(); } catch (e) { if (context.mounted) _showError(context, e); }
+    try {
+      await ref.read(ownedAccountServiceProvider).ensureCashInHand();
+    } catch (e) {
+      if (context.mounted) _showError(context, e);
+    }
   }
 
   Future<void> _addBank(BuildContext context, WidgetRef ref) async {
     final values = await _bankDialog(context);
     if (values == null) return;
     try {
-      await ref.read(ownedAccountServiceProvider).createBankAccount(label: values[0]!, bankName: values[1]!, accountNumber: values[2]!, iban: values[3]!, branchName: values[4]);
-    } catch (e) { if (context.mounted) _showError(context, e); }
+      await ref
+          .read(ownedAccountServiceProvider)
+          .createBankAccount(
+            label: values[0]!,
+            bankName: values[1]!,
+            accountNumber: values[2]!,
+            iban: values[3]!,
+            branchName: values[4],
+          );
+    } catch (e) {
+      if (context.mounted) _showError(context, e);
+    }
   }
 
-  Future<void> _archive(BuildContext context, WidgetRef ref, OwnedAccount account) async {
-    try { await ref.read(ownedAccountServiceProvider).archiveAccount(account.id); } catch (e) { if (context.mounted) _showError(context, e); }
+  Future<void> _archive(
+    BuildContext context,
+    WidgetRef ref,
+    OwnedAccount account,
+  ) async {
+    try {
+      await ref.read(ownedAccountServiceProvider).archiveAccount(account.id);
+    } catch (e) {
+      if (context.mounted) _showError(context, e);
+    }
   }
 
-  Future<void> _delete(BuildContext context, WidgetRef ref, OwnedAccount account) async {
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    OwnedAccount account,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Bank Account?'),
-        content: Text('Are you sure you want to delete account "${account.label}"? This cannot be undone.'),
+        content: Text(
+          'Are you sure you want to delete account "${account.label}"? This cannot be undone.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: ErpColors.error),
             onPressed: () => Navigator.pop(ctx, true),
@@ -158,7 +237,10 @@ class BankingScreen extends ConsumerWidget {
       await ref.read(ownedAccountServiceProvider).deleteAccount(account.id);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Account deleted successfully.'), backgroundColor: ErpColors.success),
+          const SnackBar(
+            content: Text('Account deleted successfully.'),
+            backgroundColor: ErpColors.success,
+          ),
         );
       }
     } catch (e) {
@@ -190,10 +272,15 @@ class _AccountRow extends ConsumerWidget {
     return ListTile(
       onTap: () => AccountStatementDialog.show(context, account: account),
       leading: Icon(
-        account.type == OwnedAccountType.cash ? LucideIcons.wallet : LucideIcons.landmark,
+        account.type == OwnedAccountType.cash
+            ? LucideIcons.wallet
+            : LucideIcons.landmark,
         color: ErpColors.amberDark,
       ),
-      title: Text(account.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      title: Text(
+        account.label,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
       subtitle: Text(
         account.type == OwnedAccountType.cash
             ? 'Cash in Hand • System Account • Projected Balance: $balanceText'
@@ -211,20 +298,28 @@ class _AccountRow extends ConsumerWidget {
             ),
             child: Text(
               balanceText,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: ErpColors.charcoal),
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: ErpColors.charcoal,
+              ),
             ),
           ),
           const SizedBox(width: 8),
           OutlinedButton.icon(
             icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
             label: const Text('Statement'),
-            onPressed: () => AccountStatementDialog.show(context, account: account),
+            onPressed: () =>
+                AccountStatementDialog.show(context, account: account),
           ),
           const SizedBox(width: 8),
           if (account.isSystemCash)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 8),
-              child: Text('Required System Account', style: TextStyle(fontSize: 12, color: ErpColors.muted)),
+              child: Text(
+                'Required System Account',
+                style: TextStyle(fontSize: 12, color: ErpColors.muted),
+              ),
             )
           else ...[
             IconButton(
@@ -234,7 +329,11 @@ class _AccountRow extends ConsumerWidget {
             ),
             IconButton(
               tooltip: 'Delete',
-              icon: const Icon(LucideIcons.trash2, size: 18, color: ErpColors.error),
+              icon: const Icon(
+                LucideIcons.trash2,
+                size: 18,
+                color: ErpColors.error,
+              ),
               onPressed: onDelete,
             ),
           ],
@@ -259,7 +358,13 @@ class _BankEntryDialog extends StatefulWidget {
 }
 
 class _BankEntryDialogState extends State<_BankEntryDialog> {
-  static const _labels = ['Account label', 'Bank name', 'Account number', 'IBAN', 'Branch (optional)'];
+  static const _labels = [
+    'Account label',
+    'Bank name',
+    'Account number',
+    'IBAN',
+    'Branch (optional)',
+  ];
   late final List<TextEditingController> _controllers;
 
   @override
@@ -298,7 +403,10 @@ class _BankEntryDialogState extends State<_BankEntryDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
         ElevatedButton(
           onPressed: () {
             if (_controllers.take(4).any((c) => c.text.trim().isEmpty)) return;
@@ -311,4 +419,10 @@ class _BankEntryDialogState extends State<_BankEntryDialog> {
   }
 }
 
-void _showError(BuildContext context, Object error) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString()), backgroundColor: ErpColors.error));
+void _showError(BuildContext context, Object error) =>
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error.toString()),
+        backgroundColor: ErpColors.error,
+      ),
+    );

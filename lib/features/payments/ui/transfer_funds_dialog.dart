@@ -46,7 +46,8 @@ class TransferFundsDialog extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<TransferFundsDialog> createState() => _TransferFundsDialogState();
+  ConsumerState<TransferFundsDialog> createState() =>
+      _TransferFundsDialogState();
 }
 
 class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
@@ -101,13 +102,19 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
       return;
     }
     if (_selectedSourceAccountId == _selectedDestinationAccountId) {
-      setState(() => _errorMessage = 'Source and destination accounts must be distinct.');
+      setState(
+        () =>
+            _errorMessage = 'Source and destination accounts must be distinct.',
+      );
       return;
     }
 
     final amount = _parsedAmount;
     if (amount == null || !amount.isPositive) {
-      setState(() => _errorMessage = 'Please enter a valid transfer amount greater than zero.');
+      setState(
+        () => _errorMessage =
+            'Please enter a valid transfer amount greater than zero.',
+      );
       return;
     }
 
@@ -119,18 +126,22 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
         destinationAccountId: _selectedDestinationAccountId!,
         amount: amount,
         transferDate: _transferDate,
-        notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+        notes: _notesController.text.trim().isEmpty
+            ? null
+            : _notesController.text.trim(),
       );
 
-      final voucher = await ref.read(paymentServiceProvider).postInternalTransferVoucher(
-            draft: draft,
-          );
+      final voucher = await ref
+          .read(paymentServiceProvider)
+          .postInternalTransferVoucher(draft: draft);
 
       if (mounted) {
         Navigator.of(context).pop(voucher);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Successfully transferred ${amount.formatPkr()} between accounts.'),
+            content: Text(
+              'Successfully transferred ${amount.formatPkr()} between accounts.',
+            ),
             backgroundColor: ErpColors.success,
           ),
         );
@@ -158,7 +169,9 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
     final accountsAsync = ref.watch(ownedAccountsStreamProvider);
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ErpRadii.card)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ErpRadii.card),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 580),
         child: SingleChildScrollView(
@@ -178,7 +191,11 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
                         color: ErpColors.amber.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(LucideIcons.arrowLeftRight, color: ErpColors.amberDark, size: 22),
+                      child: const Icon(
+                        LucideIcons.arrowLeftRight,
+                        color: ErpColors.amberDark,
+                        size: 22,
+                      ),
                     ),
                     const SizedBox(width: 14),
                     const Expanded(
@@ -187,12 +204,19 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
                         children: [
                           Text(
                             'Transfer Funds Between Accounts',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ErpColors.charcoal),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: ErpColors.charcoal,
+                            ),
                           ),
                           SizedBox(height: 2),
                           Text(
                             'Move owned money between cash safe and bank accounts. Zero party or profit impact.',
-                            style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: ErpColors.muted,
+                            ),
                           ),
                         ],
                       ),
@@ -211,16 +235,26 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
                     decoration: BoxDecoration(
                       color: ErpColors.error.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(ErpRadii.control),
-                      border: Border.all(color: ErpColors.error.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: ErpColors.error.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(LucideIcons.alertCircle, color: ErpColors.error, size: 18),
+                        const Icon(
+                          LucideIcons.alertCircle,
+                          color: ErpColors.error,
+                          size: 18,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             _errorMessage!,
-                            style: const TextStyle(color: ErpColors.error, fontSize: 13, fontWeight: FontWeight.w500),
+                            style: const TextStyle(
+                              color: ErpColors.error,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],
@@ -230,10 +264,16 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
                 ],
 
                 accountsAsync.when(
-                  loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (err, _) => Text('Error loading accounts: $err', style: const TextStyle(color: ErpColors.error)),
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (err, _) => Text(
+                    'Error loading accounts: $err',
+                    style: const TextStyle(color: ErpColors.error),
+                  ),
                   data: (accounts) {
-                    final activeAccounts = accounts.where((a) => !a.isArchived).toList();
+                    final activeAccounts = accounts
+                        .where((a) => !a.isArchived)
+                        .toList();
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -257,8 +297,10 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
                         TextFormField(
                           controller: _notesController,
                           decoration: const InputDecoration(
-                            labelText: 'Reference Notes / Cheque / Slip (Optional)',
-                            hintText: 'e.g. Cheque #581290 cash withdrawal to safe',
+                            labelText:
+                                'Reference Notes / Cheque / Slip (Optional)',
+                            hintText:
+                                'e.g. Cheque #581290 cash withdrawal to safe',
                             prefixIcon: Icon(LucideIcons.fileText, size: 18),
                           ),
                         ),
@@ -274,20 +316,34 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton(
-                      onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       child: const Text('Cancel'),
                     ),
                     const SizedBox(width: 12),
                     ElevatedButton.icon(
                       onPressed: _isSubmitting ? null : _handleSubmit,
                       icon: _isSubmitting
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
                           : const Icon(LucideIcons.arrowLeftRight, size: 16),
-                      label: Text(_isSubmitting ? 'Transferring...' : 'Confirm Transfer'),
+                      label: Text(
+                        _isSubmitting ? 'Transferring...' : 'Confirm Transfer',
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ErpColors.navy,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
                       ),
                     ),
                   ],
@@ -312,7 +368,9 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
             prefixIcon: Icon(LucideIcons.upload, size: 18),
           ),
           items: accounts.map((account) {
-            final typeLabel = account.type == OwnedAccountType.cash ? 'Cash' : 'Bank';
+            final typeLabel = account.type == OwnedAccountType.cash
+                ? 'Cash'
+                : 'Bank';
             return DropdownMenuItem(
               value: account.id,
               child: Text(
@@ -329,30 +387,49 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
               }
             });
           },
-          validator: (val) => val == null ? 'Please select a source account' : null,
+          validator: (val) =>
+              val == null ? 'Please select a source account' : null,
         ),
         if (_selectedSourceAccountId != null) ...[
           const SizedBox(height: 6),
           Consumer(
             builder: (context, ref, _) {
-              final balAsync = ref.watch(accountBalanceProvider(_selectedSourceAccountId!));
+              final balAsync = ref.watch(
+                accountBalanceProvider(_selectedSourceAccountId!),
+              );
               return balAsync.when(
-                loading: () => const Text('Checking balance...', style: TextStyle(fontSize: 12, color: ErpColors.muted)),
-                error: (e, _) => Text('Balance error: $e', style: const TextStyle(fontSize: 12, color: ErpColors.error)),
+                loading: () => const Text(
+                  'Checking balance...',
+                  style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                ),
+                error: (e, _) => Text(
+                  'Balance error: $e',
+                  style: const TextStyle(fontSize: 12, color: ErpColors.error),
+                ),
                 data: (bal) => Row(
                   children: [
                     Text(
                       'Available balance: ${bal.currentBalance.formatPkr()}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.navy),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ErpColors.navy,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     InkWell(
                       onTap: () {
-                        _amountController.text = bal.currentBalance.inRupees.toStringAsFixed(0);
+                        _amountController.text = bal.currentBalance.inRupees
+                            .toStringAsFixed(0);
                       },
                       child: const Text(
                         'Use Max',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ErpColors.amberDark, decoration: TextDecoration.underline),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: ErpColors.amberDark,
+                          decoration: TextDecoration.underline,
+                        ),
                       ),
                     ),
                   ],
@@ -373,10 +450,12 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
         labelText: 'Destination Account (Transfer In) *',
         prefixIcon: Icon(LucideIcons.download, size: 18),
       ),
-      items: accounts
-          .where((a) => a.id != _selectedSourceAccountId)
-          .map((account) {
-        final typeLabel = account.type == OwnedAccountType.cash ? 'Cash' : 'Bank';
+      items: accounts.where((a) => a.id != _selectedSourceAccountId).map((
+        account,
+      ) {
+        final typeLabel = account.type == OwnedAccountType.cash
+            ? 'Cash'
+            : 'Bank';
         return DropdownMenuItem(
           value: account.id,
           child: Text(
@@ -388,7 +467,8 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
       onChanged: (val) {
         setState(() => _selectedDestinationAccountId = val);
       },
-      validator: (val) => val == null ? 'Please select a destination account' : null,
+      validator: (val) =>
+          val == null ? 'Please select a destination account' : null,
     );
   }
 
@@ -404,7 +484,9 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
       validator: (val) {
         if (val == null || val.trim().isEmpty) return 'Please enter an amount';
         final parsed = double.tryParse(val.trim().replaceAll(',', ''));
-        if (parsed == null || parsed <= 0) return 'Please enter a valid amount greater than zero';
+        if (parsed == null || parsed <= 0) {
+          return 'Please enter a valid amount greater than zero';
+        }
         return null;
       },
     );
@@ -428,7 +510,10 @@ class _TransferFundsDialogState extends ConsumerState<TransferFundsDialog> {
           labelText: 'Transfer Effective Date *',
           prefixIcon: Icon(LucideIcons.calendar, size: 18),
         ),
-        child: Text(_transferDate.toIsoDate(), style: const TextStyle(fontSize: 14)),
+        child: Text(
+          _transferDate.toIsoDate(),
+          style: const TextStyle(fontSize: 14),
+        ),
       ),
     );
   }

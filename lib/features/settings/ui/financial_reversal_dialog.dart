@@ -12,10 +12,7 @@ import '../../../core/identity/identifiers.dart';
 import '../../../core/types/business_date.dart';
 import '../../../core/types/pkr_amount.dart';
 
-enum ReversalMode {
-  pureReversal,
-  reissueCorrection,
-}
+enum ReversalMode { pureReversal, reissueCorrection }
 
 /// Financial Reversal & Reissue Workflow Dialog (CT-056 / INV-04).
 ///
@@ -25,10 +22,7 @@ enum ReversalMode {
 /// - Closed periods are never altered; reversals for closed periods post in the current open period.
 /// - Requires mandatory audit reason, tracking actor and device.
 class FinancialReversalDialog extends ConsumerStatefulWidget {
-  const FinancialReversalDialog({
-    super.key,
-    this.initialEntryId,
-  });
+  const FinancialReversalDialog({super.key, this.initialEntryId});
 
   final JournalEntryId? initialEntryId;
 
@@ -107,7 +101,10 @@ class _FinancialReversalDialogState
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedEntry == null) {
-      setState(() => _errorMessage = 'Please select a posted journal entry to reverse.');
+      setState(
+        () =>
+            _errorMessage = 'Please select a posted journal entry to reverse.',
+      );
       return;
     }
 
@@ -121,7 +118,8 @@ class _FinancialReversalDialogState
 
       JournalEntryDraft? replacement;
       if (_mode == ReversalMode.reissueCorrection) {
-        final amountNum = double.tryParse(_replacementAmountController.text.trim()) ?? 0.0;
+        final amountNum =
+            double.tryParse(_replacementAmountController.text.trim()) ?? 0.0;
         final pkrAmount = PkrAmount.fromRupees(amountNum);
 
         replacement = JournalEntryDraft(
@@ -182,7 +180,9 @@ class _FinancialReversalDialogState
 
   @override
   Widget build(BuildContext context) {
-    final reversibleEntriesAsync = ref.watch(reversibleJournalEntriesStreamProvider);
+    final reversibleEntriesAsync = ref.watch(
+      reversibleJournalEntriesStreamProvider,
+    );
 
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -206,7 +206,11 @@ class _FinancialReversalDialogState
                     const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(LucideIcons.rotateCcw, color: ErpColors.navy, size: 24),
+                        Icon(
+                          LucideIcons.rotateCcw,
+                          color: ErpColors.navy,
+                          size: 24,
+                        ),
                         SizedBox(width: 8),
                         Text(
                           'Financial Reversal / Reissue',
@@ -239,12 +243,17 @@ class _FinancialReversalDialogState
                     decoration: BoxDecoration(
                       color: ErpColors.error.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: ErpColors.error.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: ErpColors.error.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(LucideIcons.alertTriangle,
-                            color: ErpColors.error, size: 18),
+                        const Icon(
+                          LucideIcons.alertTriangle,
+                          color: ErpColors.error,
+                          size: 18,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -275,12 +284,19 @@ class _FinancialReversalDialogState
                         ),
                         child: const Row(
                           children: [
-                            Icon(LucideIcons.info, color: ErpColors.info, size: 20),
+                            Icon(
+                              LucideIcons.info,
+                              color: ErpColors.info,
+                              size: 20,
+                            ),
                             SizedBox(width: 12),
                             Expanded(
                               child: Text(
                                 'No reversible posted journal entries found. Either all entries have already been reversed or no entries have been posted.',
-                                style: TextStyle(fontSize: 13, color: ErpColors.charcoal),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: ErpColors.charcoal,
+                                ),
                               ),
                             ),
                           ],
@@ -289,8 +305,11 @@ class _FinancialReversalDialogState
                     }
 
                     // Auto-select initial if provided
-                    if (_selectedEntry == null && widget.initialEntryId != null) {
-                      final match = entries.where((e) => e.id == widget.initialEntryId!.value).firstOrNull;
+                    if (_selectedEntry == null &&
+                        widget.initialEntryId != null) {
+                      final match = entries
+                          .where((e) => e.id == widget.initialEntryId!.value)
+                          .firstOrNull;
                       if (match != null) {
                         WidgetsBinding.instance.addPostFrameCallback((_) {
                           _onEntrySelected(match);
@@ -319,8 +338,9 @@ class _FinancialReversalDialogState
                         );
                       }).toList(),
                       onChanged: _isSubmitting ? null : _onEntrySelected,
-                      validator: (val) =>
-                          val == null ? 'Please select a posted journal entry.' : null,
+                      validator: (val) => val == null
+                          ? 'Please select a posted journal entry.'
+                          : null,
                     );
                   },
                   loading: () => const LinearProgressIndicator(),
@@ -400,7 +420,10 @@ class _FinancialReversalDialogState
                       children: [
                         const Text(
                           'Correction Accounting Date',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -446,11 +469,13 @@ class _FinancialReversalDialogState
                               ),
                             )
                           : const Icon(LucideIcons.checkCheck, size: 16),
-                      label: Text(_isSubmitting
-                          ? 'Posting...'
-                          : _mode == ReversalMode.pureReversal
-                              ? 'Post Reversal Voucher'
-                              : 'Post Reversal & Reissue'),
+                      label: Text(
+                        _isSubmitting
+                            ? 'Posting...'
+                            : _mode == ReversalMode.pureReversal
+                            ? 'Post Reversal Voucher'
+                            : 'Post Reversal & Reissue',
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ErpColors.navy,
                         foregroundColor: Colors.white,
@@ -467,7 +492,9 @@ class _FinancialReversalDialogState
   }
 
   Widget _buildOriginalEntryDetails(JournalEntry entry) {
-    final linesAsync = ref.watch(journalLinesStreamProvider(JournalEntryId(entry.id)));
+    final linesAsync = ref.watch(
+      journalLinesStreamProvider(JournalEntryId(entry.id)),
+    );
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -487,11 +514,17 @@ class _FinancialReversalDialogState
               decoration: BoxDecoration(
                 color: ErpColors.amberSurface,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: ErpColors.amber.withValues(alpha: 0.4)),
+                border: Border.all(
+                  color: ErpColors.amber.withValues(alpha: 0.4),
+                ),
               ),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.lock, color: ErpColors.amberDark, size: 16),
+                  const Icon(
+                    LucideIcons.lock,
+                    color: ErpColors.amberDark,
+                    size: 16,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -514,11 +547,17 @@ class _FinancialReversalDialogState
               decoration: BoxDecoration(
                 color: ErpColors.successSurface,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: ErpColors.success.withValues(alpha: 0.4)),
+                border: Border.all(
+                  color: ErpColors.success.withValues(alpha: 0.4),
+                ),
               ),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.calendarCheck, color: ErpColors.success, size: 16),
+                  const Icon(
+                    LucideIcons.calendarCheck,
+                    color: ErpColors.success,
+                    size: 16,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -537,12 +576,20 @@ class _FinancialReversalDialogState
 
           Text(
             'Original Entry: ${entry.memo ?? 'General Transaction'}',
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: ErpColors.charcoal),
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+              color: ErpColors.charcoal,
+            ),
           ),
           const SizedBox(height: 6),
           const Text(
             'Posted Lines to be Inversed:',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ErpColors.muted),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: ErpColors.muted,
+            ),
           ),
           const SizedBox(height: 6),
 
@@ -660,7 +707,9 @@ class _FinancialReversalDialogState
                       child: Text(type.name.toUpperCase()),
                     );
                   }).toList(),
-                  onChanged: _isSubmitting ? null : (val) => setState(() => _debitType = val!),
+                  onChanged: _isSubmitting
+                      ? null
+                      : (val) => setState(() => _debitType = val!),
                 ),
               ),
               const SizedBox(width: 12),
@@ -677,7 +726,9 @@ class _FinancialReversalDialogState
                       child: Text(type.name.toUpperCase()),
                     );
                   }).toList(),
-                  onChanged: _isSubmitting ? null : (val) => setState(() => _creditType = val!),
+                  onChanged: _isSubmitting
+                      ? null
+                      : (val) => setState(() => _creditType = val!),
                 ),
               ),
             ],

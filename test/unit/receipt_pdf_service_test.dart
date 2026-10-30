@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/core/errors/app_failure.dart';
@@ -117,48 +118,56 @@ void main() {
   );
 
   group('ReceiptPdfService (CT-041)', () {
-    test('generates valid Purchase Only PDF bytes starting with %PDF-', () async {
-      final aggregate = DealAggregate(
-        deal: baseDeal.copyWith(status: DealStatus.pendingSale),
-        purchase: basePurchase,
-        sale: null,
-      );
+    test(
+      'generates valid Purchase Only PDF bytes starting with %PDF-',
+      () async {
+        final aggregate = DealAggregate(
+          deal: baseDeal.copyWith(status: DealStatus.pendingSale),
+          purchase: basePurchase,
+          sale: null,
+        );
 
-      final pdfBytes = await service.generateReceiptPdf(
-        variant: ReceiptVariant.purchaseOnly,
-        aggregate: aggregate,
-        profile: defaultProfile,
-        supplier: supplier,
-        truck: truck,
-        driver: driver,
-      );
-
-      expect(pdfBytes, isNotEmpty);
-      // Valid PDF magic header
-      final header = utf8.decode(pdfBytes.sublist(0, 5));
-      expect(header, equals('%PDF-'));
-    });
-
-    test('Purchase Only throws ValidationFailure when purchase is missing', () async {
-      final aggregate = DealAggregate(
-        deal: baseDeal.copyWith(status: DealStatus.draft),
-        purchase: null,
-        sale: null,
-      );
-
-      expect(
-        () => service.generateReceiptPdf(
+        final pdfBytes = await service.generateReceiptPdf(
           variant: ReceiptVariant.purchaseOnly,
           aggregate: aggregate,
           profile: defaultProfile,
-        ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Purchase receipt requires a recorded purchase'),
-        )),
-      );
-    });
+          supplier: supplier,
+          truck: truck,
+          driver: driver,
+        );
+
+        expect(pdfBytes, isNotEmpty);
+        // Valid PDF magic header
+        final header = utf8.decode(pdfBytes.sublist(0, 5));
+        expect(header, equals('%PDF-'));
+      },
+    );
+
+    test(
+      'Purchase Only throws ValidationFailure when purchase is missing',
+      () async {
+        final aggregate = DealAggregate(
+          deal: baseDeal.copyWith(status: DealStatus.draft),
+          purchase: null,
+          sale: null,
+        );
+
+        expect(
+          () => service.generateReceiptPdf(
+            variant: ReceiptVariant.purchaseOnly,
+            aggregate: aggregate,
+            profile: defaultProfile,
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('Purchase receipt requires a recorded purchase'),
+            ),
+          ),
+        );
+      },
+    );
 
     test('generates valid Sale Only PDF bytes for finalized sale', () async {
       final aggregate = DealAggregate(
@@ -194,11 +203,13 @@ void main() {
           aggregate: pendingSaleAggregate,
           profile: defaultProfile,
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Sale receipt disabled until customer sale is finalized'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('Sale receipt disabled until customer sale is finalized'),
+          ),
+        ),
       );
 
       final draftSale = DealSale(
@@ -227,11 +238,13 @@ void main() {
           aggregate: unfinalizedSaleAggregate,
           profile: defaultProfile,
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Sale receipt disabled until customer sale is finalized'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('Sale receipt disabled until customer sale is finalized'),
+          ),
+        ),
       );
     });
 
@@ -249,11 +262,15 @@ void main() {
           profile: defaultProfile,
           isInternalAuthorized: false,
         ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Combined document exposes confidential purchase cost and selling price'),
-        )),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (e) => e.message,
+            'message',
+            contains(
+              'Combined document exposes confidential purchase cost and selling price',
+            ),
+          ),
+        ),
       );
     });
 
@@ -280,26 +297,33 @@ void main() {
       expect(header, equals('%PDF-'));
     });
 
-    test('Combined throws ValidationFailure when sale is not finalized', () async {
-      final pendingSaleAggregate = DealAggregate(
-        deal: baseDeal.copyWith(status: DealStatus.pendingSale),
-        purchase: basePurchase,
-        sale: null,
-      );
+    test(
+      'Combined throws ValidationFailure when sale is not finalized',
+      () async {
+        final pendingSaleAggregate = DealAggregate(
+          deal: baseDeal.copyWith(status: DealStatus.pendingSale),
+          purchase: basePurchase,
+          sale: null,
+        );
 
-      expect(
-        () => service.generateReceiptPdf(
-          variant: ReceiptVariant.combined,
-          aggregate: pendingSaleAggregate,
-          profile: defaultProfile,
-        ),
-        throwsA(isA<ValidationFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Combined receipt requires a committed purchase and finalized customer sale'),
-        )),
-      );
-    });
+        expect(
+          () => service.generateReceiptPdf(
+            variant: ReceiptVariant.combined,
+            aggregate: pendingSaleAggregate,
+            profile: defaultProfile,
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (e) => e.message,
+              'message',
+              contains(
+                'Combined receipt requires a committed purchase and finalized customer sale',
+              ),
+            ),
+          ),
+        );
+      },
+    );
 
     test('uses fallback business identity placeholders when profile fields are blank', () async {
       final blankProfile = DealerProfile(

@@ -5,7 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
-import 'package:afridicoaldealererp/core/database/app_database.dart' hide DealerProfile;
+import 'package:afridicoaldealererp/core/database/app_database.dart'
+    hide DealerProfile;
 import 'package:afridicoaldealererp/core/identity/identity_providers.dart';
 import 'package:afridicoaldealererp/core/sync/models/cloud_sync_event.dart';
 import 'package:afridicoaldealererp/core/sync/models/sync_conflict.dart';
@@ -64,51 +65,55 @@ void main() {
       VoidCallback? onTap,
     }) {
       return ProviderScope(
-        overrides: [
-          syncSummaryStatsProvider.overrideWithValue(stats),
-        ],
+        overrides: [syncSummaryStatsProvider.overrideWithValue(stats)],
         child: MaterialApp(
           theme: AppTheme.light,
           home: Scaffold(
-            body: Center(
-              child: SyncIndicator(onTap: onTap),
-            ),
+            body: Center(child: SyncIndicator(onTap: onTap)),
           ),
         ),
       );
     }
 
-    testWidgets('renders "Offline (Local DB)" when offline with zero queued operations', (tester) async {
-      await tester.pumpWidget(
-        buildTestIndicator(
-          stats: const SyncSummaryStats.empty(isOnline: false),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Offline (Local DB)'), findsOneWidget);
-    });
-
-    testWidgets('renders "Offline (3 Queued)" when offline with pending outbox records', (tester) async {
-      await tester.pumpWidget(
-        buildTestIndicator(
-          stats: const SyncSummaryStats(
-            pendingCount: 2,
-            inFlightCount: 0,
-            syncedCount: 10,
-            failedCount: 1,
-            openConflictsCount: 0,
-            dependencyQueueCount: 0,
-            isOnline: false,
+    testWidgets(
+      'renders "Offline (Local DB)" when offline with zero queued operations',
+      (tester) async {
+        await tester.pumpWidget(
+          buildTestIndicator(
+            stats: const SyncSummaryStats.empty(isOnline: false),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Offline (3 Queued)'), findsOneWidget);
-    });
+        expect(find.text('Offline (Local DB)'), findsOneWidget);
+      },
+    );
 
-    testWidgets('renders "Cloud Synced" when online and queue is clean', (tester) async {
+    testWidgets(
+      'renders "Offline (3 Queued)" when offline with pending outbox records',
+      (tester) async {
+        await tester.pumpWidget(
+          buildTestIndicator(
+            stats: const SyncSummaryStats(
+              pendingCount: 2,
+              inFlightCount: 0,
+              syncedCount: 10,
+              failedCount: 1,
+              openConflictsCount: 0,
+              dependencyQueueCount: 0,
+              isOnline: false,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Offline (3 Queued)'), findsOneWidget);
+      },
+    );
+
+    testWidgets('renders "Cloud Synced" when online and queue is clean', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildTestIndicator(
           stats: const SyncSummaryStats(
@@ -127,26 +132,31 @@ void main() {
       expect(find.text('Cloud Synced'), findsOneWidget);
     });
 
-    testWidgets('renders "2 Conflicts" with warning indicator when open conflicts exist', (tester) async {
-      await tester.pumpWidget(
-        buildTestIndicator(
-          stats: const SyncSummaryStats(
-            pendingCount: 0,
-            inFlightCount: 0,
-            syncedCount: 15,
-            failedCount: 0,
-            openConflictsCount: 2,
-            dependencyQueueCount: 0,
-            isOnline: true,
+    testWidgets(
+      'renders "2 Conflicts" with warning indicator when open conflicts exist',
+      (tester) async {
+        await tester.pumpWidget(
+          buildTestIndicator(
+            stats: const SyncSummaryStats(
+              pendingCount: 0,
+              inFlightCount: 0,
+              syncedCount: 15,
+              failedCount: 0,
+              openConflictsCount: 2,
+              dependencyQueueCount: 0,
+              isOnline: true,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('2 Conflicts'), findsOneWidget);
-    });
+        expect(find.text('2 Conflicts'), findsOneWidget);
+      },
+    );
 
-    testWidgets('tapping indicator invokes callback or navigates', (tester) async {
+    testWidgets('tapping indicator invokes callback or navigates', (
+      tester,
+    ) async {
       bool tapped = false;
       await tester.pumpWidget(
         buildTestIndicator(
@@ -180,7 +190,9 @@ void main() {
 
     setUp(() {
       db = AppDatabase.forTesting(NativeDatabase.memory());
-      connectivity = ControllableNetworkConnectivityService(initialOnline: true);
+      connectivity = ControllableNetworkConnectivityService(
+        initialOnline: true,
+      );
       fakeDispatcher = FakeOutboxDispatcher();
       stubPullClient = StubCloudPullClient();
     });
@@ -198,7 +210,9 @@ void main() {
           connectivityServiceProvider.overrideWithValue(connectivity),
           outboxDispatcherProvider.overrideWithValue(fakeDispatcher),
           cloudPullClientProvider.overrideWithValue(stubPullClient),
-          dealerProfileProvider.overrideWith(() => FakeDealerProfileNotifier(testProfile)),
+          dealerProfileProvider.overrideWith(
+            () => FakeDealerProfileNotifier(testProfile),
+          ),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
@@ -207,182 +221,228 @@ void main() {
       );
     }
 
-    testWidgets('renders header, live KPI stats, and offline guarantee banner', (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-      final now = DateTime.now();
+    testWidgets(
+      'renders header, live KPI stats, and offline guarantee banner',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        final now = DateTime.now();
 
-      // Seed 1 pending, 1 synced, 1 conflict in database
-      await db.into(db.syncOutbox).insert(
-            SyncOutboxCompanion.insert(
-              id: 'out-1',
-              operationId: 'op-101',
-              aggregateType: 'PAYMENT_VOUCHER',
-              aggregateId: 'v-101',
-              eventType: 'PAYMENT_RECORDED',
-              payloadJson: '{"amount":50000}',
-              status: const Value('pending'),
-              createdAt: now,
-            ),
-          );
-      await db.into(db.syncOutbox).insert(
-            SyncOutboxCompanion.insert(
-              id: 'out-2',
-              operationId: 'op-102',
-              aggregateType: 'DEAL',
-              aggregateId: 'd-102',
-              eventType: 'DEAL_CREATED',
-              payloadJson: '{"dealRef":"D-DSK-000001"}',
-              status: const Value('synced'),
-              syncedAt: Value(now),
-              createdAt: now,
-            ),
-          );
-      await db.into(db.syncConflicts).insert(
-            SyncConflictsCompanion.insert(
-              id: 'conf-1',
-              operationId: 'op-103',
-              conflictType: ConflictType.postedFinancialDivergence.dbValue,
-              detailsJson: '{"discrepancy":"MT differs"}',
-              status: const Value('open'),
-              createdAt: now,
-            ),
-          );
+        // Seed 1 pending, 1 synced, 1 conflict in database
+        await db
+            .into(db.syncOutbox)
+            .insert(
+              SyncOutboxCompanion.insert(
+                id: 'out-1',
+                operationId: 'op-101',
+                aggregateType: 'PAYMENT_VOUCHER',
+                aggregateId: 'v-101',
+                eventType: 'PAYMENT_RECORDED',
+                payloadJson: '{"amount":50000}',
+                status: const Value('pending'),
+                createdAt: now,
+              ),
+            );
+        await db
+            .into(db.syncOutbox)
+            .insert(
+              SyncOutboxCompanion.insert(
+                id: 'out-2',
+                operationId: 'op-102',
+                aggregateType: 'DEAL',
+                aggregateId: 'd-102',
+                eventType: 'DEAL_CREATED',
+                payloadJson: '{"dealRef":"D-DSK-000001"}',
+                status: const Value('synced'),
+                syncedAt: Value(now),
+                createdAt: now,
+              ),
+            );
+        await db
+            .into(db.syncConflicts)
+            .insert(
+              SyncConflictsCompanion.insert(
+                id: 'conf-1',
+                operationId: 'op-103',
+                conflictType: ConflictType.postedFinancialDivergence.dbValue,
+                detailsJson: '{"discrepancy":"MT differs"}',
+                status: const Value('open'),
+                createdAt: now,
+              ),
+            );
 
-      await tester.pumpWidget(createScreen(isOnline: true));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createScreen(isOnline: true));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Data Synchronization'), findsAtLeast(1));
-      expect(find.text('Online (Connected)'), findsOneWidget);
-      expect(find.text('Sync Now'), findsOneWidget);
+        expect(find.text('Data Synchronization'), findsAtLeast(1));
+        expect(find.text('Online (Connected)'), findsOneWidget);
+        expect(find.text('Sync Now'), findsOneWidget);
 
-      // Verify real SQLite KPI counters
-      expect(find.byKey(const ValueKey('kpi_stat_Queued')), findsOneWidget);
-      expect(find.text('1'), findsAtLeast(1)); // 1 queued, 1 synced, 1 conflict
+        // Verify real SQLite KPI counters
+        expect(find.byKey(const ValueKey('kpi_stat_Queued')), findsOneWidget);
+        expect(
+          find.text('1'),
+          findsAtLeast(1),
+        ); // 1 queued, 1 synced, 1 conflict
 
-      // Verify outbox list shows seeded items
-      expect(find.text('PAYMENT_VOUCHER'), findsOneWidget);
-      expect(find.text('PENDING'), findsOneWidget);
-      expect(find.text('DEAL'), findsOneWidget);
-      expect(find.text('SYNCED'), findsOneWidget);
+        // Verify outbox list shows seeded items
+        expect(find.text('PAYMENT_VOUCHER'), findsOneWidget);
+        expect(find.text('PENDING'), findsOneWidget);
+        expect(find.text('DEAL'), findsOneWidget);
+        expect(find.text('SYNCED'), findsOneWidget);
 
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(milliseconds: 100));
-    });
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 100));
+      },
+    );
 
-    testWidgets('manual sync when offline displays offline banner without fake success', (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-      await tester.pumpWidget(createScreen(isOnline: false));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'manual sync when offline displays offline banner without fake success',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        await tester.pumpWidget(createScreen(isOnline: false));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Offline Mode'), findsOneWidget);
+        expect(find.text('Offline Mode'), findsOneWidget);
 
-      final syncNowButton = find.byKey(const ValueKey('manual_sync_button'));
-      await tester.tap(syncNowButton);
-      await tester.pumpAndSettle();
+        final syncNowButton = find.byKey(const ValueKey('manual_sync_button'));
+        await tester.tap(syncNowButton);
+        await tester.pumpAndSettle();
 
-      expect(find.textContaining('Device is currently offline'), findsOneWidget);
-      expect(fakeDispatcher.dispatchedCount, equals(0));
+        expect(
+          find.textContaining('Device is currently offline'),
+          findsOneWidget,
+        );
+        expect(fakeDispatcher.dispatchedCount, equals(0));
 
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(milliseconds: 100));
-    });
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 100));
+      },
+    );
 
-    testWidgets('manual sync when online executes outbox push and updates success banner', (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-      final now = DateTime.now();
-      await db.into(db.syncOutbox).insert(
-            SyncOutboxCompanion.insert(
-              id: 'out-1',
-              operationId: 'op-201',
-              aggregateType: 'PAYMENT_VOUCHER',
-              aggregateId: 'v-201',
-              eventType: 'PAYMENT_RECORDED',
-              payloadJson: '{"amount":75000}',
-              status: const Value('pending'),
-              createdAt: now,
-            ),
-          );
+    testWidgets(
+      'manual sync when online executes outbox push and updates success banner',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        final now = DateTime.now();
+        await db
+            .into(db.syncOutbox)
+            .insert(
+              SyncOutboxCompanion.insert(
+                id: 'out-1',
+                operationId: 'op-201',
+                aggregateType: 'PAYMENT_VOUCHER',
+                aggregateId: 'v-201',
+                eventType: 'PAYMENT_RECORDED',
+                payloadJson: '{"amount":75000}',
+                status: const Value('pending'),
+                createdAt: now,
+              ),
+            );
 
-      await tester.pumpWidget(createScreen(isOnline: true));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createScreen(isOnline: true));
+        await tester.pumpAndSettle();
 
-      final syncNowButton = find.byKey(const ValueKey('manual_sync_button'));
-      await tester.tap(syncNowButton);
-      await tester.pumpAndSettle();
+        final syncNowButton = find.byKey(const ValueKey('manual_sync_button'));
+        await tester.tap(syncNowButton);
+        await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('sync_success_banner_text')), findsOneWidget);
-      expect(find.textContaining('Sync successful: 1 outbox events dispatched'), findsOneWidget);
-      expect(fakeDispatcher.dispatchedCount, equals(1));
+        expect(
+          find.byKey(const ValueKey('sync_success_banner_text')),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Sync successful: 1 outbox events dispatched'),
+          findsOneWidget,
+        );
+        expect(fakeDispatcher.dispatchedCount, equals(1));
 
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(milliseconds: 100));
-    });
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 100));
+      },
+    );
 
-    testWidgets('conflicts tab displays audit notice and allows resolving conflict without ledger mutation', (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-      final now = DateTime.now();
-      await db.into(db.syncConflicts).insert(
-            SyncConflictsCompanion.insert(
-              id: 'conflict-test-1',
-              operationId: 'op-301',
-              conflictType: ConflictType.postedFinancialDivergence.dbValue,
-              detailsJson: '{"reason":"Remote sale rate changed"}',
-              status: const Value('open'),
-              createdAt: now,
-            ),
-          );
+    testWidgets(
+      'conflicts tab displays audit notice and allows resolving conflict without ledger mutation',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        final now = DateTime.now();
+        await db
+            .into(db.syncConflicts)
+            .insert(
+              SyncConflictsCompanion.insert(
+                id: 'conflict-test-1',
+                operationId: 'op-301',
+                conflictType: ConflictType.postedFinancialDivergence.dbValue,
+                detailsJson: '{"reason":"Remote sale rate changed"}',
+                status: const Value('open'),
+                createdAt: now,
+              ),
+            );
 
-      await tester.pumpWidget(createScreen(isOnline: true));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createScreen(isOnline: true));
+        await tester.pumpAndSettle();
 
-      // Switch to Conflicts tab
-      await tester.tap(find.text('Conflicts (1)'));
-      await tester.pumpAndSettle();
+        // Switch to Conflicts tab
+        await tester.tap(find.text('Conflicts (1)'));
+        await tester.pumpAndSettle();
 
-      expect(find.textContaining('Audit Notice: Resolving a conflict'), findsOneWidget);
-      expect(find.text('postedFinancialDivergence'), findsOneWidget);
-      expect(find.text('OPEN'), findsOneWidget);
+        expect(
+          find.textContaining('Audit Notice: Resolving a conflict'),
+          findsOneWidget,
+        );
+        expect(find.text('postedFinancialDivergence'), findsOneWidget);
+        expect(find.text('OPEN'), findsOneWidget);
 
-      final resolveButton = find.byKey(const ValueKey('resolve_conflict_conflict-test-1'));
-      expect(resolveButton, findsOneWidget);
+        final resolveButton = find.byKey(
+          const ValueKey('resolve_conflict_conflict-test-1'),
+        );
+        expect(resolveButton, findsOneWidget);
 
-      await tester.tap(resolveButton);
-      await tester.pumpAndSettle();
+        await tester.tap(resolveButton);
+        await tester.pumpAndSettle();
 
-      // Confirmation dialog opens
-      expect(find.text('Acknowledge & Resolve Conflict'), findsOneWidget);
-      expect(find.textContaining('The existing posted transaction records remain unchanged'), findsOneWidget);
+        // Confirmation dialog opens
+        expect(find.text('Acknowledge & Resolve Conflict'), findsOneWidget);
+        expect(
+          find.textContaining(
+            'The existing posted transaction records remain unchanged',
+          ),
+          findsOneWidget,
+        );
 
-      await tester.tap(find.text('Confirm Resolution'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Confirm Resolution'));
+        await tester.pumpAndSettle();
 
-      // Verify status in DB updated to resolved
-      final updated = await (db.select(db.syncConflicts)..where((tbl) => tbl.id.equals('conflict-test-1'))).getSingle();
-      expect(updated.status, equals('resolved'));
+        // Verify status in DB updated to resolved
+        final updated = await (db.select(
+          db.syncConflicts,
+        )..where((tbl) => tbl.id.equals('conflict-test-1'))).getSingle();
+        expect(updated.status, equals('resolved'));
 
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(milliseconds: 100));
-    });
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 100));
+      },
+    );
   });
 
   group('SettingsScreen Data Synchronization Card Tests (CT-082)', () {
@@ -412,44 +472,54 @@ void main() {
 
     setUp(() {
       db = AppDatabase.forTesting(NativeDatabase.memory());
-      connectivity = ControllableNetworkConnectivityService(initialOnline: true);
+      connectivity = ControllableNetworkConnectivityService(
+        initialOnline: true,
+      );
     });
 
     tearDown(() async {
       await db.close();
     });
 
-    testWidgets('SettingsScreen displays Data Synchronization & Outbox card with live counts and actions', (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            appDatabaseProvider.overrideWithValue(db),
-            connectivityServiceProvider.overrideWithValue(connectivity),
-            dealerProfileProvider.overrideWith(() => FakeDealerProfileNotifier(testProfile)),
-            currentDeviceProvider.overrideWith((ref) async => testDevice),
-          ],
-          child: MaterialApp(
-            theme: AppTheme.light,
-            home: const Scaffold(body: SettingsScreen()),
+    testWidgets(
+      'SettingsScreen displays Data Synchronization & Outbox card with live counts and actions',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              connectivityServiceProvider.overrideWithValue(connectivity),
+              dealerProfileProvider.overrideWith(
+                () => FakeDealerProfileNotifier(testProfile),
+              ),
+              currentDeviceProvider.overrideWith((ref) async => testDevice),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const Scaffold(body: SettingsScreen()),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Data Synchronization & Outbox'), findsOneWidget);
-      expect(find.text('Open Sync Center'), findsOneWidget);
-      expect(find.byKey(const ValueKey('settings_sync_now_button')), findsOneWidget);
-      expect(find.textContaining('Queued: 0'), findsOneWidget);
-      expect(find.textContaining('Synced: 0'), findsOneWidget);
+        expect(find.text('Data Synchronization & Outbox'), findsOneWidget);
+        expect(find.text('Open Sync Center'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('settings_sync_now_button')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Queued: 0'), findsOneWidget);
+        expect(find.textContaining('Synced: 0'), findsOneWidget);
 
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(milliseconds: 100));
-    });
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 100));
+      },
+    );
   });
 }

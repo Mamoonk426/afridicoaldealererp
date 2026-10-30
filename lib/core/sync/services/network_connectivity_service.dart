@@ -12,9 +12,10 @@ abstract class NetworkConnectivityService {
 }
 
 /// In-memory controllable connectivity service (ideal for testing, desktop, or mock environments).
-class ControllableNetworkConnectivityService implements NetworkConnectivityService {
+class ControllableNetworkConnectivityService
+    implements NetworkConnectivityService {
   ControllableNetworkConnectivityService({bool initialOnline = true})
-      : _isOnline = initialOnline;
+    : _isOnline = initialOnline;
 
   bool _isOnline;
   final _controller = StreamController<bool>.broadcast();
