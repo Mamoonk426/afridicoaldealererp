@@ -10,7 +10,7 @@ import 'package:afridicoaldealererp/features/deals/providers/deal_providers.dart
 import 'package:afridicoaldealererp/features/deliveries/providers/delivery_providers.dart';
 import 'package:afridicoaldealererp/features/dispatches/ui/dispatches_screen.dart';
 import 'package:afridicoaldealererp/features/weighbridge/providers/weighbridge_providers.dart';
-import 'package:afridicoaldealererp/features/weighbridge/ui/record_weighment_dialog.dart';
+import 'package:afridicoaldealererp/features/weighbridge/ui/record_weighment_screen.dart';
 
 void main() {
   group('DispatchesScreen Widget Tests (CT-060 / CT-061 / CT-062)', () {
@@ -185,7 +185,7 @@ void main() {
       expect(find.text('D-DSK-000002'), findsOneWidget);
     });
 
-    testWidgets('tapping Record Weighment Slip opens RecordWeighmentDialog', (
+    testWidgets('tapping Record Weighment Slip opens RecordWeighmentScreen', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(1200, 900));
@@ -195,7 +195,7 @@ void main() {
       await tester.tap(find.text('Record First Weighment Slip'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(RecordWeighmentDialog), findsOneWidget);
+      expect(find.byType(RecordWeighmentScreen), findsOneWidget);
       expect(find.text('Save Weighbridge Slip'), findsOneWidget);
     });
   });

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../../core/database/app_database.dart';
 import '../models/backup_package.dart';
 import '../models/backup_validation_result.dart';
 
@@ -29,7 +30,7 @@ class BackupValidationService {
   BackupValidationResult validateJsonString(
     String jsonString, {
     String? expectedDealerId,
-    int maxSupportedSchemaVersion = 1,
+    int maxSupportedSchemaVersion = AppDatabase.currentSchemaVersion,
   }) {
     if (jsonString.trim().isEmpty) {
       return BackupValidationResult.malformed('Backup file is empty.');
@@ -70,7 +71,7 @@ class BackupValidationService {
   BackupValidationResult validatePackage(
     BackupPackage package, {
     String? expectedDealerId,
-    int maxSupportedSchemaVersion = 1,
+    int maxSupportedSchemaVersion = AppDatabase.currentSchemaVersion,
   }) {
     final issues = <BackupValidationIssue>[];
     final manifest = package.manifest;

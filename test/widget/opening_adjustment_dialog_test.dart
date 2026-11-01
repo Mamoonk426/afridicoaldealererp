@@ -14,7 +14,7 @@ import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
 import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart';
 import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_providers.dart';
 import 'package:afridicoaldealererp/features/opening_balances/providers/opening_balance_providers.dart';
-import 'package:afridicoaldealererp/features/opening_balances/ui/opening_balance_adjustment_dialog.dart';
+import 'package:afridicoaldealererp/features/opening_balances/ui/opening_balance_adjustment_screen.dart';
 import 'package:afridicoaldealererp/features/parties/providers/party_providers.dart';
 
 class MockOpeningBalanceService extends OpeningBalanceService {
@@ -143,7 +143,7 @@ void main() {
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(body: OpeningBalanceAdjustmentDialog()),
+        home: const Scaffold(body: OpeningBalanceAdjustmentScreen()),
       ),
     );
   }
@@ -231,6 +231,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Tap submit
+    await tester.ensureVisible(find.text('Post Adjustment Voucher'));
     await tester.tap(find.text('Post Adjustment Voucher'));
     await tester.pumpAndSettle();
 
@@ -305,6 +306,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Tap submit
+    await tester.ensureVisible(find.text('Post Adjustment Voucher'));
     await tester.tap(find.text('Post Adjustment Voucher'));
     await tester.pumpAndSettle();
 
@@ -372,6 +374,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Submit
+      await tester.ensureVisible(find.text('Post Adjustment Voucher'));
       await tester.tap(find.text('Post Adjustment Voucher'));
       await tester.pumpAndSettle();
 

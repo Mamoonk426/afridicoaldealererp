@@ -121,6 +121,7 @@ class ExpenseService {
     // 6. Generate unique identities
     final voucherId = _uuidService.generate();
     final effectiveOpId = operationId ?? _uuidService.generateOperationId();
+    final lineIds = [for (final _ in draft.lines) _uuidService.generate()];
 
     // 7. Build balanced double-entry journal draft
     // Unsold: Dr. Virtual Coal Inventory (Asset +), Cr. Cash/Bank (Asset -)
@@ -160,6 +161,16 @@ class ExpenseService {
       'is_sold': isSold,
       'dealer_id': account.dealerId,
       'lines_count': draft.lines.length,
+      'lines': [
+        for (var i = 0; i < draft.lines.length; i++)
+          {
+            'id': lineIds[i],
+            'category': draft.lines[i].category.name,
+            'deal_id': dealId.value,
+            'amount_paisa': draft.lines[i].amount.paisa,
+            'notes': draft.lines[i].notes,
+          },
+      ],
       ...?extraPayload,
     };
 
@@ -191,8 +202,9 @@ class ExpenseService {
             );
 
         // Insert itemized lines
-        for (final line in draft.lines) {
-          final lineId = _uuidService.generate();
+        for (var i = 0; i < draft.lines.length; i++) {
+          final line = draft.lines[i];
+          final lineId = lineIds[i];
           await ctx.db
               .into(ctx.db.expenseLines)
               .insert(
@@ -209,9 +221,10 @@ class ExpenseService {
       },
     );
 
-    final lineModels = draft.lines.map((l) {
+    final lineModels = draft.lines.indexed.map((item) {
+      final (index, l) = item;
       return ExpenseLine(
-        id: _uuidService.generate(),
+        id: lineIds[index],
         expenseVoucherId: voucherId,
         category: l.category,
         dealId: dealId,
@@ -346,6 +359,7 @@ class ExpenseService {
 
     final voucherId = _uuidService.generate();
     final effectiveOpId = operationId ?? _uuidService.generateOperationId();
+    final lineIds = [for (final _ in draft.lines) _uuidService.generate()];
 
     final journal = JournalEntryDraft(
       memo: 'General operating expenses (${draft.description ?? "Overhead"})',
@@ -381,6 +395,16 @@ class ExpenseService {
         'description': draft.description,
         'dealer_id': account.dealerId,
         'lines_count': draft.lines.length,
+        'lines': [
+          for (var i = 0; i < draft.lines.length; i++)
+            {
+              'id': lineIds[i],
+              'category': draft.lines[i].category.name,
+              'deal_id': null,
+              'amount_paisa': draft.lines[i].amount.paisa,
+              'notes': draft.lines[i].notes,
+            },
+        ],
       },
       action: (ctx) async {
         await ctx.db
@@ -399,8 +423,9 @@ class ExpenseService {
               ),
             );
 
-        for (final line in draft.lines) {
-          final lineId = _uuidService.generate();
+        for (var i = 0; i < draft.lines.length; i++) {
+          final line = draft.lines[i];
+          final lineId = lineIds[i];
           await ctx.db
               .into(ctx.db.expenseLines)
               .insert(
@@ -417,9 +442,10 @@ class ExpenseService {
       },
     );
 
-    final lineModels = draft.lines.map((l) {
+    final lineModels = draft.lines.indexed.map((item) {
+      final (index, l) = item;
       return ExpenseLine(
-        id: _uuidService.generate(),
+        id: lineIds[index],
         expenseVoucherId: voucherId,
         category: l.category,
         dealId: null,

@@ -127,7 +127,7 @@ void main() {
       final manifest = package.manifest;
       expect(manifest.dealerId, equals(testDealerId));
       expect(manifest.retentionTier, equals('daily'));
-      expect(manifest.schemaVersion, equals(1));
+      expect(manifest.schemaVersion, equals(db.schemaVersion));
       expect(manifest.glIsBalanced, isTrue);
       expect(manifest.glTotalDebitsPaisa, equals(20000000));
       expect(manifest.glTotalCreditsPaisa, equals(20000000));

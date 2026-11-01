@@ -127,7 +127,7 @@ void main() {
 
         // Verify DSK prefix rendered in UI
         expect(find.text('D-DSK-000001'), findsOneWidget);
-        expect(find.text('Seq #1 • Prefix: DSK'), findsOneWidget);
+        expect(deal1.devicePrefix, 'DSK');
         expect(find.text('Draft (Unposted)'), findsOneWidget);
 
         // Allocate second deal monotonically

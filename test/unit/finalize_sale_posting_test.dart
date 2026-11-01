@@ -101,6 +101,83 @@ void main() {
   tearDown(() => db.close());
 
   group('Finalize Sale Revenue and COGS Posting (CT-037)', () {
+    test('rejects the supplier as customer before any sale or financial writes, including retry', () async {
+      final deal = await dealService.createDraftDeal(
+        devicePrefix: 'DSK',
+        localSequence: 1,
+        dealNumber: 'D-DSK-000001',
+      );
+      await dealService.recordPurchase(
+        dealId: deal.id,
+        supplierPartyId: supplierPartyId,
+        truckId: truckId,
+        driverId: driverId,
+        purchaseDate: BusinessDate(2026, 10, 25),
+        purchasedWeight: WeightMt.fromMt(30),
+        ratePaisaPerMt: 3000000,
+      );
+      await dealService.confirmPurchasePosting(dealId: deal.id);
+      final journalsBefore = await db.select(db.journalEntries).get();
+      final linesBefore = await db.select(db.journalLines).get();
+      final outboxBefore = await db.select(db.syncOutbox).get();
+      final balanceBefore = await projectionsService.getPartyBalance(
+        supplierPartyId,
+      );
+      final inventoryBefore = await db.select(db.virtualInventoryLots).get();
+      final operationId = uuidService.generateOperationId();
+      final rejection = throwsA(
+        isA<ValidationFailure>().having(
+          (e) => e.message,
+          'message',
+          'Customer and supplier must be different parties for this deal.',
+        ),
+      );
+
+      for (final finalized in [false, true]) {
+        await expectLater(
+          dealService.recordSale(
+            dealId: deal.id,
+            customerPartyId: supplierPartyId,
+            saleDate: BusinessDate(2026, 10, 26),
+            soldWeight: WeightMt.fromMt(30),
+            ratePaisaPerMt: 4000000,
+            isFinalized: finalized,
+          ),
+          rejection,
+        );
+      }
+      for (var attempt = 0; attempt < 2; attempt++) {
+        await expectLater(
+          dealService.finalizeSalePosting(
+            dealId: deal.id,
+            customerPartyId: supplierPartyId,
+            saleDate: BusinessDate(2026, 10, 26),
+            soldWeight: WeightMt.fromMt(30),
+            ratePaisaPerMt: 4000000,
+            operationId: operationId,
+            immediateReceiptAccountId: accountId,
+            immediateReceiptAmount: PkrAmount.fromPaisa(100000),
+          ),
+          rejection,
+        );
+      }
+      expect(await db.select(db.sales).get(), isEmpty);
+      expect(await db.select(db.paymentVouchers).get(), isEmpty);
+      expect(await db.select(db.journalEntries).get(), journalsBefore);
+      expect(await db.select(db.journalLines).get(), linesBefore);
+      expect(await db.select(db.syncOutbox).get(), outboxBefore);
+      expect(await db.select(db.virtualInventoryLots).get(), inventoryBefore);
+      expect(
+        (await projectionsService.getPartyBalance(supplierPartyId))
+            .signedNetBalance,
+        balanceBefore.signedNetBalance,
+      );
+      expect(
+        (await dealService.getDealById(deal.id))!.status,
+        DealStatus.pendingSale,
+      );
+    });
+
     test('posts balanced double-entry journal with receivable, revenue, and COGS release', () async {
       // 1. Setup a deal with confirmed purchase and virtual inventory lot
       final deal = await dealService.createDraftDeal(
@@ -162,9 +239,13 @@ void main() {
       ); // Rs 1,688,400.00
       expect(aggregate.sale!.mineNo, equals('Pit 4 Chamalang'));
 
-      // 5. Verify journal entries: exactly 2 entries (1 for purchase confirmation, 1 for sale finalization)
+      // Purchase, sale, and dealer-borne shortage reclassification post once.
       final journalEntries = await db.select(db.journalEntries).get();
-      expect(journalEntries.length, equals(2));
+      expect(journalEntries.length, equals(3));
+      final delivery = (await db.select(db.deliveries).get()).single;
+      expect(delivery.deliveredWeightKg, 40200);
+      expect(delivery.shortageKg, 300);
+      expect(delivery.status, 'shortage_approved');
 
       final saleJournal = journalEntries.firstWhere(
         (j) => j.operationId == operationId.value.toLowerCase(),

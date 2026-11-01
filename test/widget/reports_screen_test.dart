@@ -107,17 +107,14 @@ void main() {
       await tester.pumpAndSettle();
 
       // Header and guidance
-      expect(find.text('Reports & Business Intelligence'), findsOneWidget);
-      expect(find.textContaining('Screen 24 (CT-067)'), findsOneWidget);
-      expect(
-        find.textContaining('zero financial write side effects'),
-        findsOneWidget,
-      );
+      expect(find.text('Reports Center'), findsOneWidget);
+      expect(find.text('Search reports...'), findsOneWidget);
+      expect(find.textContaining('CT-'), findsNothing);
 
       // Section headers
-      expect(find.text('Financial Performance'), findsOneWidget);
-      expect(find.text('Party & Account Statements'), findsOneWidget);
-      expect(find.text('Operations & Logistics'), findsOneWidget);
+      expect(find.text('Trading Reports'), findsOneWidget);
+      expect(find.text('Financial Reports'), findsOneWidget);
+      expect(find.text('Operations Reports'), findsOneWidget);
 
       // All 8 report card titles from the spec
       expect(find.text('Deal Profitability'), findsOneWidget);
@@ -129,30 +126,8 @@ void main() {
       expect(find.text('Pending-Sale Report'), findsOneWidget);
       expect(find.text('Dispatch & Delivery'), findsOneWidget);
 
-      // Routes with ticket references
-      expect(
-        find.textContaining('/reports/profitability (CT-071)'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('/reports/purchases (CT-068)'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('/reports/sales (CT-069)'), findsOneWidget);
-      expect(find.textContaining('/reports/expenses (CT-074)'), findsOneWidget);
-      expect(find.textContaining('/reports/parties (CT-072)'), findsOneWidget);
-      expect(
-        find.textContaining('/reports/bank-cash (CT-073)'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('/reports/pending (CT-070)'), findsOneWidget);
-      expect(find.textContaining('/reports/dispatch (CT-075)'), findsOneWidget);
-
-      // Live / Coming Soon badges
-      expect(
-        find.text('Live'),
-        findsNWidgets(8),
-      ); // All 8 reports implemented and LIVE!
+      expect(find.text('Open Report'), findsNWidgets(8));
+      expect(find.textContaining('/reports/'), findsNothing);
       expect(find.text('Coming Soon'), findsNothing);
     });
 
@@ -198,7 +173,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify purchase report screen opened
-        expect(find.text('Coal Purchase Report (CT-068)'), findsOneWidget);
+        expect(find.text('Coal Purchase Report'), findsOneWidget);
       },
     );
 
@@ -217,7 +192,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify sales report screen opened
-        expect(find.text('Coal Sales Report (CT-069)'), findsOneWidget);
+        expect(find.text('Coal Sales Report'), findsOneWidget);
       },
     );
 
@@ -244,7 +219,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify pending sale report screen opened
-        expect(find.text('Coal Pending-Sale Report (CT-070)'), findsOneWidget);
+        expect(find.text('Coal Pending-Sale Report'), findsOneWidget);
       },
     );
 
@@ -271,7 +246,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify party ledger report screen opened
-        expect(find.text('Unified Party Ledger (CT-072)'), findsOneWidget);
+        expect(find.text('Unified Party Ledger'), findsOneWidget);
       },
     );
 
@@ -298,7 +273,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify bank cash report screen opened
-        expect(find.text('Bank & Cash Report (CT-073)'), findsOneWidget);
+        expect(find.text('Bank & Cash Report'), findsOneWidget);
       },
     );
 
@@ -313,11 +288,12 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tap "Expense Report" card
+        await tester.ensureVisible(find.text('Expense Report'));
         await tester.tap(find.text('Expense Report'));
         await tester.pumpAndSettle();
 
         // Verify expense report modal opened
-        expect(find.text('Expense Report (CT-074)'), findsOneWidget);
+        expect(find.text('Expense Report'), findsOneWidget);
       },
     );
 
@@ -344,10 +320,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify dispatch report screen opened
-        expect(
-          find.text('Dispatch & Delivery Report (CT-066 / CT-075)'),
-          findsOneWidget,
-        );
+        expect(find.text('Dispatch & Delivery Report'), findsOneWidget);
       },
     );
   });

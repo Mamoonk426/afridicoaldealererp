@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/business_date.dart';
@@ -10,6 +11,7 @@ import '../../../core/types/pkr_amount.dart';
 import '../../bank_cash/models/owned_account.dart';
 import '../../bank_cash/providers/owned_account_providers.dart';
 import '../../deals/providers/deal_providers.dart';
+import '../../deliveries/providers/delivery_providers.dart';
 import '../../parties/providers/party_providers.dart';
 import '../providers/sale_providers.dart';
 
@@ -44,6 +46,19 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
   String? _customerId;
   BusinessDate _saleDate = BusinessDate.today();
   bool _saving = false;
+  bool _draftSaleLoaded = false;
+
+  void _loadDraftSale(DealAggregate aggregate) {
+    if (_draftSaleLoaded) return;
+    _draftSaleLoaded = true;
+    final sale = aggregate.sale;
+    if (sale == null || sale.status != 'draft') return;
+    _customerId = sale.customerPartyId.value;
+    _saleDate = sale.saleDate;
+    _mineNoController.text = sale.mineNo ?? '';
+    _soldWeightController.text = sale.soldWeight.inMt.toString();
+    _saleRateController.text = (sale.ratePaisaPerMt / 100).toStringAsFixed(2);
+  }
 
   @override
   void dispose() {
@@ -73,6 +88,15 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
   String? _validateCustomer(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Please select a customer';
+    }
+    final supplierId = ref
+        .read(dealAggregateProvider(widget.dealId))
+        .valueOrNull
+        ?.purchase
+        ?.supplierPartyId
+        .value;
+    if (value.toLowerCase() == supplierId?.toLowerCase()) {
+      return 'Customer and supplier must be different parties for this deal.';
     }
     return null;
   }
@@ -160,6 +184,24 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
       rate: saleRate,
       purchasedWeight: aggregate.purchase?.purchasedWeight,
     );
+    final confirmedDelivery = await ref
+        .read(deliveryServiceProvider)
+        .getDeliveryForDeal(widget.dealId);
+    if (!mounted) return;
+    if (confirmedDelivery != null &&
+        confirmedDelivery.deliveredWeight != soldWeight) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Delivered weight must match the earlier confirmation: ${confirmedDelivery.deliveredWeight.format()}.',
+            ),
+            backgroundColor: ErpColors.error,
+          ),
+        );
+      }
+      return;
+    }
 
     // Fetch customer name for display
     final parties = ref.read(partiesStreamProvider).valueOrNull ?? [];
@@ -181,8 +223,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Please review the sale details. Finalizing the sale links this customer sale to the deal '
-              'and prepares for revenue and COGS recognition.',
+              'Please review the delivered weight and sale details. Confirmation posts revenue and COGS, records delivery, and recognizes any dealer-borne shortage.',
               style: TextStyle(fontSize: 13, color: ErpColors.slate),
             ),
             const SizedBox(height: 16),
@@ -199,7 +240,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
               value: _mineNoController.text.trim(),
             ),
             _SummaryConfirmRow(
-              label: 'Sold Weight',
+              label: 'Delivered / Billable Weight',
               value: calcResult.formattedSoldWeight,
             ),
             _SummaryConfirmRow(
@@ -222,6 +263,17 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                     ? ErpColors.error
                     : ErpColors.success,
               ),
+              if (calcResult.hasShortage)
+                _SummaryConfirmRow(
+                  label: 'Dealer Shortage Loss',
+                  value: PkrAmount.fromPaisa(
+                    (calcResult.shortageKg *
+                            aggregate.purchase!.ratePaisaPerMt /
+                            1000)
+                        .round(),
+                  ).format(),
+                  valueColor: ErpColors.error,
+                ),
             ],
             const SizedBox(height: 8),
             if (_recordImmediateReceipt && immediateAmount != null) ...[
@@ -316,6 +368,9 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
   @override
   Widget build(BuildContext context) {
     final aggregateAsync = ref.watch(dealAggregateProvider(widget.dealId));
+    aggregateAsync.whenData((aggregate) {
+      if (aggregate != null) _loadDraftSale(aggregate);
+    });
     final partiesAsync = ref.watch(partiesStreamProvider);
 
     return Scaffold(
@@ -375,10 +430,10 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
+                            ErpResponsiveRow(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Row(
+                                ErpResponsiveRow(
                                   children: [
                                     const Icon(
                                       LucideIcons.package,
@@ -461,7 +516,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(color: ErpColors.border),
                               ),
-                              child: const Row(
+                              child: const ErpResponsiveRow(
                                 children: [
                                   Icon(
                                     LucideIcons.info,
@@ -472,8 +527,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                                   Expanded(
                                     child: Text(
                                       'Purchased weight is shown for audit reference. '
-                                      'Under DL-06, purchased MT is never copied to sold MT; '
-                                      'please enter the actual weighed sold quantity below.',
+                                      'Enter the actual delivered and billable weight below.',
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: ErpColors.slate,
@@ -506,13 +560,16 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                               ),
                               const SizedBox(height: 6),
                               const Text(
-                                'Record customer allocation, Mine No., actual weighed sold MT, and sale rate (CT-036).',
+                                'Record the delivered weight as the billable sale weight. Confirmation also records delivery and any dealer-borne shortage.',
                                 style: TextStyle(color: ErpColors.muted),
                               ),
                               const SizedBox(height: 24),
 
                               // Customer Dropdown (Mandatory)
-                              _customerDropdown(partiesAsync),
+                              _customerDropdown(
+                                partiesAsync,
+                                purchase.supplierPartyId.value,
+                              ),
                               const SizedBox(height: 16),
 
                               // Mine No. (Mandatory)
@@ -527,7 +584,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                               const SizedBox(height: 16),
 
                               // Sold Weight (MT) & Sale Rate (PKR/MT)
-                              Row(
+                              ErpResponsiveRow(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Expanded(
@@ -538,9 +595,10 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                                             decimal: true,
                                           ),
                                       decoration: const InputDecoration(
-                                        labelText: 'Sold weight (MT) *',
+                                        labelText: 'Delivered weight (MT) *',
                                         hintText: 'e.g. 40.20',
-                                        helperText: 'Actual weighed sold MT',
+                                        helperText:
+                                            'Actual delivered and billable MT',
                                       ),
                                       validator: _validateSoldWeight,
                                       onChanged: (_) => setState(() {}),
@@ -573,7 +631,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                                 onTap: _pickDate,
                                 child: InputDecorator(
                                   decoration: const InputDecoration(
-                                    labelText: 'Sale Date *',
+                                    labelText: 'Sale / Delivery Date *',
                                     suffixIcon: Icon(
                                       LucideIcons.calendar,
                                       size: 18,
@@ -632,7 +690,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                                         runSpacing: 4,
                                         children: [
                                           Text(
-                                            'Purchased: ${purchase.purchasedWeight.format()}  →  Sold: ${calcResult.formattedSoldWeight}',
+                                            'Purchased: ${purchase.purchasedWeight.format()}  →  Delivered: ${calcResult.formattedSoldWeight}',
                                             style: const TextStyle(
                                               fontSize: 12,
                                               color: ErpColors.muted,
@@ -718,7 +776,10 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
     );
   }
 
-  Widget _customerDropdown(AsyncValue<List<Party>> asyncParties) {
+  Widget _customerDropdown(
+    AsyncValue<List<Party>> asyncParties,
+    String supplierId,
+  ) {
     return asyncParties.when(
       loading: () => const LinearProgressIndicator(),
       error: (err, _) => Text(
@@ -733,10 +794,17 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
 
         return DropdownButtonFormField<String>(
           initialValue: _customerId,
-          decoration: const InputDecoration(labelText: 'Customer *'),
+          decoration: const InputDecoration(
+            labelText: 'Customer *',
+            helperText: 'Select a party different from this deal’s supplier.',
+          ),
           items: customers
               .map(
-                (p) => DropdownMenuItem(value: p.id.value, child: Text(p.name)),
+                (p) => DropdownMenuItem(
+                  value: p.id.value,
+                  enabled: p.id.value.toLowerCase() != supplierId.toLowerCase(),
+                  child: Text(p.name),
+                ),
               )
               .toList(),
           onChanged: (val) => setState(() => _customerId = val),
@@ -791,7 +859,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
             ),
             subtitle: const Text(
-              'Collect payment now to mark deal Paid or Partial atomically (CT-038 / FN-06).',
+              'Collect payment now to mark deal Paid or Partial atomically.',
               style: TextStyle(fontSize: 12, color: ErpColors.slate),
             ),
             value: _recordImmediateReceipt,
@@ -844,7 +912,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                             acc.isSystemCash;
                         return DropdownMenuItem<AccountId>(
                           value: acc.id,
-                          child: Row(
+                          child: ErpResponsiveRow(
                             children: [
                               Icon(
                                 isCash
@@ -880,7 +948,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                   const SizedBox(height: 16),
 
                   // Receipt Amount Field & Quick-Fill Actions
-                  Row(
+                  ErpResponsiveRow(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
@@ -1018,7 +1086,7 @@ class _SummaryConfirmRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
+      child: ErpResponsiveRow(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(

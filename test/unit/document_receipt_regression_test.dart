@@ -39,6 +39,7 @@ import 'package:afridicoaldealererp/features/trucks_drivers/models/truck.dart';
 /// 5. Unreferenced Payments: Unreferenced party receipts never alter individual deal receipts or payment status.
 /// 6. Zero Fabrication Invariant: Inward costs hidden in Sale Only, outward revenues hidden in Purchase Only.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   drift.driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   group('CT-090: Document & Receipt Regression Tests', () {

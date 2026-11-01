@@ -6,9 +6,9 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../../bank_cash/models/owned_account.dart';
 import '../../bank_cash/providers/owned_account_providers.dart';
-import '../../payments/ui/owner_drawing_dialog.dart';
+import '../../payments/ui/owner_drawing_screen.dart';
 import '../providers/expense_providers.dart';
-import 'add_general_expense_dialog.dart';
+import 'add_general_expense_screen.dart';
 
 /// Screen for recording, viewing, and tracking itemized paid general operating expenses (CT-052)
 /// and Owner Drawings (CT-053).
@@ -55,7 +55,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Operating overhead (CT-052) and Owner Drawings (equity reduction, CT-053).',
+                    'Record itemized business expenses. Manage personal withdrawals under Bank & Cash.',
                     style: TextStyle(color: ErpColors.muted, fontSize: 14),
                   ),
                 ],
@@ -65,7 +65,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                 runSpacing: 8,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: () => _openOwnerDrawingDialog(context),
+                    onPressed: () => _openOwnerDrawingScreen(context),
                     icon: const Icon(LucideIcons.userMinus, size: 16),
                     label: const Text('Owner Drawing'),
                     style: OutlinedButton.styleFrom(
@@ -73,7 +73,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                     ),
                   ),
                   ElevatedButton.icon(
-                    onPressed: () => _openAddExpenseDialog(context),
+                    onPressed: () => _openAddExpense(context),
                     icon: const Icon(LucideIcons.plus, size: 16),
                     label: const Text('Record Expense'),
                     style: ElevatedButton.styleFrom(
@@ -308,7 +308,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
-                onPressed: () => _openAddExpenseDialog(context),
+                onPressed: () => _openAddExpense(context),
                 icon: const Icon(LucideIcons.plus, size: 16),
                 label: const Text('Record First Expense'),
                 style: ElevatedButton.styleFrom(
@@ -537,19 +537,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     );
   }
 
-  void _openAddExpenseDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const AddGeneralExpenseDialog(),
-    );
+  void _openAddExpense(BuildContext context) {
+    AddGeneralExpenseScreen.open(context);
   }
 
-  void _openOwnerDrawingDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const OwnerDrawingDialog(),
-    );
+  void _openOwnerDrawingScreen(BuildContext context) {
+    OwnerDrawingScreen.open(context);
   }
 }

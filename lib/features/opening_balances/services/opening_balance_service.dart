@@ -217,9 +217,13 @@ class OpeningBalanceService {
         payload: {
           'deal_id': dealId.value,
           'deal_number': lot.dealNumber,
+          'purchase_id': purchaseId.value,
+          'inventory_lot_id': lotId,
+          'supplier_party_id': lot.supplierPartyId?.value ?? _dealerId,
           'weight_kg': lot.weightMt.inKg,
           'rate_paisa_per_mt': lot.ratePerMt.paisaPerMt,
           'cost_basis_paisa': lot.costBasis.paisa,
+          'mine_name': lot.mineName,
           'go_live_date': setup.goLiveDate.formatIso(),
         },
         action: (ctx) async {

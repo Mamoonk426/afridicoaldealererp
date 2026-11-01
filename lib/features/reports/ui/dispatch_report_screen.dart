@@ -5,6 +5,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../app/shell/erp_workspace_route.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/types/business_date.dart';
 import '../../deals/ui/deal_detail_screen.dart';
 import '../../deliveries/models/delivery_status.dart';
@@ -22,19 +24,11 @@ import '../providers/dispatch_report_providers.dart';
 class DispatchReportScreen extends ConsumerStatefulWidget {
   const DispatchReportScreen({super.key});
 
-  /// Shows the report modally in a constrained dialog.
+  /// Shows the report as a workspace page.
   static Future<void> show(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 1150,
-            maxHeight: 840,
-            minWidth: 700,
-          ),
-          child: const DispatchReportScreen(),
-        ),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ErpWorkspaceRoute(child: const DispatchReportScreen()),
       ),
     );
   }
@@ -181,7 +175,7 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Exported ${items.length} dispatch logistics records to CSV (copied to clipboard). Pure read with zero financial side effects.',
+          'Exported ${items.length} dispatch logistics records to CSV (copied to clipboard). ',
         ),
         backgroundColor: ErpColors.navy,
         behavior: SnackBarBehavior.floating,
@@ -204,14 +198,14 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
     final reportAsync = ref.watch(dispatchReportStreamProvider(filter));
 
     return Scaffold(
-      backgroundColor: ErpColors.surface,
+      backgroundColor: ErpColors.canvas,
       appBar: AppBar(
-        title: const Text('Dispatch & Delivery Report (CT-066 / CT-075)'),
+        title: const Text('Dispatch & Delivery Report'),
         backgroundColor: ErpColors.surface,
         elevation: 0,
         actions: [
           reportAsync.maybeWhen(
-            data: (data) => Row(
+            data: (data) => ErpResponsiveRow(
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
@@ -250,13 +244,13 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
                   color: ErpColors.navy.withValues(alpha: 0.2),
                 ),
               ),
-              child: const Row(
+              child: const ErpResponsiveRow(
                 children: [
                   Icon(LucideIcons.info, size: 16, color: ErpColors.navy),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'PRD-OPS-02 & CT-075 Invariant: Operational logistics report uses actual event timestamps (weighment & delivery confirmation dates). No confirmed deliveries inferred from sale; pithead vs destination weights distinct.',
+                      'This report uses actual dispatch, weighment, and delivery dates. Purchased, weighed, and delivered quantities are shown separately.',
                       style: TextStyle(
                         fontSize: 12,
                         color: ErpColors.navy,
@@ -298,7 +292,7 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
                   const SizedBox(height: 24),
 
                   // Results header
-                  Row(
+                  ErpResponsiveRow(
                     children: [
                       Text(
                         'Dispatch Logistics Records (${data.items.length})',
@@ -326,16 +320,56 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
                   if (data.items.isEmpty)
                     _buildEmptyState()
                   else
-                    ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: data.items.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        return _DispatchReportCard(item: data.items[index]);
-                      },
-                    ),
+                    MediaQuery.sizeOf(context).width >= 900
+                        ? ErpDataGrid(
+                            columns: [
+                              'Dispatch date',
+                              'Deal ID',
+                              'Truck',
+                              'Supplier',
+                              'Loading weight',
+                              'Weighbridge net',
+                              'Delivered weight',
+                              'Actions',
+                            ],
+                            numericColumns: {4, 5, 6},
+                            rows: [
+                              for (final item in data.items)
+                                [
+                                  Text(item.dispatchDate.formatIso()),
+                                  Text(item.dealNumber),
+                                  Text(item.truckPlate ?? '—'),
+                                  Text(item.supplierName ?? '—'),
+                                  Text(item.loadingWeight.format()),
+                                  Text(item.netWeight?.format() ?? '—'),
+                                  Text(item.deliveredWeight?.format() ?? '—'),
+                                  TextButton(
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => ErpWorkspaceRoute(
+                                          child: DealDetailScreen(
+                                            dealId: item.dealId,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    child: const Text('View Deal'),
+                                  ),
+                                ],
+                            ],
+                          )
+                        : ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: data.items.length,
+                            separatorBuilder: (context, index) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              return _DispatchReportCard(
+                                item: data.items[index],
+                              );
+                            },
+                          ),
                 ],
               ),
             ),
@@ -390,29 +424,33 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
                 ),
                 const SizedBox(width: 8),
                 // Date field selector
-                DropdownButton<DispatchReportDateField>(
-                  value: _dateField,
-                  underline: const SizedBox.shrink(),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: ErpColors.navy,
-                    fontWeight: FontWeight.w600,
+                SizedBox(
+                  width: 230,
+                  child: DropdownButton<DispatchReportDateField>(
+                    isExpanded: true,
+                    value: _dateField,
+                    underline: const SizedBox.shrink(),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: ErpColors.navy,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    items: DispatchReportDateField.values.map((f) {
+                      return DropdownMenuItem(value: f, child: Text(f.label));
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setState(() => _dateField = val);
+                      }
+                    },
                   ),
-                  items: DispatchReportDateField.values.map((f) {
-                    return DropdownMenuItem(value: f, child: Text(f.label));
-                  }).toList(),
-                  onChanged: (val) {
-                    if (val != null) {
-                      setState(() => _dateField = val);
-                    }
-                  },
                 ),
               ],
             ),
             const Divider(height: 20),
 
             // Row 2: Search & Status Filters
-            Row(
+            ErpResponsiveRow(
               children: [
                 Expanded(
                   child: TextField(
@@ -578,7 +616,7 @@ class _KpiCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             children: [
               Icon(
                 icon,
@@ -637,17 +675,19 @@ class _DispatchReportCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Top Row: Deal ID, Status Badge, Event Date
-            Row(
+            ErpResponsiveRow(
               children: [
                 InkWell(
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => DealDetailScreen(dealId: item.dealId),
+                        builder: (_) => ErpWorkspaceRoute(
+                          child: DealDetailScreen(dealId: item.dealId),
+                        ),
                       ),
                     );
                   },
-                  child: Row(
+                  child: ErpResponsiveRow(
                     children: [
                       Text(
                         item.dealNumber,
@@ -691,7 +731,7 @@ class _DispatchReportCard extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                Row(
+                ErpResponsiveRow(
                   children: [
                     const Icon(
                       LucideIcons.calendar,

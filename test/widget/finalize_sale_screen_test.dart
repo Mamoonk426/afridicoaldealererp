@@ -104,14 +104,14 @@ void main() {
     await db.close();
   });
 
-  Widget createWidget({required DealId dealId}) {
+  Widget createWidget({required DealId dealId, List<Party>? parties}) {
     return ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         uuidServiceProvider.overrideWithValue(uuidService),
         dealServiceProvider.overrideWithValue(dealService),
         partiesStreamProvider.overrideWith(
-          (ref) => Stream.value([supplierParty, customerParty]),
+          (ref) => Stream.value(parties ?? [supplierParty, customerParty]),
         ),
         ownedAccountsStreamProvider.overrideWith(
           (ref) => Stream.value([ownedAccount]),
@@ -125,6 +125,64 @@ void main() {
   }
 
   group('FinalizeSaleScreen Widget Tests (CT-036)', () {
+    testWidgets(
+      'supplier is disabled as customer even when registered for both roles',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final deal = await dealService.createDraftDeal(
+          devicePrefix: 'DSK',
+          localSequence: 1,
+          dealNumber: 'D-DSK-000001',
+        );
+        await dealService.recordPurchase(
+          dealId: deal.id,
+          supplierPartyId: supplierParty.id,
+          purchaseDate: BusinessDate(2026, 10, 25),
+          purchasedWeight: WeightMt.fromMt(30),
+          ratePaisaPerMt: 3000000,
+          isDraft: false,
+        );
+        await dealService.transitionDealStatus(deal.id, DealStatus.pendingSale);
+        await tester.pumpWidget(
+          createWidget(
+            dealId: deal.id,
+            parties: [supplierParty.copyWith(isCustomer: true), customerParty],
+          ),
+        );
+        await tester.pumpAndSettle();
+        final dropdown = tester.widget<DropdownButtonFormField<String>>(
+          find.byType(DropdownButtonFormField<String>).first,
+        );
+        // The rendered menu uses disabled items, rather than relying on role flags.
+        final button = tester.widget<DropdownButton<String>>(
+          find.byType(DropdownButton<String>).first,
+        );
+        expect(
+          button.items!
+              .singleWhere((item) => item.value == supplierParty.id.value)
+              .enabled,
+          isFalse,
+        );
+        expect(
+          button.items!
+              .singleWhere((item) => item.value == customerParty.id.value)
+              .enabled,
+          isTrue,
+        );
+        expect(
+          dropdown.validator!(supplierParty.id.value),
+          'Customer and supplier must be different parties for this deal.',
+        );
+        expect(
+          find.text('Select a party different from this deal’s supplier.'),
+          findsOneWidget,
+        );
+      },
+    );
+
     testWidgets(
       'renders reference purchase card and verifies sold weight starts completely empty (DL-06)',
       (tester) async {
@@ -161,14 +219,14 @@ void main() {
         expect(find.text('35000 PKR/MT'), findsOneWidget);
         expect(find.text('Rs 1,417,500.00'), findsOneWidget);
         expect(
-          find.textContaining('purchased MT is never copied to sold MT'),
+          find.textContaining('Enter the actual delivered and billable weight'),
           findsOneWidget,
         );
 
         // CRITICAL CT-036 INVARIANT: Sold weight input MUST start completely empty!
         final soldWeightFinder = find.widgetWithText(
           TextFormField,
-          'Sold weight (MT) *',
+          'Delivered weight (MT) *',
         );
         expect(soldWeightFinder, findsOneWidget);
         final soldWeightWidget = tester.widget<TextFormField>(soldWeightFinder);
@@ -240,7 +298,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // 1. Select Customer
-        await tester.tap(find.text('Customer *'));
+        await tester.tap(
+          find.widgetWithText(DropdownButtonFormField<String>, 'Customer *'),
+        );
         await tester.pumpAndSettle();
         await tester.tap(find.text('Lucky Cement Industries').last);
         await tester.pumpAndSettle();
@@ -253,7 +313,7 @@ void main() {
 
         // 3. Enter Sold Weight (40.20 MT - demonstrating actual delivery shortage)
         await tester.enterText(
-          find.widgetWithText(TextFormField, 'Sold weight (MT) *'),
+          find.widgetWithText(TextFormField, 'Delivered weight (MT) *'),
           '40.20',
         );
 
@@ -306,14 +366,14 @@ void main() {
         final journalEntries = await db.select(db.journalEntries).get();
         expect(
           journalEntries.length,
-          equals(2),
-        ); // 1 for purchase, 1 for sale finalization
+          equals(3),
+        ); // purchase, sale, and shortage reclassification
 
         final journalLines = await db.select(db.journalLines).get();
         expect(
           journalLines.length,
-          equals(6),
-        ); // 2 purchase lines + 4 sale lines
+          equals(8),
+        ); // 2 purchase + 4 sale + 2 shortage lines
 
         // Verify deal status transitioned to completed
         final updatedDeal = await dealService.getDealById(deal.id);
@@ -369,7 +429,7 @@ void main() {
 
         // Sold Weight & Rate
         await tester.enterText(
-          find.widgetWithText(TextFormField, 'Sold weight (MT) *'),
+          find.widgetWithText(TextFormField, 'Delivered weight (MT) *'),
           '40.0',
         );
         await tester.enterText(

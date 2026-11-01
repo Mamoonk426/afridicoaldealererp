@@ -92,7 +92,7 @@ void main() {
         expect(find.text('Add Bank Account'), findsOneWidget);
 
         // Verify accounts and labels
-        expect(find.text('Cash in Hand'), findsOneWidget);
+        expect(find.text('Cash in Hand'), findsNWidgets(2));
         expect(find.text('Meezan Corporate'), findsOneWidget);
 
         // Verify projected balances from projection service (pure read)
@@ -117,15 +117,15 @@ void main() {
 
       expect(
         find.text('Add Bank Account'),
-        findsNWidgets(2),
-      ); // Button + Dialog title
-      expect(find.text('Account label'), findsOneWidget);
-      expect(find.text('Bank name'), findsOneWidget);
-      expect(find.text('Account number'), findsOneWidget);
-      expect(find.text('IBAN'), findsOneWidget);
+        findsOneWidget,
+      ); // The account form is a page; the bank directory is offstage.
+      expect(find.text('Account label'), findsNWidgets(2));
+      expect(find.text('Bank name'), findsNWidgets(2));
+      expect(find.text('Account number'), findsNWidgets(2));
+      expect(find.text('IBAN'), findsNWidgets(2));
     });
 
-    testWidgets('clicking Transfer Funds opens TransferFundsDialog (CT-050)', (
+    testWidgets('clicking Transfer Funds opens TransferFundsScreen (CT-050)', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1440, 900);
@@ -146,7 +146,7 @@ void main() {
       expect(find.text('Confirm Transfer'), findsOneWidget);
     });
 
-    testWidgets('clicking Owner Drawing opens OwnerDrawingDialog (CT-053)', (
+    testWidgets('clicking Owner Drawing opens OwnerDrawingScreen (CT-053)', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1440, 900);
@@ -167,7 +167,7 @@ void main() {
     });
 
     testWidgets(
-      'clicking Statement button opens AccountStatementDialog (CT-058 / Screen 18)',
+      'clicking Statement button opens AccountStatementScreen (CT-058 / Screen 18)',
       (tester) async {
         tester.view.physicalSize = const Size(1440, 900);
         tester.view.devicePixelRatio = 1.0;

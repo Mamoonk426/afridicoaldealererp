@@ -7,12 +7,12 @@ import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/core/database/app_database.dart' hide Party;
 import 'package:afridicoaldealererp/core/identity/uuid_service.dart';
 import 'package:afridicoaldealererp/features/parties/providers/party_providers.dart';
-import 'package:afridicoaldealererp/features/parties/ui/party_form_dialog.dart';
+import 'package:afridicoaldealererp/features/parties/ui/party_form_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('PartyFormDialog Duplicate Warning Widget Tests (CT-023)', () {
+  group('PartyFormScreen Duplicate Warning Widget Tests (CT-023)', () {
     late AppDatabase db;
     late PartyService partyService;
 
@@ -42,7 +42,7 @@ void main() {
         overrides: [partyServiceProvider.overrideWithValue(partyService)],
         child: MaterialApp(
           theme: AppTheme.light,
-          home: const Scaffold(body: PartyFormDialog()),
+          home: const Scaffold(body: PartyFormScreen()),
         ),
       );
     }

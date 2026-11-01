@@ -1,3 +1,5 @@
+import '../../../app/shell/erp_workspace_route.dart';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -6,7 +8,7 @@ import '../../deals/models/deal_aggregate.dart';
 import '../models/receipt_variant.dart';
 import 'receipt_view_screen.dart';
 
-/// Modal dialog allowing user to choose between the three receipt variants for a deal (CT-040).
+/// Workspace page allowing user to choose between the three receipt variants for a deal (CT-040).
 ///
 /// Invariants:
 /// - Purchase Only, Sale Only, and Combined are print formats for the SAME saved deal (DL-08).
@@ -120,10 +122,12 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
     // Navigate to ReceiptViewScreen
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ReceiptViewScreen(
-          dealId: widget.aggregate.deal.id,
-          initialVariant: variant,
-          isAuthorized: isAuthorized,
+        builder: (_) => ErpWorkspaceRoute(
+          child: ReceiptViewScreen(
+            dealId: widget.aggregate.deal.id,
+            initialVariant: variant,
+            isAuthorized: isAuthorized,
+          ),
         ),
       ),
     );
@@ -154,7 +158,7 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'All variants render the SAME deal reference with pure read-only execution (zero ledger side effects).',
+            'Each format uses the same saved deal reference. Previewing or printing does not change the transaction.',
             style: TextStyle(
               fontSize: 12,
               color: ErpColors.slate,

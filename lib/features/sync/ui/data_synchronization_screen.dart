@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/sync/models/sync_conflict.dart';
 import '../../../core/sync/providers/sync_providers.dart';
@@ -137,7 +139,7 @@ class _DataSynchronizationScreenState
   }
 
   Widget _buildHeader(BuildContext context, bool isOnline, bool isSyncing) {
-    return Row(
+    return ErpResponsiveRow(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
@@ -150,13 +152,13 @@ class _DataSynchronizationScreenState
               ),
               const SizedBox(height: 4),
               const Text(
-                'Transactional offline outbox queue, remote replays, and conflict governance.',
+                'Review pending changes, synchronization history, and records requiring attention.',
                 style: TextStyle(color: ErpColors.muted, fontSize: 14),
               ),
             ],
           ),
         ),
-        Row(
+        ErpResponsiveRow(
           children: [
             _buildConnectivityPill(isOnline),
             const SizedBox(width: 12),
@@ -207,7 +209,7 @@ class _DataSynchronizationScreenState
               : ErpColors.border,
         ),
       ),
-      child: Row(
+      child: ErpResponsiveRow(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
@@ -243,7 +245,7 @@ class _DataSynchronizationScreenState
           color: isOnline ? ErpColors.border : const Color(0xFFFDE68A),
         ),
       ),
-      child: Row(
+      child: ErpResponsiveRow(
         children: [
           Icon(
             isOnline ? LucideIcons.shieldCheck : LucideIcons.cloudOff,
@@ -254,7 +256,7 @@ class _DataSynchronizationScreenState
           Expanded(
             child: Text(
               isOnline
-                  ? 'All local transactions are queued atomically with unique operation UUIDs and dispatched idempotently to the remote server.'
+                  ? 'Your changes are saved on this device and synchronized when a connection is available.'
                   : 'Offline Guarantee: All deals, payments, and ledger operations are safely committed to local SQLite and will automatically synchronize when internet access is restored.',
               style: TextStyle(
                 fontSize: 13,
@@ -276,7 +278,7 @@ class _DataSynchronizationScreenState
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: const Color(0xFFFDE68A)),
         ),
-        child: Row(
+        child: ErpResponsiveRow(
           children: [
             const Icon(LucideIcons.info, size: 20, color: Color(0xFFB45309)),
             const SizedBox(width: 12),
@@ -300,7 +302,7 @@ class _DataSynchronizationScreenState
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: const Color(0xFFFECACA)),
         ),
-        child: Row(
+        child: ErpResponsiveRow(
           children: [
             const Icon(
               LucideIcons.circleAlert,
@@ -326,7 +328,7 @@ class _DataSynchronizationScreenState
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: ErpColors.success.withValues(alpha: 0.3)),
       ),
-      child: Row(
+      child: ErpResponsiveRow(
         children: [
           const Icon(
             LucideIcons.checkCircle2,
@@ -358,7 +360,7 @@ class _DataSynchronizationScreenState
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFFFECACA)),
       ),
-      child: Row(
+      child: ErpResponsiveRow(
         children: [
           const Icon(LucideIcons.circleAlert, size: 20, color: ErpColors.error),
           const SizedBox(width: 12),
@@ -451,7 +453,7 @@ class _DataSynchronizationScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
@@ -573,7 +575,7 @@ class _DataSynchronizationScreenState
                               item.eventType,
                               style: const TextStyle(
                                 fontSize: 11,
-                                fontFamily: 'monospace',
+                                fontFamily: 'Inter',
                               ),
                             ),
                           ),
@@ -588,7 +590,7 @@ class _DataSynchronizationScreenState
                             style: const TextStyle(
                               fontSize: 12,
                               color: ErpColors.muted,
-                              fontFamily: 'monospace',
+                              fontFamily: 'Inter',
                             ),
                           ),
                           if (item.lastError != null) ...[
@@ -620,7 +622,7 @@ class _DataSynchronizationScreenState
                           color: ErpColors.slate,
                         ),
                         tooltip: 'View Event Payload',
-                        onPressed: () => _showPayloadDialog(context, item),
+                        onPressed: () => _openOperationDetails(context, item),
                       ),
                     );
                   },
@@ -690,7 +692,7 @@ class _DataSynchronizationScreenState
         color: bg,
         borderRadius: BorderRadius.circular(4),
       ),
-      child: Row(
+      child: ErpResponsiveRow(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -740,7 +742,7 @@ class _DataSynchronizationScreenState
         Container(
           padding: const EdgeInsets.all(12),
           color: const Color(0xFFFFFBEB),
-          child: const Row(
+          child: const ErpResponsiveRow(
             children: [
               Icon(LucideIcons.shieldAlert, size: 18, color: Color(0xFFD97706)),
               SizedBox(width: 10),
@@ -804,7 +806,7 @@ class _DataSynchronizationScreenState
                       style: const TextStyle(
                         fontSize: 12,
                         color: ErpColors.muted,
-                        fontFamily: 'monospace',
+                        fontFamily: 'Inter',
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -845,7 +847,7 @@ class _DataSynchronizationScreenState
       padding: const EdgeInsets.all(16),
       children: [
         const Text(
-          'Synchronization Watermarks & Replay Cursors (CT-079 / CT-080)',
+          'Synchronization Progress',
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
@@ -883,14 +885,14 @@ class _DataSynchronizationScreenState
                   'Last Ack Op: ${w.lastAckOperationId ?? "None"}\n'
                   'Last Cursor / Commit: ${w.lastCursor ?? "None"}\n'
                   'Last Sequence: ${w.lastSequence} | Updated: ${w.updatedAt.toLocal()}',
-                  style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                  style: const TextStyle(fontSize: 12, fontFamily: 'Inter'),
                 ),
               ),
             ),
           ),
         const SizedBox(height: 24),
         const Text(
-          'Causal Dependency Queue (CT-081)',
+          'Changes Waiting for Related Records',
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
@@ -933,51 +935,33 @@ class _DataSynchronizationScreenState
     );
   }
 
-  void _showPayloadDialog(BuildContext context, SyncOutboxData item) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('${item.aggregateType} - ${item.eventType}'),
-        content: SizedBox(
-          width: 500,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Operation ID: ${item.operationId}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                Text('Status: ${item.status.toUpperCase()}'),
-                Text('Retry Count: ${item.retryCount}'),
-                if (item.nextRetryAt != null)
-                  Text('Next Retry: ${item.nextRetryAt!.toLocal()}'),
-                if (item.remoteCommitId != null)
-                  Text('Remote Commit ID: ${item.remoteCommitId}'),
-                const Divider(),
-                const Text(
-                  'Payload JSON:',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: ErpColors.surfaceLow,
-                    borderRadius: BorderRadius.circular(4),
+  void _openOperationDetails(BuildContext context, SyncOutboxData item) {
+    ErpWorkflowScreen.open(
+      context,
+      routeName: '/settings/sync/operations/${item.operationId}',
+      builder: (ctx) => ErpWorkflowScreen(
+        title: '${item.aggregateType} - ${item.eventType}',
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Operation ID: ${item.operationId}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  child: SelectableText(
-                    item.payloadJson,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontFamily: 'monospace',
-                    ),
-                  ),
-                ),
-                if (item.remoteAckJson != null) ...[
-                  const SizedBox(height: 12),
+                  Text('Status: ${item.status.toUpperCase()}'),
+                  Text('Retry Count: ${item.retryCount}'),
+                  if (item.nextRetryAt != null)
+                    Text('Next Retry: ${item.nextRetryAt!.toLocal()}'),
+                  if (item.remoteCommitId != null)
+                    Text('Remote Commit ID: ${item.remoteCommitId}'),
+                  const Divider(),
                   const Text(
-                    'Remote Acknowledgment:',
+                    'Payload JSON:',
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 4),
@@ -988,24 +972,48 @@ class _DataSynchronizationScreenState
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: SelectableText(
-                      item.remoteAckJson!,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontFamily: 'monospace',
-                      ),
+                      item.payloadJson,
+                      style: const TextStyle(fontSize: 12, fontFamily: 'Inter'),
                     ),
                   ),
+                  if (item.remoteAckJson != null) ...[
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Remote Acknowledgment:',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: ErpColors.surfaceLow,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: SelectableText(
+                        item.remoteAckJson!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontFamily: 'Inter',
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
-            ),
+              ),
+              const SizedBox(height: 24),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: const Text('Close'),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
-          ),
-        ],
       ),
     );
   }

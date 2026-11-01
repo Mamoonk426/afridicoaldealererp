@@ -1,7 +1,10 @@
+import '../../../core/widgets/erp_components.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../../core/errors/app_failure.dart';
@@ -13,36 +16,37 @@ import '../../bank_cash/providers/owned_account_providers.dart';
 import '../models/owner_drawing_draft.dart';
 import '../providers/payment_providers.dart';
 
-/// Modal dialog for recording dealer personal drawings / equity withdrawals (CT-053 / FN-11).
+/// Workspace page for recording dealer personal drawings / equity withdrawals (CT-053 / FN-11).
 ///
 /// Invariants:
 /// - Dealer personal withdrawals reduce equity contra and owned funds.
 /// - NEVER treated as General Business Expense, overhead, or COGS.
 /// - Zero party ledger effect. Zero net profit reduction.
 /// - Insufficient funds strictly enforced on paying account.
-class OwnerDrawingDialog extends ConsumerStatefulWidget {
-  const OwnerDrawingDialog({super.key, this.preselectedAccountId});
+class OwnerDrawingScreen extends ConsumerStatefulWidget {
+  const OwnerDrawingScreen({super.key, this.preselectedAccountId});
 
   final AccountId? preselectedAccountId;
 
-  /// Shows the dialog modally and returns the created [PaymentVoucher] if successful.
-  static Future<PaymentVoucher?> show(
+  /// Opens the page and returns the created [PaymentVoucher] if successful.
+  static Future<PaymentVoucher?> open(
     BuildContext context, {
     AccountId? preselectedAccountId,
   }) {
-    return showDialog<PaymentVoucher>(
-      context: context,
-      barrierDismissible: false,
+    return ErpWorkflowScreen.open<PaymentVoucher>(
+      context,
+      routeName: '/bank-cash/owner-drawing',
+
       builder: (ctx) =>
-          OwnerDrawingDialog(preselectedAccountId: preselectedAccountId),
+          OwnerDrawingScreen(preselectedAccountId: preselectedAccountId),
     );
   }
 
   @override
-  ConsumerState<OwnerDrawingDialog> createState() => _OwnerDrawingDialogState();
+  ConsumerState<OwnerDrawingScreen> createState() => _OwnerDrawingScreenState();
 }
 
-class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
+class _OwnerDrawingScreenState extends ConsumerState<OwnerDrawingScreen> {
   final _formKey = GlobalKey<FormState>();
 
   AccountId? _selectedAccountId;
@@ -144,208 +148,195 @@ class _OwnerDrawingDialogState extends ConsumerState<OwnerDrawingDialog> {
   Widget build(BuildContext context) {
     final accountsAsync = ref.watch(ownedAccountsStreamProvider);
 
-    return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(ErpRadii.card),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Header
-                Row(
+    return ErpWorkflowScreen(
+      title: 'Owner drawing',
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: ErpColors.navy.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      LucideIcons.userMinus,
+                      color: ErpColors.navy,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Owner Personal Drawing',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: ErpColors.charcoal,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Dealer personal withdrawal. Reduces equity; never treated as operating expense.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: ErpColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // Rule reminder alert
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: ErpColors.surfaceLow,
+                  borderRadius: BorderRadius.circular(ErpRadii.control),
+                  border: Border.all(color: ErpColors.border),
+                ),
+                child: const Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: ErpColors.navy.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
+                    Icon(LucideIcons.info, size: 16, color: ErpColors.slate),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Personal withdrawals reduce owned funds and equity. Business profit and party balances remain unchanged.',
+                        style: TextStyle(fontSize: 11, color: ErpColors.slate),
                       ),
-                      child: const Icon(
-                        LucideIcons.userMinus,
-                        color: ErpColors.navy,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Owner Personal Drawing',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: ErpColors.charcoal,
-                            ),
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            'Dealer personal withdrawal. Reduces equity; never treated as operating expense.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(LucideIcons.x, size: 20),
-                      onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+              ),
+              const SizedBox(height: 20),
 
-                // Rule reminder alert
+              if (_errorMessage != null) ...[
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: ErpColors.surfaceLow,
+                    color: ErpColors.error.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(ErpRadii.control),
-                    border: Border.all(color: ErpColors.border),
+                    border: Border.all(
+                      color: ErpColors.error.withValues(alpha: 0.3),
+                    ),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(LucideIcons.info, size: 16, color: ErpColors.slate),
-                      SizedBox(width: 8),
+                      const Icon(
+                        LucideIcons.alertCircle,
+                        color: ErpColors.error,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'FN-11 Invariant: Owner drawings debit Equity Contra and credit Bank/Cash. They do NOT alter P&L net profit or any trading party balance.',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: ErpColors.slate,
+                          _errorMessage!,
+                          style: const TextStyle(
+                            color: ErpColors.error,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
-
-                if (_errorMessage != null) ...[
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: ErpColors.error.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(ErpRadii.control),
-                      border: Border.all(
-                        color: ErpColors.error.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          LucideIcons.alertCircle,
-                          color: ErpColors.error,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _errorMessage!,
-                            style: const TextStyle(
-                              color: ErpColors.error,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                accountsAsync.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (err, _) => Text(
-                    'Error loading accounts: $err',
-                    style: const TextStyle(color: ErpColors.error),
-                  ),
-                  data: (accounts) {
-                    final activeAccounts = accounts
-                        .where((a) => !a.isArchived)
-                        .toList();
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Paying Account Dropdown
-                        _buildAccountField(activeAccounts),
-                        const SizedBox(height: 16),
-
-                        // Amount Field
-                        _buildAmountField(),
-                        const SizedBox(height: 16),
-
-                        // Drawing Date
-                        _buildDateField(),
-                        const SizedBox(height: 16),
-
-                        // Notes Field
-                        TextFormField(
-                          controller: _notesController,
-                          decoration: const InputDecoration(
-                            labelText: 'Personal Remarks / Reason (Optional)',
-                            hintText: 'e.g. Home expenses, family emergency, monthly personal draw',
-                            prefixIcon: Icon(LucideIcons.fileText, size: 18),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-
-                const SizedBox(height: 24),
-
-                // Action Buttons
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: _isSubmitting
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                      child: const Text('Cancel'),
-                    ),
-                    const SizedBox(width: 12),
-                    ElevatedButton.icon(
-                      onPressed: _isSubmitting ? null : _handleSubmit,
-                      icon: _isSubmitting
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(LucideIcons.userMinus, size: 16),
-                      label: Text(
-                        _isSubmitting ? 'Recording...' : 'Record Drawing',
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: ErpColors.navy,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 12,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                const SizedBox(height: 16),
               ],
-            ),
+
+              accountsAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, _) => Text(
+                  'Error loading accounts: $err',
+                  style: const TextStyle(color: ErpColors.error),
+                ),
+                data: (accounts) {
+                  final activeAccounts = accounts
+                      .where((a) => !a.isArchived)
+                      .toList();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Paying Account Dropdown
+                      _buildAccountField(activeAccounts),
+                      const SizedBox(height: 16),
+
+                      // Amount Field
+                      _buildAmountField(),
+                      const SizedBox(height: 16),
+
+                      // Drawing Date
+                      _buildDateField(),
+                      const SizedBox(height: 16),
+
+                      // Notes Field
+                      TextFormField(
+                        controller: _notesController,
+                        decoration: const InputDecoration(
+                          labelText: 'Personal Remarks / Reason (Optional)',
+                          hintText: 'e.g. Home expenses, family emergency, monthly personal draw',
+                          prefixIcon: Icon(LucideIcons.fileText, size: 18),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+
+              const SizedBox(height: 24),
+
+              // Action Buttons
+              ErpResponsiveRow(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                  const SizedBox(width: 12),
+                  ElevatedButton.icon(
+                    onPressed: _isSubmitting ? null : _handleSubmit,
+                    icon: _isSubmitting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(LucideIcons.userMinus, size: 16),
+                    label: Text(
+                      _isSubmitting ? 'Recording...' : 'Record Drawing',
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ErpColors.navy,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

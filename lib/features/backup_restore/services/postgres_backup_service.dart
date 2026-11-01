@@ -86,7 +86,7 @@ class PostgresBackupService {
       dealerId: dealerId,
       dealerBusinessName: dealerBusinessName,
       createdAt: now,
-      schemaVersion: 1,
+      schemaVersion: AppDatabase.currentSchemaVersion,
       sourceDatabase: 'supabase_postgresql',
       retentionTier: retentionTier,
       totalRecords: totalRecords,

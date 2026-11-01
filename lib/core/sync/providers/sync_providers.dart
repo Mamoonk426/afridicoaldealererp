@@ -10,6 +10,7 @@ import '../services/network_connectivity_service.dart';
 import '../services/outbox_dispatcher.dart';
 import '../services/outbox_retry_policy.dart';
 import '../services/outbox_retry_worker.dart';
+import '../services/remote_financial_references.dart';
 
 /// Provider for network connectivity detection (CT-078).
 final connectivityServiceProvider = Provider<NetworkConnectivityService>((ref) {
@@ -39,7 +40,12 @@ extension _StreamConcat<T> on Stream<T> {
 final outboxDispatcherProvider = Provider<OutboxDispatcher>((ref) {
   final rpcService = ref.watch(financialOperationRpcServiceProvider);
   final db = ref.watch(appDatabaseProvider);
-  return SupabaseOutboxDispatcher(rpcService: rpcService, db: db);
+  final client = ref.watch(supabaseClientProvider);
+  return SupabaseOutboxDispatcher(
+    rpcService: rpcService,
+    db: db,
+    references: SupabaseRemoteFinancialReferences(db: db, client: client),
+  );
 });
 
 /// Provider for configurable bounded exponential backoff policy (CT-078).
@@ -89,9 +95,17 @@ final syncAutoStartProvider = Provider<void>((ref) {
       worker.startPeriodicSync();
       final user = authState.user;
       if (user != null) {
-        unawaited(
-          ref.read(cloudPullServiceProvider).pullAndReplay(dealerId: user.id),
+        final pullService = ref.read(cloudPullServiceProvider);
+        void pull() {
+          unawaited(pullService.pullAndReplay(dealerId: user.id));
+        }
+
+        pull();
+        final timer = Timer.periodic(
+          const Duration(seconds: 30),
+          (_) => pull(),
         );
+        ref.onDispose(timer.cancel);
       }
     } catch (_) {}
   } else {

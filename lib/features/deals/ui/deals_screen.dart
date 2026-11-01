@@ -1,8 +1,11 @@
+import '../../../app/shell/erp_workspace_route.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../purchases/ui/purchase_draft_screen.dart';
 import '../providers/deal_providers.dart';
 import 'deal_detail_screen.dart';
@@ -69,14 +72,15 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Track purchases, sales finalization, and immutable deal sequences (CT-029).',
+                  'Manage coal purchases, sales, and transaction records.',
                   style: TextStyle(color: ErpColors.muted, fontSize: 14),
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton.icon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => const PurchaseDraftScreen(),
+                      builder: (_) =>
+                          ErpWorkspaceRoute(child: const PurchaseDraftScreen()),
                     ),
                   ),
                   icon: const Icon(LucideIcons.plus, size: 16),
@@ -85,7 +89,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
               ],
             ),
           ] else ...[
-            Row(
+            ErpResponsiveRow(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
@@ -98,7 +102,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        'Track purchases, sales finalization, and immutable deal sequences (CT-029).',
+                        'Manage coal purchases, sales, and transaction records.',
                         style: TextStyle(color: ErpColors.muted, fontSize: 14),
                       ),
                     ],
@@ -108,7 +112,8 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                 ElevatedButton.icon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => const PurchaseDraftScreen(),
+                      builder: (_) =>
+                          ErpWorkspaceRoute(child: const PurchaseDraftScreen()),
                     ),
                   ),
                   icon: const Icon(LucideIcons.plus, size: 16),
@@ -120,6 +125,42 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
           const SizedBox(height: 24),
 
           // Main Deals Card
+          ErpMetricGrid(
+            metrics: [
+              ErpMetric(
+                'Total Deals',
+                dealsAsync.valueOrNull?.length.toString(),
+                LucideIcons.receipt,
+              ),
+              ErpMetric(
+                'Completed Sales',
+                dealsAsync.valueOrNull
+                    ?.where((d) => d.isCompleted)
+                    .length
+                    .toString(),
+                LucideIcons.circleCheck,
+                color: ErpColors.success,
+              ),
+              ErpMetric(
+                'Pending Sales',
+                dealsAsync.valueOrNull
+                    ?.where((d) => d.isPendingSale)
+                    .length
+                    .toString(),
+                LucideIcons.clock,
+                color: ErpColors.amberDark,
+              ),
+              ErpMetric(
+                'Draft Deals',
+                dealsAsync.valueOrNull
+                    ?.where((d) => d.isDraft)
+                    .length
+                    .toString(),
+                LucideIcons.filePen,
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -134,7 +175,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                           .length;
                       return SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
-                        child: Row(
+                        child: ErpResponsiveRow(
                           children: [
                             _FilterTab(
                               label: 'All Deals (${deals.length})',
@@ -186,7 +227,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                         ),
                       );
                     },
-                    loading: () => const Row(
+                    loading: () => const ErpResponsiveRow(
                       children: [
                         _FilterTab(label: 'All Deals', isSelected: true),
                       ],
@@ -390,6 +431,53 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                         );
                       }
 
+                      if (MediaQuery.sizeOf(context).width >= 900) {
+                        return ErpDataGrid(
+                          columns: const [
+                            'Deal ID',
+                            'Date',
+                            'Supplier',
+                            'Customer',
+                            'Truck',
+                            'Quantity (MT)',
+                            'Purchase Amount',
+                            'Sale Amount',
+                            'Status',
+                          ],
+                          numericColumns: const {5, 6, 7},
+                          rows: [
+                            for (final deal in filtered)
+                              [
+                                TextButton(
+                                  onPressed: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => deal.isDraft
+                                          ? PurchaseDraftScreen(dealId: deal.id)
+                                          : DealDetailScreen(dealId: deal.id),
+                                    ),
+                                  ),
+                                  child: Text(deal.dealNumber),
+                                ),
+                                Text(deal.purchaseDate?.formatIso() ?? '—'),
+                                Text(deal.supplierName ?? '—'),
+                                Text(deal.customerName ?? 'Not assigned'),
+                                Text(deal.truckPlate ?? '—'),
+                                Text(deal.purchasedWeight?.format() ?? '—'),
+                                Text(deal.purchaseTotal?.formatPkr() ?? '—'),
+                                Text(deal.saleTotal?.formatPkr() ?? '—'),
+                                Text(
+                                  deal.status == DealStatus.pendingSale
+                                      ? 'Pending Sale'
+                                      : deal.status == DealStatus.completed
+                                      ? 'Completed'
+                                      : deal.status == DealStatus.draft
+                                      ? 'Draft (Unposted)'
+                                      : 'Reversed',
+                                ),
+                              ],
+                          ],
+                        );
+                      }
                       return ListView.separated(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
@@ -457,7 +545,7 @@ class _DealRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-        child: Row(
+        child: ErpResponsiveRow(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
@@ -477,7 +565,7 @@ class _DealRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  ErpResponsiveRow(
                     children: [
                       Text(
                         deal.dealNumber,

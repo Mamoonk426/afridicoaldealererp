@@ -3,10 +3,12 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/core/database/app_database.dart'
     hide DealerProfile;
+import 'package:afridicoaldealererp/core/accounting/projections_service.dart';
 import 'package:afridicoaldealererp/core/identity/identity_providers.dart';
 import 'package:afridicoaldealererp/core/sync/models/cloud_sync_event.dart';
 import 'package:afridicoaldealererp/core/sync/models/sync_conflict.dart';
@@ -15,6 +17,7 @@ import 'package:afridicoaldealererp/core/sync/services/cloud_pull_client.dart';
 import 'package:afridicoaldealererp/core/sync/services/cloud_pull_service.dart';
 import 'package:afridicoaldealererp/core/sync/services/network_connectivity_service.dart';
 import 'package:afridicoaldealererp/core/sync/services/outbox_dispatcher.dart';
+import 'package:afridicoaldealererp/features/authentication/providers/auth_state_provider.dart';
 import 'package:afridicoaldealererp/features/settings/providers/settings_providers.dart';
 import 'package:afridicoaldealererp/features/settings/ui/settings_screen.dart';
 import 'package:afridicoaldealererp/features/sync/models/sync_summary_stats.dart';
@@ -42,6 +45,20 @@ class FakeOutboxDispatcher implements OutboxDispatcher {
       rawResponse: {'status': 'applied', 'id': entry.operationId},
     );
   }
+}
+
+class FakeAuthenticatedNotifier extends AppAuthNotifier {
+  @override
+  AppAuthState build() => const AppAuthState(
+    status: AuthStatus.authenticated,
+    user: User(
+      id: 'dealer-111',
+      appMetadata: {},
+      userMetadata: {},
+      aud: 'authenticated',
+      createdAt: '2026-10-01T00:00:00Z',
+    ),
+  );
 }
 
 class FakeDealerProfileNotifier extends DealerProfileNotifier {
@@ -210,6 +227,15 @@ void main() {
           connectivityServiceProvider.overrideWithValue(connectivity),
           outboxDispatcherProvider.overrideWithValue(fakeDispatcher),
           cloudPullClientProvider.overrideWithValue(stubPullClient),
+          cloudPullServiceProvider.overrideWithValue(
+            CloudPullService(
+              db: db,
+              pullClient: stubPullClient,
+              projectionsService: ProjectionsService(db),
+              connectivityService: connectivity,
+            ),
+          ),
+          appAuthStateProvider.overrideWith(FakeAuthenticatedNotifier.new),
           dealerProfileProvider.overrideWith(
             () => FakeDealerProfileNotifier(testProfile),
           ),

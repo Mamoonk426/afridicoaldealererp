@@ -193,9 +193,9 @@ class SyncConflictPolicy {
     }
 
     // 3. Confirmed Purchase conflict evaluation
-    if (type == 'DEAL' ||
-        type == 'DEAL_PURCHASE' ||
-        event.eventType == 'PURCHASE_CONFIRMED') {
+    if (type == 'DEAL_PURCHASE' ||
+        event.eventType == 'PURCHASE_CONFIRMED' ||
+        event.eventType == 'DEAL_PURCHASE_CONFIRMED') {
       final dealId = payload['deal_id']?.toString() ?? event.aggregateId;
       final existingPurchase = await (db.select(
         db.purchases,

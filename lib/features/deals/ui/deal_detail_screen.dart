@@ -1,26 +1,29 @@
+import '../../../app/shell/erp_workspace_route.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../../deliveries/providers/delivery_providers.dart';
-import '../../deliveries/ui/confirm_delivery_dialog.dart';
-import '../../deliveries/ui/shortage_review_dialog.dart';
+import '../../deliveries/ui/confirm_delivery_screen.dart';
+import '../../deliveries/ui/shortage_review_screen.dart';
 import '../../expenses/providers/expense_providers.dart';
-import '../../expenses/ui/add_direct_expense_dialog.dart';
-import '../../expenses/ui/pay_freight_dialog.dart';
+import '../../expenses/ui/add_direct_expense_screen.dart';
+import '../../expenses/ui/pay_freight_screen.dart';
 import '../../parties/providers/party_providers.dart';
-import '../../payments/ui/make_payment_dialog.dart';
-import '../../payments/ui/receive_payment_dialog.dart';
+import '../../payments/ui/make_payment_screen.dart';
+import '../../payments/ui/receive_payment_screen.dart';
 import '../../purchases/ui/purchase_draft_screen.dart';
 import '../../receipts/ui/receipt_selector_dialog.dart';
 import '../../sales/ui/finalize_sale_screen.dart';
 import '../../trucks_drivers/providers/truck_driver_providers.dart';
 import '../../weighbridge/providers/weighbridge_providers.dart';
-import '../../weighbridge/ui/record_weighment_dialog.dart';
+import '../../weighbridge/ui/record_weighment_screen.dart';
 import '../providers/deal_providers.dart';
 
 /// Screen displaying complete read-only deal details, financial breakdown,
@@ -66,7 +69,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
     final drivers = ref.watch(driversStreamProvider).valueOrNull ?? [];
 
     return Scaffold(
-      backgroundColor: ErpColors.surfaceLow,
+      backgroundColor: ErpColors.canvas,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -87,7 +90,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
           aggregateAsync.maybeWhen(
             data: (agg) {
               if (agg == null) return const SizedBox.shrink();
-              return Row(
+              return ErpResponsiveRow(
                 children: [
                   if (agg.deal.isDraft)
                     Padding(
@@ -99,8 +102,9 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                         ),
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) =>
-                                PurchaseDraftScreen(dealId: agg.deal.id),
+                            builder: (_) => ErpWorkspaceRoute(
+                              child: PurchaseDraftScreen(dealId: agg.deal.id),
+                            ),
                           ),
                         ),
                         icon: const Icon(LucideIcons.pencil, size: 16),
@@ -117,8 +121,9 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                         ),
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) =>
-                                FinalizeSaleScreen(dealId: agg.deal.id),
+                            builder: (_) => ErpWorkspaceRoute(
+                              child: FinalizeSaleScreen(dealId: agg.deal.id),
+                            ),
                           ),
                         ),
                         icon: const Icon(LucideIcons.checkCheck, size: 16),
@@ -290,7 +295,7 @@ class _FinancialBreakdownTab extends ConsumerWidget {
           _StateContextBanner(deal: aggregate.deal),
           const SizedBox(height: 16),
           // KPI Metric Summary Cards
-          Row(
+          ErpResponsiveRow(
             children: [
               Expanded(
                 child: _KpiCard(
@@ -354,10 +359,10 @@ class _FinancialBreakdownTab extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  ErpResponsiveRow(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
+                      ErpResponsiveRow(
                         children: [
                           const Icon(
                             LucideIcons.truck,
@@ -398,7 +403,7 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                           icon: const Icon(LucideIcons.plus, size: 14),
                           label: const Text('Add Direct Expense'),
                           onPressed: () {
-                            AddDirectExpenseDialog.show(
+                            AddDirectExpenseScreen.open(
                               context,
                               dealId: aggregate.deal.id,
                               dealNumber: aggregate.deal.dealNumber,
@@ -429,7 +434,7 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                       children: directExpenses.map((line) {
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
+                          child: ErpResponsiveRow(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Column(
@@ -453,7 +458,7 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                                     ),
                                 ],
                               ),
-                              Row(
+                              ErpResponsiveRow(
                                 children: [
                                   Text(
                                     line.amount.format(),
@@ -590,7 +595,7 @@ class _PurchaseSaleTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Purchase Information Card
@@ -606,7 +611,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        ErpResponsiveRow(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
@@ -686,7 +691,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        ErpResponsiveRow(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
@@ -753,7 +758,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                             child: const Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
+                                ErpResponsiveRow(
                                   children: [
                                     Icon(
                                       LucideIcons.info,
@@ -772,7 +777,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                                 ),
                                 SizedBox(height: 8),
                                 Text(
-                                  'Per DL-06, purchased weight is never copied to sold weight. '
+                                  'Purchased and sold quantities are recorded separately. '
                                   'Customer, Mine No., and sold weight must be manually entered and confirmed upon sale.',
                                   style: TextStyle(
                                     fontSize: 13,
@@ -861,14 +866,14 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: Colors.blue.shade300),
             ),
-            child: const Row(
+            child: const ErpResponsiveRow(
               children: [
                 Icon(LucideIcons.shieldCheck, color: ErpColors.navy, size: 20),
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Independent Ledger Invariant: Customer collection status is determined exclusively from '
-                    'explicitly linked customer receipts and is NEVER inferred from supplier payments (CT-039 Acceptance).',
+                    'linked customer receipts and is separate from supplier payments.',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
@@ -880,7 +885,7 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 20),
-          Row(
+          ErpResponsiveRow(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Supplier Payment Control Card
@@ -951,7 +956,7 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                             ),
                             label: const Text('Make Payment to Supplier'),
                             onPressed: () {
-                              MakePaymentDialog.show(
+                              MakePaymentScreen.open(
                                 context,
                                 preselectedPartyId:
                                     aggregate.purchase?.supplierPartyId,
@@ -1039,10 +1044,10 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                               size: 16,
                             ),
                             label: const Text('Receive Customer Payment'),
-                            onPressed: aggregate.sale == null
+                            onPressed: aggregate.sale?.isFinalized != true
                                 ? null
                                 : () {
-                                    ReceivePaymentDialog.show(
+                                    ReceivePaymentScreen.open(
                                       context,
                                       preselectedPartyId:
                                           aggregate.sale?.customerPartyId,
@@ -1145,10 +1150,10 @@ class _OperationsTab extends ConsumerWidget {
                   ),
                   const Divider(height: 20),
                   _DetailRow(
-                    label: 'Sold Delivery Weight',
-                    value: sale != null
-                        ? '${sale.soldWeight.format()} (${sale.soldWeight.inKg} kg)'
-                        : 'Pending weighment',
+                    label: 'Delivered Weight',
+                    value: delivery != null
+                        ? '${delivery.deliveredWeight.format()} (${delivery.deliveredWeight.inKg} kg)'
+                        : 'Awaiting delivery confirmation',
                   ),
                   if (breakdown.weightVarianceKg != null) ...[
                     const Divider(height: 20),
@@ -1181,7 +1186,7 @@ class _OperationsTab extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  ErpResponsiveRow(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Column(
@@ -1196,7 +1201,7 @@ class _OperationsTab extends ConsumerWidget {
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Dealer-confirmed physical arrival and destination weight (CT-062)',
+                            'Dealer-confirmed physical arrival and destination weight',
                             style: TextStyle(
                               fontSize: 12,
                               color: ErpColors.muted,
@@ -1207,24 +1212,13 @@ class _OperationsTab extends ConsumerWidget {
                       if (delivery == null)
                         ElevatedButton.icon(
                           onPressed: () {
-                            ConfirmDeliveryDialog.show(
+                            ConfirmDeliveryScreen.open(
                               context,
                               dealId: aggregate.deal.id,
                             );
                           },
                           icon: const Icon(LucideIcons.packageCheck, size: 16),
                           label: const Text('Confirm Delivery'),
-                        )
-                      else
-                        OutlinedButton.icon(
-                          onPressed: () {
-                            ConfirmDeliveryDialog.show(
-                              context,
-                              dealId: aggregate.deal.id,
-                            );
-                          },
-                          icon: const Icon(LucideIcons.pencil, size: 14),
-                          label: const Text('Edit Confirmation'),
                         ),
                     ],
                   ),
@@ -1241,7 +1235,7 @@ class _OperationsTab extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          ErpResponsiveRow(
                             children: [
                               Icon(
                                 LucideIcons.clockAlert,
@@ -1261,8 +1255,7 @@ class _OperationsTab extends ConsumerWidget {
                           ),
                           const SizedBox(height: 6),
                           const Text(
-                            'Per PRD-OPS-02, finalizing a sale alone never marks or assumes physical delivery. '
-                            'Record dealer-confirmed delivered weight, actual delivery date, destination, and receiver slip to confirm delivery.',
+                            'Confirm delivery here before the sale, or enter the delivered weight when finalizing the sale. Sale finalization records delivery and reviews any shortage.',
                             style: TextStyle(
                               fontSize: 12,
                               color: ErpColors.slate,
@@ -1272,7 +1265,7 @@ class _OperationsTab extends ConsumerWidget {
                       ),
                     ),
                   ] else ...[
-                    Row(
+                    ErpResponsiveRow(
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -1353,7 +1346,7 @@ class _OperationsTab extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(color: ErpColors.success),
                           ),
-                          child: const Row(
+                          child: const ErpResponsiveRow(
                             children: [
                               Icon(
                                 LucideIcons.checkCheck,
@@ -1363,7 +1356,7 @@ class _OperationsTab extends ConsumerWidget {
                               SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Shortage review approved (CT-063). Accounting voucher posted at purchase cost basis (CT-064).',
+                                  'Shortage review approved. Accounting voucher posted at purchase cost basis.',
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     color: ErpColors.navy,
@@ -1391,7 +1384,7 @@ class _OperationsTab extends ConsumerWidget {
                             children: [
                               const Text(
                                 'Notice (OP-04): Shortage is logged as an operational variance borne by dealer. '
-                                'Financial ledgers are unchanged pending commercial review (CT-063).',
+                                'Financial ledgers are unchanged pending commercial review.',
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: ErpColors.navy,
@@ -1401,7 +1394,7 @@ class _OperationsTab extends ConsumerWidget {
                               ElevatedButton.icon(
                                 icon: const Icon(LucideIcons.scale, size: 14),
                                 label: const Text(
-                                  'Review & Approve Shortage (CT-063)',
+                                  'Review & Approve Shortage',
                                   style: TextStyle(fontSize: 11.5),
                                 ),
                                 style: ElevatedButton.styleFrom(
@@ -1416,7 +1409,7 @@ class _OperationsTab extends ConsumerWidget {
                                       MaterialTapTargetSize.shrinkWrap,
                                 ),
                                 onPressed: () {
-                                  ShortageReviewDialog.show(
+                                  ShortageReviewScreen.open(
                                     context,
                                     dealId: aggregate.deal.id,
                                     delivery: delivery,
@@ -1469,7 +1462,7 @@ class _OperationsTab extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  ErpResponsiveRow(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Column(
@@ -1484,7 +1477,7 @@ class _OperationsTab extends ConsumerWidget {
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Verified origin and destination scale tickets (CT-061)',
+                            'Verified origin and destination scale tickets',
                             style: TextStyle(
                               fontSize: 12,
                               color: ErpColors.muted,
@@ -1494,7 +1487,7 @@ class _OperationsTab extends ConsumerWidget {
                       ),
                       ElevatedButton.icon(
                         onPressed: () {
-                          RecordWeighmentDialog.show(
+                          RecordWeighmentScreen.open(
                             context,
                             preselectedDealId: aggregate.deal.id,
                           );
@@ -1553,7 +1546,7 @@ class _OperationsTab extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(color: ErpColors.border),
                             ),
-                            child: Row(
+                            child: ErpResponsiveRow(
                               children: [
                                 const Icon(
                                   LucideIcons.fileCheck,
@@ -1566,7 +1559,7 @@ class _OperationsTab extends ConsumerWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Row(
+                                      ErpResponsiveRow(
                                         children: [
                                           Text(
                                             slip.weighmentDate.formatIso(),
@@ -1675,7 +1668,7 @@ class _OperationsTab extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  ErpResponsiveRow(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Column(
@@ -1690,7 +1683,7 @@ class _OperationsTab extends ConsumerWidget {
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Paid truck driver & transporter freight vouchers (CT-065)',
+                            'Paid truck driver & transporter freight vouchers',
                             style: TextStyle(
                               fontSize: 12,
                               color: ErpColors.muted,
@@ -1702,7 +1695,7 @@ class _OperationsTab extends ConsumerWidget {
                         onPressed: aggregate.deal.isDraft
                             ? null
                             : () {
-                                PayFreightDialog.show(
+                                PayFreightScreen.open(
                                   context,
                                   dealId: aggregate.deal.id,
                                   dealNumber: aggregate.deal.dealNumber,
@@ -1776,10 +1769,10 @@ class _OperationsTab extends ConsumerWidget {
                                 color: ErpColors.navy.withValues(alpha: 0.15),
                               ),
                             ),
-                            child: Row(
+                            child: ErpResponsiveRow(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Row(
+                                ErpResponsiveRow(
                                   children: [
                                     const Icon(
                                       LucideIcons.wallet,
@@ -1841,7 +1834,7 @@ class _OperationsTab extends ConsumerWidget {
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 4,
                                 ),
-                                child: Row(
+                                child: ErpResponsiveRow(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
@@ -1954,7 +1947,10 @@ class _AuditSystemTab extends StatelessWidget {
                 isBold: true,
               ),
               const Divider(height: 20),
-              _DetailRow(label: 'Internal Deal UUID', value: deal.id.value),
+              _DetailRow(
+                label: 'Internal deal reference',
+                value: deal.id.value,
+              ),
               const Divider(height: 20),
               _DetailRow(label: 'Device Prefix', value: deal.devicePrefix),
               const Divider(height: 20),
@@ -2022,7 +2018,7 @@ class _StateContextBanner extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: ErpColors.border),
         ),
-        child: const Row(
+        child: const ErpResponsiveRow(
           children: [
             Icon(LucideIcons.fileClock, size: 18, color: ErpColors.slate),
             SizedBox(width: 12),
@@ -2044,7 +2040,7 @@ class _StateContextBanner extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: ErpColors.amber),
         ),
-        child: const Row(
+        child: const ErpResponsiveRow(
           children: [
             Icon(LucideIcons.clock, size: 18, color: ErpColors.amber),
             SizedBox(width: 12),
@@ -2066,7 +2062,7 @@ class _StateContextBanner extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: ErpColors.success),
         ),
-        child: const Row(
+        child: const ErpResponsiveRow(
           children: [
             Icon(LucideIcons.circleCheck, size: 18, color: ErpColors.success),
             SizedBox(width: 12),
@@ -2111,7 +2107,7 @@ class _KpiCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
@@ -2160,7 +2156,7 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return ErpResponsiveRow(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

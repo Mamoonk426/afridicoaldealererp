@@ -20,6 +20,9 @@ import '../models/deal_aggregate.dart';
 import '../models/deal_purchase.dart';
 import '../models/deal_sale.dart';
 import '../models/deal_status.dart';
+import '../../deliveries/models/delivery_draft.dart';
+import '../../deliveries/models/delivery_status.dart';
+import '../../deliveries/services/delivery_service.dart';
 
 /// Service managing Deal aggregates, purchase confirmation, and state machine transitions (CT-029, CT-030, CT-033).
 ///
@@ -496,13 +499,16 @@ class DealService {
     final saleRows = await (_db.select(
       _db.sales,
     )..where((s) => s.dealId.equals(dealId.value))).get();
-    if (saleRows.isNotEmpty) {
+    if (saleRows.any((sale) => sale.status != 'draft')) {
       throw const ValidationFailure(
-        message: 'Cannot delete a deal with linked sales.',
+        message: 'Cannot delete a deal with a posted sale.',
       );
     }
 
     await _db.transaction(() async {
+      await (_db.delete(
+        _db.sales,
+      )..where((s) => s.dealId.equals(dealId.value))).go();
       await (_db.delete(
         _db.purchases,
       )..where((p) => p.dealId.equals(dealId.value))).go();
@@ -511,6 +517,94 @@ class DealService {
         _db.deals,
       )..where((d) => d.id.equals(dealId.value))).go();
     });
+  }
+
+  /// Saves optional sale details with a draft purchase without posting finance.
+  Future<DealSale> saveDraftSale({
+    required DealId dealId,
+    required PartyId customerPartyId,
+    required BusinessDate saleDate,
+    required WeightMt soldWeight,
+    required int ratePaisaPerMt,
+    required String mineNo,
+  }) async {
+    final aggregate = await getDealAggregate(dealId);
+    if (aggregate == null ||
+        !aggregate.deal.isDraft ||
+        aggregate.purchase == null ||
+        !aggregate.purchase!.isDraft) {
+      throw const ValidationFailure(
+        message: 'Sale details can only be edited while the deal is a draft.',
+      );
+    }
+    if (mineNo.trim().isEmpty ||
+        !soldWeight.isPositive ||
+        ratePaisaPerMt <= 0) {
+      throw const ValidationFailure(
+        message: 'Customer sale requires Mine No., sold weight and sale rate.',
+      );
+    }
+    if (aggregate.purchase!.supplierPartyId.value.toLowerCase() ==
+        customerPartyId.value.toLowerCase()) {
+      throw const ValidationFailure(
+        message:
+            'Customer and supplier must be different parties for this deal.',
+      );
+    }
+    final customer = await (_db.select(
+      _db.parties,
+    )..where((p) => p.id.equals(customerPartyId.value))).getSingleOrNull();
+    if (customer == null) {
+      throw const ValidationFailure(
+        message: 'Selected customer does not exist.',
+      );
+    }
+    final existing = aggregate.sale;
+    if (existing == null) {
+      return recordSale(
+        dealId: dealId,
+        customerPartyId: customerPartyId,
+        saleDate: saleDate,
+        soldWeight: soldWeight,
+        ratePaisaPerMt: ratePaisaPerMt,
+        mineNo: mineNo,
+        isFinalized: false,
+      );
+    }
+    if (existing.isFinalized) {
+      throw const ValidationFailure(
+        message: 'A finalized sale cannot be edited.',
+      );
+    }
+    final total = RatePerMt.fromPaisa(ratePaisaPerMt)
+        .calculateTotal(soldWeight);
+    await (_db.update(
+      _db.sales,
+    )..where((s) => s.id.equals(existing.id.value))).write(
+      SalesCompanion(
+        customerPartyId: Value(customerPartyId.value),
+        saleDate: Value(saleDate.toIsoDate()),
+        soldWeightKg: Value(soldWeight.inKg),
+        ratePaisaPerMt: Value(ratePaisaPerMt),
+        totalAmountPaisa: Value(total.paisa),
+        mineNo: Value(mineNo.trim()),
+      ),
+    );
+    return (await getDealAggregate(dealId))!.sale!;
+  }
+
+  Future<void> removeDraftSale(DealId dealId) async {
+    final aggregate = await getDealAggregate(dealId);
+    if (aggregate == null ||
+        !aggregate.deal.isDraft ||
+        (aggregate.sale != null && aggregate.sale!.status != 'draft')) {
+      throw const ValidationFailure(
+        message: 'Only an unposted draft sale can be removed.',
+      );
+    }
+    await (_db.delete(
+      _db.sales,
+    )..where((s) => s.dealId.equals(dealId.value))).go();
   }
 
   /// Converts a valid draft purchase into a committed/posted purchase (CT-033).
@@ -593,6 +687,7 @@ class DealService {
       ],
     );
 
+    final inventoryLotId = uuidService.generate();
     await _unitOfWork.executeCommand(
       operationId: effectiveOperationId,
       aggregateType: 'deal',
@@ -604,6 +699,7 @@ class DealService {
         'deal_id': aggregate.deal.id.value,
         'deal_number': aggregate.deal.dealNumber,
         'purchase_id': purchase.id.value,
+        'inventory_lot_id': inventoryLotId,
         'supplier_party_id': purchase.supplierPartyId.value,
         'truck_id': purchase.truckId?.value,
         'driver_id': purchase.driverId?.value,
@@ -632,7 +728,7 @@ class DealService {
         );
 
         // 3. Insert virtual inventory lot
-        final lotId = uuidService.generate();
+        final lotId = inventoryLotId;
         await context.db
             .into(context.db.virtualInventoryLots)
             .insert(
@@ -675,8 +771,8 @@ class DealService {
       );
     }
 
-    // Invariant: Draft deals cannot accept finalized sales
-    if (deal.isDraft) {
+    // A draft sale is allowed, but it must remain unposted until purchase confirmation.
+    if (deal.isDraft && isFinalized) {
       throw const ValidationFailure(
         message: 'Cannot record a sale against a Draft deal. Purchase must be committed first.',
       );
@@ -689,6 +785,14 @@ class DealService {
     if (purchases.isEmpty) {
       throw const ValidationFailure(
         message: 'Cannot record a sale for a deal without an active recorded purchase.',
+      );
+    }
+
+    if (purchases.first.supplierPartyId.toLowerCase() ==
+        customerPartyId.value.toLowerCase()) {
+      throw const ValidationFailure(
+        message:
+            'Customer and supplier must be different parties for this deal.',
       );
     }
 
@@ -814,6 +918,67 @@ class DealService {
     PkrAmount? immediateReceiptAmount,
     String? immediateReceiptNotes,
     OperationId? immediateReceiptOperationId,
+  }) => _db.transaction(() async {
+    final deliveryService = DeliveryService(db: _db, uuidService: uuidService);
+    final existingDelivery = await deliveryService.getDeliveryForDeal(dealId);
+    if (existingDelivery != null &&
+        existingDelivery.deliveredWeight != soldWeight) {
+      throw const ValidationFailure(
+        message: 'Sale weight must match the already confirmed delivered weight. Correct the delivery through an auditable adjustment first.',
+      );
+    }
+    if (existingDelivery != null &&
+        (existingDelivery.status == DeliveryStatus.partial ||
+            existingDelivery.status == DeliveryStatus.rejected)) {
+      throw const ValidationFailure(
+        message: 'A partial or rejected delivery cannot be finalized as a completed sale.',
+      );
+    }
+
+    final aggregate = await _finalizeSalePostingCore(
+      dealId: dealId,
+      customerPartyId: customerPartyId,
+      saleDate: saleDate,
+      soldWeight: soldWeight,
+      ratePaisaPerMt: ratePaisaPerMt,
+      mineNo: mineNo,
+      operationId: operationId,
+      immediateReceiptAccountId: immediateReceiptAccountId,
+      immediateReceiptAmount: immediateReceiptAmount,
+      immediateReceiptNotes: immediateReceiptNotes,
+      immediateReceiptOperationId: immediateReceiptOperationId,
+    );
+    final delivery =
+        existingDelivery ??
+        await deliveryService.confirmDelivery(
+          draft: DeliveryDraft(
+            dealId: dealId,
+            deliveredWeight: soldWeight,
+            deliveryDate: saleDate,
+          ),
+        );
+    if (delivery.hasShortage && !delivery.isShortageApproved) {
+      await deliveryService.approveShortage(
+        deliveryId: delivery.id,
+        reviewDate: saleDate,
+        notes: 'Reviewed during sale finalization',
+      );
+    }
+    return aggregate;
+  });
+
+  Future<DealAggregate> _finalizeSalePostingCore({
+    required DealId dealId,
+    required PartyId customerPartyId,
+    required BusinessDate saleDate,
+    required WeightMt soldWeight,
+    required int ratePaisaPerMt,
+    String? mineNo,
+    OperationId? operationId,
+    AccountId? immediateReceiptAccountId,
+    PkrAmount? immediateReceiptAmount,
+    String? immediateReceiptNotes,
+    OperationId? immediateReceiptOperationId,
   }) async {
     final effectiveOperationId =
         operationId ?? uuidService.generateOperationId();
@@ -884,6 +1049,14 @@ class DealService {
       );
     }
 
+    if (purchase.supplierPartyId.value.toLowerCase() ==
+        customerPartyId.value.toLowerCase()) {
+      throw const ValidationFailure(
+        message:
+            'Customer and supplier must be different parties for this deal.',
+      );
+    }
+
     // 3. Verify customer party exists in master records
     final customerRows = await (_db.select(
       _db.parties,
@@ -932,7 +1105,29 @@ class DealService {
 
     final rate = RatePerMt.fromPaisa(ratePaisaPerMt);
     final totalAmount = rate.calculateTotal(soldWeight);
-    final cogsAmount = PkrAmount.fromPaisa(lot.costBasisPaisa);
+    // A shortage approved before the sale already reduced inventory. Release
+    // only the remaining cost; a shortage reviewed with this sale is instead
+    // reclassified from COGS immediately after sale posting.
+    final approvedDelivery =
+        await (_db.select(_db.deliveries)..where(
+              (d) =>
+                  d.dealId.equals(dealId.value) &
+                  d.status.equals(DeliveryStatus.shortageApproved.dbValue),
+            ))
+            .getSingleOrNull();
+    final priorShortageCostPaisa = approvedDelivery == null
+        ? 0
+        : (approvedDelivery.shortageKg * purchase.ratePaisaPerMt / 1000)
+              .round();
+    if (priorShortageCostPaisa > lot.costBasisPaisa) {
+      throw const ValidationFailure(
+        message:
+            'Approved shortage exceeds the available inventory cost basis.',
+      );
+    }
+    final cogsAmount = PkrAmount.fromPaisa(
+      lot.costBasisPaisa - priorShortageCostPaisa,
+    );
 
     final String paymentStatus;
     if (!hasImmediateReceipt) {
@@ -997,7 +1192,7 @@ class DealService {
         'sold_weight_kg': soldWeight.inKg,
         'rate_paisa_per_mt': ratePaisaPerMt,
         'total_amount_paisa': totalAmount.paisa,
-        'cogs_amount_paisa': lot.costBasisPaisa,
+        'cogs_amount_paisa': cogsAmount.paisa,
         'mine_no': mineNo?.trim(),
         'payment_status': paymentStatus,
         if (hasImmediateReceipt) ...{
@@ -1055,14 +1250,14 @@ class DealService {
           ),
         );
 
-        // Step C: Mark virtual inventory lot as released with cogsAmountPaisa
+        // Step C: Mark virtual inventory lot as released with remaining COGS.
         await (context.db.update(
           context.db.virtualInventoryLots,
         )..where((l) => l.id.equals(lot.id))).write(
           VirtualInventoryLotsCompanion(
             isReleased: const Value(true),
             releasedAt: Value(now),
-            cogsAmountPaisa: Value(lot.costBasisPaisa),
+            cogsAmountPaisa: Value(cogsAmount.paisa),
           ),
         );
 

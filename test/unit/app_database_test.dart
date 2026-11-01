@@ -22,8 +22,8 @@ void main() {
       await db.close();
     });
 
-    test('schema version is 1 and PRAGMA foreign_keys is ON', () async {
-      expect(db.schemaVersion, 1);
+    test('schema version is 5 and PRAGMA foreign_keys is ON', () async {
+      expect(db.schemaVersion, 5);
 
       // Verify PRAGMA foreign_keys is active
       final fkResult = await db
@@ -31,6 +31,74 @@ void main() {
           .getSingle();
       expect(fkResult.data['foreign_keys'], 1);
     });
+
+    test(
+      'v4 upgrade adds staged purchase expenses without losing drafts',
+      () async {
+        final tempDir = Directory.systemTemp.createTempSync(
+          'purchase_expense_migration',
+        );
+        final dbFile = File('${tempDir.path}/migration.sqlite');
+        final now = DateTime.now();
+        var persistentDb = AppDatabase.forTesting(NativeDatabase(dbFile));
+        await persistentDb
+            .into(persistentDb.parties)
+            .insert(
+              PartiesCompanion.insert(
+                id: 'supplier-1',
+                dealerId: 'dealer-1',
+                name: 'Existing Supplier',
+                normalizedName: 'existing supplier',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await persistentDb
+            .into(persistentDb.deals)
+            .insert(
+              DealsCompanion.insert(
+                id: 'deal-1',
+                dealerId: 'dealer-1',
+                dealNumber: 'D-TST-000001',
+                devicePrefix: 'TST',
+                localSequence: 1,
+                status: 'draft',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await persistentDb
+            .into(persistentDb.purchases)
+            .insert(
+              PurchasesCompanion.insert(
+                id: 'purchase-1',
+                dealId: 'deal-1',
+                supplierPartyId: 'supplier-1',
+                purchaseDate: '2026-10-31',
+                purchasedWeightKg: 20000,
+                ratePaisaPerMt: 1000000,
+                totalAmountPaisa: 20000000,
+                status: 'draft',
+                createdAt: now,
+              ),
+            );
+        await persistentDb.customStatement(
+          'ALTER TABLE purchases DROP COLUMN staged_expenses_json',
+        );
+        await persistentDb.customStatement('PRAGMA user_version = 4');
+        await persistentDb.close();
+
+        persistentDb = AppDatabase.forTesting(NativeDatabase(dbFile));
+        final purchase = await persistentDb
+            .select(persistentDb.purchases)
+            .getSingle();
+        expect(purchase.id, 'purchase-1');
+        expect(purchase.purchasedWeightKg, 20000);
+        expect(purchase.stagedExpensesJson, equals(null));
+        await persistentDb.close();
+        tempDir.deleteSync(recursive: true);
+      },
+    );
 
     test('enforces foreign key constraints on purchases referencing deals and parties', () async {
       // Attempting to insert a purchase without existing deal and party must fail
@@ -281,6 +349,210 @@ void main() {
       expect(loadedOutbox.operationId, 'op-uuid-101');
       expect(loadedOutbox.status, 'pending');
       expect(loadedOutbox.retryCount, 0);
+
+      await persistentDb.close();
+      tempDir.deleteSync(recursive: true);
+    });
+
+    test(
+      'v1 upgrade creates deliveries without losing existing data',
+      () async {
+        final tempDir = Directory.systemTemp.createTempSync(
+          'drift_delivery_migration_test',
+        );
+        final dbFile = File('${tempDir.path}/migration_test.sqlite');
+        final now = DateTime.now();
+
+        var persistentDb = AppDatabase.forTesting(NativeDatabase(dbFile));
+        await persistentDb
+            .into(persistentDb.deals)
+            .insert(
+              DealsCompanion.insert(
+                id: 'existing-deal',
+                dealerId: 'dealer-1',
+                dealNumber: 'D-DSK-000001',
+                devicePrefix: 'DSK',
+                localSequence: 1,
+                status: 'completed',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+
+        // Reproduce an installed v1 database created before Deliveries existed.
+        await persistentDb.customStatement('DROP TABLE deliveries');
+        await persistentDb.customStatement('PRAGMA user_version = 1');
+        await persistentDb.close();
+
+        persistentDb = AppDatabase.forTesting(NativeDatabase(dbFile));
+        expect(
+          (await persistentDb.select(persistentDb.deals).getSingle()).id,
+          'existing-deal',
+        );
+        await persistentDb
+            .into(persistentDb.deliveries)
+            .insert(
+              DeliveriesCompanion.insert(
+                id: 'delivery-1',
+                dealId: 'existing-deal',
+                deliveredWeightKg: 28000,
+                deliveryDate: '2026-10-30',
+                status: 'confirmed',
+                confirmedAt: now,
+                createdAt: now,
+              ),
+            );
+        expect(
+          (await persistentDb.select(persistentDb.deliveries).getSingle()).id,
+          'delivery-1',
+        );
+
+        await persistentDb.close();
+        tempDir.deleteSync(recursive: true);
+      },
+    );
+
+    test(
+      'v2 upgrade repairs legacy sync_outbox columns and keeps queued rows',
+      () async {
+        final tempDir = Directory.systemTemp.createTempSync(
+          'drift_outbox_migration_test',
+        );
+        final dbFile = File('${tempDir.path}/migration_test.sqlite');
+        final now = DateTime.now();
+
+        var persistentDb = AppDatabase.forTesting(NativeDatabase(dbFile));
+        await persistentDb
+            .into(persistentDb.syncOutbox)
+            .insert(
+              SyncOutboxCompanion.insert(
+                id: 'legacy-outbox-1',
+                operationId: 'legacy-operation-1',
+                aggregateType: 'DELIVERY',
+                aggregateId: 'delivery-1',
+                eventType: 'DELIVERY_CONFIRMED',
+                payloadJson: '{"deliveryId":"delivery-1"}',
+                createdAt: now,
+              ),
+            );
+
+        for (final column in [
+          'payload_hash',
+          'dealer_id',
+          'device_id',
+          'schema_version',
+          'remote_commit_id',
+          'remote_ack_json',
+        ]) {
+          await persistentDb.customStatement(
+            'ALTER TABLE sync_outbox DROP COLUMN $column',
+          );
+        }
+        await persistentDb.customStatement('PRAGMA user_version = 2');
+        await persistentDb.close();
+
+        persistentDb = AppDatabase.forTesting(NativeDatabase(dbFile));
+        final legacyRow = await persistentDb
+            .select(persistentDb.syncOutbox)
+            .getSingle();
+        expect(legacyRow.operationId, 'legacy-operation-1');
+        expect(legacyRow.payloadHash, '');
+
+        await persistentDb
+            .into(persistentDb.syncOutbox)
+            .insert(
+              SyncOutboxCompanion.insert(
+                id: 'new-outbox-2',
+                operationId: 'new-operation-2',
+                aggregateType: 'DELIVERY',
+                aggregateId: 'delivery-2',
+                eventType: 'DELIVERY_CONFIRMED',
+                payloadJson: '{"deliveryId":"delivery-2"}',
+                payloadHash: const Value('sha256-value'),
+                dealerId: const Value('dealer-1'),
+                deviceId: const Value('device-1'),
+                schemaVersion: const Value(1),
+                createdAt: now,
+              ),
+            );
+        expect(
+          await persistentDb
+              .select(persistentDb.syncOutbox)
+              .get()
+              .then((rows) => rows.length),
+          2,
+        );
+
+        await persistentDb.close();
+        tempDir.deleteSync(recursive: true);
+      },
+    );
+
+    test('v3 upgrade creates all missing sync support tables', () async {
+      final tempDir = Directory.systemTemp.createTempSync(
+        'drift_sync_tables_migration_test',
+      );
+      final dbFile = File('${tempDir.path}/migration_test.sqlite');
+      final now = DateTime.now();
+
+      var persistentDb = AppDatabase.forTesting(NativeDatabase(dbFile));
+      await persistentDb
+          .into(persistentDb.syncOutbox)
+          .insert(
+            SyncOutboxCompanion.insert(
+              id: 'preserved-outbox',
+              operationId: 'preserved-operation',
+              aggregateType: 'DELIVERY',
+              aggregateId: 'delivery-1',
+              eventType: 'DELIVERY_CONFIRMED',
+              payloadJson: '{}',
+              createdAt: now,
+            ),
+          );
+      for (final table in [
+        'sync_watermarks',
+        'inbox_dedup',
+        'sync_conflicts',
+        'sync_dependency_queue',
+        'audit_logs',
+      ]) {
+        await persistentDb.customStatement('DROP TABLE $table');
+      }
+      await persistentDb.customStatement('PRAGMA user_version = 3');
+      await persistentDb.close();
+
+      persistentDb = AppDatabase.forTesting(NativeDatabase(dbFile));
+      expect(
+        (await persistentDb.select(persistentDb.syncOutbox).getSingle())
+            .operationId,
+        'preserved-operation',
+      );
+      expect(
+        await persistentDb.select(persistentDb.syncWatermarks).get(),
+        isEmpty,
+      );
+      await persistentDb
+          .into(persistentDb.syncWatermarks)
+          .insert(
+            SyncWatermarksCompanion.insert(
+              streamName: 'cloud_pull',
+              updatedAt: now,
+            ),
+          );
+      expect(
+        (await persistentDb.select(persistentDb.syncWatermarks).getSingle())
+            .streamName,
+        'cloud_pull',
+      );
+
+      final restoredTables = await persistentDb
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'table' "
+            "AND name IN ('sync_watermarks', 'inbox_dedup', 'sync_conflicts', "
+            "'sync_dependency_queue', 'audit_logs')",
+          )
+          .get();
+      expect(restoredTables, hasLength(5));
 
       await persistentDb.close();
       tempDir.deleteSync(recursive: true);

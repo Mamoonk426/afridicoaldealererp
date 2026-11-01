@@ -126,7 +126,7 @@ void main() {
         await tester.pumpWidget(buildTestApp());
         await tester.pumpAndSettle();
 
-        expect(find.text('Google Drive Cloud Backup (CT-085)'), findsOneWidget);
+        expect(find.text('Google Drive Cloud Backup'), findsOneWidget);
         expect(find.text('DISCONNECTED'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('connect_gdrive_button')),
@@ -213,7 +213,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text('Backup Encrypted & Uploaded Successfully (CT-085)'),
+          find.text('Backup Encrypted & Uploaded Successfully'),
           findsOneWidget,
         );
         expect(

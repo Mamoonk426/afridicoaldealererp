@@ -141,12 +141,9 @@ void main() {
       await tester.pumpWidget(buildTestApp());
       await tester.pumpAndSettle();
 
-      expect(find.text('Backup & Recovery (Screen 29)'), findsOneWidget);
-      expect(find.text('Local Data Export (CT-084)'), findsOneWidget);
-      expect(
-        find.text('Backup Validation & Inspection (CT-084 / CT-087)'),
-        findsOneWidget,
-      );
+      expect(find.text('Backup & Recovery'), findsOneWidget);
+      expect(find.text('Local Data Export'), findsOneWidget);
+      expect(find.text('Backup Validation & Inspection'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('generate_backup_button')),
         findsOneWidget,
@@ -293,7 +290,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(BackupRestoreScreen), findsOneWidget);
-        expect(find.text('Backup & Recovery (Screen 29)'), findsOneWidget);
+        expect(find.text('Backup & Recovery'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(milliseconds: 100));

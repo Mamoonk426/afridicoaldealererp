@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/native.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
@@ -11,6 +12,8 @@ import 'package:afridicoaldealererp/core/identity/identity_providers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/core/types/weight_mt.dart';
 import 'package:afridicoaldealererp/features/deals/providers/deal_providers.dart';
+import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart';
+import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_providers.dart';
 import 'package:afridicoaldealererp/features/parties/providers/party_providers.dart';
 import 'package:afridicoaldealererp/features/trucks_drivers/providers/truck_driver_providers.dart';
 import 'package:afridicoaldealererp/features/purchases/ui/purchase_draft_screen.dart';
@@ -34,6 +37,17 @@ void main() {
     updatedAt: DateTime.now(),
   );
 
+  final customerParty = Party(
+    id: PartyId('22222222-2222-4222-8222-222222222222'),
+    dealerId: '00000000-0000-0000-0000-000000000001',
+    name: 'Coal Customer',
+    normalizedName: 'coal customer',
+    isSupplier: false,
+    isCustomer: true,
+    createdAt: DateTime.now(),
+    updatedAt: DateTime.now(),
+  );
+
   final testTruck = Truck(
     id: TruckId('33333333-3333-4333-8333-333333333333'),
     plateNumber: 'TK-9988',
@@ -45,6 +59,8 @@ void main() {
     name: 'Ahmed Khan',
     createdAt: DateTime.now(),
   );
+
+  final expenseAccountId = AccountId('55555555-5555-4555-8555-555555555555');
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
@@ -70,6 +86,20 @@ void main() {
             dealerId: supplierParty.dealerId,
             name: supplierParty.name,
             normalizedName: supplierParty.normalizedName,
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          ),
+        );
+    await db
+        .into(db.parties)
+        .insert(
+          PartiesCompanion.insert(
+            id: customerParty.id.value,
+            dealerId: customerParty.dealerId,
+            name: customerParty.name,
+            normalizedName: customerParty.normalizedName,
+            isSupplier: const Value(false),
+            isCustomer: const Value(true),
             createdAt: DateTime.now(),
             updatedAt: DateTime.now(),
           ),
@@ -106,10 +136,22 @@ void main() {
         deviceEnrollmentServiceProvider.overrideWithValue(deviceService),
         dealServiceProvider.overrideWithValue(dealService),
         partiesStreamProvider.overrideWith(
-          (ref) => Stream.value([supplierParty]),
+          (ref) => Stream.value([supplierParty, customerParty]),
         ),
         trucksStreamProvider.overrideWith((ref) => Stream.value([testTruck])),
         driversStreamProvider.overrideWith((ref) => Stream.value([testDriver])),
+        ownedAccountsStreamProvider.overrideWith(
+          (ref) => Stream.value([
+            OwnedAccount(
+              id: expenseAccountId,
+              dealerId: supplierParty.dealerId,
+              type: OwnedAccountType.bank,
+              label: 'Purchase Bank',
+              isSystemCash: false,
+              createdAt: DateTime.now(),
+            ),
+          ]),
+        ),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
@@ -119,12 +161,244 @@ void main() {
   }
 
   group('PurchaseDraftScreen Widget Tests (CT-031)', () {
+    testWidgets(
+      'saves sale in draft and finalizes it directly from purchase entry',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+        });
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(DropdownButtonFormField<String>, 'Supplier *'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Balochistan Mines Ltd').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Purchased weight (MT) *'),
+          '10',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Purchase rate (PKR/MT) *'),
+          '10000',
+        );
+        await tester.ensureVisible(find.text('Add customer sale details'));
+        await tester.tap(find.text('Add customer sale details'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(DropdownButtonFormField<String>, 'Customer *'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Coal Customer').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Sale Mine No. *'),
+          'Mine 7',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Delivered weight (MT) *'),
+          '9',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Sale rate (PKR/MT) *'),
+          '15000',
+        );
+        await tester.ensureVisible(find.text('Save Draft'));
+        await tester.tap(find.text('Save Draft'));
+        await tester.pumpAndSettle();
+        final deal = (await db.select(db.deals).get()).single;
+        expect(deal.status, 'draft');
+        expect((await db.select(db.sales).get()).single.status, 'draft');
+        expect(await db.select(db.journalEntries).get(), isEmpty);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        await tester.pumpWidget(createWidget(dealId: DealId(deal.id)));
+        await tester.pumpAndSettle();
+        expect(find.text('Mine 7'), findsOneWidget);
+        await tester.ensureVisible(
+          find.text('Confirm Purchase & Finalize Sale'),
+        );
+        await tester.tap(find.text('Confirm Purchase & Finalize Sale'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(ElevatedButton, 'Confirm & Finalize').last,
+        );
+        await tester.pumpAndSettle();
+        expect((await db.select(db.deals).get()).single.status, 'completed');
+        expect((await db.select(db.sales).get()).single.status, 'finalized');
+        expect((await db.select(db.journalEntries).get()).length, 3);
+      },
+    );
+
+    testWidgets('purchase expense entry fits a phone screen', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      });
+      await tester.pumpWidget(createWidget());
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Add Expense'));
+      await tester.tap(find.text('Add Expense'));
+      await tester.pumpAndSettle();
+      expect(find.text('Purchase expense'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 10));
+    });
+    testWidgets(
+      'stages a paid expense in the purchase form and saves it with the draft',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+        });
+
+        await db
+            .into(db.bankAccounts)
+            .insert(
+              BankAccountsCompanion.insert(
+                id: expenseAccountId.value,
+                dealerId: supplierParty.dealerId,
+                accountType: 'BANK',
+                accountLabel: 'Purchase Bank',
+                createdAt: DateTime.now(),
+              ),
+            );
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(DropdownButtonFormField<String>, 'Supplier *'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Balochistan Mines Ltd').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Purchased weight (MT) *'),
+          '20',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Purchase rate (PKR/MT) *'),
+          '30000',
+        );
+        await tester.ensureVisible(find.text('Add Expense'));
+        await tester.tap(find.text('Add Expense'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Purchase expense'), findsOneWidget);
+        await tester.tap(
+          find.widgetWithText(
+            DropdownButtonFormField<AccountId>,
+            'Paying Bank or Cash Account *',
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Purchase Bank (Bank)').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Amount (PKR) *'),
+          '100',
+        );
+        await tester.tap(find.text('Add to Purchase'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('Direct expenses to pay on confirmation:'),
+          findsOneWidget,
+        );
+        expect(await db.select(db.expenseVouchers).get(), isEmpty);
+        expect(await db.select(db.journalEntries).get(), isEmpty);
+        await tester.ensureVisible(find.text('Save Draft'));
+        await tester.tap(find.text('Save Draft'));
+        await tester.pumpAndSettle();
+
+        final deals = await db.select(db.deals).get();
+        final purchases = await db.select(db.purchases).get();
+        expect(deals.single.status, 'draft');
+        expect(purchases.single.stagedExpensesJson, contains('freight'));
+        expect(await db.select(db.expenseVouchers).get(), isEmpty);
+        expect(await db.select(db.journalEntries).get(), isEmpty);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        await tester.pumpWidget(createWidget(dealId: DealId(deals.single.id)));
+        await tester.pumpAndSettle();
+        expect(find.text('Purchase expenses'), findsOneWidget);
+        expect(find.text('Freight / Transport'), findsOneWidget);
+        expect(find.textContaining('Rs 100.00'), findsWidgets);
+
+        await db
+            .into(db.journalEntries)
+            .insert(
+              JournalEntriesCompanion.insert(
+                id: 'opening-for-expense',
+                operationId: 'opening-for-expense',
+                accountingDate: BusinessDate.today().formatIso(),
+                createdAt: DateTime.now(),
+              ),
+            );
+        await db
+            .into(db.journalLines)
+            .insert(
+              JournalLinesCompanion.insert(
+                id: 'opening-bank',
+                entryId: 'opening-for-expense',
+                accountId: Value(expenseAccountId.value),
+                accountType: 'asset',
+                debitPaisa: const Value(50000),
+              ),
+            );
+        await db
+            .into(db.journalLines)
+            .insert(
+              JournalLinesCompanion.insert(
+                id: 'opening-equity',
+                entryId: 'opening-for-expense',
+                accountType: 'equity',
+                creditPaisa: const Value(50000),
+              ),
+            );
+        await tester.ensureVisible(find.text('Confirm & Post'));
+        await tester.tap(find.text('Confirm & Post'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Pay 1 direct expense voucher'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.widgetWithText(ElevatedButton, 'Confirm & Post').last,
+        );
+        await tester.pumpAndSettle();
+
+        expect((await db.select(db.deals).get()).single.status, 'pending_sale');
+        expect((await db.select(db.expenseVouchers).get()).length, 1);
+        expect((await db.select(db.journalEntries).get()).length, 3);
+        expect((await db.select(db.syncOutbox).get()).length, 2);
+      },
+    );
     testWidgets('renders all fields and validates required inputs', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      });
 
       await tester.pumpWidget(createWidget());
       await tester.pumpAndSettle();
@@ -137,6 +411,7 @@ void main() {
       );
 
       // Attempt to save empty form
+      await tester.ensureVisible(find.text('Save Draft'));
       await tester.tap(find.text('Save Draft'));
       await tester.pumpAndSettle();
 
@@ -151,12 +426,18 @@ void main() {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      });
 
       await tester.pumpWidget(createWidget());
       await tester.pumpAndSettle();
 
       // 1. Select Supplier
-      await tester.tap(find.text('Supplier *'));
+      await tester.tap(
+        find.widgetWithText(DropdownButtonFormField<String>, 'Supplier *'),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Balochistan Mines Ltd').last);
       await tester.pumpAndSettle();
@@ -183,6 +464,7 @@ void main() {
       );
 
       // 4. Click Save Draft
+      await tester.ensureVisible(find.text('Save Draft'));
       await tester.tap(find.text('Save Draft'));
       await tester.pump();
       await tester.pumpAndSettle();
@@ -211,6 +493,10 @@ void main() {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      });
 
       // Pre-seed draft deal and purchase
       final deal = await dealService.createDraftDeal(
@@ -250,6 +536,7 @@ void main() {
       expect(find.text('Rs 1,600,000.00'), findsOneWidget);
 
       // Click Update Draft
+      await tester.ensureVisible(find.text('Update Draft'));
       await tester.tap(find.text('Update Draft'));
       await tester.pump();
       await tester.pumpAndSettle();
@@ -269,6 +556,10 @@ void main() {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      });
 
       final deal = await dealService.createDraftDeal(
         devicePrefix: 'DSK',
@@ -288,6 +579,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap Delete Draft
+      await tester.ensureVisible(find.text('Delete Draft').first);
       await tester.tap(find.text('Delete Draft').first);
       await tester.pumpAndSettle();
 
@@ -318,6 +610,10 @@ void main() {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      });
 
       await tester.pumpWidget(createWidget());
       await tester.pumpAndSettle();
@@ -328,6 +624,7 @@ void main() {
       );
 
       // Tap Cancel
+      await tester.ensureVisible(find.text('Cancel'));
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
@@ -342,12 +639,18 @@ void main() {
         tester.view.physicalSize = const Size(1440, 900);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+        });
 
         await tester.pumpWidget(createWidget());
         await tester.pumpAndSettle();
 
         // Select supplier
-        await tester.tap(find.text('Supplier *'));
+        await tester.tap(
+          find.widgetWithText(DropdownButtonFormField<String>, 'Supplier *'),
+        );
         await tester.pumpAndSettle();
         await tester.tap(find.text('Balochistan Mines Ltd').last);
         await tester.pumpAndSettle();
@@ -364,6 +667,7 @@ void main() {
         await tester.pump();
 
         // Tap Confirm & Post
+        await tester.ensureVisible(find.text('Confirm & Post'));
         await tester.tap(find.text('Confirm & Post'));
         await tester.pumpAndSettle();
 
@@ -412,6 +716,8 @@ void main() {
         final credit = lines.firstWhere((l) => l.creditPaisa > 0);
         expect(debit.debitPaisa, equals(120000000));
         expect(credit.creditPaisa, equals(120000000));
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
       },
     );
   });

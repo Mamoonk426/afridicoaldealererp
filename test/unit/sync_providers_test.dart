@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:afridicoaldealererp/core/database/app_database.dart';
 import 'package:afridicoaldealererp/core/sync/providers/sync_providers.dart';
 import 'package:afridicoaldealererp/core/sync/services/network_connectivity_service.dart';
+import 'package:afridicoaldealererp/core/sync/services/outbox_dispatcher.dart';
 import 'package:drift/native.dart';
 
 void main() {
@@ -18,6 +19,9 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           connectivityServiceProvider.overrideWithValue(
             ControllableNetworkConnectivityService(initialOnline: true),
+          ),
+          outboxDispatcherProvider.overrideWithValue(
+            const SupabaseOutboxDispatcher(),
           ),
         ],
       );

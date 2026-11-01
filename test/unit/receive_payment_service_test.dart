@@ -121,6 +121,7 @@ void main() {
       expect(journalEntries, hasLength(1));
       final entry = journalEntries.first;
       expect(entry.operationId, equals(voucher.operationId.value));
+      expect(entry.memo, startsWith('Payment received from '));
 
       // 2. Verify journal lines: Debit Account, Credit Party
       final lines = await (db.select(

@@ -4929,6 +4929,17 @@ class $PurchasesTable extends Purchases
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _stagedExpensesJsonMeta =
+      const VerificationMeta('stagedExpensesJson');
+  @override
+  late final GeneratedColumn<String> stagedExpensesJson =
+      GeneratedColumn<String>(
+        'staged_expenses_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
@@ -4961,6 +4972,7 @@ class $PurchasesTable extends Purchases
     ratePaisaPerMt,
     totalAmountPaisa,
     mineName,
+    stagedExpensesJson,
     status,
     createdAt,
   ];
@@ -5062,6 +5074,15 @@ class $PurchasesTable extends Purchases
         mineName.isAcceptableOrUnknown(data['mine_name']!, _mineNameMeta),
       );
     }
+    if (data.containsKey('staged_expenses_json')) {
+      context.handle(
+        _stagedExpensesJsonMeta,
+        stagedExpensesJson.isAcceptableOrUnknown(
+          data['staged_expenses_json']!,
+          _stagedExpensesJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('status')) {
       context.handle(
         _statusMeta,
@@ -5127,6 +5148,10 @@ class $PurchasesTable extends Purchases
         DriftSqlType.string,
         data['${effectivePrefix}mine_name'],
       ),
+      stagedExpensesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}staged_expenses_json'],
+      ),
       status: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}status'],
@@ -5155,6 +5180,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
   final int ratePaisaPerMt;
   final int totalAmountPaisa;
   final String? mineName;
+  final String? stagedExpensesJson;
   final String status;
   final DateTime createdAt;
   const Purchase({
@@ -5168,6 +5194,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
     required this.ratePaisaPerMt,
     required this.totalAmountPaisa,
     this.mineName,
+    this.stagedExpensesJson,
     required this.status,
     required this.createdAt,
   });
@@ -5189,6 +5216,9 @@ class Purchase extends DataClass implements Insertable<Purchase> {
     map['total_amount_paisa'] = Variable<int>(totalAmountPaisa);
     if (!nullToAbsent || mineName != null) {
       map['mine_name'] = Variable<String>(mineName);
+    }
+    if (!nullToAbsent || stagedExpensesJson != null) {
+      map['staged_expenses_json'] = Variable<String>(stagedExpensesJson);
     }
     map['status'] = Variable<String>(status);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -5213,6 +5243,9 @@ class Purchase extends DataClass implements Insertable<Purchase> {
       mineName: mineName == null && nullToAbsent
           ? const Value.absent()
           : Value(mineName),
+      stagedExpensesJson: stagedExpensesJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stagedExpensesJson),
       status: Value(status),
       createdAt: Value(createdAt),
     );
@@ -5234,6 +5267,9 @@ class Purchase extends DataClass implements Insertable<Purchase> {
       ratePaisaPerMt: serializer.fromJson<int>(json['ratePaisaPerMt']),
       totalAmountPaisa: serializer.fromJson<int>(json['totalAmountPaisa']),
       mineName: serializer.fromJson<String?>(json['mineName']),
+      stagedExpensesJson: serializer.fromJson<String?>(
+        json['stagedExpensesJson'],
+      ),
       status: serializer.fromJson<String>(json['status']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -5252,6 +5288,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
       'ratePaisaPerMt': serializer.toJson<int>(ratePaisaPerMt),
       'totalAmountPaisa': serializer.toJson<int>(totalAmountPaisa),
       'mineName': serializer.toJson<String?>(mineName),
+      'stagedExpensesJson': serializer.toJson<String?>(stagedExpensesJson),
       'status': serializer.toJson<String>(status),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -5268,6 +5305,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
     int? ratePaisaPerMt,
     int? totalAmountPaisa,
     Value<String?> mineName = const Value.absent(),
+    Value<String?> stagedExpensesJson = const Value.absent(),
     String? status,
     DateTime? createdAt,
   }) => Purchase(
@@ -5281,6 +5319,9 @@ class Purchase extends DataClass implements Insertable<Purchase> {
     ratePaisaPerMt: ratePaisaPerMt ?? this.ratePaisaPerMt,
     totalAmountPaisa: totalAmountPaisa ?? this.totalAmountPaisa,
     mineName: mineName.present ? mineName.value : this.mineName,
+    stagedExpensesJson: stagedExpensesJson.present
+        ? stagedExpensesJson.value
+        : this.stagedExpensesJson,
     status: status ?? this.status,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -5306,6 +5347,9 @@ class Purchase extends DataClass implements Insertable<Purchase> {
           ? data.totalAmountPaisa.value
           : this.totalAmountPaisa,
       mineName: data.mineName.present ? data.mineName.value : this.mineName,
+      stagedExpensesJson: data.stagedExpensesJson.present
+          ? data.stagedExpensesJson.value
+          : this.stagedExpensesJson,
       status: data.status.present ? data.status.value : this.status,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -5324,6 +5368,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
           ..write('ratePaisaPerMt: $ratePaisaPerMt, ')
           ..write('totalAmountPaisa: $totalAmountPaisa, ')
           ..write('mineName: $mineName, ')
+          ..write('stagedExpensesJson: $stagedExpensesJson, ')
           ..write('status: $status, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -5342,6 +5387,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
     ratePaisaPerMt,
     totalAmountPaisa,
     mineName,
+    stagedExpensesJson,
     status,
     createdAt,
   );
@@ -5359,6 +5405,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
           other.ratePaisaPerMt == this.ratePaisaPerMt &&
           other.totalAmountPaisa == this.totalAmountPaisa &&
           other.mineName == this.mineName &&
+          other.stagedExpensesJson == this.stagedExpensesJson &&
           other.status == this.status &&
           other.createdAt == this.createdAt);
 }
@@ -5374,6 +5421,7 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
   final Value<int> ratePaisaPerMt;
   final Value<int> totalAmountPaisa;
   final Value<String?> mineName;
+  final Value<String?> stagedExpensesJson;
   final Value<String> status;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
@@ -5388,6 +5436,7 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
     this.ratePaisaPerMt = const Value.absent(),
     this.totalAmountPaisa = const Value.absent(),
     this.mineName = const Value.absent(),
+    this.stagedExpensesJson = const Value.absent(),
     this.status = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -5403,6 +5452,7 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
     required int ratePaisaPerMt,
     required int totalAmountPaisa,
     this.mineName = const Value.absent(),
+    this.stagedExpensesJson = const Value.absent(),
     required String status,
     required DateTime createdAt,
     this.rowid = const Value.absent(),
@@ -5426,6 +5476,7 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
     Expression<int>? ratePaisaPerMt,
     Expression<int>? totalAmountPaisa,
     Expression<String>? mineName,
+    Expression<String>? stagedExpensesJson,
     Expression<String>? status,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
@@ -5441,6 +5492,8 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
       if (ratePaisaPerMt != null) 'rate_paisa_per_mt': ratePaisaPerMt,
       if (totalAmountPaisa != null) 'total_amount_paisa': totalAmountPaisa,
       if (mineName != null) 'mine_name': mineName,
+      if (stagedExpensesJson != null)
+        'staged_expenses_json': stagedExpensesJson,
       if (status != null) 'status': status,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
@@ -5458,6 +5511,7 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
     Value<int>? ratePaisaPerMt,
     Value<int>? totalAmountPaisa,
     Value<String?>? mineName,
+    Value<String?>? stagedExpensesJson,
     Value<String>? status,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
@@ -5473,6 +5527,7 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
       ratePaisaPerMt: ratePaisaPerMt ?? this.ratePaisaPerMt,
       totalAmountPaisa: totalAmountPaisa ?? this.totalAmountPaisa,
       mineName: mineName ?? this.mineName,
+      stagedExpensesJson: stagedExpensesJson ?? this.stagedExpensesJson,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
@@ -5512,6 +5567,9 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
     if (mineName.present) {
       map['mine_name'] = Variable<String>(mineName.value);
     }
+    if (stagedExpensesJson.present) {
+      map['staged_expenses_json'] = Variable<String>(stagedExpensesJson.value);
+    }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
@@ -5537,6 +5595,7 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
           ..write('ratePaisaPerMt: $ratePaisaPerMt, ')
           ..write('totalAmountPaisa: $totalAmountPaisa, ')
           ..write('mineName: $mineName, ')
+          ..write('stagedExpensesJson: $stagedExpensesJson, ')
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
@@ -19117,6 +19176,7 @@ typedef $$PurchasesTableCreateCompanionBuilder = PurchasesCompanion Function({
   required int ratePaisaPerMt,
   required int totalAmountPaisa,
   Value<String?> mineName,
+  Value<String?> stagedExpensesJson,
   required String status,
   required DateTime createdAt,
   Value<int> rowid,
@@ -19132,6 +19192,7 @@ typedef $$PurchasesTableUpdateCompanionBuilder = PurchasesCompanion Function({
   Value<int> ratePaisaPerMt,
   Value<int> totalAmountPaisa,
   Value<String?> mineName,
+  Value<String?> stagedExpensesJson,
   Value<String> status,
   Value<DateTime> createdAt,
   Value<int> rowid,
@@ -19246,6 +19307,11 @@ class $$PurchasesTableFilterComposer
 
   ColumnFilters<String> get mineName => $composableBuilder(
     column: $table.mineName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stagedExpensesJson => $composableBuilder(
+    column: $table.stagedExpensesJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19391,6 +19457,11 @@ class $$PurchasesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get stagedExpensesJson => $composableBuilder(
+    column: $table.stagedExpensesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get status => $composableBuilder(
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
@@ -19528,6 +19599,11 @@ class $$PurchasesTableAnnotationComposer
 
   GeneratedColumn<String> get mineName =>
       $composableBuilder(column: $table.mineName, builder: (column) => column);
+
+  GeneratedColumn<String> get stagedExpensesJson => $composableBuilder(
+    column: $table.stagedExpensesJson,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
@@ -19671,6 +19747,7 @@ class $$PurchasesTableTableManager
                 Value<int> ratePaisaPerMt = const Value.absent(),
                 Value<int> totalAmountPaisa = const Value.absent(),
                 Value<String?> mineName = const Value.absent(),
+                Value<String?> stagedExpensesJson = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -19685,6 +19762,7 @@ class $$PurchasesTableTableManager
                 ratePaisaPerMt: ratePaisaPerMt,
                 totalAmountPaisa: totalAmountPaisa,
                 mineName: mineName,
+                stagedExpensesJson: stagedExpensesJson,
                 status: status,
                 createdAt: createdAt,
                 rowid: rowid,
@@ -19701,6 +19779,7 @@ class $$PurchasesTableTableManager
                 required int ratePaisaPerMt,
                 required int totalAmountPaisa,
                 Value<String?> mineName = const Value.absent(),
+                Value<String?> stagedExpensesJson = const Value.absent(),
                 required String status,
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
@@ -19715,6 +19794,7 @@ class $$PurchasesTableTableManager
                 ratePaisaPerMt: ratePaisaPerMt,
                 totalAmountPaisa: totalAmountPaisa,
                 mineName: mineName,
+                stagedExpensesJson: stagedExpensesJson,
                 status: status,
                 createdAt: createdAt,
                 rowid: rowid,

@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../app/shell/erp_workspace_route.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/business_date.dart';
+import '../../deals/ui/deal_ledger_details_dialog.dart';
 import '../../parties/providers/party_providers.dart';
-import '../../payments/ui/make_payment_dialog.dart';
-import '../../payments/ui/receive_payment_dialog.dart';
+import '../../payments/ui/make_payment_screen.dart';
+import '../../payments/ui/receive_payment_screen.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../providers/party_ledger_report_providers.dart';
 
@@ -25,17 +29,11 @@ class PartyLedgerReportScreen extends ConsumerStatefulWidget {
 
   final PartyId? initialPartyId;
 
-  /// Shows the party ledger report modally in a constrained dialog.
+  /// Shows the party ledger report as a workspace page.
   static Future<void> show(BuildContext context, {PartyId? initialPartyId}) {
-    return showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 1150,
-            maxHeight: 840,
-            minWidth: 700,
-          ),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ErpWorkspaceRoute(
           child: PartyLedgerReportScreen(initialPartyId: initialPartyId),
         ),
       ),
@@ -51,6 +49,8 @@ enum _DatePreset { allTime, thisMonth, last30Days, custom }
 
 class _PartyLedgerReportScreenState
     extends ConsumerState<PartyLedgerReportScreen> {
+  static const _ledgerPageSize = 20;
+  int _visibleLedgerRows = _ledgerPageSize;
   _DatePreset _preset = _DatePreset.allTime;
   BusinessDate? _fromDate;
   BusinessDate? _toDate;
@@ -80,6 +80,7 @@ class _PartyLedgerReportScreenState
   void _applyPreset(_DatePreset preset) {
     final today = BusinessDate.today();
     setState(() {
+      _visibleLedgerRows = _ledgerPageSize;
       _preset = preset;
       switch (preset) {
         case _DatePreset.allTime:
@@ -126,6 +127,7 @@ class _PartyLedgerReportScreenState
 
     if (picked != null) {
       setState(() {
+        _visibleLedgerRows = _ledgerPageSize;
         _preset = _DatePreset.custom;
         _fromDate = BusinessDate(
           picked.start.year,
@@ -149,7 +151,7 @@ class _PartyLedgerReportScreenState
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Exported ${statement.partyName} ledger statement (${statement.entries.length} movements) to CSV (copied to clipboard). Pure read.',
+          'Exported ${statement.partyName} ledger statement (${statement.entries.length} movements) to CSV (copied to clipboard). ',
         ),
         backgroundColor: ErpColors.navy,
         behavior: SnackBarBehavior.floating,
@@ -171,7 +173,7 @@ class _PartyLedgerReportScreenState
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Exported directory of ${items.length} party balances to CSV (copied to clipboard). Pure read.',
+          'Exported directory of ${items.length} party balances to CSV (copied to clipboard). ',
         ),
         backgroundColor: ErpColors.navy,
         behavior: SnackBarBehavior.floating,
@@ -185,13 +187,16 @@ class _PartyLedgerReportScreenState
     final service = ref.read(partyLedgerReportServiceProvider);
     final profile = await ref.read(dealerProfileServiceProvider).getProfile();
 
-    final pdfBytes = await service.generateDetailedPdfReport(
-      statement: statement,
-      profile: profile,
-    );
-
+    // macOS Save as PDF uses the print job's orientation. Keep it aligned with
+    // the landscape ledger pages so Quartz does not clip both sides.
     await Printing.layoutPdf(
-      onLayout: (_) async => pdfBytes,
+      format: PdfPageFormat.a4.landscape,
+      dynamicLayout: false,
+      onLayout: (format) => service.generateDetailedPdfReport(
+        statement: statement,
+        profile: profile,
+        pageFormat: format,
+      ),
       name:
           'Party_Ledger_${statement.partyName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf',
     );
@@ -202,12 +207,10 @@ class _PartyLedgerReportScreenState
     final allPartiesAsync = ref.watch(partiesStreamProvider);
 
     return Scaffold(
-      backgroundColor: ErpColors.surface,
+      backgroundColor: ErpColors.canvas,
       appBar: AppBar(
         title: Text(
-          _selectedPartyId != null
-              ? 'Party Statement (CT-072)'
-              : 'Unified Party Ledger (CT-072)',
+          _selectedPartyId != null ? 'Party Statement' : 'Unified Party Ledger',
         ),
         backgroundColor: ErpColors.surface,
         elevation: 0,
@@ -234,13 +237,13 @@ class _PartyLedgerReportScreenState
                   color: ErpColors.navy.withValues(alpha: 0.15),
                 ),
               ),
-              child: const Row(
+              child: const ErpResponsiveRow(
                 children: [
                   Icon(LucideIcons.info, size: 16, color: ErpColors.navy),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'FN-01 & CT-072 Invariants: Unified signed party balance: Sale (+), Purchase (-), Receipt (-), Payment (+). '
+                      'Positive party balances are receivable; negative balances are payable or advances. '
                       'Positive (+) = Receivable from Party, Negative (-) = Payable to Party, Zero (0) = Settled. '
                       'Deterministic running balance with zero guessed balances from incomplete history.',
                       style: TextStyle(
@@ -289,7 +292,9 @@ class _PartyLedgerReportScreenState
               children: [
                 // Party Selector Dropdown
                 DropdownButton<PartyId?>(
-                  value: _selectedPartyId,
+                  value: parties.any((party) => party.id == _selectedPartyId)
+                      ? _selectedPartyId
+                      : null,
                   hint: const Text(
                     'All Parties (Directory)',
                     style: TextStyle(fontSize: 13, color: ErpColors.navy),
@@ -316,6 +321,7 @@ class _PartyLedgerReportScreenState
                   onChanged: (val) {
                     setState(() {
                       _selectedPartyId = val;
+                      _visibleLedgerRows = _ledgerPageSize;
                     });
                   },
                 ),
@@ -393,6 +399,7 @@ class _PartyLedgerReportScreenState
                     onPressed: () {
                       setState(() {
                         _selectedPartyId = null;
+                        _visibleLedgerRows = _ledgerPageSize;
                         _preset = _DatePreset.allTime;
                         _fromDate = null;
                         _toDate = null;
@@ -461,10 +468,10 @@ class _PartyLedgerReportScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header Row with Actions
-          Row(
+          ErpResponsiveRow(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
+              ErpResponsiveRow(
                 children: [
                   OutlinedButton.icon(
                     icon: const Icon(LucideIcons.arrowLeft, size: 14),
@@ -472,7 +479,10 @@ class _PartyLedgerReportScreenState
                       'All Parties Directory',
                       style: TextStyle(fontSize: 12),
                     ),
-                    onPressed: () => setState(() => _selectedPartyId = null),
+                    onPressed: () => setState(() {
+                      _selectedPartyId = null;
+                      _visibleLedgerRows = _ledgerPageSize;
+                    }),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -505,7 +515,7 @@ class _PartyLedgerReportScreenState
                   ),
                 ],
               ),
-              Row(
+              ErpResponsiveRow(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (statement.isCustomer)
@@ -524,7 +534,7 @@ class _PartyLedgerReportScreenState
                         style: TextStyle(fontSize: 11),
                       ),
                       onPressed: () {
-                        ReceivePaymentDialog.show(
+                        ReceivePaymentScreen.open(
                           context,
                           preselectedPartyId: partyId,
                         );
@@ -548,7 +558,7 @@ class _PartyLedgerReportScreenState
                         style: TextStyle(fontSize: 11),
                       ),
                       onPressed: () {
-                        MakePaymentDialog.show(
+                        MakePaymentScreen.open(
                           context,
                           preselectedPartyId: partyId,
                         );
@@ -627,6 +637,20 @@ class _PartyLedgerReportScreenState
           icon: LucideIcons.scale,
           accentColor: balanceColor,
         ),
+        _buildKpiCard(
+          title: 'TOTAL TON SOLD',
+          value: statement.totalSoldWeight.format(),
+          subtitle: 'Sale dates in selected range',
+          icon: LucideIcons.trendingUp,
+          accentColor: ErpColors.success,
+        ),
+        _buildKpiCard(
+          title: 'TOTAL TON PURCHASED',
+          value: statement.totalPurchasedWeight.format(),
+          subtitle: 'Purchase dates in selected range',
+          icon: LucideIcons.trendingDown,
+          accentColor: ErpColors.navy,
+        ),
       ],
     );
   }
@@ -645,11 +669,11 @@ class _PartyLedgerReportScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            ErpResponsiveRow(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Chronological Statement (${statement.entries.length} movements)',
+                  'Latest First (${statement.entries.length} movements)',
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
@@ -743,80 +767,9 @@ class _PartyLedgerReportScreenState
                     ),
                   ],
                   rows: [
-                    // Opening Balance Row
-                    DataRow(
-                      color: WidgetStateProperty.all(
-                        ErpColors.surface.withValues(alpha: 0.5),
-                      ),
-                      cells: [
-                        DataCell(
-                          Text(
-                            statement.fromDate?.formatIso() ?? '—',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                        ),
-                        const DataCell(
-                          Text(
-                            'Opening Balance (Prior to period window)',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ),
-                        const DataCell(
-                          Text(
-                            '—',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                        ),
-                        const DataCell(
-                          Text(
-                            '—',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                        ),
-                        const DataCell(
-                          Text(
-                            '—',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                        ),
-                        const DataCell(
-                          Text(
-                            '—',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                        ),
-                        DataCell(
-                          Text(
-                            statement.openingSignedBalance.format(),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.navy,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    ...statement.entries.map((e) {
+                    ...statement.entries.reversed.take(_visibleLedgerRows).map((
+                      e,
+                    ) {
                       final effectColor = e.signedEffect.isPositive
                           ? ErpColors.success
                           : e.signedEffect.isNegative
@@ -838,13 +791,25 @@ class _PartyLedgerReportScreenState
                             ),
                           ),
                           DataCell(
-                            Text(
-                              e.dealNumber ?? '—',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: ErpColors.muted,
-                              ),
-                            ),
+                            e.saleDealId == null
+                                ? Text(
+                                    e.dealNumber ?? '—',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: ErpColors.muted,
+                                    ),
+                                  )
+                                : TextButton(
+                                    key: ValueKey(
+                                      'report_view_sale_deal_${e.saleDealId!.value}',
+                                    ),
+                                    onPressed: () =>
+                                        DealLedgerDetailsDialog.open(
+                                          context,
+                                          e.saleDealId!,
+                                        ),
+                                    child: Text('View ${e.dealNumber}'),
+                                  ),
                           ),
                           DataCell(
                             Text(
@@ -887,13 +852,82 @@ class _PartyLedgerReportScreenState
                         ],
                       );
                     }),
+                    if (_visibleLedgerRows >= statement.entries.length)
+                      DataRow(
+                        color: WidgetStateProperty.all(
+                          ErpColors.surface.withValues(alpha: 0.5),
+                        ),
+                        cells: [
+                          DataCell(
+                            Text(
+                              statement.fromDate?.formatIso() ?? '—',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.muted,
+                              ),
+                            ),
+                          ),
+                          const DataCell(
+                            Text(
+                              'Opening Balance (Prior to period window)',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ),
+                          const DataCell(Text('—')),
+                          const DataCell(Text('—')),
+                          const DataCell(Text('—')),
+                          const DataCell(Text('—')),
+                          DataCell(
+                            Text(
+                              statement.openingSignedBalance.format(),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: ErpColors.navy,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ),
             ),
+            const SizedBox(height: 12),
+            _buildLedgerLoadMore(statement.entries.length),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildLedgerLoadMore(int totalRows) {
+    final shownRows = _visibleLedgerRows < totalRows
+        ? _visibleLedgerRows
+        : totalRows;
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 12,
+      runSpacing: 8,
+      children: [
+        Text(
+          'Showing $shownRows of $totalRows transactions',
+          style: const TextStyle(fontSize: 12, color: ErpColors.slate),
+        ),
+        if (shownRows < totalRows)
+          OutlinedButton.icon(
+            key: const ValueKey('party_ledger_report_load_more'),
+            onPressed: () =>
+                setState(() => _visibleLedgerRows += _ledgerPageSize),
+            icon: const Icon(LucideIcons.chevronsDown, size: 16),
+            label: const Text('Load 20 more'),
+          ),
+      ],
     );
   }
 
@@ -942,7 +976,7 @@ class _PartyLedgerReportScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  ErpResponsiveRow(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
@@ -1083,9 +1117,10 @@ class _PartyLedgerReportScreenState
                                       fontSize: 12,
                                     ),
                                   ),
-                                  onTap: () => setState(
-                                    () => _selectedPartyId = item.partyId,
-                                  ),
+                                  onTap: () => setState(() {
+                                    _selectedPartyId = item.partyId;
+                                    _visibleLedgerRows = _ledgerPageSize;
+                                  }),
                                 ),
                                 DataCell(
                                   Text(
@@ -1156,9 +1191,10 @@ class _PartyLedgerReportScreenState
                                       'Statement',
                                       style: TextStyle(fontSize: 11),
                                     ),
-                                    onPressed: () => setState(
-                                      () => _selectedPartyId = item.partyId,
-                                    ),
+                                    onPressed: () => setState(() {
+                                      _selectedPartyId = item.partyId;
+                                      _visibleLedgerRows = _ledgerPageSize;
+                                    }),
                                   ),
                                 ),
                               ],
@@ -1252,7 +1288,7 @@ class _PartyLedgerReportScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             children: [
               Icon(icon, size: 16, color: effectiveColor),
               const SizedBox(width: 8),

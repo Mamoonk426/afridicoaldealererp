@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../../core/types/business_date.dart';
-import '../../payments/ui/owner_drawing_dialog.dart';
-import '../../payments/ui/transfer_funds_dialog.dart';
+import '../../payments/ui/owner_drawing_screen.dart';
+import '../../payments/ui/transfer_funds_screen.dart';
 import '../models/owned_account.dart';
 
-/// Modal dialog displaying the authoritative running statement for an owned bank or cash account (CT-058 / Screen 18).
+/// Workspace page displaying the authoritative running statement for an owned bank or cash account (CT-058 / Screen 18).
 ///
 /// Invariants:
 /// - Actual posted money movements only (opening balance, receipts, payments, transfers, expenses, drawings).
@@ -17,31 +19,32 @@ import '../models/owned_account.dart';
 /// - Source and destination transfers are clearly linked.
 /// - Does not use sales revenue as cash balance.
 /// - Pure read-only presentation with real-time reactive updates.
-class AccountStatementDialog extends ConsumerStatefulWidget {
-  const AccountStatementDialog({super.key, required this.account});
+class AccountStatementScreen extends ConsumerStatefulWidget {
+  const AccountStatementScreen({super.key, required this.account});
 
   final OwnedAccount account;
 
-  /// Shows the account statement dialog modally.
-  static Future<void> show(
+  /// Opens the account statement workspace page.
+  static Future<void> open(
     BuildContext context, {
     required OwnedAccount account,
   }) {
-    return showDialog<void>(
-      context: context,
-      builder: (ctx) => AccountStatementDialog(account: account),
+    return ErpWorkflowScreen.open<void>(
+      context,
+      routeName: '/bank-cash/${account.id.value}/statement',
+      builder: (ctx) => AccountStatementScreen(account: account),
     );
   }
 
   @override
-  ConsumerState<AccountStatementDialog> createState() =>
-      _AccountStatementDialogState();
+  ConsumerState<AccountStatementScreen> createState() =>
+      _AccountStatementScreenState();
 }
 
 enum _DateFilterPreset { allTime, thisMonth, last30Days, custom }
 
-class _AccountStatementDialogState
-    extends ConsumerState<AccountStatementDialog> {
+class _AccountStatementScreenState
+    extends ConsumerState<AccountStatementScreen> {
   _DateFilterPreset _preset = _DateFilterPreset.allTime;
   BusinessDate? _fromDate;
   BusinessDate? _toDate;
@@ -119,77 +122,50 @@ class _AccountStatementDialogState
     );
     final statementAsync = ref.watch(accountStatementStreamProvider(filter));
 
-    return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(ErpRadii.card),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: 1040,
-          maxHeight: 800,
-          minWidth: 640,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              _buildHeader(context),
-              const SizedBox(height: 16),
-
-              // Filter Bar
-              _buildFilterBar(),
-              const SizedBox(height: 16),
-
-              // Summary KPI Cards
-              statementAsync.when(
-                loading: () => const Center(child: LinearProgressIndicator()),
-                error: (err, _) => Text(
-                  'Error loading statement: $err',
-                  style: const TextStyle(color: ErpColors.error),
-                ),
-                data: (statement) => _buildSummaryCards(statement),
-              ),
-              const SizedBox(height: 16),
-
-              // Transactions Table
-              Expanded(
-                child: statementAsync.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (err, _) => Center(
-                    child: Text(
-                      'Failed to load statement: $err',
+    return ErpWorkflowScreen(
+      title: 'Account statement',
+      child: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(context),
+                  const SizedBox(height: 16),
+                  _buildFilterBar(),
+                  const SizedBox(height: 16),
+                  statementAsync.when(
+                    loading: () =>
+                        const Center(child: LinearProgressIndicator()),
+                    error: (err, _) => Text(
+                      'Error loading statement: $err',
                       style: const TextStyle(color: ErpColors.error),
                     ),
-                  ),
-                  data: (statement) => _buildTransactionsView(statement),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Footer
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'CT-058 Invariant: Owned account statement from immutable movements. Sales revenue is not inferred as cash balance.',
-                      style: TextStyle(fontSize: 12, color: ErpColors.muted),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Close'),
+                    data: _buildSummaryCards,
                   ),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              child: statementAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, _) => Center(
+                  child: Text(
+                    'Failed to load statement: $err',
+                    style: const TextStyle(color: ErpColors.error),
+                  ),
+                ),
+                data: _buildTransactionsView,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -198,7 +174,7 @@ class _AccountStatementDialogState
     final account = widget.account;
     final isCash = account.type == OwnedAccountType.cash;
 
-    return Row(
+    return ErpResponsiveRow(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(
@@ -211,7 +187,7 @@ class _AccountStatementDialogState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              ErpResponsiveRow(
                 children: [
                   Flexible(
                     child: Text(
@@ -266,17 +242,12 @@ class _AccountStatementDialogState
             OutlinedButton.icon(
               icon: const Icon(LucideIcons.arrowLeftRight, size: 14),
               label: const Text('Transfer'),
-              onPressed: () => TransferFundsDialog.show(context),
+              onPressed: () => TransferFundsScreen.open(context),
             ),
             OutlinedButton.icon(
               icon: const Icon(LucideIcons.userMinus, size: 14),
               label: const Text('Drawing'),
-              onPressed: () => OwnerDrawingDialog.show(context),
-            ),
-            IconButton(
-              icon: const Icon(LucideIcons.x, size: 20),
-              tooltip: 'Close',
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () => OwnerDrawingScreen.open(context),
             ),
           ],
         ),
@@ -322,7 +293,7 @@ class _AccountStatementDialogState
             ],
           ),
           if (_fromDate != null || _toDate != null)
-            Row(
+            ErpResponsiveRow(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(
@@ -377,7 +348,7 @@ class _AccountStatementDialogState
   }
 
   Widget _buildSummaryCards(AccountStatement statement) {
-    return Row(
+    return ErpResponsiveRow(
       children: [
         // Opening Balance
         Expanded(
@@ -461,7 +432,12 @@ class _AccountStatementDialogState
       );
     }
 
+    final viewportWidth = MediaQuery.sizeOf(context).width;
+    final pageWidth = viewportWidth > 1400 ? 1400.0 : viewportWidth;
+    final tableWidth = pageWidth - 48 > 860 ? pageWidth - 48 : 860.0;
     return Container(
+      key: const ValueKey('account_statement_ledger'),
+      width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(ErpRadii.control),
@@ -470,175 +446,156 @@ class _AccountStatementDialogState
       child: ClipRRect(
         borderRadius: BorderRadius.circular(ErpRadii.control),
         child: SingleChildScrollView(
-          scrollDirection: Axis.vertical,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 860),
-              child: DataTable(
-                headingRowColor: WidgetStateProperty.all(ErpColors.surfaceLow),
-                horizontalMargin: 16,
-                columnSpacing: 20,
-                columns: const [
-                  DataColumn(
-                    label: Text(
-                      'Date',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: tableWidth),
+            child: DataTable(
+              headingRowColor: WidgetStateProperty.all(ErpColors.surfaceLow),
+              horizontalMargin: 16,
+              columnSpacing: 20,
+              columns: const [
+                DataColumn(
+                  label: Text(
+                    'Date',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
-                  DataColumn(
-                    label: Text(
-                      'Description',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
+                ),
+                DataColumn(
+                  label: Text(
+                    'Description',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
-                  DataColumn(
-                    label: Text(
-                      'Counterparty / Reference',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
+                ),
+                DataColumn(
+                  label: Text(
+                    'Counterparty / Reference',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
-                  DataColumn(
-                    label: Text(
-                      'Money In (+)',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                    numeric: true,
+                ),
+                DataColumn(
+                  label: Text(
+                    'Money In (+)',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
-                  DataColumn(
-                    label: Text(
-                      'Money Out (-)',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                    numeric: true,
+                  numeric: true,
+                ),
+                DataColumn(
+                  label: Text(
+                    'Money Out (-)',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
-                  DataColumn(
-                    label: Text(
-                      'Running Balance',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                    numeric: true,
+                  numeric: true,
+                ),
+                DataColumn(
+                  label: Text(
+                    'Running Balance',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
-                ],
-                rows: statement.entries.map((entry) {
-                  final hasCounterparty =
-                      entry.partyName != null ||
-                      entry.counterAccountLabel != null;
-                  final counterpartyDisplay = entry.partyName != null
-                      ? entry.partyName!
-                      : (entry.counterAccountLabel != null
-                            ? 'Account: ${entry.counterAccountLabel!}'
-                            : '—');
+                  numeric: true,
+                ),
+              ],
+              // The projection calculates each running balance oldest first.
+              // Display the completed rows newest first without recalculating them.
+              rows: statement.entries.reversed.map((entry) {
+                final hasCounterparty =
+                    entry.partyName != null ||
+                    entry.counterAccountLabel != null;
+                final counterpartyDisplay = entry.partyName != null
+                    ? entry.partyName!
+                    : (entry.counterAccountLabel != null
+                          ? 'Account: ${entry.counterAccountLabel!}'
+                          : '—');
 
-                  return DataRow(
-                    cells: [
-                      DataCell(
-                        Text(
-                          entry.accountingDate,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
+                return DataRow(
+                  cells: [
+                    DataCell(
+                      Text(
+                        entry.accountingDate,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                      DataCell(
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+                    ),
+                    DataCell(
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry.entryMemo,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (entry.lineMemo != null &&
+                              entry.lineMemo!.isNotEmpty)
                             Text(
-                              entry.entryMemo,
+                              entry.lineMemo!,
                               style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 11,
+                                color: ErpColors.muted,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            if (entry.lineMemo != null &&
-                                entry.lineMemo!.isNotEmpty)
-                              Text(
-                                entry.lineMemo!,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: ErpColors.muted,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                          ],
+                        ],
+                      ),
+                    ),
+                    DataCell(
+                      Text(
+                        counterpartyDisplay,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: hasCounterparty
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                          color: hasCounterparty
+                              ? ErpColors.charcoal
+                              : ErpColors.muted,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    DataCell(
+                      Text(
+                        entry.isMoneyIn ? entry.debit.formatPkr() : '—',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: ErpColors.success,
                         ),
                       ),
-                      DataCell(
-                        Text(
-                          counterpartyDisplay,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: hasCounterparty
-                                ? FontWeight.w600
-                                : FontWeight.normal,
-                            color: hasCounterparty
-                                ? ErpColors.charcoal
-                                : ErpColors.muted,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                    ),
+                    DataCell(
+                      Text(
+                        entry.isMoneyOut ? entry.credit.formatPkr() : '—',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: ErpColors.charcoal,
                         ),
                       ),
-                      DataCell(
-                        Text(
-                          entry.isMoneyIn ? entry.debit.formatPkr() : '—',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: ErpColors.success,
-                          ),
+                    ),
+                    DataCell(
+                      Text(
+                        entry.runningBalance.formatPkr(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: entry.runningBalance.isNegative
+                              ? ErpColors.error
+                              : ErpColors.navy,
                         ),
                       ),
-                      DataCell(
-                        Text(
-                          entry.isMoneyOut ? entry.credit.formatPkr() : '—',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: ErpColors.charcoal,
-                          ),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          entry.runningBalance.formatPkr(),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: entry.runningBalance.isNegative
-                                ? ErpColors.error
-                                : ErpColors.navy,
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                }).toList(),
-              ),
+                    ),
+                  ],
+                );
+              }).toList(),
             ),
           ),
         ),

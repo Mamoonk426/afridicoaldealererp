@@ -12,7 +12,7 @@ import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
 import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart';
 import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_providers.dart';
 import 'package:afridicoaldealererp/features/opening_balances/providers/opening_balance_providers.dart';
-import 'package:afridicoaldealererp/features/opening_balances/ui/go_live_wizard_dialog.dart';
+import 'package:afridicoaldealererp/features/opening_balances/ui/go_live_wizard_screen.dart';
 import 'package:afridicoaldealererp/features/parties/providers/party_providers.dart';
 import 'package:afridicoaldealererp/features/settings/providers/settings_providers.dart';
 import 'package:afridicoaldealererp/features/settings/ui/settings_screen.dart';
@@ -135,7 +135,7 @@ void main() {
     await tester.tap(find.text('Setup Opening Balances'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(GoLiveWizardDialog), findsOneWidget);
+    expect(find.byType(GoLiveWizardScreen), findsOneWidget);
     expect(find.text('Go-Live Opening-Balance Wizard'), findsOneWidget);
     expect(
       find.text('Step 1: Set Go-Live Accounting Cutoff Date'),
@@ -144,7 +144,7 @@ void main() {
   });
 
   testWidgets(
-    'GoLiveWizardDialog steps through dates, accounts, parties, and establishes balances',
+    'GoLiveWizardScreen steps through dates, accounts, parties, and establishes balances',
     (tester) async {
       final fakeService = FakeOpeningBalanceService(AppDatabase());
 
@@ -206,7 +206,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Wizard should close and service should receive setup
-      expect(find.byType(GoLiveWizardDialog), findsNothing);
+      expect(find.byType(GoLiveWizardScreen), findsNothing);
       expect(fakeService.lastSetup, isNotNull);
       expect(
         fakeService.lastSetup!.totalAccountFunds,

@@ -6,7 +6,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/sync/models/sync_conflict.dart';
 import '../../../../core/sync/providers/sync_providers.dart';
 import '../../../../core/sync/services/cloud_pull_service.dart';
-import '../../settings/providers/settings_providers.dart';
+import '../../authentication/providers/auth_state_provider.dart';
 import '../models/sync_summary_stats.dart';
 
 /// Stream of all recorded sync conflicts ordered by most recent (CT-081 / CT-082).
@@ -144,8 +144,10 @@ class ManualSyncController extends Notifier<AsyncValue<SyncExecutionResult?>> {
       );
 
       // 3. Process cloud pull and replay
-      final dealerProfile = ref.read(dealerProfileProvider).valueOrNull;
-      final dealerId = dealerProfile?.id ?? 'default_dealer';
+      final dealerId = ref.read(appAuthStateProvider).user?.id;
+      if (dealerId == null) {
+        throw StateError('Sign in before synchronizing data.');
+      }
       final pullResult = await pullService.pullAndReplay(dealerId: dealerId);
 
       final executionResult = SyncExecutionResult(

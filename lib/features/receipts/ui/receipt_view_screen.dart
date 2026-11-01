@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/rate_per_mt.dart';
 import '../../deals/providers/deal_providers.dart';
@@ -74,7 +75,7 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
       final authorized = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Row(
+          title: const ErpResponsiveRow(
             children: [
               Icon(LucideIcons.shieldAlert, color: ErpColors.amber, size: 22),
               SizedBox(width: 8),
@@ -129,7 +130,7 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
-          'Pure read-only operation: 0 financial ledger entries affected.',
+          'Preview of the saved deal. Printing does not change your records.',
         ),
         duration: Duration(seconds: 2),
       ),
@@ -145,6 +146,7 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
         truck: truck,
         driver: driver,
         isInternalAuthorized: _isAuthorized,
+        pageFormat: format,
       ),
       name: '${aggregate.deal.dealNumber}_${_currentVariant.name}.pdf',
     );
@@ -161,7 +163,7 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
-          'Pure read-only operation: 0 financial ledger entries affected.',
+          'Preview of the saved deal. Printing does not change your records.',
         ),
         duration: Duration(seconds: 2),
       ),
@@ -235,7 +237,7 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
                 orElse: () => null,
               );
 
-              return Row(
+              return ErpResponsiveRow(
                 children: [
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
@@ -379,7 +381,7 @@ class _FormatSwitcherBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: ErpColors.border),
       ),
-      child: Row(
+      child: ErpResponsiveRow(
         mainAxisSize: MainAxisSize.min,
         children: ReceiptVariant.values.map((variant) {
           final isSelected = selectedVariant == variant;
@@ -475,7 +477,7 @@ class _ReceiptDocumentCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: ErpColors.amber),
               ),
-              child: const Row(
+              child: const ErpResponsiveRow(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
@@ -503,11 +505,18 @@ class _ReceiptDocumentCard extends StatelessWidget {
           ],
 
           // Document Header
-          Row(
+          ErpResponsiveRow(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // Business Identity
+              Image.asset(
+                'assets/icons/Sunset Coal Loading Site.png',
+                width: 64,
+                height: 64,
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -613,7 +622,7 @@ class _ReceiptDocumentCard extends StatelessWidget {
             ),
           ] else ...[
             // Combined View Parties
-            Row(
+            ErpResponsiveRow(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
@@ -659,7 +668,7 @@ class _ReceiptDocumentCard extends StatelessWidget {
 
           // Signatures and Legal Disclaimer
           const Divider(height: 24),
-          Row(
+          ErpResponsiveRow(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _SignatureBox(label: 'Authorized Dealer Signature'),
@@ -676,7 +685,7 @@ class _ReceiptDocumentCard extends StatelessWidget {
           Center(
             child: Text(
               'Document rendered from immutable deal ${deal.dealNumber}. '
-              'Pure read execution with zero financial ledger side effects.',
+              'Print or export the saved document.',
               style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
             ),
           ),

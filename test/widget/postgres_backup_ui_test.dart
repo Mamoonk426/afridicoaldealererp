@@ -194,10 +194,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify Card 3 header and policy
-        expect(
-          find.text('Independent Remote Snapshot (CT-086)'),
-          findsOneWidget,
-        );
+        expect(find.text('Independent Remote Snapshot'), findsOneWidget);
         expect(find.text('SY-09: Live DB is not a backup'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('create_postgres_snapshot_button')),

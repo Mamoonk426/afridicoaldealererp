@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/types/business_date.dart';
@@ -20,19 +21,20 @@ import '../providers/opening_balance_providers.dart';
 /// - Sets the official `go_live_date` cut-off.
 /// - Posts balanced opening journals (Total Assets = Liabilities + Opening Equity).
 /// - Prohibits routine pre-cutoff transactions.
-class GoLiveWizardDialog extends ConsumerStatefulWidget {
-  const GoLiveWizardDialog({super.key});
+class GoLiveWizardScreen extends ConsumerStatefulWidget {
+  const GoLiveWizardScreen({super.key});
 
-  static Future<bool?> show(BuildContext context) {
-    return showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const GoLiveWizardDialog(),
+  static Future<bool?> open(BuildContext context) {
+    return ErpWorkflowScreen.open<bool>(
+      context,
+      routeName: '/settings/opening-balances',
+
+      builder: (_) => const GoLiveWizardScreen(),
     );
   }
 
   @override
-  ConsumerState<GoLiveWizardDialog> createState() => _GoLiveWizardDialogState();
+  ConsumerState<GoLiveWizardScreen> createState() => _GoLiveWizardScreenState();
 }
 
 class _InventoryLotForm {
@@ -55,7 +57,7 @@ class _InventoryLotForm {
   PkrAmount get costBasis => PkrAmount.fromRupees(weight.inMt * rate.inRupees);
 }
 
-class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
+class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
   int _currentStep = 0;
   BusinessDate _goLiveDate = BusinessDate.today();
 
@@ -267,131 +269,118 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
     final accountsAsync = ref.watch(ownedAccountsStreamProvider);
     final partiesAsync = ref.watch(partiesStreamProvider);
 
-    return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(ErpRadii.card),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 820, maxHeight: 860),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: ErpColors.navy.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      LucideIcons.flag,
-                      color: ErpColors.navy,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Go-Live Opening-Balance Wizard',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: ErpColors.charcoal,
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'One-time migration setup: establish cutoff date, starting balances, and virtual inventory (CT-054).',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: ErpColors.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(LucideIcons.x, size: 20),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // Step indicator tabs
-              _buildStepIndicator(),
-              const SizedBox(height: 16),
-
-              if (_errorMessage != null) ...[
+    return ErpWorkflowScreen(
+      title: 'Opening balances',
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header
+            Row(
+              children: [
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: ErpColors.error.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(ErpRadii.control),
-                    border: Border.all(
-                      color: ErpColors.error.withValues(alpha: 0.3),
-                    ),
+                    color: ErpColors.navy.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
                   ),
-                  child: Row(
+                  child: const Icon(
+                    LucideIcons.flag,
+                    color: ErpColors.navy,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        LucideIcons.alertCircle,
-                        color: ErpColors.error,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _errorMessage!,
-                          style: const TextStyle(
-                            color: ErpColors.error,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
+                      Text(
+                        'Go-Live Opening-Balance Wizard',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: ErpColors.charcoal,
                         ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'One-time migration setup: establish cutoff date, starting balances, and virtual inventory.',
+                        style: TextStyle(fontSize: 12, color: ErpColors.muted),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
               ],
+            ),
+            const SizedBox(height: 16),
 
-              // Step Content
-              Expanded(
-                child: accountsAsync.when(
-                  data: (accounts) => partiesAsync.when(
-                    data: (parties) => _buildCurrentStep(accounts, parties),
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
-                    error: (e, _) => Text('Error loading parties: $e'),
+            // Step indicator tabs
+            _buildStepIndicator(),
+            const SizedBox(height: 16),
+
+            if (_errorMessage != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: ErpColors.error.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(ErpRadii.control),
+                  border: Border.all(
+                    color: ErpColors.error.withValues(alpha: 0.3),
                   ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      LucideIcons.alertCircle,
+                      color: ErpColors.error,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _errorMessage!,
+                        style: const TextStyle(
+                          color: ErpColors.error,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            // Step Content
+            Expanded(
+              child: accountsAsync.when(
+                data: (accounts) => partiesAsync.when(
+                  data: (parties) => _buildCurrentStep(accounts, parties),
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => Text('Error loading accounts: $e'),
+                  error: (e, _) => Text('Error loading parties: $e'),
                 ),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => Text('Error loading accounts: $e'),
               ),
+            ),
 
-              const SizedBox(height: 16),
-              const Divider(),
-              const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            const Divider(),
+            const SizedBox(height: 12),
 
-              // Navigation Buttons Footer
-              accountsAsync.maybeWhen(
-                data: (accounts) => partiesAsync.maybeWhen(
-                  data: (parties) => _buildFooterActions(accounts, parties),
-                  orElse: () => const SizedBox.shrink(),
-                ),
+            // Navigation Buttons Footer
+            accountsAsync.maybeWhen(
+              data: (accounts) => partiesAsync.maybeWhen(
+                data: (parties) => _buildFooterActions(accounts, parties),
                 orElse: () => const SizedBox.shrink(),
               ),
-            ],
-          ),
+              orElse: () => const SizedBox.shrink(),
+            ),
+          ],
         ),
       ),
     );
@@ -1140,7 +1129,7 @@ class _GoLiveWizardDialogState extends ConsumerState<GoLiveWizardDialog> {
                 Expanded(
                   child: Text(
                     'Once established, go-live opening balances cannot be overwritten directly. '
-                    'Any subsequent adjustments require Opening-Balance Adjustment Vouchers (CT-055).',
+                    'Any subsequent adjustments require Opening-Balance Adjustment Vouchers.',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,

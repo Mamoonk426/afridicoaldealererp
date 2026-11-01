@@ -5,6 +5,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../app/shell/erp_workspace_route.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/projections_models.dart';
 import '../../../core/types/business_date.dart';
 import '../../deals/ui/deal_detail_screen.dart';
@@ -25,19 +27,12 @@ import '../providers/pending_sale_report_providers.dart';
 class PendingSalesReportScreen extends ConsumerStatefulWidget {
   const PendingSalesReportScreen({super.key});
 
-  /// Shows the pending-sale report modally in a constrained dialog.
+  /// Shows the pending-sale report as a workspace page.
   static Future<void> show(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 1150,
-            maxHeight: 840,
-            minWidth: 700,
-          ),
-          child: const PendingSalesReportScreen(),
-        ),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ErpWorkspaceRoute(child: const PendingSalesReportScreen()),
       ),
     );
   }
@@ -150,7 +145,7 @@ class _PendingSalesReportScreenState
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Exported ${items.length} pending sale records to CSV (copied to clipboard). Pure read with zero financial side effects.',
+          'Exported ${items.length} pending sale records to CSV (copied to clipboard). ',
         ),
         backgroundColor: ErpColors.navy,
         behavior: SnackBarBehavior.floating,
@@ -192,14 +187,14 @@ class _PendingSalesReportScreenState
     final reportAsync = ref.watch(pendingSaleReportStreamProvider(filter));
 
     return Scaffold(
-      backgroundColor: ErpColors.surface,
+      backgroundColor: ErpColors.canvas,
       appBar: AppBar(
-        title: const Text('Coal Pending-Sale Report (CT-070)'),
+        title: const Text('Coal Pending-Sale Report'),
         backgroundColor: ErpColors.surface,
         elevation: 0,
         actions: [
           reportAsync.maybeWhen(
-            data: (data) => Row(
+            data: (data) => ErpResponsiveRow(
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
@@ -238,13 +233,13 @@ class _PendingSalesReportScreenState
                   color: ErpColors.navy.withValues(alpha: 0.15),
                 ),
               ),
-              child: const Row(
+              child: const ErpResponsiveRow(
                 children: [
                   Icon(LucideIcons.info, size: 16, color: ErpColors.navy),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'DT-02 & CT-070 Invariants: Pending-Sale Report is scoped strictly by purchase_date. '
+                      'Pending purchases are filtered by purchase date. '
                       'Represents unsold virtual inventory awaiting sale finalization. '
                       'Strictly NO customer, sale rate, revenue, or profit invention. '
                       'Total inventory valuation reflects purchase cost plus capitalized direct landed costs.',
@@ -543,7 +538,7 @@ class _PendingSalesReportScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        ErpResponsiveRow(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
@@ -561,15 +556,54 @@ class _PendingSalesReportScreenState
           ],
         ),
         const SizedBox(height: 12),
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: items.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            return _PendingSaleReportCard(item: items[index]);
-          },
-        ),
+        MediaQuery.sizeOf(context).width >= 900
+            ? ErpDataGrid(
+                columns: [
+                  'Purchase date',
+                  'Deal ID',
+                  'Supplier',
+                  'Truck',
+                  'Purchased weight',
+                  'Purchase amount',
+                  'Supplier settlement',
+                  'Actions',
+                ],
+                numericColumns: {4, 5},
+                rows: [
+                  for (final item in items)
+                    [
+                      Text(item.purchaseDate.formatIso()),
+                      Text(item.dealNumber),
+                      Text(item.supplierName),
+                      Text(item.truckPlate ?? '—'),
+                      Text(item.loadingWeight.format()),
+                      Text(item.purchaseCost.formatPkr()),
+                      Text(
+                        'Supplier ${item.supplierPaymentStatus.name[0].toUpperCase()}${item.supplierPaymentStatus.name.substring(1)}',
+                      ),
+                      ElevatedButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ErpWorkspaceRoute(
+                              child: FinalizeSaleScreen(dealId: item.dealId),
+                            ),
+                          ),
+                        ),
+                        child: const Text('Complete Sale'),
+                      ),
+                    ],
+                ],
+              )
+            : ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: items.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  return _PendingSaleReportCard(item: items[index]);
+                },
+              ),
       ],
     );
   }
@@ -603,7 +637,7 @@ class _KpiSummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             children: [
               Icon(icon, size: 16, color: ErpColors.navy),
               const Spacer(),
@@ -688,7 +722,7 @@ class _PendingSaleReportCard extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                Row(
+                ErpResponsiveRow(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     InkWell(
@@ -696,12 +730,13 @@ class _PendingSaleReportCard extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) =>
-                                DealDetailScreen(dealId: item.dealId),
+                            builder: (_) => ErpWorkspaceRoute(
+                              child: DealDetailScreen(dealId: item.dealId),
+                            ),
                           ),
                         );
                       },
-                      child: Row(
+                      child: ErpResponsiveRow(
                         children: [
                           Text(
                             item.dealNumber,
@@ -829,8 +864,9 @@ class _PendingSaleReportCard extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) =>
-                                FinalizeSaleScreen(dealId: item.dealId),
+                            builder: (_) => ErpWorkspaceRoute(
+                              child: FinalizeSaleScreen(dealId: item.dealId),
+                            ),
                           ),
                         );
                       },
@@ -842,7 +878,7 @@ class _PendingSaleReportCard extends StatelessWidget {
             const Divider(height: 18),
 
             // Parties and Logistics
-            Row(
+            ErpResponsiveRow(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
@@ -850,7 +886,7 @@ class _PendingSaleReportCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      ErpResponsiveRow(
                         children: [
                           const Icon(
                             LucideIcons.factory,

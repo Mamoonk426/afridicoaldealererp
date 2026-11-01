@@ -1,322 +1,330 @@
+import '../../../app/shell/erp_workspace_route.dart';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../app/shell/navigation_provider.dart';
+import '../../../core/accounting/projections_providers.dart';
+import '../../../core/widgets/erp_components.dart';
+import '../../reports/providers/purchase_report_providers.dart';
+import '../../reports/providers/sales_report_providers.dart';
+import '../../reports/providers/party_ledger_report_providers.dart';
+import '../../reports/providers/bank_cash_report_providers.dart';
+import '../../reports/providers/dispatch_report_providers.dart';
+import '../../purchases/ui/purchase_draft_screen.dart';
+import '../../payments/ui/receive_payment_screen.dart';
+import '../../payments/ui/make_payment_screen.dart';
+import '../../expenses/ui/add_general_expense_screen.dart';
+import '../../deals/ui/deal_detail_screen.dart';
+import 'dashboard_trading_charts.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
-
   @override
-  Widget build(BuildContext context) {
-    final isCompact = MediaQuery.sizeOf(context).width < 768;
-
+  Widget build(BuildContext context, WidgetRef ref) {
+    final purchases = ref
+        .watch(purchaseReportStreamProvider(const PurchaseReportFilter()))
+        .valueOrNull;
+    final sales = ref
+        .watch(salesReportStreamProvider(const SalesReportFilter()))
+        .valueOrNull;
+    final parties = ref
+        .watch(allPartiesSummaryStreamProvider(const PartyLedgerReportFilter()))
+        .valueOrNull;
+    final funds = ref
+        .watch(
+          dealershipLiquidFundsStreamProvider(const BankCashReportFilter()),
+        )
+        .valueOrNull;
+    final pnl = ref
+        .watch(businessProfitAndLossStreamProvider(const PeriodDateFilter()))
+        .valueOrNull;
+    final dispatch = ref
+        .watch(dispatchReportStreamProvider(const DispatchReportFilter()))
+        .valueOrNull;
+    final inventory = ref.watch(virtualInventoryProvider).valueOrNull;
+    final pendingCount = purchases?.items
+        .where((item) => item.isPendingSale)
+        .length;
+    void newDeal() => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ErpWorkspaceRoute(child: const PurchaseDraftScreen()),
+      ),
+    );
+    Widget tile(
+      String label,
+      String? value,
+      IconData icon, {
+      Color color = ErpColors.charcoal,
+    }) => Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      color: ErpColors.muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.07),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, color: color, size: 20),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Text(
+              value ?? '—',
+              style: TextStyle(
+                color: color,
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(ErpSpacing.page),
+      padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (isCompact) ...[
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Operational Dashboard',
-                  style: Theme.of(context).textTheme.headlineLarge,
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Real-time inventory, working capital, and active trade positions.',
-                  style: TextStyle(color: ErpColors.muted, fontSize: 14),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ErpColors.amberSurface,
-                    borderRadius: BorderRadius.circular(ErpRadii.control),
-                    border: Border.all(
-                      color: ErpColors.amber.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.calendar,
-                        size: 14,
-                        color: ErpColors.amberDark,
-                      ),
-                      SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          'PKR Baseline • Metric Ton (MT)',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: ErpColors.amberDark,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ] else ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Operational Dashboard',
-                        style: Theme.of(context).textTheme.headlineLarge,
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Real-time inventory, working capital, and active trade positions.',
-                        style: TextStyle(color: ErpColors.muted, fontSize: 14),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ErpColors.amberSurface,
-                    borderRadius: BorderRadius.circular(ErpRadii.control),
-                    border: Border.all(
-                      color: ErpColors.amber.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.calendar,
-                        size: 14,
-                        color: ErpColors.amberDark,
-                      ),
-                      SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          'PKR Baseline • Metric Ton (MT)',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: ErpColors.amberDark,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
+          ErpPageHeader(
+            title: 'Dashboard',
+            subtitle: 'Overview of your coal trading business',
+            breadcrumb: 'Dashboard / Overview',
+            actions: [
+              const Chip(
+                avatar: Icon(LucideIcons.calendar, size: 16),
+                label: Text('All time'),
+              ),
+              ElevatedButton.icon(
+                onPressed: newDeal,
+                icon: const Icon(LucideIcons.plus, size: 18),
+                label: const Text('New Deal'),
+              ),
+            ],
+          ),
           const SizedBox(height: 24),
-          // 4 Core KPI Summary Cards
           LayoutBuilder(
             builder: (context, constraints) {
-              final isWide = constraints.maxWidth >= 900;
-              final isCompact = constraints.maxWidth < 600;
-              return GridView.count(
-                crossAxisCount: isWide ? 4 : (isCompact ? 1 : 2),
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                childAspectRatio: isWide ? 1.7 : (isCompact ? 2.5 : 1.3),
-                children: const [
-                  _KpiCard(
-                    title: 'Virtual Inventory',
-                    value: '0.000 MT',
-                    subtitle: 'Unsold committed coal',
-                    icon: LucideIcons.package,
-                    accentColor: ErpColors.info,
+              final count = constraints.maxWidth >= 900
+                  ? 3
+                  : constraints.maxWidth >= 540
+                  ? 2
+                  : 1;
+              final width = (constraints.maxWidth - (count - 1) * 16) / count;
+              return Wrap(
+                spacing: 16,
+                runSpacing: 16,
+                children: [
+                  for (final item in [
+                    tile(
+                      'TOTAL SALES',
+                      sales?.summary.totalRevenue.formatPkr(),
+                      LucideIcons.receipt,
+                    ),
+                    tile(
+                      'TOTAL PURCHASES',
+                      purchases?.summary.totalPurchaseCost.formatPkr(),
+                      LucideIcons.shoppingCart,
+                    ),
+                    tile(
+                      'TRADING PROFIT',
+                      pnl?.grossProfit.formatPkr(),
+                      LucideIcons.trendingUp,
+                      color: pnl?.grossProfit.isNegative == true
+                          ? ErpColors.error
+                          : ErpColors.success,
+                    ),
+                    tile(
+                      'TOTAL RECEIVABLES',
+                      parties?.summary.totalReceivables.formatPkr(),
+                      LucideIcons.arrowDownLeft,
+                      color: ErpColors.success,
+                    ),
+                    tile(
+                      'TOTAL PAYABLES',
+                      parties?.summary.totalPayables.formatPkr(),
+                      LucideIcons.arrowUpRight,
+                      color: ErpColors.error,
+                    ),
+                    tile(
+                      'BANK & CASH BALANCE',
+                      funds?.summary.totalLiquidFunds.formatPkr(),
+                      LucideIcons.wallet,
+                    ),
+                  ])
+                    SizedBox(width: width, child: item),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 20),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final count = constraints.maxWidth >= 760 ? 3 : 1;
+              final width = (constraints.maxWidth - (count - 1) * 16) / count;
+              return Wrap(
+                spacing: 16,
+                runSpacing: 16,
+                children: [
+                  SizedBox(
+                    width: width,
+                    child: tile(
+                      'Virtual Inventory',
+                      inventory?.totalWeight.format(),
+                      LucideIcons.package,
+                    ),
                   ),
-                  _KpiCard(
-                    title: 'Party Receivables',
-                    value: 'Rs 0.00',
-                    subtitle: 'From finalized sales',
-                    icon: LucideIcons.trendingUp,
-                    accentColor: ErpColors.success,
+                  SizedBox(
+                    width: width,
+                    child: tile(
+                      'Pending Sales',
+                      pendingCount?.toString(),
+                      LucideIcons.clock,
+                      color: ErpColors.amberDark,
+                    ),
                   ),
-                  _KpiCard(
-                    title: 'Party Payables',
-                    value: 'Rs 0.00',
-                    subtitle: 'To coal suppliers',
-                    icon: LucideIcons.trendingDown,
-                    accentColor: ErpColors.error,
-                  ),
-                  _KpiCard(
-                    title: 'Owned Funds',
-                    value: 'Rs 0.00',
-                    subtitle: 'Total Bank & Cash',
-                    icon: LucideIcons.wallet,
-                    accentColor: ErpColors.amber,
+                  SizedBox(
+                    width: width,
+                    child: tile(
+                      'Completed Deliveries',
+                      dispatch?.summary.deliveredCount.toString(),
+                      LucideIcons.truck,
+                      color: ErpColors.success,
+                    ),
                   ),
                 ],
               );
             },
           ),
-          const SizedBox(height: 28),
-          // Quick actions and recent activity
+          const SizedBox(height: 24),
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.all(20),
+              child: ErpResponsiveRow(
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: ErpColors.surfaceLow,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          LucideIcons.activity,
-                          color: ErpColors.amber,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Text(
-                          'Recent Trade Position',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: ErpColors.charcoal,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
+                  const Text(
+                    'Quick Actions',
+                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 20),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 40),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: ErpColors.canvas,
-                      borderRadius: BorderRadius.circular(ErpRadii.control),
-                      border: Border.all(color: ErpColors.border),
-                    ),
-                    child: Column(
-                      children: [
-                        const Icon(
-                          LucideIcons.folderOpen,
-                          size: 40,
-                          color: ErpColors.muted,
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'No coal transactions recorded yet',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: ErpColors.charcoal,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Create a new coal deal to record your first purchase position.',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: ErpColors.muted,
-                          ),
-                        ),
-                      ],
-                    ),
+                  const Spacer(),
+                  ElevatedButton.icon(
+                    onPressed: newDeal,
+                    icon: const Icon(LucideIcons.plus, size: 16),
+                    label: const Text('New Deal'),
+                  ),
+                  const SizedBox(width: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => ReceivePaymentScreen.open(context),
+                    icon: const Icon(LucideIcons.arrowDownLeft, size: 16),
+                    label: const Text('Receive Payment'),
+                  ),
+                  const SizedBox(width: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => MakePaymentScreen.open(context),
+                    icon: const Icon(LucideIcons.arrowUpRight, size: 16),
+                    label: const Text('Make Payment'),
+                  ),
+                  const SizedBox(width: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => AddGeneralExpenseScreen.open(context),
+                    icon: const Icon(LucideIcons.receipt, size: 16),
+                    label: const Text('Add Expense'),
                   ),
                 ],
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _KpiCard extends StatelessWidget {
-  const _KpiCard({
-    required this.title,
-    required this.value,
-    required this.subtitle,
-    required this.icon,
-    required this.accentColor,
-  });
-
-  final String title;
-  final String value;
-  final String subtitle;
-  final IconData icon;
-  final Color accentColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: ErpColors.muted,
+          const SizedBox(height: 24),
+          DashboardTradingCharts(
+            purchases: purchases?.items,
+            sales: sales?.items,
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Recent Coal Deals',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 12),
+          if (purchases == null)
+            const ErpInfoBanner('Purchase records are loading or unavailable.')
+          else if (purchases.items.isEmpty)
+            const ErpInfoBanner(
+              'No recorded coal purchases yet. Create a new deal to get started.',
+            )
+          else
+            ErpDataGrid(
+              columns: const [
+                'Deal ID',
+                'Supplier',
+                'Customer',
+                'Truck',
+                'Quantity (MT)',
+                'Purchase Amount',
+                'Sale Status',
+                'Actions',
+              ],
+              numericColumns: const {4, 5},
+              rows: [
+                for (final item in purchases.items.take(5))
+                  [
+                    Text(
+                      item.dealNumber,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Icon(icon, size: 16, color: accentColor),
-                ),
+                    Text(item.supplierName),
+                    Text(item.customerName ?? 'Not assigned'),
+                    Text(item.truckPlate ?? '—'),
+                    Text(item.loadingWeight.format()),
+                    Text(item.purchaseCost.formatPkr()),
+                    Text(item.isPendingSale ? 'Sale Pending' : 'Completed'),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ErpWorkspaceRoute(
+                            child: DealDetailScreen(dealId: item.dealId),
+                          ),
+                        ),
+                      ),
+                      child: const Text('View Deal'),
+                    ),
+                  ],
               ],
             ),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: ErpColors.charcoal,
-              ),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => ref
+                  .read(navigationProvider.notifier)
+                  .select(AppNavDestination.coalDeals),
+              label: const Text('View All Deals'),
+              icon: const Icon(LucideIcons.arrowRight, size: 16),
             ),
-            Text(
-              subtitle,
-              style: const TextStyle(fontSize: 12, color: ErpColors.muted),
-            ),
-          ],
-        ),
+          ),
+          const ErpInfoBanner(
+            'Amounts reflect recorded transactions. Purchase, sale, payment, and delivery statuses are tracked separately.',
+          ),
+        ],
       ),
     );
   }

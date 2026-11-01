@@ -61,7 +61,9 @@ class PurchaseReportService {
     final driverMap = {for (final d in drivers) d.id: d};
 
     // 5. Fetch sales (for completed deals customer reference)
-    final sales = await db.select(db.sales).get();
+    final sales = await (db.select(
+      db.sales,
+    )..where((sale) => sale.status.equals('finalized'))).get();
     final saleMap = {for (final s in sales) s.dealId: s};
 
     // 6. Fetch direct expenses / landed costs attributed to deals (CT-051 / CT-065)

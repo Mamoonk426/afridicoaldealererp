@@ -126,11 +126,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // Title & Guidance
-        expect(find.text('Expense Report (CT-074)'), findsOneWidget);
+        expect(find.text('Expense Report'), findsOneWidget);
         expect(
-          find.textContaining(
-            'Direct expenses attached to coal deals are capitalized into inventory',
-          ),
+          find.textContaining('Direct costs remain in inventory until sale'),
           findsOneWidget,
         );
         expect(
@@ -171,7 +169,7 @@ void main() {
       await tester.tap(find.text('General Overhead'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Expense Report (CT-074)'), findsOneWidget);
+      expect(find.text('Expense Report'), findsOneWidget);
     });
 
     testWidgets('export CSV button shows snackbar confirmation', (

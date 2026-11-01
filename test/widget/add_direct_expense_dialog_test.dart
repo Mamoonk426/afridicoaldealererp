@@ -14,7 +14,7 @@ import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
 import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart';
 import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_providers.dart';
 import 'package:afridicoaldealererp/features/expenses/providers/expense_providers.dart';
-import 'package:afridicoaldealererp/features/expenses/ui/add_direct_expense_dialog.dart';
+import 'package:afridicoaldealererp/features/expenses/ui/add_direct_expense_screen.dart';
 
 class FakeExpenseService extends ExpenseService {
   FakeExpenseService(AppDatabase database) : super(db: database);
@@ -106,7 +106,7 @@ void main() {
       child: MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(
-          body: AddDirectExpenseDialog(
+          body: AddDirectExpenseScreen(
             dealId: dealId,
             dealNumber: 'D-DSK-000051',
             preselectedAccountId: preselectedAccount,
@@ -116,7 +116,7 @@ void main() {
     );
   }
 
-  group('AddDirectExpenseDialog Widget Tests (CT-051)', () {
+  group('AddDirectExpenseScreen Widget Tests (CT-051)', () {
     testWidgets(
       'renders all fields, allows adding lines, and calculates dynamic total',
       (tester) async {

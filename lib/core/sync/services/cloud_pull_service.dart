@@ -1,15 +1,22 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../accounting/projections_providers.dart';
 import '../../database/app_database.dart';
+import '../../identity/deal_number.dart';
+import '../../identity/uuid_service.dart';
 import '../../supabase_client/providers/supabase_providers.dart';
 import '../models/cloud_sync_event.dart';
+import '../models/payload_hash.dart';
 import '../providers/sync_providers.dart';
 import 'cloud_pull_client.dart';
+import 'cloud_master_data_pull.dart';
 import 'dependency_ordering_service.dart';
 import 'network_connectivity_service.dart';
+import 'remote_financial_references.dart';
 import 'sync_conflict_policy.dart';
 
 /// Result summary of a cloud pull and projection replay execution (CT-080 / CT-081).
@@ -69,6 +76,8 @@ class CloudPullService {
     required this.db,
     required this.pullClient,
     required this.projectionsService,
+    this._masterDataPull,
+    this._masterDataPublisher,
     DependencyOrderingService? dependencyService,
     SyncConflictPolicy? conflictPolicy,
     NetworkConnectivityService? connectivityService,
@@ -81,15 +90,34 @@ class CloudPullService {
   final AppDatabase db;
   final CloudPullClient pullClient;
   final ProjectionsService projectionsService;
+  final CloudMasterDataPull? _masterDataPull;
+  final SupabaseRemoteFinancialReferences? _masterDataPublisher;
   final DependencyOrderingService _dependencyService;
   final SyncConflictPolicy _conflictPolicy;
   final NetworkConnectivityService _connectivity;
+  Future<CloudPullResult>? _activePull;
 
   /// Pulls all events after the current local watermark cursor and replays them into local SQLite.
   Future<CloudPullResult> pullAndReplay({
     required String dealerId,
     int limit = 100,
     int maxPages = 50,
+  }) {
+    final active = _activePull;
+    if (active != null) return active;
+    final pull = _pullAndReplay(
+      dealerId: dealerId,
+      limit: limit,
+      maxPages: maxPages,
+    );
+    _activePull = pull;
+    return pull.whenComplete(() => _activePull = null);
+  }
+
+  Future<CloudPullResult> _pullAndReplay({
+    required String dealerId,
+    required int limit,
+    required int maxPages,
   }) async {
     // 1. Connectivity check
     if (!_connectivity.isOnline) {
@@ -97,6 +125,15 @@ class CloudPullService {
     }
 
     try {
+      await _queueLegacyExpenseDetails(dealerId);
+      await _masterDataPublisher?.publishAllMasters();
+      await _masterDataPull?.pull(dealerId: dealerId);
+      for (final queued in await db.select(db.syncDependencyQueue).get()) {
+        await _processResolvedDependencies(
+          queued.missingAggregateType,
+          queued.missingAggregateId,
+        );
+      }
       // 2. Fetch current pull watermark cursor
       final watermark = await getPullWatermark();
       String? latestCursor = watermark?.lastCursor;
@@ -153,6 +190,22 @@ class CloudPullService {
             latestCursor = event.cursor;
             // Advance watermark so sync does not stall, but do NOT apply the divergent financial mutation
             await _updatePullWatermark(opId, event.cursor);
+            continue;
+          }
+          if (conflictEval.status == FinancialConflictStatus.idempotentMatch) {
+            totalDuplicates++;
+            await db.transaction(() async {
+              await db
+                  .into(db.inboxDedup)
+                  .insert(
+                    InboxDedupCompanion.insert(
+                      operationId: opId,
+                      processedAt: DateTime.now(),
+                    ),
+                  );
+              await _updatePullWatermark(opId, event.cursor);
+            });
+            latestCursor = event.cursor;
             continue;
           }
 
@@ -226,9 +279,15 @@ class CloudPullService {
 
           // 3. Process any child events that were waiting for this parent aggregate
           await _processResolvedDependencies(
-            event.aggregateType,
+            event.aggregateType.toUpperCase(),
             event.aggregateId,
           );
+          if (event.eventType == 'deal.delivery_confirmed') {
+            final deliveryId = event.payload['deliveryId']?.toString();
+            if (deliveryId != null) {
+              await _processResolvedDependencies('DELIVERY', deliveryId);
+            }
+          }
 
           latestCursor = event.cursor;
           totalApplied++;
@@ -239,6 +298,7 @@ class CloudPullService {
         }
       }
 
+      final unresolved = await db.select(db.syncDependencyQueue).get();
       return CloudPullResult(
         eventsPulled: totalPulled,
         eventsApplied: totalApplied,
@@ -246,9 +306,88 @@ class CloudPullService {
         eventsConflictFlagged: totalConflicts,
         eventsRequeued: totalRequeued,
         lastCursor: latestCursor,
+        isSuccess: unresolved.isEmpty,
+        errorMessage: unresolved.isEmpty
+            ? null
+            : '${unresolved.length} cloud event(s) are waiting for missing records.',
       );
     } catch (e) {
       return CloudPullResult.failure(e.toString());
+    }
+  }
+
+  /// Old expense events carried only a total. Publish the actual local lines
+  /// once as a metadata event, with no journal or money movement.
+  Future<void> _queueLegacyExpenseDetails(String dealerId) async {
+    const uuid = UuidService();
+    for (final voucher in await db.select(db.expenseVouchers).get()) {
+      if (voucher.dealerId.toLowerCase() != dealerId) continue;
+      final original =
+          await (db.select(db.syncOutbox)
+                ..where((o) => o.operationId.equals(voucher.operationId)))
+              .getSingleOrNull();
+      if (original == null) continue; // This device did not author the voucher.
+      final originalPayload = jsonDecode(original.payloadJson);
+      if (originalPayload is Map && originalPayload['lines'] is List) continue;
+      final existing =
+          await (db.select(db.syncOutbox)..where(
+                (o) =>
+                    o.aggregateId.equals(voucher.id) &
+                    o.eventType.equals('EXPENSE_LINES_SNAPSHOT'),
+              ))
+              .getSingleOrNull();
+      if (existing != null) continue;
+      final lines = await (db.select(
+        db.expenseLines,
+      )..where((l) => l.expenseVoucherId.equals(voucher.id))).get();
+      if (lines.isEmpty ||
+          lines.fold<int>(0, (sum, line) => sum + line.amountPaisa) !=
+              voucher.totalAmountPaisa) {
+        throw StateError(
+          'Local expense details do not balance for ${voucher.id}.',
+        );
+      }
+      final payload = <String, dynamic>{
+        'voucher_id': voucher.id,
+        'source_operation_id': voucher.operationId,
+        'total_amount_paisa': voucher.totalAmountPaisa,
+        'lines': [
+          for (final line in lines)
+            {
+              'id': line.id,
+              'category': line.category,
+              'deal_id': line.dealId,
+              'amount_paisa': line.amountPaisa,
+              'notes': line.notes,
+            },
+        ],
+      };
+      final operationId = uuid.generateOperationId().value.toLowerCase();
+      await db.transaction(() async {
+        await db
+            .into(db.syncOutbox)
+            .insert(
+              SyncOutboxCompanion.insert(
+                id: uuid.generate(),
+                operationId: operationId,
+                aggregateType: 'expense_lines',
+                aggregateId: voucher.id,
+                eventType: 'EXPENSE_LINES_SNAPSHOT',
+                payloadJson: jsonEncode(payload),
+                payloadHash: Value(computePayloadHash(payload)),
+                dealerId: Value(dealerId),
+                createdAt: DateTime.now(),
+              ),
+            );
+        await db
+            .into(db.inboxDedup)
+            .insert(
+              InboxDedupCompanion.insert(
+                operationId: operationId,
+                processedAt: DateTime.now(),
+              ),
+            );
+      });
     }
   }
 
@@ -270,6 +409,32 @@ class CloudPullService {
   Future<void> _applyDomainPayload(CloudSyncEvent event) async {
     final payload = event.payload;
     if (payload.isEmpty) return;
+
+    if (event.eventType.startsWith('OPENING_BALANCE_')) {
+      final goLiveDate = payload['go_live_date']?.toString();
+      if (goLiveDate != null) {
+        const key = 'GO_LIVE_DATE';
+        final existing = await (db.select(
+          db.systemSettings,
+        )..where((s) => s.key.equals(key))).getSingleOrNull();
+        if (existing != null && existing.value != goLiveDate) {
+          throw StateError(
+            'Cloud go-live date conflicts with this installation.',
+          );
+        }
+        if (existing == null) {
+          await db
+              .into(db.systemSettings)
+              .insert(
+                SystemSettingsCompanion.insert(
+                  key: key,
+                  value: goLiveDate,
+                  updatedAt: event.createdAt,
+                ),
+              );
+        }
+      }
+    }
 
     final type = event.aggregateType.toUpperCase();
 
@@ -297,6 +462,9 @@ class CloudPullService {
                         ? 'party_receipt_received'
                         : 'party_payment_made'),
                 accountId: payload['account_id'].toString(),
+                destinationAccountId: Value(
+                  payload['destination_account_id']?.toString(),
+                ),
                 partyId: Value(payload['party_id']?.toString()),
                 dealId: Value(payload['deal_id']?.toString()),
                 amountPaisa: (payload['amount_paisa'] as num).toInt(),
@@ -310,15 +478,99 @@ class CloudPullService {
       }
     } else if (type == 'DEAL') {
       final dealId = payload['deal_id']?.toString() ?? event.aggregateId;
+      if (event.eventType == 'deal.delivery_confirmed') {
+        final id = payload['deliveryId']?.toString();
+        if (id == null || id.isEmpty) {
+          throw StateError('Delivery event is missing its recorded UUID.');
+        }
+        await db
+            .into(db.deliveries)
+            .insert(
+              DeliveriesCompanion.insert(
+                id: id,
+                dealId: dealId,
+                deliveredWeightKg: (payload['deliveredWeightKg'] as num)
+                    .toInt(),
+                shortageKg: Value((payload['shortageKg'] as num).toInt()),
+                deliveryDate: payload['deliveryDate'] as String,
+                status: payload['status'] as String,
+                receiverName: Value(payload['receiverName']?.toString()),
+                destinationLocation: Value(
+                  payload['destinationLocation']?.toString(),
+                ),
+                receivingSlipNumber: Value(
+                  payload['receivingSlipNumber']?.toString(),
+                ),
+                notes: Value(payload['notes']?.toString()),
+                confirmedAt: DateTime.parse(payload['confirmedAt'] as String),
+                createdAt: event.createdAt,
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+        return;
+      }
+      if (event.eventType == 'deal.weighment_recorded') {
+        final id = payload['weighmentId']?.toString();
+        if (id == null || id.isEmpty) {
+          throw StateError('Weighment event is missing its recorded UUID.');
+        }
+        await db
+            .into(db.weighments)
+            .insert(
+              WeighmentsCompanion.insert(
+                id: id,
+                dealId: dealId,
+                grossWeightKg: Value(
+                  (payload['grossWeightKg'] as num?)?.toInt(),
+                ),
+                tareWeightKg: Value((payload['tareWeightKg'] as num?)?.toInt()),
+                netWeightKg: (payload['netWeightKg'] as num).toInt(),
+                shortageKg: Value((payload['shortageKg'] as num).toInt()),
+                weighmentDate: payload['weighmentDate'] as String,
+                scaleName: Value(payload['scaleName']?.toString()),
+                slipNumber: Value(payload['slipNumber']?.toString()),
+                createdAt: DateTime.parse(payload['recordedAt'] as String),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+        return;
+      }
+      if (event.eventType == 'deal.shortage_approved') {
+        final deliveryId = payload['deliveryId'] as String;
+        final delivery = await (db.select(
+          db.deliveries,
+        )..where((d) => d.id.equals(deliveryId))).getSingle();
+        final reviewNotes = payload['notes']?.toString().trim();
+        final reviewDate = payload['reviewDate'] as String;
+        await (db.update(
+          db.deliveries,
+        )..where((d) => d.id.equals(deliveryId))).write(
+          DeliveriesCompanion(
+            status: const Value('shortage_approved'),
+            notes: reviewNotes == null || reviewNotes.isEmpty
+                ? const Value.absent()
+                : Value(
+                    '${delivery.notes ?? ""}\n[Shortage Review Approved $reviewDate]: $reviewNotes'
+                        .trim(),
+                  ),
+          ),
+        );
+        return;
+      }
+      if (event.eventType != 'PURCHASE_CONFIRMED' &&
+          event.eventType != 'SALE_FINALIZED' &&
+          event.eventType != 'OPENING_BALANCE_INVENTORY') {
+        return;
+      }
       final existingDeal = await (db.select(
         db.deals,
       )..where((tbl) => tbl.id.equals(dealId))).getSingleOrNull();
 
-      final dealNumber =
-          payload['deal_number']?.toString() ?? 'D-REMOTE-$dealId';
-      final parts = dealNumber.split('-');
-      final devicePrefix = parts.length >= 2 ? parts[1] : 'REM';
-      final localSeq = parts.length >= 3 ? int.tryParse(parts[2]) ?? 0 : 0;
+      final dealNumber = payload['deal_number']?.toString();
+      if (dealNumber == null || dealNumber.isEmpty) {
+        throw StateError('Deal event is missing its permanent number.');
+      }
+      final parsedNumber = DealNumber.parse(dealNumber);
 
       if (existingDeal == null) {
         await db
@@ -328,8 +580,8 @@ class CloudPullService {
                 id: dealId,
                 dealerId: payload['dealer_id']?.toString() ?? event.dealerId,
                 dealNumber: dealNumber,
-                devicePrefix: devicePrefix,
-                localSequence: localSeq,
+                devicePrefix: parsedNumber.devicePrefix,
+                localSequence: parsedNumber.sequence,
                 status: event.eventType == 'SALE_FINALIZED'
                     ? 'completed'
                     : 'pending_sale',
@@ -342,63 +594,117 @@ class CloudPullService {
             .write(const DealsCompanion(status: Value('completed')));
       }
 
+      if (event.eventType == 'OPENING_BALANCE_INVENTORY') {
+        final purchaseId = payload['purchase_id']?.toString();
+        final supplierId = payload['supplier_party_id']?.toString();
+        if (purchaseId == null || supplierId == null) {
+          throw StateError(
+            'Opening inventory event is missing its purchase record.',
+          );
+        }
+        await db
+            .into(db.purchases)
+            .insert(
+              PurchasesCompanion.insert(
+                id: purchaseId,
+                dealId: dealId,
+                supplierPartyId: supplierId,
+                purchaseDate: payload['go_live_date'] as String,
+                purchasedWeightKg: (payload['weight_kg'] as num).toInt(),
+                ratePaisaPerMt: (payload['rate_paisa_per_mt'] as num).toInt(),
+                totalAmountPaisa: (payload['cost_basis_paisa'] as num).toInt(),
+                mineName: Value(payload['mine_name']?.toString()),
+                status: 'posted',
+                createdAt: event.createdAt,
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+        await db
+            .into(db.virtualInventoryLots)
+            .insert(
+              VirtualInventoryLotsCompanion.insert(
+                id: payload['inventory_lot_id']?.toString() ?? dealId,
+                dealId: dealId,
+                weightKg: (payload['weight_kg'] as num).toInt(),
+                costBasisPaisa: (payload['cost_basis_paisa'] as num).toInt(),
+                createdAt: event.createdAt,
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+        return;
+      }
+
       if (event.eventType == 'PURCHASE_CONFIRMED' ||
           payload.containsKey('purchase_id')) {
-        final purchaseId = payload['purchase_id']?.toString() ?? 'pur_$dealId';
+        final purchaseId = payload['purchase_id']?.toString();
+        if (purchaseId == null || purchaseId.isEmpty) {
+          throw StateError('Purchase event is missing its recorded UUID.');
+        }
         final existingPurchase = await (db.select(
           db.purchases,
         )..where((tbl) => tbl.id.equals(purchaseId))).getSingleOrNull();
-        if (existingPurchase == null &&
-            payload.containsKey('supplier_party_id')) {
+        if (existingPurchase == null) {
           await db
               .into(db.purchases)
               .insert(
                 PurchasesCompanion.insert(
                   id: purchaseId,
                   dealId: dealId,
-                  supplierPartyId: payload['supplier_party_id'].toString(),
+                  supplierPartyId: payload['supplier_party_id'] as String,
                   truckId: Value(payload['truck_id']?.toString()),
                   driverId: Value(payload['driver_id']?.toString()),
                   purchaseDate:
                       payload['purchase_date']?.toString() ??
                       event.createdAt.toIso8601String().substring(0, 10),
-                  purchasedWeightKg:
-                      (payload['purchased_weight_kg'] as num?)?.toInt() ?? 0,
-                  ratePaisaPerMt:
-                      (payload['rate_paisa_per_mt'] as num?)?.toInt() ?? 0,
-                  totalAmountPaisa:
-                      (payload['total_amount_paisa'] as num?)?.toInt() ?? 0,
+                  purchasedWeightKg: (payload['purchased_weight_kg'] as num)
+                      .toInt(),
+                  ratePaisaPerMt: (payload['rate_paisa_per_mt'] as num).toInt(),
+                  totalAmountPaisa: (payload['total_amount_paisa'] as num)
+                      .toInt(),
                   mineName: Value(payload['mine_name']?.toString()),
                   status: 'posted',
                   createdAt: event.createdAt,
                 ),
               );
         }
+        await db
+            .into(db.virtualInventoryLots)
+            .insert(
+              VirtualInventoryLotsCompanion.insert(
+                id: payload['inventory_lot_id']?.toString() ?? purchaseId,
+                dealId: dealId,
+                weightKg: (payload['purchased_weight_kg'] as num).toInt(),
+                costBasisPaisa: (payload['total_amount_paisa'] as num).toInt(),
+                createdAt: event.createdAt,
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
       }
 
       if (event.eventType == 'SALE_FINALIZED' ||
           payload.containsKey('sale_id')) {
-        final saleId = payload['sale_id']?.toString() ?? 'sale_$dealId';
+        final saleId = payload['sale_id']?.toString();
+        if (saleId == null || saleId.isEmpty) {
+          throw StateError('Sale event is missing its recorded UUID.');
+        }
         final existingSale = await (db.select(
           db.sales,
         )..where((tbl) => tbl.id.equals(saleId))).getSingleOrNull();
-        if (existingSale == null && payload.containsKey('customer_party_id')) {
+        if (existingSale == null) {
           await db
               .into(db.sales)
               .insert(
                 SalesCompanion.insert(
                   id: saleId,
                   dealId: dealId,
-                  customerPartyId: payload['customer_party_id'].toString(),
+                  customerPartyId: payload['customer_party_id'] as String,
                   saleDate:
                       payload['sale_date']?.toString() ??
                       event.createdAt.toIso8601String().substring(0, 10),
-                  soldWeightKg:
-                      (payload['sold_weight_kg'] as num?)?.toInt() ?? 0,
-                  ratePaisaPerMt:
-                      (payload['rate_paisa_per_mt'] as num?)?.toInt() ?? 0,
-                  totalAmountPaisa:
-                      (payload['total_amount_paisa'] as num?)?.toInt() ?? 0,
+                  soldWeightKg: (payload['sold_weight_kg'] as num).toInt(),
+                  ratePaisaPerMt: (payload['rate_paisa_per_mt'] as num).toInt(),
+                  totalAmountPaisa: (payload['total_amount_paisa'] as num)
+                      .toInt(),
                   mineNo: Value(payload['mine_no']?.toString()),
                   status: 'finalized',
                   paymentStatus:
@@ -407,6 +713,94 @@ class CloudPullService {
                 ),
               );
         }
+        await (db.update(
+          db.virtualInventoryLots,
+        )..where((lot) => lot.dealId.equals(dealId))).write(
+          VirtualInventoryLotsCompanion(
+            isReleased: const Value(true),
+            releasedAt: Value(event.createdAt),
+            cogsAmountPaisa: Value(
+              (payload['cogs_amount_paisa'] as num).toInt(),
+            ),
+          ),
+        );
+      }
+    } else if (type == 'EXPENSE_VOUCHER') {
+      final voucherId = payload['voucher_id']?.toString();
+      if (voucherId == null || voucherId.isEmpty) {
+        throw StateError('Expense event is missing its recorded UUID.');
+      }
+      await db
+          .into(db.expenseVouchers)
+          .insert(
+            ExpenseVouchersCompanion.insert(
+              id: voucherId,
+              operationId: event.operationId.toLowerCase(),
+              dealerId: event.dealerId,
+              accountId: payload['account_id'] as String,
+              totalAmountPaisa: (payload['total_amount_paisa'] as num).toInt(),
+              expenseDate: payload['expense_date'] as String,
+              description: Value(payload['description']?.toString()),
+              createdAt: event.createdAt,
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+      final lines = payload['lines'];
+      if (lines is List) {
+        final parsed = lines.cast<Map>();
+        final sum = parsed.fold<int>(
+          0,
+          (total, line) => total + (line['amount_paisa'] as num).toInt(),
+        );
+        if (sum != (payload['total_amount_paisa'] as num).toInt()) {
+          throw StateError('Expense line total does not match its voucher.');
+        }
+        for (final line in parsed) {
+          await db
+              .into(db.expenseLines)
+              .insert(
+                ExpenseLinesCompanion.insert(
+                  id: line['id'] as String,
+                  expenseVoucherId: voucherId,
+                  category: line['category'] as String,
+                  dealId: Value(line['deal_id'] as String?),
+                  amountPaisa: (line['amount_paisa'] as num).toInt(),
+                  notes: Value(line['notes'] as String?),
+                ),
+                mode: InsertMode.insertOrIgnore,
+              );
+        }
+      }
+    } else if (event.eventType == 'EXPENSE_LINES_SNAPSHOT') {
+      final voucherId = payload['voucher_id'] as String;
+      final voucher = await (db.select(
+        db.expenseVouchers,
+      )..where((v) => v.id.equals(voucherId))).getSingleOrNull();
+      if (voucher == null) {
+        throw StateError('Expense detail arrived before its voucher.');
+      }
+      final lines = (payload['lines'] as List).cast<Map>();
+      if (lines.fold<int>(
+            0,
+            (sum, line) => sum + (line['amount_paisa'] as num).toInt(),
+          ) !=
+          voucher.totalAmountPaisa) {
+        throw StateError('Expense detail total does not match its voucher.');
+      }
+      for (final line in lines) {
+        await db
+            .into(db.expenseLines)
+            .insert(
+              ExpenseLinesCompanion.insert(
+                id: line['id'] as String,
+                expenseVoucherId: voucherId,
+                category: line['category'] as String,
+                dealId: Value(line['deal_id'] as String?),
+                amountPaisa: (line['amount_paisa'] as num).toInt(),
+                notes: Value(line['notes'] as String?),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
       }
     }
   }
@@ -426,6 +820,18 @@ class CloudPullService {
         final conflict = await _conflictPolicy.evaluateFinancialMutation(
           childEvent,
         );
+        if (conflict.status == FinancialConflictStatus.idempotentMatch) {
+          await db
+              .into(db.inboxDedup)
+              .insert(
+                InboxDedupCompanion.insert(
+                  operationId: childEvent.operationId.toLowerCase(),
+                  processedAt: DateTime.now(),
+                ),
+              );
+          await _dependencyService.removeResolvedEvent(childEvent.operationId);
+          continue;
+        }
         if (!conflict.hasConflict) {
           await db.transaction(() async {
             final je = childEvent.journalEntry;
@@ -471,7 +877,9 @@ class CloudPullService {
                 );
           });
         }
-        await _dependencyService.removeResolvedEvent(childEvent.operationId);
+        if (!conflict.hasConflict) {
+          await _dependencyService.removeResolvedEvent(childEvent.operationId);
+        }
       }
     }
   }
@@ -506,6 +914,7 @@ final cloudPullServiceProvider = Provider<CloudPullService>((ref) {
   final dependencyService = ref.watch(dependencyOrderingServiceProvider);
   final conflictPolicy = ref.watch(syncConflictPolicyProvider);
   final connectivity = ref.watch(connectivityServiceProvider);
+  final client = ref.watch(supabaseClientProvider);
 
   return CloudPullService(
     db: db,
@@ -514,6 +923,11 @@ final cloudPullServiceProvider = Provider<CloudPullService>((ref) {
     dependencyService: dependencyService,
     conflictPolicy: conflictPolicy,
     connectivityService: connectivity,
+    masterDataPull: SupabaseCloudMasterDataPull(db: db, client: client),
+    masterDataPublisher: SupabaseRemoteFinancialReferences(
+      db: db,
+      client: client,
+    ),
   );
 });
 

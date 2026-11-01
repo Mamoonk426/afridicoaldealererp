@@ -1,6 +1,7 @@
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/business_date.dart';
 import '../../../core/types/pkr_amount.dart';
+import '../../../core/types/weight_mt.dart';
 
 /// Filter criteria for the Unified Party Ledger Report (CT-072 / Screen 35).
 ///
@@ -111,6 +112,7 @@ class DetailedPartyLedgerEntry {
     required this.accountingDate,
     required this.description,
     this.dealNumber,
+    this.saleDealId,
     required this.debit,
     required this.credit,
     required this.signedEffect,
@@ -124,6 +126,7 @@ class DetailedPartyLedgerEntry {
   final String accountingDate;
   final String description;
   final String? dealNumber;
+  final DealId? saleDealId;
 
   /// Debit (+) amount.
   final PkrAmount debit;
@@ -156,6 +159,8 @@ class PartyDetailedLedgerStatement {
     required this.periodDebits,
     required this.periodCredits,
     required this.closingSignedBalance,
+    this.totalPurchasedWeight = const WeightMt.zero(),
+    this.totalSoldWeight = const WeightMt.zero(),
   });
 
   final PartyId partyId;
@@ -182,6 +187,8 @@ class PartyDetailedLedgerStatement {
 
   /// Net closing signed balance at end of statement period.
   final PkrAmount closingSignedBalance;
+  final WeightMt totalPurchasedWeight;
+  final WeightMt totalSoldWeight;
 
   bool get isReceivable => closingSignedBalance.isPositive;
   bool get isPayable => closingSignedBalance.isNegative;

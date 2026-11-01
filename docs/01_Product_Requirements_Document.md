@@ -51,6 +51,8 @@ Draft → Pending Sale upon purchase confirmation → Completed on manually fina
 
 Select unified customer and enter Mine No., sale rate and actual billable sold weight; never infer sale weight from purchased weight. Manually confirm one sale; post revenue, receivable movement, and matched COGS, with optional immediate receipt.
 
+**Same-deal party restriction [Confirmed — owner instruction, 30 October 2026]:** A deal's customer must have a different party UUID from its supplier. Block both sale recording and finalization before any writes, including an immediate receipt. A unified party may still act as supplier and customer on different deals. Existing posted transactions retain their immutable history.
+
 **PRD-DEAL-04 — Permanent document identifier \[Confirmed\]** (v5 DL-08)
 
 Immutable UUID plus unique install prefix and local sequence, e.g. D-DSK-000001, D-MOB-000001. Never renumber after sync; different installations need different prefixes even on same platform.
@@ -87,6 +89,10 @@ Allow advances and overpayments in signed party net per source; on bounced chequ
 
 Itemized direct and general expenses are paid at entry from one owned account; no unpaid expense form in current scope. Direct costs hit virtual inventory until sold or correct COGS if sold. Owner personal withdrawals are separate Owner Drawings and NEVER operating expense.
 
+**Purchase expense entry [Confirmed — owner instruction, 31 October 2026]:** The purchase flow collects optional itemized direct expenses before purchase confirmation. Saving a purchase draft retains these expense details without a payment, journal or inventory effect. Confirming the purchase posts its purchase and paid expense vouchers together; the dealer does not have to open Deal Details to add initial landed costs. Each expense voucher uses one selected owned account and remains separately traceable.
+
+**Direct deal finalization [Confirmed — owner instruction, 1 November 2026]:** Purchase entry may also collect optional customer sale details: customer, Mine No., explicitly entered sold weight, sale rate and sale date. Save Draft retains both sides without any posting. After review, the dealer may confirm the purchase and finalize that sale in one flow. Posting still occurs in purchase-then-sale order within one local transaction, including staged direct expenses. Confirming only the purchase leaves the saved sale unfinalized for later review.
+
 **PRD-FIN-02 — Accounting periods \[Source baseline\]** (v3 \#2–6)
 
 Month-close preserves posted history. Changes to posted financial values require linked reversal/re-issue; corrections for closed periods are posted in current unlocked period and refer to original records.
@@ -101,11 +107,13 @@ Maintain reusable driver/truck data for selection. Each truckload belongs to one
 
 **PRD-OPS-02 — Weighbridge and delivery \[Source baseline\]** (base \#25; v5 OP-02)
 
-Capture actual net weight and timestamps for actual weighments. Purchased, billable sold, weighbridge, and delivered measurements must be kept distinct; no inference of delivery from completed sale.
+Capture actual net weight and timestamps for actual weighments. Purchased and destination weighbridge measurements remain distinct. **Confirmed owner update (1 November 2026):** The manually entered sale-finalization weight is the delivered and billable weight. Confirming that sale also confirms delivery using the reviewed sale/delivery date; it does not create a weighment value. An existing delivery confirmation must match the sale weight.
 
-**PRD-OPS-03 — Dealer shortage \[Proposed - approval needed\]** (v3 \#23; v5 OP-04/05)
+**PRD-OPS-03 — Dealer shortage \[Confirmed — owner update 1 November 2026\]** (v3 \#23; v5 OP-04/05; CT-063/064)
 
-Dealer bears verified shortages. Proposed: require review/confirmation; value physical loss at attributable cost, post an adjustment once, not automatic supplier/customer changes; any sale price adjustment separately approved.
+Dealer bears verified shortages. Require review/confirmation; value physical loss at the approved purchase-cost basis, post an adjustment once, and do not automatically change supplier/customer balances. Any later customer invoice change requires a separate approved correction.
+
+**Confirmed owner update (1 November 2026):** A shortage between purchased and delivered sale weight is reviewed in the sale confirmation and recognized there using the already approved CT-063/CT-064 purchase-cost policy. The invoice uses delivered weight × sale rate. The shortage voucher reclassifies cost out of COGS after sale, or retains a pre-sale approved adjustment without double counting. Neither supplier payable nor customer receivable is automatically reduced for the loss.
 
 **PRD-REP-01 — Reporting and exports \[Source baseline\]** (base \#42–43; v5 DT-02)
 

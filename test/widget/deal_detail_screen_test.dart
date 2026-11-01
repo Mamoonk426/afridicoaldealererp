@@ -166,7 +166,7 @@ void main() {
         // Verify Acceptance Hard Rule Notice
         expect(
           find.textContaining(
-            'Customer collection status is determined exclusively from explicitly linked customer receipts and is NEVER inferred from supplier payments',
+            'Customer collection status is determined exclusively from linked customer receipts and is separate from supplier payments',
           ),
           findsOneWidget,
         );

@@ -10,7 +10,7 @@ import 'package:afridicoaldealererp/core/database/app_database.dart';
 import 'package:afridicoaldealererp/core/errors/app_failure.dart';
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
-import 'package:afridicoaldealererp/features/settings/ui/financial_reversal_dialog.dart';
+import 'package:afridicoaldealererp/features/settings/ui/financial_reversal_screen.dart';
 
 class MockFinancialReversalService extends FinancialReversalService {
   MockFinancialReversalService(AppDatabase db) : super(db: db);
@@ -91,7 +91,7 @@ void main() {
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(body: FinancialReversalDialog()),
+        home: const Scaffold(body: FinancialReversalScreen()),
       ),
     );
   }

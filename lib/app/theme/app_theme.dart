@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 abstract final class ErpColors {
-  static const canvas = Color(0xfff8faff);
+  static const canvas = Color(0xfff8fafc);
   static const surface = Color(0xffffffff);
   static const surfaceLow = Color(0xffeff4ff);
   static const surfaceContainer = Color(0xffe6eeff);
@@ -34,8 +33,8 @@ abstract final class ErpSpacing {
 }
 
 abstract final class ErpRadii {
-  static const control = 8.0;
-  static const card = 12.0;
+  static const control = 10.0;
+  static const card = 16.0;
   static const dialog = 16.0;
 }
 
@@ -57,7 +56,7 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: ErpColors.canvas,
-      fontFamily: GoogleFonts.inter().fontFamily,
+      fontFamily: 'Inter',
       textTheme: const TextTheme(
         displayLarge: TextStyle(
           fontFamily: 'Inter',
@@ -68,7 +67,7 @@ abstract final class AppTheme {
         ),
         headlineLarge: TextStyle(
           fontFamily: 'Inter',
-          fontSize: 24,
+          fontSize: 28,
           fontWeight: FontWeight.w700,
           color: ErpColors.charcoal,
           letterSpacing: -0.36,
@@ -132,10 +131,20 @@ abstract final class AppTheme {
         foregroundColor: ErpColors.charcoal,
         elevation: 0,
         centerTitle: false,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+          color: ErpColors.charcoal,
+        ),
       ),
       cardTheme: CardThemeData(
         color: ErpColors.surface,
-        elevation: 0,
+        elevation: 1,
+        shadowColor: const Color(0x0d111827),
+        surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(ErpRadii.card),
@@ -145,6 +154,9 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: ErpColors.surface,
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        labelStyle: const TextStyle(color: ErpColors.slate, fontSize: 14),
+        hintStyle: const TextStyle(color: ErpColors.muted, fontSize: 14),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 16,
@@ -227,6 +239,69 @@ abstract final class AppTheme {
         color: ErpColors.border,
         thickness: 1,
         space: 1,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: ErpColors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 12,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: ErpColors.border),
+        ),
+        titleTextStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+          color: ErpColors.charcoal,
+        ),
+      ),
+      dataTableTheme: DataTableThemeData(
+        headingRowHeight: 44,
+        dataRowMinHeight: 52,
+        dataRowMaxHeight: 64,
+        horizontalMargin: 20,
+        columnSpacing: 24,
+        headingRowColor: const WidgetStatePropertyAll(ErpColors.surfaceLow),
+        headingTextStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: ErpColors.muted,
+          letterSpacing: 0.5,
+        ),
+        dataTextStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          color: ErpColors.charcoal,
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
+        dividerThickness: 1,
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: ErpColors.charcoal,
+        unselectedLabelColor: ErpColors.muted,
+        indicatorColor: ErpColors.amber,
+        dividerColor: ErpColors.border,
+        labelStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: ErpColors.charcoal,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          color: Colors.white,
+        ),
+      ),
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }

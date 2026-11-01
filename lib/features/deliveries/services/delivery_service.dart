@@ -17,7 +17,7 @@ import '../models/delivery_status.dart';
 ///
 /// Invariants (PRD-OPS-02 / OP-02 / OP-04 / CT-062 Acceptance):
 /// - Records dealer-confirmed delivered quantity and actual delivery date.
-/// - Finalizing a sale alone NEVER manufactures or assumes a Delivered status.
+/// - Sale finalization confirms delivery using the manually entered delivered weight.
 /// - Retains immutable delivery history; append-only outbox operations.
 /// - Does not alter financial ledgers or sale pricing without explicit commercial review.
 class DeliveryService {
@@ -58,6 +58,14 @@ class DeliveryService {
       throw const ValidationFailure(
         fieldName: 'dealId',
         message: 'Cannot confirm delivery for an unposted draft deal. Purchase must be confirmed first.',
+      );
+    }
+
+    final previous = await getDeliveryForDeal(draft.dealId);
+    if (previous != null) {
+      throw const ValidationFailure(
+        fieldName: 'dealId',
+        message: 'Delivery has already been confirmed for this deal. Use an auditable correction for changes.',
       );
     }
 

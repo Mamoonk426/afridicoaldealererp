@@ -6,6 +6,7 @@ import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
+import 'package:afridicoaldealererp/core/types/weight_mt.dart';
 import 'package:afridicoaldealererp/features/parties/providers/party_providers.dart';
 import 'package:afridicoaldealererp/features/reports/providers/party_ledger_report_providers.dart';
 import 'package:afridicoaldealererp/features/reports/ui/party_ledger_report_screen.dart';
@@ -134,9 +135,14 @@ void main() {
     periodDebits: PkrAmount.fromRupees(150000),
     periodCredits: PkrAmount.fromRupees(50000),
     closingSignedBalance: PkrAmount.fromRupees(160000),
+    totalPurchasedWeight: WeightMt.fromKg(12000),
+    totalSoldWeight: WeightMt.fromKg(7000),
   );
 
-  Widget createWidget({PartyId? initialPartyId}) {
+  Widget createWidget({
+    PartyId? initialPartyId,
+    PartyDetailedLedgerStatement? detailedStatement,
+  }) {
     return ProviderScope(
       overrides: [
         partyLedgerReportServiceProvider.overrideWithValue(
@@ -152,7 +158,8 @@ void main() {
           )),
         ),
         partyDetailedLedgerStreamProvider.overrideWith(
-          (ref, params) => Stream.value(sampleDetailedStatement),
+          (ref, params) =>
+              Stream.value(detailedStatement ?? sampleDetailedStatement),
         ),
       ],
       child: MaterialApp(
@@ -176,7 +183,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Title & Guidance
-        expect(find.text('Unified Party Ledger (CT-072)'), findsOneWidget);
+        expect(find.text('Unified Party Ledger'), findsOneWidget);
         expect(
           find.textContaining('Positive (+) = Receivable from Party'),
           findsOneWidget,
@@ -215,8 +222,12 @@ void main() {
         await tester.pumpAndSettle();
 
         // Statement view verification
-        expect(find.text('Party Statement (CT-072)'), findsOneWidget);
+        expect(find.text('Party Statement'), findsOneWidget);
         expect(find.text('Fauji Cement Plant'), findsWidgets);
+        expect(find.text('TOTAL TON SOLD'), findsOneWidget);
+        expect(find.text('7.000 MT'), findsOneWidget);
+        expect(find.text('TOTAL TON PURCHASED'), findsOneWidget);
+        expect(find.text('12.000 MT'), findsOneWidget);
         expect(
           find.text('Opening Balance (Prior to period window)'),
           findsOneWidget,
@@ -225,6 +236,22 @@ void main() {
         expect(
           find.text('Unreferenced Party On-Account Payment'),
           findsOneWidget,
+        );
+        expect(
+          tester
+              .getTopLeft(find.text('Unreferenced Party On-Account Payment'))
+              .dy,
+          lessThan(tester.getTopLeft(find.text('Coal Sale D-002')).dy),
+        );
+        expect(
+          tester.getTopLeft(find.text('Coal Sale D-002')).dy,
+          lessThan(
+            tester
+                .getTopLeft(
+                  find.text('Opening Balance (Prior to period window)'),
+                )
+                .dy,
+          ),
         );
 
         // Verify "Receive Payment" action button appears for customer
@@ -235,7 +262,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Returns to directory
-        expect(find.text('Unified Party Ledger (CT-072)'), findsOneWidget);
+        expect(find.text('Unified Party Ledger'), findsOneWidget);
       },
     );
 
@@ -258,6 +285,74 @@ void main() {
         find.textContaining('Exported directory of 2 party balances to CSV'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('detailed ledger loads 20 more rows and resets on filter', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1600, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final detailed = PartyDetailedLedgerStatement(
+        partyId: customerPartyId,
+        partyName: 'Fauji Cement Plant',
+        isCustomer: true,
+        isSupplier: false,
+        openingSignedBalance: const PkrAmount.zero(),
+        entries: List.generate(45, (index) {
+          final date = DateTime.utc(2026, 10, 1).add(Duration(days: index));
+          return DetailedPartyLedgerEntry(
+            lineId: 'line-$index',
+            entryId: 'entry-$index',
+            operationId: 'op-$index',
+            accountingDate: date.toIso8601String().substring(0, 10),
+            description: 'Movement $index',
+            debit: PkrAmount.fromRupees(1),
+            credit: const PkrAmount.zero(),
+            signedEffect: PkrAmount.fromRupees(1),
+            runningSignedBalance: PkrAmount.fromRupees(index + 1),
+            createdAt: date,
+          );
+        }),
+        periodDebits: PkrAmount.fromRupees(45),
+        periodCredits: const PkrAmount.zero(),
+        closingSignedBalance: PkrAmount.fromRupees(45),
+      );
+
+      await tester.pumpWidget(
+        createWidget(
+          initialPartyId: customerPartyId,
+          detailedStatement: detailed,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      DataTable table() => tester.widget<DataTable>(find.byType(DataTable));
+      final loadMore = find.byKey(
+        const ValueKey('party_ledger_report_load_more'),
+      );
+      expect(table().rows, hasLength(20));
+      expect(find.text('Movement 44'), findsOneWidget);
+      expect(find.text('Movement 0'), findsNothing);
+
+      await tester.ensureVisible(loadMore);
+      await tester.tap(loadMore);
+      await tester.pumpAndSettle();
+      expect(table().rows, hasLength(40));
+
+      await tester.ensureVisible(loadMore);
+      await tester.tap(loadMore);
+      await tester.pumpAndSettle();
+      expect(table().rows, hasLength(46));
+      expect(find.text('Movement 0'), findsOneWidget);
+      expect(loadMore, findsNothing);
+
+      await tester.ensureVisible(find.text('This Month'));
+      await tester.tap(find.text('This Month'));
+      await tester.pumpAndSettle();
+      expect(table().rows, hasLength(20));
+      expect(loadMore, findsOneWidget);
     });
   });
 }

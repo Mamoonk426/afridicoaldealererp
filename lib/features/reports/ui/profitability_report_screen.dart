@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../app/shell/erp_workspace_route.dart';
 import '../../../core/types/business_date.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../providers/profitability_report_providers.dart';
@@ -24,17 +25,10 @@ class ProfitabilityReportScreen extends ConsumerStatefulWidget {
 
   /// Shows the profitability report modally.
   static Future<void> show(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 1100,
-            maxHeight: 820,
-            minWidth: 700,
-          ),
-          child: const ProfitabilityReportScreen(),
-        ),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ErpWorkspaceRoute(child: const ProfitabilityReportScreen()),
       ),
     );
   }
@@ -130,7 +124,7 @@ class _ProfitabilityReportScreenState
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Exported Income Statement & ${deals.length} deals to CSV (copied to clipboard). Pure read with zero financial side effects.',
+          'Exported Income Statement & ${deals.length} deals to CSV (copied to clipboard). ',
         ),
         backgroundColor: ErpColors.navy,
         behavior: SnackBarBehavior.floating,
@@ -228,7 +222,7 @@ class _ProfitabilityReportScreenState
             children: [
               const Expanded(
                 child: Text(
-                  'CT-059 Invariant: Revenue & COGS recognized on sale finalization. Owner Drawings are equity movements and strictly excluded from operating profit. No guessed profit on pending sales.',
+                  'Profit reflects finalized sales and their recognized costs. Personal withdrawals are shown separately.',
                   style: TextStyle(fontSize: 11, color: ErpColors.muted),
                 ),
               ),
@@ -269,7 +263,7 @@ class _ProfitabilityReportScreenState
               ),
               SizedBox(height: 4),
               Text(
-                'Screen 25: Realized coal revenue, landed COGS, operating overhead, and virtual inventory position.',
+                'Realized coal revenue, landed COGS, operating overhead, and virtual inventory position.',
                 style: TextStyle(fontSize: 13, color: ErpColors.slate),
               ),
             ],

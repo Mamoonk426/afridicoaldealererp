@@ -3,8 +3,12 @@
 This directory contains reproducible SQL migrations for the remote PostgreSQL database on Supabase.
 
 ## Migration Structure
-- `20261027000001_create_schema.sql`: Full baseline schema with 22 tables matching the local Drift schema (Identity, Master Data, Deals, Vouchers, Journal Entries, and Sync Outbox).
+- `20261027000001_create_schema.sql`: Baseline remote schema with 22 tables (Identity, Master Data, Deals, Vouchers, Journal Entries, and the shared sync event stream).
 - `20261027000002_enable_rls.sql`: Row-Level Security (RLS) policies enforcing multi-tenant isolation by dealer identity (`auth.uid() = dealer_id`).
+- `20261027000003_financial_operation_rpc.sql`: Transactional financial operation and device prefix RPCs.
+- `20261030000004_create_deliveries.sql`: Physical delivery confirmations, with deal-owner RLS. Device-local outbox, watermarks, conflicts, and dependency queues remain in Drift.
+- `20261030000005_harden_financial_access.sql`: Restrict posted journal/event writes to server-side code and authenticated access to the app RPCs.
+- `20261030000006_validate_expense_detail_replay.sql`: Guard one-time historical expense-line replay without any additional financial posting.
 
 ## Deployment Instructions
 1. Install Supabase CLI:

@@ -1,8 +1,11 @@
+import '../../../core/widgets/erp_components.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../../core/errors/app_failure.dart';
@@ -13,19 +16,26 @@ import '../../bank_cash/models/owned_account.dart';
 import '../../bank_cash/providers/owned_account_providers.dart';
 import '../providers/expense_providers.dart';
 
-/// Interactive modal for recording itemized paid general operating expenses (CT-052).
+/// Workspace page for recording itemized paid general operating expenses (CT-052).
 ///
 /// Invariants:
 /// - General expenses are operating overhead (rent, utilities, tea, salaries) without deal attribution (FN-12).
 /// - Must be Paid immediately upon entry; no Unpaid status or payable (FN-10).
 /// - Strictly debits General Operating Expense and credits one paying bank or cash account.
 /// - Does not affect Virtual Coal Inventory or deal gross margins.
-class AddGeneralExpenseDialog extends ConsumerStatefulWidget {
-  const AddGeneralExpenseDialog({super.key});
+class AddGeneralExpenseScreen extends ConsumerStatefulWidget {
+  const AddGeneralExpenseScreen({super.key});
+
+  static Future<bool?> open(BuildContext context) =>
+      ErpWorkflowScreen.open<bool>(
+        context,
+        routeName: '/expenses/new',
+        builder: (_) => const AddGeneralExpenseScreen(),
+      );
 
   @override
-  ConsumerState<AddGeneralExpenseDialog> createState() =>
-      _AddGeneralExpenseDialogState();
+  ConsumerState<AddGeneralExpenseScreen> createState() =>
+      _AddGeneralExpenseScreenState();
 }
 
 class _LineItemForm {
@@ -39,8 +49,8 @@ class _LineItemForm {
   }
 }
 
-class _AddGeneralExpenseDialogState
-    extends ConsumerState<AddGeneralExpenseDialog> {
+class _AddGeneralExpenseScreenState
+    extends ConsumerState<AddGeneralExpenseScreen> {
   final _formKey = GlobalKey<FormState>();
 
   AccountId? _selectedAccountId;
@@ -189,12 +199,10 @@ class _AddGeneralExpenseDialogState
   Widget build(BuildContext context) {
     final accountsAsync = ref.watch(ownedAccountsStreamProvider);
 
-    return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(ErpRadii.card),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 780, maxHeight: 820),
+    return ErpWorkflowScreen(
+      title: 'Record expense',
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Form(
@@ -232,7 +240,7 @@ class _AddGeneralExpenseDialogState
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Itemized operating overhead (rent, utilities, tea, salaries) without deal attribution (CT-052).',
+                            'Itemized operating overhead (rent, utilities, tea, salaries) without deal attribution.',
                             style: TextStyle(
                               fontSize: 12,
                               color: ErpColors.muted,
@@ -240,10 +248,6 @@ class _AddGeneralExpenseDialogState
                           ),
                         ],
                       ),
-                    ),
-                    IconButton(
-                      icon: const Icon(LucideIcons.x, size: 20),
-                      onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
                 ),
@@ -283,76 +287,72 @@ class _AddGeneralExpenseDialogState
                   const SizedBox(height: 14),
                 ],
 
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Account & Date row
+                    ErpResponsiveRow(
+                      breakpoint: 600,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Account & Date row
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 3,
-                              child: accountsAsync.when(
-                                data: (accounts) =>
-                                    _buildAccountField(accounts),
-                                loading: () => const LinearProgressIndicator(),
-                                error: (err, _) =>
-                                    Text('Error loading accounts: $err'),
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(flex: 2, child: _buildDateField()),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-
-                        // Description / Memo Field
-                        TextFormField(
-                          controller: _descController,
-                          decoration: const InputDecoration(
-                            labelText: 'Overall Memo / Description (Optional)',
-                            hintText:
-                                'e.g. October utilities and office stationery',
-                            prefixIcon: Icon(LucideIcons.fileText, size: 18),
+                        Expanded(
+                          flex: 3,
+                          child: accountsAsync.when(
+                            data: (accounts) => _buildAccountField(accounts),
+                            loading: () => const LinearProgressIndicator(),
+                            error: (err, _) =>
+                                Text('Error loading accounts: $err'),
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(width: 16),
+                        Expanded(flex: 2, child: _buildDateField()),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
 
-                        // Line items section header
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Itemized Overhead Lines',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: ErpColors.charcoal,
-                              ),
-                            ),
-                            TextButton.icon(
-                              onPressed: _addLine,
-                              icon: const Icon(LucideIcons.plus, size: 14),
-                              label: const Text('Add Line'),
-                            ),
-                          ],
+                    // Description / Memo Field
+                    TextFormField(
+                      controller: _descController,
+                      decoration: const InputDecoration(
+                        labelText: 'Overall Memo / Description (Optional)',
+                        hintText:
+                            'e.g. October utilities and office stationery',
+                        prefixIcon: Icon(LucideIcons.fileText, size: 18),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Line items section header
+                    ErpResponsiveRow(
+                      breakpoint: 600,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Itemized Overhead Lines',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: ErpColors.charcoal,
+                          ),
                         ),
-                        const SizedBox(height: 10),
-
-                        // Line items list
-                        ListView.separated(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: _lines.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (ctx, index) => _buildLineCard(index),
+                        TextButton.icon(
+                          onPressed: _addLine,
+                          icon: const Icon(LucideIcons.plus, size: 14),
+                          label: const Text('Add Line'),
                         ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 10),
+
+                    // Line items list
+                    ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: _lines.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (ctx, index) => _buildLineCard(index),
+                    ),
+                  ],
                 ),
 
                 const SizedBox(height: 16),
@@ -552,7 +552,8 @@ class _AddGeneralExpenseDialogState
             ],
           ),
           const SizedBox(height: 8),
-          Row(
+          ErpResponsiveRow(
+            breakpoint: 600,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Category

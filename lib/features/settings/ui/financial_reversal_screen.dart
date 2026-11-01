@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/accounting/financial_reversal_providers.dart';
 import '../../../core/accounting/journal_draft.dart';
@@ -21,29 +22,30 @@ enum ReversalMode { pureReversal, reissueCorrection }
 /// - Posts compensating inverse legs and optional corrected replacement legs.
 /// - Closed periods are never altered; reversals for closed periods post in the current open period.
 /// - Requires mandatory audit reason, tracking actor and device.
-class FinancialReversalDialog extends ConsumerStatefulWidget {
-  const FinancialReversalDialog({super.key, this.initialEntryId});
+class FinancialReversalScreen extends ConsumerStatefulWidget {
+  const FinancialReversalScreen({super.key, this.initialEntryId});
 
   final JournalEntryId? initialEntryId;
 
-  static Future<bool?> show(
+  static Future<bool?> open(
     BuildContext context, {
     JournalEntryId? initialEntryId,
   }) {
-    return showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => FinancialReversalDialog(initialEntryId: initialEntryId),
+    return ErpWorkflowScreen.open<bool>(
+      context,
+      routeName: '/settings/reversals',
+
+      builder: (_) => FinancialReversalScreen(initialEntryId: initialEntryId),
     );
   }
 
   @override
-  ConsumerState<FinancialReversalDialog> createState() =>
-      _FinancialReversalDialogState();
+  ConsumerState<FinancialReversalScreen> createState() =>
+      _FinancialReversalScreenState();
 }
 
-class _FinancialReversalDialogState
-    extends ConsumerState<FinancialReversalDialog> {
+class _FinancialReversalScreenState
+    extends ConsumerState<FinancialReversalScreen> {
   final _formKey = GlobalKey<FormState>();
 
   JournalEntry? _selectedEntry;
@@ -184,307 +186,297 @@ class _FinancialReversalDialogState
       reversibleJournalEntriesStreamProvider,
     );
 
-    return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Header
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          LucideIcons.rotateCcw,
-                          color: ErpColors.navy,
-                          size: 24,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Financial Reversal / Reissue',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: ErpColors.charcoal,
-                          ),
-                        ),
-                      ],
-                    ),
-                    IconButton(
-                      icon: const Icon(LucideIcons.x, size: 20),
-                      onPressed: _isSubmitting
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Post an append-only compensating reversal without modifying historical records. Enforces closed-period lock (CT-056 / INV-04).',
-                  style: TextStyle(fontSize: 13, color: ErpColors.muted),
-                ),
-                const Divider(height: 24),
-
-                if (_errorMessage != null) ...[
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: ErpColors.error.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: ErpColors.error.withValues(alpha: 0.3),
+    return ErpWorkflowScreen(
+      title: 'Financial reversal',
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.rotateCcw,
+                        color: ErpColors.navy,
+                        size: 24,
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          LucideIcons.alertTriangle,
-                          color: ErpColors.error,
-                          size: 18,
+                      SizedBox(width: 8),
+                      Text(
+                        'Financial Reversal / Reissue',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: ErpColors.charcoal,
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _errorMessage!,
-                            style: const TextStyle(
-                              color: ErpColors.error,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Record a linked reversal while preserving the original transaction and closed-period reports.',
+                style: TextStyle(fontSize: 13, color: ErpColors.muted),
+              ),
+              const Divider(height: 24),
+
+              if (_errorMessage != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: ErpColors.error.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: ErpColors.error.withValues(alpha: 0.3),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                ],
-
-                // 1. Original Journal Entry Selector
-                reversibleEntriesAsync.when(
-                  data: (entries) {
-                    if (entries.isEmpty) {
-                      return Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: ErpColors.surfaceLow,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: ErpColors.border),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(
-                              LucideIcons.info,
-                              color: ErpColors.info,
-                              size: 20,
-                            ),
-                            SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'No reversible posted journal entries found. Either all entries have already been reversed or no entries have been posted.',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: ErpColors.charcoal,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-
-                    // Auto-select initial if provided
-                    if (_selectedEntry == null &&
-                        widget.initialEntryId != null) {
-                      final match = entries
-                          .where((e) => e.id == widget.initialEntryId!.value)
-                          .firstOrNull;
-                      if (match != null) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          _onEntrySelected(match);
-                        });
-                      }
-                    }
-
-                    return DropdownButtonFormField<JournalEntry>(
-                      initialValue: _selectedEntry,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Select Posted Journal Entry to Reverse *',
-                        prefixIcon: Icon(LucideIcons.fileSpreadsheet, size: 18),
-                        border: OutlineInputBorder(),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        LucideIcons.alertTriangle,
+                        color: ErpColors.error,
+                        size: 18,
                       ),
-                      items: entries.map((e) {
-                        final desc = e.memo != null && e.memo!.isNotEmpty
-                            ? e.memo!
-                            : 'Op: ${e.operationId.substring(0, 8)}...';
-                        return DropdownMenuItem<JournalEntry>(
-                          value: e,
-                          child: Text(
-                            '${e.accountingDate} • $desc',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: _isSubmitting ? null : _onEntrySelected,
-                      validator: (val) => val == null
-                          ? 'Please select a posted journal entry.'
-                          : null,
-                    );
-                  },
-                  loading: () => const LinearProgressIndicator(),
-                  error: (e, _) => Text('Error loading journal entries: $e'),
-                ),
-                const SizedBox(height: 16),
-
-                // 2. Original Entry Detail & Period Status
-                if (_selectedEntry != null) ...[
-                  _buildOriginalEntryDetails(_selectedEntry!),
-                  const SizedBox(height: 16),
-                ],
-
-                // 3. Workflow Mode Selector
-                const Text(
-                  'Reversal Workflow Mode',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                ),
-                const SizedBox(height: 8),
-                SegmentedButton<ReversalMode>(
-                  segments: const [
-                    ButtonSegment(
-                      value: ReversalMode.pureReversal,
-                      label: Text('Full Cancellation (Inverse Only)'),
-                      icon: Icon(LucideIcons.undo2, size: 16),
-                    ),
-                    ButtonSegment(
-                      value: ReversalMode.reissueCorrection,
-                      label: Text('Reissue Correction (Inverse + Replacement)'),
-                      icon: Icon(LucideIcons.refreshCw, size: 16),
-                    ),
-                  ],
-                  selected: {_mode},
-                  onSelectionChanged: _isSubmitting
-                      ? null
-                      : (newSet) => setState(() => _mode = newSet.first),
-                ),
-                const SizedBox(height: 16),
-
-                // 4. Replacement Fields (if Reissue mode)
-                if (_mode == ReversalMode.reissueCorrection) ...[
-                  _buildReplacementSection(),
-                  const SizedBox(height: 16),
-                ],
-
-                // 5. Mandatory Audit Reason
-                TextFormField(
-                  controller: _reasonController,
-                  decoration: const InputDecoration(
-                    labelText: 'Reversal Reason / Audit Note *',
-                    hintText: 'e.g. Check returned unpaid; Bounced cheque reversal with customer notice',
-                    prefixIcon: Icon(LucideIcons.messageSquare, size: 18),
-                    border: OutlineInputBorder(),
-                  ),
-                  maxLines: 2,
-                  validator: (val) {
-                    if (val == null || val.trim().isEmpty) {
-                      return 'Reversal reason is strictly mandatory for financial audit trails.';
-                    }
-                    if (val.trim().length < 5) {
-                      return 'Please provide a clear reason (at least 5 characters).';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-
-                // 6. Posting Date with Closed Period Warning
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Correction Accounting Date',
-                          style: TextStyle(
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(
+                            color: ErpColors.error,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _postingDate.formatHuman(),
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: ErpColors.charcoal,
-                          ),
-                        ),
-                      ],
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: _isSubmitting ? null : _selectDate,
-                      icon: const Icon(LucideIcons.calendar, size: 16),
-                      label: const Text('Change Date'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-
-                // Actions Footer
-                Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton(
-                      onPressed: _isSubmitting
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                      child: const Text('Cancel'),
-                    ),
-                    ElevatedButton.icon(
-                      onPressed: _isSubmitting ? null : _submit,
-                      icon: _isSubmitting
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(LucideIcons.checkCheck, size: 16),
-                      label: Text(
-                        _isSubmitting
-                            ? 'Posting...'
-                            : _mode == ReversalMode.pureReversal
-                            ? 'Post Reversal Voucher'
-                            : 'Post Reversal & Reissue',
                       ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: ErpColors.navy,
-                        foregroundColor: Colors.white,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                const SizedBox(height: 16),
               ],
-            ),
+
+              // 1. Original Journal Entry Selector
+              reversibleEntriesAsync.when(
+                data: (entries) {
+                  if (entries.isEmpty) {
+                    return Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: ErpColors.surfaceLow,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: ErpColors.border),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            LucideIcons.info,
+                            color: ErpColors.info,
+                            size: 20,
+                          ),
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'No reversible posted journal entries found. Either all entries have already been reversed or no entries have been posted.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: ErpColors.charcoal,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  // Auto-select initial if provided
+                  if (_selectedEntry == null && widget.initialEntryId != null) {
+                    final match = entries
+                        .where((e) => e.id == widget.initialEntryId!.value)
+                        .firstOrNull;
+                    if (match != null) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        _onEntrySelected(match);
+                      });
+                    }
+                  }
+
+                  return DropdownButtonFormField<JournalEntry>(
+                    initialValue: _selectedEntry,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Select Posted Journal Entry to Reverse *',
+                      prefixIcon: Icon(LucideIcons.fileSpreadsheet, size: 18),
+                      border: OutlineInputBorder(),
+                    ),
+                    items: entries.map((e) {
+                      final desc = e.memo != null && e.memo!.isNotEmpty
+                          ? e.memo!
+                          : 'Op: ${e.operationId.substring(0, 8)}...';
+                      return DropdownMenuItem<JournalEntry>(
+                        value: e,
+                        child: Text(
+                          '${e.accountingDate} • $desc',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: _isSubmitting ? null : _onEntrySelected,
+                    validator: (val) => val == null
+                        ? 'Please select a posted journal entry.'
+                        : null,
+                  );
+                },
+                loading: () => const LinearProgressIndicator(),
+                error: (e, _) => Text('Error loading journal entries: $e'),
+              ),
+              const SizedBox(height: 16),
+
+              // 2. Original Entry Detail & Period Status
+              if (_selectedEntry != null) ...[
+                _buildOriginalEntryDetails(_selectedEntry!),
+                const SizedBox(height: 16),
+              ],
+
+              // 3. Workflow Mode Selector
+              const Text(
+                'Reversal Workflow Mode',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<ReversalMode>(
+                segments: const [
+                  ButtonSegment(
+                    value: ReversalMode.pureReversal,
+                    label: Text('Full Cancellation (Inverse Only)'),
+                    icon: Icon(LucideIcons.undo2, size: 16),
+                  ),
+                  ButtonSegment(
+                    value: ReversalMode.reissueCorrection,
+                    label: Text('Reissue Correction (Inverse + Replacement)'),
+                    icon: Icon(LucideIcons.refreshCw, size: 16),
+                  ),
+                ],
+                selected: {_mode},
+                onSelectionChanged: _isSubmitting
+                    ? null
+                    : (newSet) => setState(() => _mode = newSet.first),
+              ),
+              const SizedBox(height: 16),
+
+              // 4. Replacement Fields (if Reissue mode)
+              if (_mode == ReversalMode.reissueCorrection) ...[
+                _buildReplacementSection(),
+                const SizedBox(height: 16),
+              ],
+
+              // 5. Mandatory Audit Reason
+              TextFormField(
+                controller: _reasonController,
+                decoration: const InputDecoration(
+                  labelText: 'Reversal Reason / Audit Note *',
+                  hintText: 'e.g. Check returned unpaid; Bounced cheque reversal with customer notice',
+                  prefixIcon: Icon(LucideIcons.messageSquare, size: 18),
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 2,
+                validator: (val) {
+                  if (val == null || val.trim().isEmpty) {
+                    return 'Reversal reason is strictly mandatory for financial audit trails.';
+                  }
+                  if (val.trim().length < 5) {
+                    return 'Please provide a clear reason (at least 5 characters).';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 6. Posting Date with Closed Period Warning
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Correction Accounting Date',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _postingDate.formatHuman(),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: ErpColors.charcoal,
+                        ),
+                      ),
+                    ],
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _isSubmitting ? null : _selectDate,
+                    icon: const Icon(LucideIcons.calendar, size: 16),
+                    label: const Text('Change Date'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              // Actions Footer
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: _isSubmitting ? null : _submit,
+                    icon: _isSubmitting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(LucideIcons.checkCheck, size: 16),
+                    label: Text(
+                      _isSubmitting
+                          ? 'Posting...'
+                          : _mode == ReversalMode.pureReversal
+                          ? 'Post Reversal Voucher'
+                          : 'Post Reversal & Reissue',
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ErpColors.navy,
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -529,7 +521,7 @@ class _FinancialReversalDialogState
                   Expanded(
                     child: Text(
                       'Original month (${entry.accountingDate.substring(0, 7)}) is CLOSED. '
-                      'Reversal will post in current open period (${_postingDate.formatIso()}) without mutating closed reports (CT-056 / FN-05).',
+                      'Reversal will post in the current open period (${_postingDate.formatIso()}). Closed reports remain unchanged.',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,

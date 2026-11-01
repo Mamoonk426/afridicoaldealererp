@@ -140,19 +140,16 @@ void main() {
   testWidgets(
     'renders screen header, guidance banner, and KPI summary metrics',
     (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
       await tester.pumpWidget(createSubject());
       await tester.pumpAndSettle();
 
+      expect(find.text('Dispatch & Delivery Report'), findsOneWidget);
       expect(
-        find.text('Dispatch & Delivery Report (CT-066 / CT-075)'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('PRD-OPS-02 & CT-075 Invariant'),
+        find.textContaining('This report uses actual dispatch'),
         findsOneWidget,
       );
 
@@ -178,7 +175,7 @@ void main() {
   );
 
   testWidgets('filters dispatches by shortage only toggle', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -198,7 +195,7 @@ void main() {
   });
 
   testWidgets('filters dispatches by search bar query', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -216,7 +213,7 @@ void main() {
   testWidgets('export CSV button shows snackbar confirmation without errors', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -238,7 +235,7 @@ void main() {
   testWidgets(
     'print/export PDF button is present in AppBar actions (pure read)',
     (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 

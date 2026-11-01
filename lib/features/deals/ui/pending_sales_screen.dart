@@ -1,9 +1,12 @@
+import '../../../app/shell/erp_workspace_route.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/shell/navigation_provider.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/weight_mt.dart';
 import '../providers/deal_providers.dart';
@@ -55,7 +58,10 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
     }
 
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => FinalizeSaleScreen(dealId: deal.id)),
+      MaterialPageRoute(
+        builder: (_) =>
+            ErpWorkspaceRoute(child: FinalizeSaleScreen(dealId: deal.id)),
+      ),
     );
   }
 
@@ -69,7 +75,7 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header section
-          Row(
+          ErpResponsiveRow(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
@@ -82,7 +88,7 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Committed purchases awaiting customer allocation and final sale pricing (CT-035).',
+                      'Manage purchases awaiting sale completion.',
                       style: TextStyle(color: ErpColors.muted, fontSize: 14),
                     ),
                   ],
@@ -351,6 +357,41 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                         );
                       }
 
+                      if (MediaQuery.sizeOf(context).width >= 900) {
+                        return ErpDataGrid(
+                          columns: const [
+                            'Deal ID',
+                            'Purchase Date',
+                            'Supplier',
+                            'Truck',
+                            'Purchased Weight',
+                            'Purchase Amount',
+                            'Customer',
+                            'Actions',
+                          ],
+                          numericColumns: const {4, 5},
+                          rows: [
+                            for (final deal in filtered)
+                              [
+                                Text(deal.dealNumber),
+                                Text(deal.purchaseDate?.formatIso() ?? '—'),
+                                Text(deal.supplierName ?? '—'),
+                                Text(deal.truckPlate ?? '—'),
+                                Text(deal.purchasedWeight?.format() ?? '—'),
+                                Text(deal.purchaseTotal?.formatPkr() ?? '—'),
+                                const Text('Not assigned'),
+                                ElevatedButton.icon(
+                                  onPressed: () => _handleFinalizeSale(deal),
+                                  icon: const Icon(
+                                    LucideIcons.arrowRight,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Finalize Sale'),
+                                ),
+                              ],
+                          ],
+                        );
+                      }
                       return ListView.separated(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
@@ -399,7 +440,7 @@ class _PendingSaleCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Top bar: Deal ref, status badge, and "Finalize Sale" action
-          Row(
+          ErpResponsiveRow(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
@@ -419,7 +460,7 @@ class _PendingSaleCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    ErpResponsiveRow(
                       children: [
                         Text(
                           deal.dealNumber,
@@ -545,7 +586,7 @@ class _PendingSaleCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
               border: Border.all(color: ErpColors.border),
             ),
-            child: const Row(
+            child: const ErpResponsiveRow(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(LucideIcons.info, size: 14, color: ErpColors.slate),
@@ -583,7 +624,7 @@ class _InfoItem extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             children: [
               Icon(icon, size: 12, color: ErpColors.muted),
               const SizedBox(width: 4),
@@ -641,7 +682,7 @@ class _SummaryKpiCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              ErpResponsiveRow(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(

@@ -14,7 +14,7 @@ import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart
 import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_providers.dart';
 import 'package:afridicoaldealererp/features/payments/models/internal_transfer_draft.dart';
 import 'package:afridicoaldealererp/features/payments/providers/payment_providers.dart';
-import 'package:afridicoaldealererp/features/payments/ui/transfer_funds_dialog.dart';
+import 'package:afridicoaldealererp/features/payments/ui/transfer_funds_screen.dart';
 
 class FakeTransferPaymentService extends PaymentService {
   FakeTransferPaymentService(AppDatabase database) : super(db: database);
@@ -110,7 +110,7 @@ void main() {
       child: MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(
-          body: TransferFundsDialog(
+          body: TransferFundsScreen(
             preselectedSourceAccountId: preselectedSource,
             preselectedDestinationAccountId: preselectedDestination,
           ),
@@ -119,7 +119,7 @@ void main() {
     );
   }
 
-  group('TransferFundsDialog Widget Tests (CT-050)', () {
+  group('TransferFundsScreen Widget Tests (CT-050)', () {
     testWidgets(
       'renders all fields and shows available balance with Use Max button',
       (tester) async {

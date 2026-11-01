@@ -74,7 +74,7 @@ void main() {
     testWidgets(
       'renders empty state illustration when zero pending sales exist',
       (tester) async {
-        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.physicalSize = const Size(800, 1000);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
@@ -96,7 +96,7 @@ void main() {
     testWidgets(
       'renders pending sales with recorded purchase data, KPI summary, and badges',
       (tester) async {
-        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.physicalSize = const Size(800, 1000);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
@@ -155,7 +155,7 @@ void main() {
     testWidgets(
       'CT-035 Acceptance: strictly NO customer, sale price, or profit is fabricated',
       (tester) async {
-        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.physicalSize = const Size(800, 1000);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
@@ -174,7 +174,7 @@ void main() {
     testWidgets(
       'searches pending sales by deal number, supplier, truck, driver, and mine',
       (tester) async {
-        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.physicalSize = const Size(800, 1000);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
@@ -223,7 +223,7 @@ void main() {
     testWidgets('tapping Finalize Sale triggers completion workflow', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
@@ -234,6 +234,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap Finalize Sale on deal 1
+      await tester.ensureVisible(
+        find.widgetWithText(ElevatedButton, 'Finalize Sale').first,
+      );
       await tester.tap(
         find.widgetWithText(ElevatedButton, 'Finalize Sale').first,
       );

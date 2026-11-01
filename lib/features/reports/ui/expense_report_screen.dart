@@ -5,6 +5,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../app/shell/erp_workspace_route.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/types/business_date.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../providers/expense_report_providers.dart';
@@ -20,19 +22,11 @@ import '../providers/expense_report_providers.dart';
 class ExpenseReportScreen extends ConsumerStatefulWidget {
   const ExpenseReportScreen({super.key});
 
-  /// Shows the expense report modally in a constrained dialog.
+  /// Shows the expense report as a workspace page.
   static Future<void> show(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1300, maxHeight: 900),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: const ExpenseReportScreen(),
-          ),
-        ),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ErpWorkspaceRoute(child: const ExpenseReportScreen()),
       ),
     );
   }
@@ -120,7 +114,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Exported ${items.length} itemized expenses to CSV (copied to clipboard). Pure read.',
+          'Exported ${items.length} itemized expenses to CSV (copied to clipboard). ',
         ),
         backgroundColor: ErpColors.navy,
         behavior: SnackBarBehavior.floating,
@@ -164,9 +158,9 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
     final reportAsync = ref.watch(expenseReportStreamProvider(filter));
 
     return Scaffold(
-      backgroundColor: ErpColors.surface,
+      backgroundColor: ErpColors.canvas,
       appBar: AppBar(
-        title: const Text('Expense Report (CT-074)'),
+        title: const Text('Expense Report'),
         backgroundColor: ErpColors.surface,
         elevation: 0,
         actions: [
@@ -192,13 +186,13 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                   color: ErpColors.navy.withValues(alpha: 0.15),
                 ),
               ),
-              child: const Row(
+              child: const ErpResponsiveRow(
                 children: [
                   Icon(LucideIcons.info, size: 16, color: ErpColors.navy),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'CT-074 Invariant: Direct expenses attached to coal deals are capitalized into inventory (unsold) or recognized into COGS (sold). '
+                      'Direct costs remain in inventory until sale and are included in the cost of sold coal. '
                       'General operating overheads appear in the period income statement without deal attribution. '
                       'Derived aggregates never double count itemized costs. Owner personal drawings are strictly excluded from operating expenses.',
                       style: TextStyle(
@@ -342,7 +336,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
             const SizedBox(height: 12),
 
             // Secondary Row: Type Filter Chips and Search Box
-            Row(
+            ErpResponsiveRow(
               children: [
                 Wrap(
                   spacing: 6,
@@ -528,7 +522,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      ErpResponsiveRow(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Expanded(
@@ -594,7 +588,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            ErpResponsiveRow(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
@@ -605,7 +599,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                     color: ErpColors.charcoal,
                   ),
                 ),
-                Row(
+                ErpResponsiveRow(
                   children: [
                     IconButton(
                       icon: const Icon(LucideIcons.fileSpreadsheet),
@@ -817,7 +811,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             children: [
               Icon(icon, size: 16, color: effectiveColor),
               const SizedBox(width: 8),

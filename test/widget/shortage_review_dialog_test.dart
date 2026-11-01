@@ -8,7 +8,7 @@ import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
 import 'package:afridicoaldealererp/core/types/weight_mt.dart';
 import 'package:afridicoaldealererp/features/deals/providers/deal_providers.dart';
 import 'package:afridicoaldealererp/features/deliveries/providers/delivery_providers.dart';
-import 'package:afridicoaldealererp/features/deliveries/ui/shortage_review_dialog.dart';
+import 'package:afridicoaldealererp/features/deliveries/ui/shortage_review_screen.dart';
 
 class MockDeliveryServiceForShortageReview implements DeliveryService {
   DeliveryId? capturedDeliveryId;
@@ -48,7 +48,7 @@ class MockDeliveryServiceForShortageReview implements DeliveryService {
 }
 
 void main() {
-  group('ShortageReviewDialog Widget Tests (CT-063 / CT-064)', () {
+  group('ShortageReviewScreen Widget Tests (CT-063 / CT-064)', () {
     final dealId = DealId('11111111-1111-4111-8111-111111111111');
     final deliveryId = DeliveryId('22222222-2222-4222-8222-222222222222');
     final supplierId = PartyId('33333333-3333-4333-8333-333333333333');
@@ -108,7 +108,7 @@ void main() {
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: ShortageReviewDialog(dealId: dealId, delivery: testDelivery),
+            body: ShortageReviewScreen(dealId: dealId, delivery: testDelivery),
           ),
         ),
       );

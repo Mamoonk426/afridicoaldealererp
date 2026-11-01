@@ -6,7 +6,10 @@ import '../identity/identifiers.dart';
 import '../types/business_date.dart';
 import '../types/pkr_amount.dart';
 import '../types/weight_mt.dart';
+import 'financial_memo_display.dart';
+import 'party_trade_weight_totals.dart';
 import 'projections_models.dart';
+import 'sale_ledger_deal_resolver.dart';
 
 /// Service computing deterministic read projections directly from committed events and journals.
 class ProjectionsService {
@@ -77,6 +80,12 @@ class ProjectionsService {
           ]));
 
     final rows = await query.get();
+    final tradeWeights = await partyTradeWeightTotals(_db, partyId);
+    final saleDeals = await finalizedSaleDealsForParty(
+      _db,
+      partyId,
+      rows.map((row) => row.readTable(_db.journalEntries).memo),
+    );
 
     final entries = <PartyLedgerEntry>[];
     var runningPaisa = 0;
@@ -86,6 +95,10 @@ class ProjectionsService {
     for (final row in rows) {
       final line = row.readTable(_db.journalLines);
       final entry = row.readTable(_db.journalEntries);
+      final saleDealNumber = saleDealNumberFromMemo(entry.memo);
+      final saleDealId = saleDealNumber == null
+          ? null
+          : saleDeals[saleDealNumber];
 
       final debitPaisa = line.debitPaisa;
       final creditPaisa = line.creditPaisa;
@@ -101,13 +114,15 @@ class ProjectionsService {
           entryId: entry.id,
           operationId: entry.operationId,
           accountingDate: entry.accountingDate,
-          entryMemo: entry.memo ?? '',
-          lineMemo: line.memo,
+          entryMemo: financialMemoDisplay(entry.memo ?? ''),
+          lineMemo: line.memo == null ? null : financialMemoDisplay(line.memo!),
           debit: PkrAmount.fromPaisa(debitPaisa),
           credit: PkrAmount.fromPaisa(creditPaisa),
           signedEffect: PkrAmount.fromPaisa(signedEffectPaisa),
           runningSignedBalance: PkrAmount.fromPaisa(runningPaisa),
           createdAt: entry.createdAt,
+          saleDealId: saleDealId,
+          saleDealNumber: saleDealId == null ? null : saleDealNumber,
         ),
       );
     }
@@ -118,6 +133,8 @@ class ProjectionsService {
       totalDebits: PkrAmount.fromPaisa(totalDebitsPaisa),
       totalCredits: PkrAmount.fromPaisa(totalCreditsPaisa),
       closingSignedBalance: PkrAmount.fromPaisa(runningPaisa),
+      totalPurchasedWeight: tradeWeights.purchased,
+      totalSoldWeight: tradeWeights.sold,
     );
   }
 
@@ -299,8 +316,8 @@ class ProjectionsService {
           entryId: entry.id,
           operationId: entry.operationId,
           accountingDate: entry.accountingDate,
-          entryMemo: entry.memo ?? 'Account movement',
-          lineMemo: line.memo,
+          entryMemo: financialMemoDisplay(entry.memo ?? 'Account movement'),
+          lineMemo: line.memo == null ? null : financialMemoDisplay(line.memo!),
           partyId: pId == null ? null : PartyId(pId),
           partyName: pId == null ? null : partyNames[pId],
           counterAccountId: cAccId == null ? null : AccountId(cAccId),
@@ -762,6 +779,29 @@ class ProjectionsService {
           if (memo.contains(sale.dealId) ||
               (dealNumber.isNotEmpty && memo.contains(dealNumber))) {
             baseCogsPaisa -= r.readTable(_db.journalLines).creditPaisa;
+          }
+        }
+        // When shortage was approved before sale, its voucher credited
+        // inventory instead of COGS. That cost was never part of sale COGS.
+        final preSaleShortageRows =
+            await (_db.select(_db.journalLines).join([
+                  innerJoin(
+                    _db.journalEntries,
+                    _db.journalEntries.id.equalsExp(_db.journalLines.entryId),
+                  ),
+                ])..where(
+                  _db.journalEntries.isReversed.equals(false) &
+                      _db.journalLines.accountType.equals('asset') &
+                      _db.journalLines.creditPaisa.isBiggerThanValue(0) &
+                      _db.journalLines.memo.like(
+                        'Reduce virtual inventory for transit shortage: %',
+                      ),
+                ))
+                .get();
+        for (final row in preSaleShortageRows) {
+          if (row.readTable(_db.journalLines).memo?.endsWith(dealNumber) ==
+              true) {
+            baseCogsPaisa -= row.readTable(_db.journalLines).creditPaisa;
           }
         }
         coalPurchaseCogsPaisa += baseCogsPaisa;

@@ -238,9 +238,7 @@ void main() {
           await tester.pump();
 
           expect(
-            find.textContaining(
-              'Pure read-only operation: 0 financial ledger entries affected',
-            ),
+            find.textContaining('Printing does not change your records'),
             findsOneWidget,
           );
         },

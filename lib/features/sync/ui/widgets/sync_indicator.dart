@@ -1,3 +1,5 @@
+import '../../../../app/shell/erp_workspace_route.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -17,9 +19,10 @@ import '../data_synchronization_screen.dart';
 /// - `queued`: Local mutations waiting for server dispatch.
 /// - `synced`: All local operations successfully acknowledged.
 class SyncIndicator extends ConsumerWidget {
-  const SyncIndicator({super.key, this.onTap});
+  const SyncIndicator({super.key, this.onTap, this.compact = false});
 
   final VoidCallback? onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -76,7 +79,7 @@ class SyncIndicator extends ConsumerWidget {
     }
 
     return Tooltip(
-      message: 'View sync queue and conflict center (CT-082)',
+      message: '$label · View sync queue and conflicts',
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -87,13 +90,17 @@ class SyncIndicator extends ConsumerWidget {
             } else {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) => const DataSynchronizationScreen(),
+                  builder: (_) => ErpWorkspaceRoute(
+                    child: const DataSynchronizationScreen(),
+                  ),
                 ),
               );
             }
           },
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            padding: compact
+                ? const EdgeInsets.all(14)
+                : const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: backgroundColor,
               borderRadius: BorderRadius.circular(20),
@@ -104,7 +111,7 @@ class SyncIndicator extends ConsumerWidget {
               children: [
                 if (state == SyncIndicatorState.syncing)
                   Padding(
-                    padding: const EdgeInsets.only(right: 6),
+                    padding: EdgeInsets.only(right: compact ? 0 : 6),
                     child: SizedBox(
                       width: 12,
                       height: 12,
@@ -116,18 +123,19 @@ class SyncIndicator extends ConsumerWidget {
                   )
                 else
                   Padding(
-                    padding: const EdgeInsets.only(right: 6),
+                    padding: EdgeInsets.only(right: compact ? 0 : 6),
                     child: Icon(icon, size: 14, color: contentColor),
                   ),
-                Text(
-                  label,
-                  key: const ValueKey('sync_indicator_label'),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: contentColor,
+                if (!compact)
+                  Text(
+                    label,
+                    key: const ValueKey('sync_indicator_label'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: contentColor,
+                    ),
                   ),
-                ),
               ],
             ),
           ),

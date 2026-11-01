@@ -61,9 +61,19 @@ Lucide Icons are the standard icon system for the project. Use Lucide icons for 
 | **08 Reports**           | /reports                          |
 | **09 Settings**          | /settings                         |
 
+**Sidebar transport shortcut [Confirmed — owner instruction, 31 October 2026]:** Show “Trucks & Drivers” beside Dispatches in the expanded sidebar and collapsed icon rail. It opens the existing Truck & Driver Directory as a navigable workflow page at `/transport/trucks-drivers`; remove its card from Settings. The nine main destinations remain unchanged, and Back returns to the prior surface.
+
 Route guard order (proposed): has signed-in owner session → has enrolled device → unlocked PIN → required initial balance/go-live setup if posting is requested → permitted transaction/period state. Read-only screens may show safe incomplete-accounting indicators where authorization is valid. Never use the sidebar role label as the only access control.
 
+## 3.1 Workflow navigation — owner confirmed, 30 October 2026
+
+Party ledgers, account statements, transaction entry, master-data entry, settings forms, and operational review workflows open as proper navigable pages rather than modal dialogs. Each page has Back navigation and returns saved or cancelled results to its caller. Keep the nine root destinations and preserve the parent screen when returning. PIN recovery remains outside the protected workspace. Small selection/date pickers, explicit confirmations, destructive-action confirmations, and restore-impact approval remain modal. This presentation decision does not change financial posting, validation, security policy, or synchronization behavior.
+
+**Surface-only sidebar [Confirmed — latest owner instruction, 30 October 2026; supersedes detail icon rail]:** Detail, report and workflow pages hide the sidebar completely, including the icon rail, drawer and expand/hide controls. Sidebar controls work only on the nine main surface/folder screens. Desktop surfaces retain the existing 240px expanded / 72px collapsed option and preserve the chosen state across folder changes and detail-page round trips. Compact surfaces retain the open/close drawer control. Back returns from details to the unchanged surface navigation state.
+
 # 4. Complete 38-screen baseline map + v5 adjustments
+
+Owner-supplied branding: `assets/icons/Sunset Coal Loading Site.png` is used in the animated startup splash, expanded/collapsed sidebar and receipt previews/PDFs. The splash fades/scales in over 2.2 seconds before replacing itself with the existing authentication gate. `assets/icons/Afridi Coal Dealer Loader Icon.png` supplies the Android density-specific launcher icons and Windows ICO. Android's initial launch background matches the splash charcoal. Receipt branding remains a pure read operation and does not change saved business identity or financial records. Native launcher-icon changes require rebuilding the application.
 
 | **No. / screen**              | **Suggested route**      | **Required adjustment / invariant**                                       |
 |-------------------------------|--------------------------|---------------------------------------------------------------------------|
@@ -76,6 +86,7 @@ Route guard order (proposed): has signed-in owner session → has enrolled devic
 | **07 Dashboard**              | /dashboard               | Correct scope-aware real KPIs.                                            |
 | **08 Coal Deals Management**  | /deals                   | Draft / Pending Sale / Completed; device-prefixed display number.         |
 | **09 New Coal Deal Entry**    | /deals/new               | Draft unposted, purchase rate×MT.                                         |
+
 | **10 Pending Sales**          | /pending-sales           | Purchase posted; sale still unfinalized.                                  |
 | **11 Complete Pending Sale**  | /deals/:id/complete-sale | Mine No., actual sold weight, manual confirm; optional immediate receipt. |
 | **12 Coal Deal Details**      | /deals/:id               | Three print variants; GL and sale/payment status links.                   |
@@ -111,6 +122,10 @@ Route guard order (proposed): has signed-in owner session → has enrolled devic
 
 ADDITIONAL WORKFLOWS (not among the original 38 screens, proposed UX coverage): Go-Live Opening Balance setup; Driver/Truck Directory & editor; transaction reversal/adjustment; Owner Drawings form; three-format receipt selector/preview; accounting period close. Implement as pages, drawers or dialogs only after UX approval.
 
+**Purchase expense flow [Confirmed — owner instruction, 31 October 2026]:** New/Edit Purchase Draft offers “Add Expense” before confirmation for optional direct landed costs. Save Draft retains entered expense details without posting. Confirm & Post validates funds and posts the purchase and each paid expense voucher atomically, with one owned account per voucher. Deal Details remains available for later auditable costs, but is not required for costs entered during purchase.
+
+**Purchase-to-sale flow [Confirmed — owner instruction, 1 November 2026]:** New/Edit Purchase Draft offers an optional sale section. When enabled, require a customer distinct from the supplier, Mine No., manually entered sold MT, sale rate and date. Save Draft stores an unposted sale linked to the draft deal. Offer both “Confirm & Post” for purchase only and “Confirm Purchase & Finalize Sale” for direct completion. The latter reviews the operation, commits purchase and any staged expenses, then finalizes the one linked sale atomically. A saved sale remains prefilled in the later Pending Sale completion screen when the dealer posts purchase only.
+
 # 5. Reusable Flutter components and interaction states
 
 | **Widget / pattern**       | **Contract**                                                                                    |
@@ -135,7 +150,7 @@ ADDITIONAL WORKFLOWS (not among the original 38 screens, proposed UX coverage): 
 | **Workflow**          | **Fields required**                                                                             | **Posting rule / UI response**                                                          |
 |-----------------------|-------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
 | **Confirm purchase**  | Supplier, truck/driver, purchase date, weight MT, per-MT rate, applicable costs                 | Draft may omit required posting fields. Confirm computes amount and posts once.         |
-| **Finalize sale**     | Existing purchased deal, customer, Mine No., billable sold MT, per-MT sale rate, manual confirm | Immediate payment optional; if entered, account+amount required, and explicitly linked. |
+| **Finalize sale**     | Existing purchased deal, customer, Mine No., delivered/billable MT, per-MT sale rate, sale/delivery date, manual confirm | Confirm delivery from that weight, show shortage and dealer cost adjustment for review; immediate payment remains optional. |
 | **Receive payment**   | Party, owned account, positive amount, movement date; deal reference optional                   | No deal reference → show info that deal statuses remain unchanged.                      |
 | **Make payment**      | Party, owned account, amount, movement date; deal reference optional                            | Block insufficient available funds; one owned account only.                             |
 | **Direct expense**    | Paid amount, itemized description(s), deal, paying account, transaction date                    | No Unpaid toggle; do not double-count deal aggregate.                                   |
@@ -143,7 +158,9 @@ ADDITIONAL WORKFLOWS (not among the original 38 screens, proposed UX coverage): 
 | **Owner drawing**     | Amount, paying account, date; reason optional                                                   | Equity/drawings movement; not an expense.                                               |
 | **Bank registration** | Bank name, account label, account number, IBAN; branch optional                                 | Store identifiers as text; no opening balance auto deposit.                             |
 | **Party creation**    | Name, phone, address, Notes (older required); email optional                                    | Name duplicate warning; notes policy awaiting approval.                                 |
-| **Weighment**         | Deal, actual net MT, timestamp; gross/tare optional with source                                 | Do not auto mark Delivered. Dealer shortage review separate.                            |
+| **Weighment**         | Deal, actual net MT, timestamp; gross/tare optional with source                                 | A weighment alone does not mark Delivered. Sale finalization confirms delivery from its explicitly entered weight. |
+
+**Sale delivery integration [Confirmed — owner instruction, 1 November 2026]:** Both the Pending Sale completion screen and direct purchase-to-sale action label the entered MT as delivered/billable weight and present purchased-versus-delivered shortage before confirmation. Sale, delivery, and any purchase-cost shortage reclassification commit atomically. If a delivery was already confirmed, its weight must match; an approved shortage is never posted twice. The reviewed sale/delivery date supplies the delivery date when the sale creates the delivery record.
 | **Print receipt**     | Existing deal + selected variant; sale required for sale-only/combined                          | No posting. Combined may expose commercial costs.                                       |
 
 # 7. Application command and result contracts (proposed)

@@ -125,15 +125,18 @@ void main() {
   testWidgets(
     'renders screen header, guidance banner, and KPI summary metrics (CT-070)',
     (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
       await tester.pumpWidget(createSubject());
       await tester.pumpAndSettle();
 
-      expect(find.text('Coal Pending-Sale Report (CT-070)'), findsOneWidget);
-      expect(find.textContaining('DT-02 & CT-070 Invariants'), findsOneWidget);
+      expect(find.text('Coal Pending-Sale Report'), findsOneWidget);
+      expect(
+        find.textContaining('Pending purchases are filtered by purchase date'),
+        findsOneWidget,
+      );
 
       // KPI Cards
       expect(find.text('UNSOLD LOADS'), findsOneWidget);
@@ -162,7 +165,7 @@ void main() {
   testWidgets(
     'tapping Complete Sale CTA routes to FinalizeSaleScreen (CT-070 Acceptance)',
     (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
@@ -170,6 +173,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap first Complete Sale button
+      await tester.ensureVisible(find.text('Complete Sale').first);
       await tester.tap(find.text('Complete Sale').first);
       await tester.pumpAndSettle();
 
@@ -181,7 +185,7 @@ void main() {
   testWidgets('filters pending sales by settlement status dropdown', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -206,7 +210,7 @@ void main() {
   });
 
   testWidgets('filters pending sales by search bar query', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -225,7 +229,7 @@ void main() {
   testWidgets(
     'export CSV button shows snackbar confirmation without mutations',
     (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 

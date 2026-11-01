@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
@@ -21,24 +23,25 @@ import '../providers/opening_balance_providers.dart';
 /// - Posts an auditable delta journal entry linked to owner equity.
 /// - Enforces closed-period lock (adjustments must post in the current open period).
 /// - Mandatory audit note / reason and actor tracking.
-class OpeningBalanceAdjustmentDialog extends ConsumerStatefulWidget {
-  const OpeningBalanceAdjustmentDialog({super.key});
+class OpeningBalanceAdjustmentScreen extends ConsumerStatefulWidget {
+  const OpeningBalanceAdjustmentScreen({super.key});
 
-  static Future<bool?> show(BuildContext context) {
-    return showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const OpeningBalanceAdjustmentDialog(),
+  static Future<bool?> open(BuildContext context) {
+    return ErpWorkflowScreen.open<bool>(
+      context,
+      routeName: '/settings/opening-balances/adjust',
+
+      builder: (_) => const OpeningBalanceAdjustmentScreen(),
     );
   }
 
   @override
-  ConsumerState<OpeningBalanceAdjustmentDialog> createState() =>
-      _OpeningBalanceAdjustmentDialogState();
+  ConsumerState<OpeningBalanceAdjustmentScreen> createState() =>
+      _OpeningBalanceAdjustmentScreenState();
 }
 
-class _OpeningBalanceAdjustmentDialogState
-    extends ConsumerState<OpeningBalanceAdjustmentDialog> {
+class _OpeningBalanceAdjustmentScreenState
+    extends ConsumerState<OpeningBalanceAdjustmentScreen> {
   final _formKey = GlobalKey<FormState>();
 
   OpeningAdjustmentTargetType _targetType = OpeningAdjustmentTargetType.party;
@@ -174,235 +177,224 @@ class _OpeningBalanceAdjustmentDialogState
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Header
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          LucideIcons.fileDiff,
-                          color: ErpColors.navy,
-                          size: 24,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Opening-Balance Adjustment',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: ErpColors.charcoal,
-                          ),
-                        ),
-                      ],
-                    ),
-                    IconButton(
-                      icon: const Icon(LucideIcons.x, size: 20),
-                      onPressed: _isSubmitting
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Post an auditable correction to opening balances without mutating original opening entries (CT-055 / FN-03).',
-                  style: TextStyle(fontSize: 13, color: ErpColors.muted),
-                ),
-                const Divider(height: 24),
-
-                if (_errorMessage != null) ...[
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: ErpColors.error.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: ErpColors.error.withValues(alpha: 0.3),
+    return ErpWorkflowScreen(
+      title: 'Opening balance adjustment',
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  const ErpResponsiveRow(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.fileDiff,
+                        color: ErpColors.navy,
+                        size: 24,
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          LucideIcons.alertTriangle,
-                          color: ErpColors.error,
-                          size: 18,
+                      SizedBox(width: 8),
+                      Text(
+                        'Opening-Balance Adjustment',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: ErpColors.charcoal,
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _errorMessage!,
-                            style: const TextStyle(
-                              color: ErpColors.error,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Post an auditable correction to opening balances without mutating original opening entries.',
+                style: TextStyle(fontSize: 13, color: ErpColors.muted),
+              ),
+              const Divider(height: 24),
+
+              if (_errorMessage != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: ErpColors.error.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: ErpColors.error.withValues(alpha: 0.3),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                ],
-
-                // 1. Target Type Segmented Button
-                const Text(
-                  'Target Type',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                ),
-                const SizedBox(height: 8),
-                SegmentedButton<OpeningAdjustmentTargetType>(
-                  segments: const [
-                    ButtonSegment(
-                      value: OpeningAdjustmentTargetType.party,
-                      label: Text('Customer / Supplier'),
-                      icon: Icon(LucideIcons.users, size: 16),
-                    ),
-                    ButtonSegment(
-                      value: OpeningAdjustmentTargetType.account,
-                      label: Text('Bank / Cash Account'),
-                      icon: Icon(LucideIcons.wallet, size: 16),
-                    ),
-                  ],
-                  selected: {_targetType},
-                  onSelectionChanged: _isSubmitting
-                      ? null
-                      : (newSet) {
-                          setState(() {
-                            _targetType = newSet.first;
-                            _selectedParty = null;
-                            _selectedAccount = null;
-                            _amountController.clear();
-                            _errorMessage = null;
-                          });
-                        },
-                ),
-                const SizedBox(height: 16),
-
-                // 2. Target Selector & Current Balance Display
-                if (_targetType == OpeningAdjustmentTargetType.party) ...[
-                  _buildPartySection(),
-                ] else ...[
-                  _buildAccountSection(),
-                ],
-                const SizedBox(height: 16),
-
-                // 3. Difference & Impact preview
-                _buildDifferencePreview(),
-                const SizedBox(height: 16),
-
-                // 4. Audit Note / Reason (Mandatory)
-                TextFormField(
-                  controller: _reasonController,
-                  decoration: const InputDecoration(
-                    labelText: 'Adjustment Reason / Audit Note *',
-                    hintText: 'e.g. Audit reconciliation invoice #LC-99 confirmed higher balance',
-                    prefixIcon: Icon(LucideIcons.messageSquare, size: 18),
-                    border: OutlineInputBorder(),
-                  ),
-                  maxLines: 2,
-                  validator: (val) {
-                    if (val == null || val.trim().isEmpty) {
-                      return 'Adjustment reason is strictly mandatory for audit trails.';
-                    }
-                    if (val.trim().length < 5) {
-                      return 'Please provide a clear reason (at least 5 characters).';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-
-                // 5. Adjustment Posting Date
-                Row(
-                  children: [
-                    Expanded(
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(
-                          LucideIcons.calendar,
-                          color: ErpColors.navy,
-                        ),
-                        title: const Text(
-                          'Adjustment Accounting Date',
-                          style: TextStyle(
+                  child: ErpResponsiveRow(
+                    children: [
+                      const Icon(
+                        LucideIcons.alertTriangle,
+                        color: ErpColors.error,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(
+                            color: ErpColors.error,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        subtitle: Text(
-                          _adjustmentDate.formatHuman(),
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: ErpColors.charcoal,
-                          ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // 1. Target Type Segmented Button
+              const Text(
+                'Target Type',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<OpeningAdjustmentTargetType>(
+                segments: const [
+                  ButtonSegment(
+                    value: OpeningAdjustmentTargetType.party,
+                    label: Text('Customer / Supplier'),
+                    icon: Icon(LucideIcons.users, size: 16),
+                  ),
+                  ButtonSegment(
+                    value: OpeningAdjustmentTargetType.account,
+                    label: Text('Bank / Cash Account'),
+                    icon: Icon(LucideIcons.wallet, size: 16),
+                  ),
+                ],
+                selected: {_targetType},
+                onSelectionChanged: _isSubmitting
+                    ? null
+                    : (newSet) {
+                        setState(() {
+                          _targetType = newSet.first;
+                          _selectedParty = null;
+                          _selectedAccount = null;
+                          _amountController.clear();
+                          _errorMessage = null;
+                        });
+                      },
+              ),
+              const SizedBox(height: 16),
+
+              // 2. Target Selector & Current Balance Display
+              if (_targetType == OpeningAdjustmentTargetType.party) ...[
+                _buildPartySection(),
+              ] else ...[
+                _buildAccountSection(),
+              ],
+              const SizedBox(height: 16),
+
+              // 3. Difference & Impact preview
+              _buildDifferencePreview(),
+              const SizedBox(height: 16),
+
+              // 4. Audit Note / Reason (Mandatory)
+              TextFormField(
+                controller: _reasonController,
+                decoration: const InputDecoration(
+                  labelText: 'Adjustment Reason / Audit Note *',
+                  hintText: 'e.g. Audit reconciliation invoice #LC-99 confirmed higher balance',
+                  prefixIcon: Icon(LucideIcons.messageSquare, size: 18),
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 2,
+                validator: (val) {
+                  if (val == null || val.trim().isEmpty) {
+                    return 'Adjustment reason is strictly mandatory for audit trails.';
+                  }
+                  if (val.trim().length < 5) {
+                    return 'Please provide a clear reason (at least 5 characters).';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 5. Adjustment Posting Date
+              ErpResponsiveRow(
+                children: [
+                  Expanded(
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(
+                        LucideIcons.calendar,
+                        color: ErpColors.navy,
+                      ),
+                      title: const Text(
+                        'Adjustment Accounting Date',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        _adjustmentDate.formatHuman(),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: ErpColors.charcoal,
                         ),
                       ),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: _isSubmitting ? null : _selectDate,
-                      icon: const Icon(LucideIcons.calendarDays, size: 16),
-                      label: const Text('Change Date'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _isSubmitting ? null : _selectDate,
+                    icon: const Icon(LucideIcons.calendarDays, size: 16),
+                    label: const Text('Change Date'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
 
-                // Actions Footer
-                Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton(
-                      onPressed: _isSubmitting
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                      child: const Text('Cancel'),
+              // Actions Footer
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: _isSubmitting ? null : _submit,
+                    icon: _isSubmitting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(LucideIcons.checkCheck, size: 16),
+                    label: Text(
+                      _isSubmitting ? 'Posting...' : 'Post Adjustment Voucher',
                     ),
-                    ElevatedButton.icon(
-                      onPressed: _isSubmitting ? null : _submit,
-                      icon: _isSubmitting
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(LucideIcons.checkCheck, size: 16),
-                      label: Text(
-                        _isSubmitting
-                            ? 'Posting...'
-                            : 'Post Adjustment Voucher',
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: ErpColors.navy,
-                        foregroundColor: Colors.white,
-                      ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ErpColors.navy,
+                      foregroundColor: Colors.white,
                     ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -698,7 +690,7 @@ class _OpeningBalanceAdjustmentDialogState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          const ErpResponsiveRow(
             children: [
               Icon(LucideIcons.calculator, size: 16, color: ErpColors.navy),
               SizedBox(width: 6),
@@ -719,7 +711,7 @@ class _OpeningBalanceAdjustmentDialogState
           ),
           const SizedBox(height: 4),
           const Text(
-            'The delta difference will be posted as an opening-balance correction voucher offset against Owner Opening Equity without altering the historical opening record (FN-03).',
+            'The difference posts as an opening-balance correction against Owner Opening Equity. The original opening record remains unchanged.',
             style: TextStyle(
               fontSize: 11,
               color: ErpColors.muted,

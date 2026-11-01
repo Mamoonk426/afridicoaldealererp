@@ -7,6 +7,7 @@ import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/core/identity/identity_providers.dart';
 import 'package:afridicoaldealererp/features/settings/providers/settings_providers.dart';
 import 'package:afridicoaldealererp/features/settings/ui/settings_screen.dart';
+import 'package:afridicoaldealererp/features/trucks_drivers/providers/truck_driver_providers.dart';
 
 class FakeDealerProfileNotifier extends DealerProfileNotifier {
   FakeDealerProfileNotifier(this._initial);
@@ -63,6 +64,8 @@ void main() {
           () => FakeDealerProfileNotifier(profile ?? testProfile),
         ),
         currentDeviceProvider.overrideWith((ref) async => device ?? testDevice),
+        trucksStreamProvider.overrideWith((ref) => Stream.value(const [])),
+        driversStreamProvider.overrideWith((ref) => Stream.value(const [])),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
@@ -82,7 +85,7 @@ void main() {
         await tester.pumpWidget(createWidget());
         await tester.pumpAndSettle();
 
-        expect(find.text('Settings & Preferences'), findsOneWidget);
+        expect(find.text('Settings & Data Management'), findsOneWidget);
         expect(find.text('Afridi Coal Traders'), findsOneWidget);
         expect(find.textContaining('Peshawar'), findsOneWidget);
         expect(find.text('Currency: PKR'), findsOneWidget);
@@ -139,5 +142,19 @@ void main() {
         );
       },
     );
+
+    testWidgets('does not show the transport directory in Settings', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createWidget());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Truck & Driver Directory'), findsNothing);
+      expect(find.text('Open Directory'), findsNothing);
+    });
   });
 }

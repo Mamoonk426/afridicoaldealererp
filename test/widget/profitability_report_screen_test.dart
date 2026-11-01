@@ -121,7 +121,7 @@ void main() {
           find.text('Deal Profitability & Period Income Statement'),
           findsOneWidget,
         );
-        expect(find.textContaining('Screen 25'), findsOneWidget);
+        expect(find.textContaining('Realized coal revenue'), findsOneWidget);
 
         // Verify Executive KPI Cards
         expect(find.text('Realized Revenue'), findsOneWidget);

@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../bank_cash/models/owned_account.dart';
 import '../../bank_cash/providers/owned_account_providers.dart';
-import '../../bank_cash/ui/account_statement_dialog.dart';
-import '../../payments/ui/owner_drawing_dialog.dart';
-import '../../payments/ui/transfer_funds_dialog.dart';
+import '../../bank_cash/ui/account_statement_screen.dart';
+import '../../payments/ui/owner_drawing_screen.dart';
+import '../../payments/ui/transfer_funds_screen.dart';
+import '../../reports/providers/bank_cash_report_providers.dart';
 
 class BankingScreen extends ConsumerWidget {
   const BankingScreen({super.key});
@@ -16,6 +19,12 @@ class BankingScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final accounts = ref.watch(ownedAccountsStreamProvider);
+    final funds = ref
+        .watch(
+          dealershipLiquidFundsStreamProvider(const BankCashReportFilter()),
+        )
+        .valueOrNull
+        ?.summary;
     final isCompact = MediaQuery.sizeOf(context).width < 1200;
 
     return SingleChildScrollView(
@@ -47,12 +56,12 @@ class BankingScreen extends ConsumerWidget {
                       label: const Text('Set Up Cash in Hand'),
                     ),
                     OutlinedButton.icon(
-                      onPressed: () => TransferFundsDialog.show(context),
+                      onPressed: () => TransferFundsScreen.open(context),
                       icon: const Icon(LucideIcons.arrowLeftRight, size: 16),
                       label: const Text('Transfer Funds'),
                     ),
                     OutlinedButton.icon(
-                      onPressed: () => OwnerDrawingDialog.show(context),
+                      onPressed: () => OwnerDrawingScreen.open(context),
                       icon: const Icon(LucideIcons.userMinus, size: 16),
                       label: const Text('Owner Drawing'),
                     ),
@@ -66,7 +75,7 @@ class BankingScreen extends ConsumerWidget {
               ],
             ),
           ] else ...[
-            Row(
+            ErpResponsiveRow(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Expanded(
@@ -103,7 +112,7 @@ class BankingScreen extends ConsumerWidget {
                           label: const Text('Set Up Cash in Hand'),
                         ),
                         OutlinedButton.icon(
-                          onPressed: () => TransferFundsDialog.show(context),
+                          onPressed: () => TransferFundsScreen.open(context),
                           icon: const Icon(
                             LucideIcons.arrowLeftRight,
                             size: 16,
@@ -111,7 +120,7 @@ class BankingScreen extends ConsumerWidget {
                           label: const Text('Transfer Funds'),
                         ),
                         OutlinedButton.icon(
-                          onPressed: () => OwnerDrawingDialog.show(context),
+                          onPressed: () => OwnerDrawingScreen.open(context),
                           icon: const Icon(LucideIcons.userMinus, size: 16),
                           label: const Text('Owner Drawing'),
                         ),
@@ -127,6 +136,26 @@ class BankingScreen extends ConsumerWidget {
               ],
             ),
           ],
+          const SizedBox(height: 24),
+          ErpMetricGrid(
+            metrics: [
+              ErpMetric(
+                'Total Bank & Cash',
+                funds?.totalLiquidFunds.formatPkr(),
+                LucideIcons.wallet,
+              ),
+              ErpMetric(
+                'Total Bank Balance',
+                funds?.totalBankBalances.formatPkr(),
+                LucideIcons.landmark,
+              ),
+              ErpMetric(
+                'Cash in Hand',
+                funds?.totalCashInHand.formatPkr(),
+                LucideIcons.banknote,
+              ),
+            ],
+          ),
           const SizedBox(height: 24),
           Card(
             child: accounts.when(
@@ -178,7 +207,7 @@ class BankingScreen extends ConsumerWidget {
   }
 
   Future<void> _addBank(BuildContext context, WidgetRef ref) async {
-    final values = await _bankDialog(context);
+    final values = await _openBankEntry(context);
     if (values == null) return;
     try {
       await ref
@@ -269,8 +298,8 @@ class _AccountRow extends ConsumerWidget {
       error: (_, _) => 'PKR 0.00',
     );
 
-    return ListTile(
-      onTap: () => AccountStatementDialog.show(context, account: account),
+    return ErpResponsiveTile(
+      onTap: () => AccountStatementScreen.open(context, account: account),
       leading: Icon(
         account.type == OwnedAccountType.cash
             ? LucideIcons.wallet
@@ -286,7 +315,7 @@ class _AccountRow extends ConsumerWidget {
             ? 'Cash in Hand • System Account • Projected Balance: $balanceText'
             : '${account.bankName} • IBAN ${account.iban} • Projected Balance: $balanceText',
       ),
-      trailing: Row(
+      trailing: ErpResponsiveRow(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
@@ -310,7 +339,7 @@ class _AccountRow extends ConsumerWidget {
             icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
             label: const Text('Statement'),
             onPressed: () =>
-                AccountStatementDialog.show(context, account: account),
+                AccountStatementScreen.open(context, account: account),
           ),
           const SizedBox(width: 8),
           if (account.isSystemCash)
@@ -343,21 +372,22 @@ class _AccountRow extends ConsumerWidget {
   }
 }
 
-Future<List<String?>?> _bankDialog(BuildContext context) {
-  return showDialog<List<String?>>(
-    context: context,
-    builder: (context) => const _BankEntryDialog(),
+Future<List<String?>?> _openBankEntry(BuildContext context) {
+  return ErpWorkflowScreen.open<List<String?>>(
+    context,
+    routeName: '/bank-cash/accounts/new',
+    builder: (context) => const _BankEntryScreen(),
   );
 }
 
-class _BankEntryDialog extends StatefulWidget {
-  const _BankEntryDialog();
+class _BankEntryScreen extends StatefulWidget {
+  const _BankEntryScreen();
 
   @override
-  State<_BankEntryDialog> createState() => _BankEntryDialogState();
+  State<_BankEntryScreen> createState() => _BankEntryScreenState();
 }
 
-class _BankEntryDialogState extends State<_BankEntryDialog> {
+class _BankEntryScreenState extends State<_BankEntryScreen> {
   static const _labels = [
     'Account label',
     'Bank name',
@@ -383,38 +413,67 @@ class _BankEntryDialogState extends State<_BankEntryDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Add Bank Account'),
-      content: SizedBox(
-        width: 420,
+    return ErpWorkflowScreen(
+      title: 'Add Bank Account',
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (var i = 0; i < _labels.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: TextField(
-                  controller: _controllers[i],
-                  decoration: InputDecoration(labelText: _labels[i]),
-                  autofocus: i == 0,
-                ),
+            ErpFormColumns(
+              aside: ErpFormPreview(
+                title: 'Bank Account Preview',
+                fields: {
+                  for (var i = 0; i < _labels.length; i++)
+                    _labels[i]: _controllers[i],
+                },
+                note: 'Adding an account creates a record only. Set starting funds through Opening Balances.',
               ),
+              children: [
+                const Text(
+                  'Register a bank account for your business transactions.',
+                  style: TextStyle(color: ErpColors.muted),
+                ),
+                const SizedBox(height: 20),
+                for (var i = 0; i < _labels.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TextField(
+                      controller: _controllers[i],
+                      decoration: InputDecoration(labelText: _labels[i]),
+                      autofocus: i == 0,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    if (_controllers
+                        .take(4)
+                        .any((c) => c.text.trim().isEmpty)) {
+                      return;
+                    }
+                    Navigator.pop(
+                      context,
+                      _controllers.map((c) => c.text).toList(),
+                    );
+                  },
+                  child: const Text('Save'),
+                ),
+              ],
+            ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          onPressed: () {
-            if (_controllers.take(4).any((c) => c.text.trim().isEmpty)) return;
-            Navigator.pop(context, _controllers.map((c) => c.text).toList());
-          },
-          child: const Text('Save'),
-        ),
-      ],
     );
   }
 }

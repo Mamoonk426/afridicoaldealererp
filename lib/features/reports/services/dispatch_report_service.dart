@@ -79,7 +79,9 @@ class DispatchReportService {
     }
 
     // 6. Fetch sales (for customer destination reference)
-    final sales = await db.select(db.sales).get();
+    final sales = await (db.select(
+      db.sales,
+    )..where((sale) => sale.status.equals('finalized'))).get();
     final saleMap = {for (final s in sales) s.dealId: s};
 
     // 7. Fetch transport freight expense lines (CT-065)

@@ -5,6 +5,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../app/shell/erp_workspace_route.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/projections_models.dart';
 import '../../../core/types/business_date.dart';
 import '../../deals/ui/deal_detail_screen.dart';
@@ -24,19 +26,11 @@ import '../providers/sales_report_providers.dart';
 class SalesReportScreen extends ConsumerStatefulWidget {
   const SalesReportScreen({super.key});
 
-  /// Shows the sales report modally in a constrained dialog.
+  /// Shows the sales report as a workspace page.
   static Future<void> show(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 1150,
-            maxHeight: 840,
-            minWidth: 700,
-          ),
-          child: const SalesReportScreen(),
-        ),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ErpWorkspaceRoute(child: const SalesReportScreen()),
       ),
     );
   }
@@ -145,7 +139,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Exported ${items.length} sales records to CSV (copied to clipboard). Pure read with zero financial side effects.',
+          'Exported ${items.length} sales records to CSV (copied to clipboard). ',
         ),
         backgroundColor: ErpColors.navy,
         behavior: SnackBarBehavior.floating,
@@ -187,14 +181,14 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
     final reportAsync = ref.watch(salesReportStreamProvider(filter));
 
     return Scaffold(
-      backgroundColor: ErpColors.surface,
+      backgroundColor: ErpColors.canvas,
       appBar: AppBar(
-        title: const Text('Coal Sales Report (CT-069)'),
+        title: const Text('Coal Sales Report'),
         backgroundColor: ErpColors.surface,
         elevation: 0,
         actions: [
           reportAsync.maybeWhen(
-            data: (data) => Row(
+            data: (data) => ErpResponsiveRow(
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
@@ -233,13 +227,13 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                   color: ErpColors.navy.withValues(alpha: 0.15),
                 ),
               ),
-              child: const Row(
+              child: const ErpResponsiveRow(
                 children: [
                   Icon(LucideIcons.info, size: 16, color: ErpColors.navy),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'DT-02 & CT-069 Invariants: Sales Report is scoped strictly by sale_date. '
+                      'Sales totals use the finalized sale date. '
                       'Includes completed deals with finalized sales only (no pending sales or drafts). '
                       'Customer collection status is derived SOLELY from explicitly linked unreversed vouchers. '
                       'Landed COGS recognizes purchase cost + capitalized direct expenses.',
@@ -550,7 +544,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        ErpResponsiveRow(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
@@ -568,15 +562,52 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: items.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            return _SalesReportCard(item: items[index]);
-          },
-        ),
+        MediaQuery.sizeOf(context).width >= 900
+            ? ErpDataGrid(
+                columns: [
+                  'Sale date',
+                  'Deal ID',
+                  'Customer',
+                  'Truck',
+                  'Sold weight',
+                  'Sale amount',
+                  'Collection status',
+                  'Actions',
+                ],
+                numericColumns: {4, 5},
+                rows: [
+                  for (final item in items)
+                    [
+                      Text(item.saleDate.formatIso()),
+                      Text(item.dealNumber),
+                      Text(item.customerName),
+                      Text(item.truckPlate ?? '—'),
+                      Text(item.soldWeight.format()),
+                      Text(item.revenue.formatPkr()),
+                      Text(item.customerCollectionStatus.name),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ErpWorkspaceRoute(
+                              child: DealDetailScreen(dealId: item.dealId),
+                            ),
+                          ),
+                        ),
+                        child: const Text('View Deal'),
+                      ),
+                    ],
+                ],
+              )
+            : ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: items.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  return _SalesReportCard(item: items[index]);
+                },
+              ),
       ],
     );
   }
@@ -610,7 +641,7 @@ class _KpiSummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             children: [
               Icon(icon, size: 16, color: ErpColors.navy),
               const Spacer(),
@@ -685,22 +716,23 @@ class _SalesReportCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Top Row: Deal #, Sale Date, Margin Badge, Collection Badge
-            Row(
+            ErpResponsiveRow(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
+                ErpResponsiveRow(
                   children: [
                     InkWell(
                       onTap: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) =>
-                                DealDetailScreen(dealId: item.dealId),
+                            builder: (_) => ErpWorkspaceRoute(
+                              child: DealDetailScreen(dealId: item.dealId),
+                            ),
                           ),
                         );
                       },
-                      child: Row(
+                      child: ErpResponsiveRow(
                         children: [
                           Text(
                             item.dealNumber,
@@ -751,7 +783,7 @@ class _SalesReportCard extends StatelessWidget {
                     ],
                   ],
                 ),
-                Row(
+                ErpResponsiveRow(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // Gross Margin Badge
@@ -806,7 +838,7 @@ class _SalesReportCard extends StatelessWidget {
             const Divider(height: 18),
 
             // Parties and Logistics
-            Row(
+            ErpResponsiveRow(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
@@ -814,7 +846,7 @@ class _SalesReportCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      ErpResponsiveRow(
                         children: [
                           const Icon(
                             LucideIcons.user,

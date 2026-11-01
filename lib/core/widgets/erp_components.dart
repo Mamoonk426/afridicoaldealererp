@@ -1,0 +1,508 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../app/theme/app_theme.dart';
+
+/// Keeps the desktop row, but lets its contents wrap at narrow field-terminal widths.
+/// Flex children are unwrapped only in the wrapping layout, where horizontal flex
+/// constraints are not meaningful. Long text still receives a finite width.
+class ErpResponsiveRow extends StatelessWidget {
+  const ErpResponsiveRow({
+    super.key,
+    required this.children,
+    this.mainAxisAlignment = MainAxisAlignment.start,
+    this.crossAxisAlignment = CrossAxisAlignment.center,
+    this.mainAxisSize = MainAxisSize.max,
+    this.textDirection,
+    this.verticalDirection = VerticalDirection.down,
+    this.textBaseline,
+    this.breakpoint,
+  });
+  final List<Widget> children;
+  final MainAxisAlignment mainAxisAlignment;
+  final CrossAxisAlignment crossAxisAlignment;
+  final MainAxisSize mainAxisSize;
+  final TextDirection? textDirection;
+  final VerticalDirection verticalDirection;
+  final TextBaseline? textBaseline;
+  final double? breakpoint;
+  @override
+  Widget build(BuildContext context) {
+    // AlertDialog measures its title/content intrinsically before assigning width.
+    // Keep a regular flex there so intrinsic measurement does not invoke a builder.
+    if (context.findAncestorWidgetOfExactType<AlertDialog>() != null) {
+      return Row(
+        mainAxisAlignment: mainAxisAlignment,
+        crossAxisAlignment: crossAxisAlignment,
+        mainAxisSize: mainAxisSize,
+        children: [
+          for (final child in children)
+            child is Text ? Flexible(child: child) : child,
+        ],
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final rowBreakpoint =
+            breakpoint ??
+            (children
+                        .where(
+                          (child) => child is! SizedBox && child is! Spacer,
+                        )
+                        .length >=
+                    5
+                ? 1200
+                : 1000);
+        if (!constraints.hasBoundedWidth ||
+            constraints.maxWidth >= rowBreakpoint) {
+          return Row(
+            mainAxisAlignment: mainAxisAlignment,
+            crossAxisAlignment: crossAxisAlignment,
+            mainAxisSize: mainAxisSize,
+            textDirection: textDirection,
+            verticalDirection: verticalDirection,
+            textBaseline: textBaseline,
+            children: children,
+          );
+        }
+        return SizedBox(
+          width: mainAxisSize == MainAxisSize.max ? constraints.maxWidth : null,
+          child: Wrap(
+            textDirection: textDirection,
+            verticalDirection: verticalDirection,
+            spacing: 8,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: mainAxisAlignment == MainAxisAlignment.end
+                ? WrapAlignment.end
+                : mainAxisAlignment == MainAxisAlignment.center
+                ? WrapAlignment.center
+                : WrapAlignment.start,
+            children: [
+              for (final child in children)
+                if (child is! Spacer)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+                    child: child is Flexible ? child.child : child,
+                  ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Shared Stitch page hierarchy; actions wrap below the heading on small screens.
+class ErpPageHeader extends StatelessWidget {
+  const ErpPageHeader({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.breadcrumb,
+    this.actions = const [],
+  });
+  final String title;
+  final String subtitle;
+  final String? breadcrumb;
+  final List<Widget> actions;
+  @override
+  Widget build(BuildContext context) {
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (breadcrumb != null) ...[
+          Text(breadcrumb!, style: Theme.of(context).textTheme.labelMedium),
+          const SizedBox(height: 8),
+        ],
+        Text(title, style: Theme.of(context).textTheme.headlineLarge),
+        const SizedBox(height: 6),
+        Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final buttons = Wrap(spacing: 8, runSpacing: 8, children: actions);
+        if (constraints.maxWidth < 760 || actions.isEmpty) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading,
+              if (actions.isNotEmpty) ...[const SizedBox(height: 16), buttons],
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: heading),
+            const SizedBox(width: 20),
+            buttons,
+          ],
+        );
+      },
+    );
+  }
+}
+
+class ErpInfoBanner extends StatelessWidget {
+  const ErpInfoBanner(this.message, {super.key});
+  final String message;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: ErpColors.surfaceLow,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(LucideIcons.info, size: 18, color: ErpColors.muted),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(message, style: Theme.of(context).textTheme.bodyMedium),
+        ),
+      ],
+    ),
+  );
+}
+
+class ErpMetric {
+  const ErpMetric(
+    this.label,
+    this.value,
+    this.icon, {
+    this.color = ErpColors.charcoal,
+  });
+  final String label;
+  final String? value;
+  final IconData icon;
+  final Color color;
+}
+
+class ErpMetricGrid extends StatelessWidget {
+  const ErpMetricGrid({super.key, required this.metrics});
+  final List<ErpMetric> metrics;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final count = constraints.maxWidth >= 900
+          ? metrics.length.clamp(1, 4)
+          : constraints.maxWidth >= 600
+          ? 2
+          : 1;
+      final width = (constraints.maxWidth - (count - 1) * 16) / count;
+      return Wrap(
+        spacing: 16,
+        runSpacing: 16,
+        children: [
+          for (final metric in metrics)
+            SizedBox(
+              width: width,
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              metric.label,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: ErpColors.muted,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: metric.color == ErpColors.charcoal
+                                  ? ErpColors.surfaceLow
+                                  : metric.color.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              metric.icon,
+                              color: metric.color,
+                              size: 20,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        metric.value ?? '—',
+                        style: TextStyle(
+                          color: metric.color,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+class ErpSectionGrid extends StatelessWidget {
+  const ErpSectionGrid({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final count = constraints.maxWidth >= 1000 ? 2 : 1;
+      final width = (constraints.maxWidth - (count - 1) * 24) / count;
+      return Wrap(
+        spacing: 24,
+        runSpacing: 24,
+        children: [
+          for (final child in children) SizedBox(width: width, child: child),
+        ],
+      );
+    },
+  );
+}
+
+class ErpResponsiveTile extends StatelessWidget {
+  const ErpResponsiveTile({
+    super.key,
+    this.leading,
+    this.title,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+    this.contentPadding,
+  });
+  final Widget? leading;
+  final Widget? title;
+  final Widget? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry? contentPadding;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth >= 600) {
+        return ListTile(
+          leading: leading,
+          title: title,
+          subtitle: subtitle,
+          trailing: trailing,
+          onTap: onTap,
+          contentPadding: contentPadding,
+        );
+      }
+      return InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: contentPadding ?? const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (leading != null) ...[leading!, const SizedBox(width: 12)],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ?title,
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 6),
+                          DefaultTextStyle.merge(
+                            style: const TextStyle(
+                              color: ErpColors.muted,
+                              fontSize: 13,
+                            ),
+                            child: subtitle!,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (trailing != null) ...[const SizedBox(height: 16), trailing!],
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// Dense desktop ledger, with horizontal scrolling rather than clipped cells.
+class ErpDataGrid extends StatefulWidget {
+  const ErpDataGrid({
+    super.key,
+    required this.columns,
+    required this.rows,
+    this.numericColumns = const {},
+    this.minWidth = 820,
+  });
+  final List<String> columns;
+  final List<List<Widget>> rows;
+  final Set<int> numericColumns;
+  final double minWidth;
+  @override
+  State<ErpDataGrid> createState() => _ErpDataGridState();
+}
+
+class _ErpDataGridState extends State<ErpDataGrid> {
+  final _scrollController = ScrollController();
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: LayoutBuilder(
+      builder: (context, constraints) => Scrollbar(
+        controller: _scrollController,
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          controller: _scrollController,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.only(bottom: 12),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: constraints.maxWidth > widget.minWidth
+                  ? constraints.maxWidth
+                  : widget.minWidth,
+            ),
+            child: DataTable(
+              columns: [
+                for (var i = 0; i < widget.columns.length; i++)
+                  DataColumn(
+                    label: Text(widget.columns[i].toUpperCase()),
+                    numeric: widget.numericColumns.contains(i),
+                  ),
+              ],
+              rows: [
+                for (final row in widget.rows)
+                  DataRow(cells: [for (final cell in row) DataCell(cell)]),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Stitch's form + read-only preview layout, stacked on Android.
+class ErpFormColumns extends StatelessWidget {
+  const ErpFormColumns({
+    super.key,
+    required this.children,
+    required this.aside,
+  });
+  final List<Widget> children;
+  final Widget aside;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final form = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      );
+      if (constraints.maxWidth < 760) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [form, const SizedBox(height: 24), aside],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(flex: 7, child: form),
+          const SizedBox(width: 24),
+          Expanded(flex: 4, child: aside),
+        ],
+      );
+    },
+  );
+}
+
+/// A read-only preview of unsaved contact/account fields, matching Stitch forms.
+class ErpFormPreview extends StatelessWidget {
+  const ErpFormPreview({
+    super.key,
+    required this.title,
+    required this.fields,
+    this.note,
+  });
+  final String title;
+  final Map<String, TextEditingController> fields;
+  final String? note;
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: Listenable.merge(fields.values.toList()),
+    builder: (context, _) => Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            const Text(
+              'Review the information before saving.',
+              style: TextStyle(color: ErpColors.muted, fontSize: 13),
+            ),
+            const SizedBox(height: 20),
+            const Divider(),
+            for (final entry in fields.entries)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        entry.key,
+                        style: const TextStyle(
+                          color: ErpColors.muted,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        entry.value.text.trim().isEmpty
+                            ? '—'
+                            : entry.value.text.trim(),
+                        textAlign: TextAlign.right,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (note != null) ...[
+              const SizedBox(height: 16),
+              ErpInfoBanner(note!),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+}

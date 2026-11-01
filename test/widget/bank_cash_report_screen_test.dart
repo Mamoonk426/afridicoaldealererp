@@ -159,7 +159,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Title & Guidance
-        expect(find.text('Bank & Cash Report (CT-073)'), findsOneWidget);
+        expect(find.text('Bank & Cash Report'), findsOneWidget);
         expect(
           find.textContaining(
             'Internal transfers move balances between owned accounts',
@@ -205,7 +205,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Statement view verification
-        expect(find.text('Account Statement (CT-073)'), findsOneWidget);
+        expect(find.text('Account Statement'), findsOneWidget);
         expect(find.text('Meezan Current'), findsWidgets);
         expect(find.text('Opening Balance'), findsOneWidget);
         expect(find.text('Cheque to Quetta Mining D-001'), findsOneWidget);
@@ -219,7 +219,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Returns to consolidated view
-        expect(find.text('Bank & Cash Report (CT-073)'), findsOneWidget);
+        expect(find.text('Bank & Cash Report'), findsOneWidget);
       },
     );
 

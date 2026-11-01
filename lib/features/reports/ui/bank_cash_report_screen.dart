@@ -5,6 +5,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../app/shell/erp_workspace_route.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/business_date.dart';
 import '../../settings/providers/settings_providers.dart';
@@ -24,21 +26,15 @@ class BankCashReportScreen extends ConsumerStatefulWidget {
 
   final AccountId? initialAccountId;
 
-  /// Shows the bank and cash report modally in a constrained dialog.
+  /// Shows the bank and cash report as a workspace page.
   static Future<void> show(
     BuildContext context, {
     AccountId? initialAccountId,
   }) {
-    return showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1300, maxHeight: 900),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: BankCashReportScreen(initialAccountId: initialAccountId),
-          ),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ErpWorkspaceRoute(
+          child: BankCashReportScreen(initialAccountId: initialAccountId),
         ),
       ),
     );
@@ -134,7 +130,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Exported statement for "${report.account.accountLabel}" to CSV (copied to clipboard). Pure read.',
+          'Exported statement for "${report.account.accountLabel}" to CSV (copied to clipboard). ',
         ),
         backgroundColor: ErpColors.navy,
         behavior: SnackBarBehavior.floating,
@@ -156,7 +152,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Exported consolidated liquid funds summary to CSV (copied to clipboard). Pure read.',
+          'Exported consolidated liquid funds summary to CSV (copied to clipboard). ',
         ),
         backgroundColor: ErpColors.navy,
         behavior: SnackBarBehavior.floating,
@@ -183,12 +179,12 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ErpColors.surface,
+      backgroundColor: ErpColors.canvas,
       appBar: AppBar(
         title: Text(
           _selectedAccountId != null
-              ? 'Account Statement (CT-073)'
-              : 'Bank & Cash Report (CT-073)',
+              ? 'Account Statement'
+              : 'Bank & Cash Report',
         ),
         backgroundColor: ErpColors.surface,
         elevation: 0,
@@ -215,13 +211,13 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                   color: ErpColors.navy.withValues(alpha: 0.15),
                 ),
               ),
-              child: const Row(
+              child: const ErpResponsiveRow(
                 children: [
                   Icon(LucideIcons.info, size: 16, color: ErpColors.navy),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'CT-073 Invariant: Owned account statements are strictly derived from immutable double-entry journal movements. '
+                      'Account statements reflect recorded money movements. '
                       'Internal transfers move balances between owned accounts and net to zero across the dealership (never sales revenue). '
                       'Owner drawings directly reduce equity and liquid funds; they are strictly excluded from operating expenses.',
                       style: TextStyle(
@@ -349,7 +345,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
             const SizedBox(height: 12),
 
             // Secondary row: Movement Type Filters and Search Box
-            Row(
+            ErpResponsiveRow(
               children: [
                 Wrap(
                   spacing: 6,
@@ -499,7 +495,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    ErpResponsiveRow(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
@@ -783,7 +779,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Header Action Bar
-            Row(
+            ErpResponsiveRow(
               children: [
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
@@ -903,10 +899,10 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: ErpColors.border),
       ),
-      child: Row(
+      child: ErpResponsiveRow(
         children: [
           Expanded(
-            child: Row(
+            child: ErpResponsiveRow(
               children: [
                 const Icon(
                   LucideIcons.arrowLeftRight,
@@ -949,7 +945,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
           Container(height: 40, width: 1, color: ErpColors.border),
           const SizedBox(width: 16),
           Expanded(
-            child: Row(
+            child: ErpResponsiveRow(
               children: [
                 const Icon(
                   LucideIcons.logOut,
@@ -1041,7 +1037,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            ErpResponsiveRow(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
@@ -1368,7 +1364,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             children: [
               Icon(icon, size: 16, color: effectiveColor),
               const SizedBox(width: 8),

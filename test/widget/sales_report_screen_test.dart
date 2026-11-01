@@ -133,15 +133,18 @@ void main() {
   testWidgets(
     'renders screen header, guidance banner, and KPI summary metrics (CT-069)',
     (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
       await tester.pumpWidget(createSubject());
       await tester.pumpAndSettle();
 
-      expect(find.text('Coal Sales Report (CT-069)'), findsOneWidget);
-      expect(find.textContaining('DT-02 & CT-069 Invariants'), findsOneWidget);
+      expect(find.text('Coal Sales Report'), findsOneWidget);
+      expect(
+        find.textContaining('Sales totals use the finalized sale date'),
+        findsOneWidget,
+      );
 
       // KPI Cards
       expect(find.text('TOTAL FINALIZED SALES'), findsOneWidget);
@@ -166,7 +169,7 @@ void main() {
   testWidgets(
     'filters sales by collection status dropdown (Paid, Partial, Unpaid)',
     (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
@@ -192,7 +195,7 @@ void main() {
   );
 
   testWidgets('filters sales by Profitable Only filter chip', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -214,7 +217,7 @@ void main() {
   });
 
   testWidgets('filters sales by search bar query', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -233,7 +236,7 @@ void main() {
   testWidgets(
     'export CSV button shows snackbar confirmation without mutations',
     (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 

@@ -355,6 +355,10 @@ P0 • M • Confirmed (Implemented & Verified) • Depends: CT-022,CT-033,CT-03
 
 **Acceptance:** Saved sale linked to existing purchase; purchased MT never automatically becomes sold MT.
 
+**Confirmed UX extension (1 November 2026):** Capture optional sale details in purchase entry and retain them in an unposted draft. Offer direct purchase confirmation plus sale finalization in one reviewed local transaction. Purchase is committed before sale finalization, and purchase-only confirmation leaves the saved sale available for later completion. No entry-mode or receipt-variant change.
+
+**Confirmed delivery extension (1 November 2026):** The explicitly entered sale MT is both delivered and billable MT. Finalization confirms one delivery and reviews any purchased-versus-delivered shortage, recognizing the approved dealer-borne purchase-cost loss without duplicate COGS or party-balance changes. An earlier confirmed delivery must match.
+
 **CT-037 Sale revenue and COGS posting**
 
 P0 • L • Confirmed (Implemented & Verified) • Depends: CT-010,CT-033,CT-036,CT-042
@@ -477,6 +481,8 @@ P0 • L • Confirmed (Implemented & Verified) • Depends: CT-027,CT-033,CT-04
 
 **Acceptance:** No Unpaid option; itemized detail and deal aggregate never double-counted.
 
+**Confirmed UX extension (31 October 2026):** Collect optional direct expense vouchers during purchase entry, retain them with an unposted draft, and post them atomically with purchase confirmation. An invalid payment must leave the purchase and all staged expenses unposted.
+
 **CT-052 Itemized paid general expenses**
 
 P1 • M • Confirmed (Implemented & Verified) • Depends: CT-027,CT-042
@@ -549,7 +555,7 @@ P1 • M • Confirmed (Implemented & Verified) • Depends: CT-024,CT-029
 
 **Scope:** Record actual dispatch event and linked truck/deal/timestamp.
 
-**Acceptance:** Purchase/sale states cannot manufacture dispatch or delivery confirmation.
+**Acceptance:** Purchase states cannot manufacture dispatch or delivery confirmation. Sale finalization confirms delivery only from the explicitly entered and reviewed delivered weight (owner update, 1 November 2026); it never fabricates weighment.
 
 **CT-061 Weighment capture**
 
@@ -565,7 +571,7 @@ P1 • M • Confirmed (Implemented & Verified) • Depends: CT-061,CT-060
 
 **Scope:** Record dealer-confirmed delivered quantity/status and actual date.
 
-**Acceptance:** No Delivered state from sale alone; history retained.
+**Acceptance:** Sale finalization creates one confirmed delivery from its reviewed delivered weight and sale/delivery date; history retained, duplicate confirmation blocked (owner update, 1 November 2026).
 
 **CT-063 Shortage review and approval**
 

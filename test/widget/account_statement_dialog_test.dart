@@ -8,7 +8,7 @@ import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
 import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart';
-import 'package:afridicoaldealererp/features/bank_cash/ui/account_statement_dialog.dart';
+import 'package:afridicoaldealererp/features/bank_cash/ui/account_statement_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -35,13 +35,13 @@ void main() {
       child: MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(
-          body: Center(child: AccountStatementDialog(account: testAccount)),
+          body: Center(child: AccountStatementScreen(account: testAccount)),
         ),
       ),
     );
   }
 
-  group('AccountStatementDialog Widget Tests (CT-058 / Screen 18)', () {
+  group('AccountStatementScreen Widget Tests (CT-058 / Screen 18)', () {
     testWidgets(
       'renders account details and empty state message when no movements',
       (tester) async {
@@ -143,10 +143,20 @@ void main() {
         expect(find.text('Closing Balance'), findsOneWidget);
 
         // Ledger Transactions Rows
+        expect(
+          tester
+              .getSize(find.byKey(const ValueKey('account_statement_ledger')))
+              .height,
+          greaterThan(500),
+        );
         expect(find.text('Payment from Lucky Cement'), findsOneWidget);
         expect(find.text('Lucky Cement Industries'), findsOneWidget);
         expect(find.text('Transfer to Cash in Hand'), findsOneWidget);
         expect(find.text('Account: Cash in Hand'), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text('Transfer to Cash in Hand')).dy,
+          lessThan(tester.getTopLeft(find.text('Payment from Lucky Cement')).dy),
+        );
 
         // Running Balances in Table
         expect(find.text('Rs 600,000.00'), findsOneWidget);
@@ -156,6 +166,52 @@ void main() {
         ); // Summary Closing and Row 2 Running Balance
       },
     );
+
+    testWidgets('long transaction history scrolls through the full page', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final statement = AccountStatement(
+        accountId: testAccount.id,
+        openingBalance: const PkrAmount.zero(),
+        totalDebits: PkrAmount.fromRupees(30),
+        totalCredits: const PkrAmount.zero(),
+        closingBalance: PkrAmount.fromRupees(30),
+        entries: List.generate(
+          30,
+          (index) => AccountStatementEntry(
+            lineId: 'line-$index',
+            entryId: 'entry-$index',
+            operationId: 'op-$index',
+            accountingDate: '2026-10-30',
+            entryMemo: 'Transaction $index',
+            debit: PkrAmount.fromRupees(1),
+            credit: const PkrAmount.zero(),
+            netMovement: PkrAmount.fromRupees(1),
+            runningBalance: PkrAmount.fromRupees(index + 1),
+            createdAt: DateTime(2026, 10, 30),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(createWidget(statement: statement));
+      await tester.pumpAndSettle();
+      final pageScroll = tester.state<ScrollableState>(
+        find
+            .descendant(
+              of: find.byType(CustomScrollView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(pageScroll.position.maxScrollExtent, greaterThan(0));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      expect(pageScroll.position.pixels, greaterThan(0));
+    });
 
     testWidgets('allows tapping preset chips to change filter period', (
       tester,

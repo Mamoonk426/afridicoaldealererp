@@ -62,6 +62,8 @@ class PartyLedgerEntry {
     required this.signedEffect,
     required this.runningSignedBalance,
     required this.createdAt,
+    this.saleDealId,
+    this.saleDealNumber,
   });
 
   final String lineId;
@@ -75,6 +77,8 @@ class PartyLedgerEntry {
   final PkrAmount signedEffect;
   final PkrAmount runningSignedBalance;
   final DateTime createdAt;
+  final DealId? saleDealId;
+  final String? saleDealNumber;
 
   bool get isDebit => debit.isPositive;
   bool get isCredit => credit.isPositive;
@@ -87,10 +91,12 @@ class PartyLedgerEntry {
       other is PartyLedgerEntry &&
           lineId == other.lineId &&
           entryId == other.entryId &&
-          runningSignedBalance == other.runningSignedBalance;
+          runningSignedBalance == other.runningSignedBalance &&
+          saleDealId == other.saleDealId;
 
   @override
-  int get hashCode => Object.hash(lineId, entryId, runningSignedBalance);
+  int get hashCode =>
+      Object.hash(lineId, entryId, runningSignedBalance, saleDealId);
 
   @override
   String toString() =>
@@ -106,6 +112,8 @@ class PartyLedgerStatement {
     required this.totalDebits,
     required this.totalCredits,
     required this.closingSignedBalance,
+    this.totalPurchasedWeight = const WeightMt.zero(),
+    this.totalSoldWeight = const WeightMt.zero(),
   });
 
   final PartyId partyId;
@@ -113,6 +121,8 @@ class PartyLedgerStatement {
   final PkrAmount totalDebits;
   final PkrAmount totalCredits;
   final PkrAmount closingSignedBalance;
+  final WeightMt totalPurchasedWeight;
+  final WeightMt totalSoldWeight;
 
   bool get isReceivable => closingSignedBalance.isPositive;
   bool get isPayable => closingSignedBalance.isNegative;
@@ -126,11 +136,18 @@ class PartyLedgerStatement {
       other is PartyLedgerStatement &&
           partyId == other.partyId &&
           closingSignedBalance == other.closingSignedBalance &&
+          totalPurchasedWeight == other.totalPurchasedWeight &&
+          totalSoldWeight == other.totalSoldWeight &&
           listEquals(entries, other.entries);
 
   @override
-  int get hashCode =>
-      Object.hash(partyId, closingSignedBalance, Object.hashAll(entries));
+  int get hashCode => Object.hash(
+    partyId,
+    closingSignedBalance,
+    totalPurchasedWeight,
+    totalSoldWeight,
+    Object.hashAll(entries),
+  );
 
   @override
   String toString() =>

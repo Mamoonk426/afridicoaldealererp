@@ -14,7 +14,7 @@ import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart
 import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_providers.dart';
 import 'package:afridicoaldealererp/features/payments/models/owner_drawing_draft.dart';
 import 'package:afridicoaldealererp/features/payments/providers/payment_providers.dart';
-import 'package:afridicoaldealererp/features/payments/ui/owner_drawing_dialog.dart';
+import 'package:afridicoaldealererp/features/payments/ui/owner_drawing_screen.dart';
 
 class FakeDrawingPaymentService extends PaymentService {
   FakeDrawingPaymentService(AppDatabase database) : super(db: database);
@@ -90,13 +90,13 @@ void main() {
       child: MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(
-          body: OwnerDrawingDialog(preselectedAccountId: preselectedAccount),
+          body: OwnerDrawingScreen(preselectedAccountId: preselectedAccount),
         ),
       ),
     );
   }
 
-  group('OwnerDrawingDialog Widget Tests (CT-053)', () {
+  group('OwnerDrawingScreen Widget Tests (CT-053)', () {
     testWidgets('renders all fields, rule reminder, and allows Use Max fill', (
       tester,
     ) async {
@@ -120,7 +120,7 @@ void main() {
       expect(find.text('Owner Personal Drawing'), findsOneWidget);
       expect(
         find.textContaining(
-          'FN-11 Invariant: Owner drawings debit Equity Contra',
+          'Personal withdrawals reduce owned funds and equity',
         ),
         findsOneWidget,
       );

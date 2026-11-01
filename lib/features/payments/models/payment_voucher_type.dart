@@ -1,7 +1,7 @@
 /// Supported financial payment voucher types.
 enum PaymentVoucherType {
   partyPaymentMade('party_payment_made', 'Payment Made'),
-  partyReceiptReceived('party_receipt_received', 'Receipt Received'),
+  partyReceiptReceived('party_receipt_received', 'Payment Received'),
   internalTransfer('internal_transfer', 'Internal Transfer'),
   ownerDrawing('owner_drawing', 'Owner Drawing');
 

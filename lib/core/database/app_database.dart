@@ -46,12 +46,14 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
+  static const currentSchemaVersion = 5;
+
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => currentSchemaVersion;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -100,9 +102,105 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
     },
     onUpgrade: (Migrator m, int from, int to) async {
-      // Versioned schema upgrades will be defined here
+      if (from < 2 && !await _tableExists('deliveries')) {
+        await m.createTable(deliveries);
+      }
+      if (from < 3) {
+        await _addMissingSyncOutboxColumns(m);
+      }
+      if (from < 4) {
+        await _createMissingSyncSupportTables(m);
+      }
+      if (from < 5) {
+        if (!await _purchaseColumnExists('staged_expenses_json')) {
+          await m.addColumn(purchases, purchases.stagedExpensesJson);
+        }
+      }
     },
   );
+
+  Future<void> _addMissingSyncOutboxColumns(Migrator m) async {
+    if (!await _tableExists('sync_outbox')) {
+      await m.createTable(syncOutbox);
+      return;
+    }
+    if (!await _syncOutboxColumnExists('payload_hash')) {
+      await m.addColumn(syncOutbox, syncOutbox.payloadHash);
+    }
+    if (!await _syncOutboxColumnExists('status')) {
+      await m.addColumn(syncOutbox, syncOutbox.status);
+    }
+    if (!await _syncOutboxColumnExists('retry_count')) {
+      await m.addColumn(syncOutbox, syncOutbox.retryCount);
+    }
+    if (!await _syncOutboxColumnExists('last_error')) {
+      await m.addColumn(syncOutbox, syncOutbox.lastError);
+    }
+    if (!await _syncOutboxColumnExists('next_retry_at')) {
+      await m.addColumn(syncOutbox, syncOutbox.nextRetryAt);
+    }
+    if (!await _syncOutboxColumnExists('dealer_id')) {
+      await m.addColumn(syncOutbox, syncOutbox.dealerId);
+    }
+    if (!await _syncOutboxColumnExists('device_id')) {
+      await m.addColumn(syncOutbox, syncOutbox.deviceId);
+    }
+    if (!await _syncOutboxColumnExists('schema_version')) {
+      await m.addColumn(syncOutbox, syncOutbox.schemaVersion);
+    }
+    if (!await _syncOutboxColumnExists('synced_at')) {
+      await m.addColumn(syncOutbox, syncOutbox.syncedAt);
+    }
+    if (!await _syncOutboxColumnExists('remote_commit_id')) {
+      await m.addColumn(syncOutbox, syncOutbox.remoteCommitId);
+    }
+    if (!await _syncOutboxColumnExists('remote_ack_json')) {
+      await m.addColumn(syncOutbox, syncOutbox.remoteAckJson);
+    }
+  }
+
+  Future<void> _createMissingSyncSupportTables(Migrator m) async {
+    if (!await _tableExists('sync_watermarks')) {
+      await m.createTable(syncWatermarks);
+    }
+    if (!await _tableExists('inbox_dedup')) {
+      await m.createTable(inboxDedup);
+    }
+    if (!await _tableExists('sync_conflicts')) {
+      await m.createTable(syncConflicts);
+    }
+    if (!await _tableExists('sync_dependency_queue')) {
+      await m.createTable(syncDependencyQueue);
+    }
+    if (!await _tableExists('audit_logs')) {
+      await m.createTable(auditLogs);
+    }
+  }
+
+  Future<bool> _syncOutboxColumnExists(String columnName) async {
+    final result = await customSelect(
+      "SELECT 1 FROM pragma_table_info('sync_outbox') "
+      'WHERE name = ? LIMIT 1',
+      variables: [Variable<String>(columnName)],
+    ).get();
+    return result.isNotEmpty;
+  }
+
+  Future<bool> _purchaseColumnExists(String columnName) async {
+    final result = await customSelect(
+      "SELECT 1 FROM pragma_table_info('purchases') WHERE name = ? LIMIT 1",
+      variables: [Variable<String>(columnName)],
+    ).get();
+    return result.isNotEmpty;
+  }
+
+  Future<bool> _tableExists(String tableName) async {
+    final result = await customSelect(
+      'SELECT 1 FROM sqlite_master WHERE type = ? AND name = ? LIMIT 1',
+      variables: [Variable<String>('table'), Variable<String>(tableName)],
+    ).get();
+    return result.isNotEmpty;
+  }
 
   static QueryExecutor _openConnection() {
     return driftDatabase(name: 'afridi_coal_dealer_erp');

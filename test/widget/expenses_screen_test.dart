@@ -14,7 +14,7 @@ import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
 import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart';
 import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_providers.dart';
 import 'package:afridicoaldealererp/features/expenses/providers/expense_providers.dart';
-import 'package:afridicoaldealererp/features/expenses/ui/add_general_expense_dialog.dart';
+import 'package:afridicoaldealererp/features/expenses/ui/add_general_expense_screen.dart';
 import 'package:afridicoaldealererp/features/expenses/ui/expenses_screen.dart';
 
 class FakeExpenseService extends ExpenseService {
@@ -173,7 +173,7 @@ void main() {
   );
 
   testWidgets(
-    'AddGeneralExpenseDialog records itemized general expense voucher',
+    'AddGeneralExpenseScreen records itemized general expense voucher',
     (tester) async {
       final fakeService = FakeExpenseService(AppDatabase());
 
@@ -186,7 +186,7 @@ void main() {
       await tester.tap(find.widgetWithText(ElevatedButton, 'Record Expense'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AddGeneralExpenseDialog), findsOneWidget);
+      expect(find.byType(AddGeneralExpenseScreen), findsOneWidget);
       expect(find.text('Record General Expense'), findsOneWidget);
 
       // Select paying account
@@ -206,11 +206,15 @@ void main() {
       expect(find.text('Rs 35,000.00'), findsOneWidget);
 
       // Tap "Post General Expense"
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Post General Expense'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Post General Expense'));
       await tester.pumpAndSettle();
 
       // Dialog should close and service should be called
-      expect(find.byType(AddGeneralExpenseDialog), findsNothing);
+      expect(find.byType(AddGeneralExpenseScreen), findsNothing);
       expect(fakeService.lastGeneralDraft, isNotNull);
       expect(
         fakeService.lastGeneralDraft!.totalAmount,
@@ -222,7 +226,7 @@ void main() {
   );
 
   testWidgets(
-    'AddGeneralExpenseDialog shows error banner when insufficient funds',
+    'AddGeneralExpenseScreen shows error banner when insufficient funds',
     (tester) async {
       final fakeService = FakeExpenseService(AppDatabase());
       fakeService.shouldThrowInsufficientFunds = true;
@@ -250,6 +254,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // Post
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Post General Expense'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Post General Expense'));
       await tester.pumpAndSettle();
 
@@ -259,7 +267,7 @@ void main() {
         find.text('Insufficient funds in paying account for general expenses.'),
         findsOneWidget,
       );
-      expect(find.byType(AddGeneralExpenseDialog), findsOneWidget);
+      expect(find.byType(AddGeneralExpenseScreen), findsOneWidget);
     },
   );
 }

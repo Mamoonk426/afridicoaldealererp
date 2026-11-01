@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
@@ -10,15 +11,15 @@ import '../../../core/types/pkr_amount.dart';
 import '../../deals/providers/deal_providers.dart';
 import '../providers/delivery_providers.dart';
 
-/// Commercial review and approval modal dialog for delivery shortages (CT-063 / CT-064).
+/// Commercial review and approval page for delivery shortages (CT-063 / CT-064).
 ///
 /// Invariants (PRD-OPS-03 / OP-04 / OP-05 / CT-063 / CT-064 Confirmed Decision):
 /// - Compares expected loading weight vs actual verified destination weight.
 /// - Dealer bears confirmed weighbridge shortage: party balances remain unchanged.
 /// - Shortage is valued at attributable purchase cost basis.
 /// - Once approved, posts an attributable-cost loss/COGS reclassification voucher.
-class ShortageReviewDialog extends ConsumerStatefulWidget {
-  const ShortageReviewDialog({
+class ShortageReviewScreen extends ConsumerStatefulWidget {
+  const ShortageReviewScreen({
     super.key,
     required this.dealId,
     required this.delivery,
@@ -27,25 +28,26 @@ class ShortageReviewDialog extends ConsumerStatefulWidget {
   final DealId dealId;
   final DeliveryRecord delivery;
 
-  /// Shows the shortage review dialog modally.
-  static Future<bool?> show(
+  /// Opens the shortage review workspace page.
+  static Future<bool?> open(
     BuildContext context, {
     required DealId dealId,
     required DeliveryRecord delivery,
   }) {
-    return showDialog<bool>(
-      context: context,
+    return ErpWorkflowScreen.open<bool>(
+      context,
+      routeName: '/deals/${dealId.value}/shortage-review',
       builder: (ctx) =>
-          ShortageReviewDialog(dealId: dealId, delivery: delivery),
+          ShortageReviewScreen(dealId: dealId, delivery: delivery),
     );
   }
 
   @override
-  ConsumerState<ShortageReviewDialog> createState() =>
-      _ShortageReviewDialogState();
+  ConsumerState<ShortageReviewScreen> createState() =>
+      _ShortageReviewScreenState();
 }
 
-class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
+class _ShortageReviewScreenState extends ConsumerState<ShortageReviewScreen> {
   final _notesController = TextEditingController();
   BusinessDate _reviewDate = BusinessDate.today();
   bool _isSubmitting = false;
@@ -83,7 +85,7 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Shortage approved and accounting voucher posted successfully (CT-064).',
+              'Shortage approved and accounting voucher posted successfully.',
             ),
             backgroundColor: ErpColors.success,
           ),
@@ -110,10 +112,9 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
   Widget build(BuildContext context) {
     final dealAsync = ref.watch(dealAggregateProvider(widget.dealId));
 
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 580),
+    return ErpWorkflowScreen(
+      title: 'Delivery shortage review',
+      child: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
           child: dealAsync.when(
@@ -178,7 +179,7 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
                                 ),
                               ),
                               Text(
-                                'Deal ${aggregate.deal.dealNumber} • CT-063 / CT-064',
+                                'Deal ${aggregate.deal.dealNumber}',
                                 style: const TextStyle(
                                   fontSize: 12,
                                   color: ErpColors.slate,
@@ -186,10 +187,6 @@ class _ShortageReviewDialogState extends ConsumerState<ShortageReviewDialog> {
                               ),
                             ],
                           ),
-                        ),
-                        IconButton(
-                          icon: const Icon(LucideIcons.x, size: 20),
-                          onPressed: () => Navigator.of(context).pop(false),
                         ),
                       ],
                     ),

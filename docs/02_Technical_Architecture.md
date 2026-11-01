@@ -124,7 +124,7 @@ Every feature follows the same `services/`, `providers/`, `ui/` convention. Shar
 | **Deal**               | id, immutable display_no, purchase_id?, sale_id?, status, revision               | At most one active posted purchase and one active finalized sale per logical deal.   |
 | **Purchase**           | UUID, deal_id, supplier_party_id, purchased_MT, rate, cost, purchase_date, mine? | Confirmed purchase creates inventory + party obligation; draft unposted.             |
 | **Sale**               | UUID, deal_id, customer_party_id, billable_MT, rate, total, mine_no, sale_date   | Manual finalize; sale status distinct from payment and dispatch status.              |
-| **Weighment/delivery** | UUID, deal_id, event_ts, net_MT, gross/tare?, evidence_source, confirmed         | No implicit receipt/delivery, shortage only reviewed before posting.                 |
+| **Weighment/delivery** | UUID, deal_id, event_ts, net_MT, gross/tare?, evidence_source, confirmed         | Sale finalization confirms delivery from its explicitly entered delivered weight; no fabricated weighment. Shortage is reviewed in that confirmation. |
 | **Account**            | UUID, type CASH/BANK, bank identifiers?, currency, archived flag                 | Cash in Hand singleton; IBAN/name/number/label required on BANK.                     |
 | **Payment**            | operation_id, party_id, account_id, deal_ref?, direction, amount, dates          | One account per voucher; optional deal association; no double posting.               |
 | **Expense/drawing**    | UUID, expense_lines, direct_deal_id?, account_id, posting_date; owner_drawing    | Paid-only expenses; owner drawings never P&L cost.                                   |
@@ -152,9 +152,9 @@ The signed unified party net is a projection for dealer UX, while the underlying
 
 Cost basis allocated to one truckload virtual inventory lot on purchase, inclusive of directly attributable landed costs. On finalized sale release attributable cost to COGS once. Late cost after sale adjusts COGS via an auditable voucher; do not double-expense deal aggregate.
 
-**INV-02 — Dealer-borne shortage \[Proposed - approval needed\]** (v5 OP-04/05)
+**INV-02 — Dealer-borne shortage \[Confirmed — CT-063/064 and owner update 1 November 2026\]** (v5 OP-04/05)
 
-Difference = max(0, expected_MT − actual_MT), conditional on real verified measurements. Default recommended expense at attributable cost per MT, with no automatic supplier/customer ledger changes and no duplicate COGS recognition.
+Difference = max(0, purchased_MT − explicitly entered delivered sale_MT). Review this difference in sale confirmation, recognize dealer loss at approved purchase cost per MT, leave supplier/customer ledgers unchanged, and reclassify rather than duplicate COGS. A previously confirmed delivery must match the sale weight.
 
 **INV-03 — Separate purchase and sale collections \[Proposed - approval needed\]** (derive from v5 FN-05)
 

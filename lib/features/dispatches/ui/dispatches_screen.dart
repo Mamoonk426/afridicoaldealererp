@@ -1,16 +1,18 @@
+import '../../../app/shell/erp_workspace_route.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/types/weight_mt.dart';
 import '../../deals/ui/deal_detail_screen.dart';
 import '../../deliveries/providers/delivery_providers.dart';
-import '../../deliveries/ui/confirm_delivery_dialog.dart';
-import '../../expenses/ui/pay_freight_dialog.dart';
+import '../../expenses/ui/pay_freight_screen.dart';
 import '../../reports/ui/dispatch_report_screen.dart';
 import '../../weighbridge/providers/weighbridge_providers.dart';
-import '../../weighbridge/ui/record_weighment_dialog.dart';
+import '../../weighbridge/ui/record_weighment_screen.dart';
 
 /// Screen displaying all physical truck dispatches, verified weighbridge slips (CT-060 / CT-061),
 /// and destination delivery confirmations (CT-062).
@@ -87,7 +89,7 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header Row
-          Row(
+          ErpResponsiveRow(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
@@ -100,7 +102,7 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Track truck dispatches, loaded MT weights, verified weighbridge slips (CT-061), and destination delivery confirmations (CT-062).',
+                      'Manage truck dispatches, weighbridge readings, and delivery confirmations.',
                       style: TextStyle(color: ErpColors.muted, fontSize: 14),
                     ),
                   ],
@@ -110,11 +112,11 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
               OutlinedButton.icon(
                 onPressed: () => DispatchReportScreen.show(context),
                 icon: const Icon(LucideIcons.fileSpreadsheet, size: 16),
-                label: const Text('Logistics Report (CT-066)'),
+                label: const Text('Logistics Report'),
               ),
               const SizedBox(width: 8),
               ElevatedButton.icon(
-                onPressed: () => RecordWeighmentDialog.show(context),
+                onPressed: () => RecordWeighmentScreen.open(context),
                 icon: const Icon(LucideIcons.plus, size: 16),
                 label: const Text('Record Weighment Slip'),
               ),
@@ -150,13 +152,13 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // KPI Cards
-                  Row(
+                  ErpResponsiveRow(
                     children: [
                       Expanded(
                         child: _KpiCard(
                           label: 'Weighbridge Slips',
                           value: '${weighments.length}',
-                          subtitle: 'Verified scale tickets (CT-061)',
+                          subtitle: 'Verified scale tickets',
                           icon: LucideIcons.fileText,
                           iconColor: ErpColors.navy,
                         ),
@@ -166,7 +168,7 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                         child: _KpiCard(
                           label: 'Destination Deliveries',
                           value: '${deliveries.length}',
-                          subtitle: 'Dealer confirmed arrivals (CT-062)',
+                          subtitle: 'Dealer confirmed arrivals',
                           icon: LucideIcons.packageCheck,
                           iconColor: ErpColors.navy,
                         ),
@@ -202,7 +204,7 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                   const SizedBox(height: 20),
 
                   // Search Bar and Segment Switcher
-                  Row(
+                  ErpResponsiveRow(
                     children: [
                       Expanded(
                         flex: 3,
@@ -212,7 +214,7 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                               horizontal: 16,
                               vertical: 12,
                             ),
-                            child: Row(
+                            child: ErpResponsiveRow(
                               children: [
                                 const Icon(
                                   LucideIcons.search,
@@ -277,7 +279,7 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
+                            ErpResponsiveRow(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
@@ -337,7 +339,7 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
+                            ErpResponsiveRow(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
@@ -470,7 +472,7 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                   ),
                   const SizedBox(height: 18),
                   ElevatedButton.icon(
-                    onPressed: () => RecordWeighmentDialog.show(context),
+                    onPressed: () => RecordWeighmentScreen.open(context),
                     icon: const Icon(LucideIcons.plus, size: 16),
                     label: const Text('Record First Weighment Slip'),
                   ),
@@ -495,14 +497,15 @@ class _WeighmentListItem extends StatelessWidget {
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => DealDetailScreen(dealId: item.dealId),
+            builder: (_) =>
+                ErpWorkspaceRoute(child: DealDetailScreen(dealId: item.dealId)),
           ),
         );
       },
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        child: Row(
+        child: ErpResponsiveRow(
           children: [
             // Deal Number Badge
             Container(
@@ -536,7 +539,7 @@ class _WeighmentListItem extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 4,
                     children: [
-                      Row(
+                      ErpResponsiveRow(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(
@@ -577,7 +580,7 @@ class _WeighmentListItem extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Row(
+                  ErpResponsiveRow(
                     children: [
                       const Icon(
                         LucideIcons.mapPin,
@@ -681,14 +684,15 @@ class _DeliveryListItem extends StatelessWidget {
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => DealDetailScreen(dealId: item.dealId),
+            builder: (_) =>
+                ErpWorkspaceRoute(child: DealDetailScreen(dealId: item.dealId)),
           ),
         );
       },
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        child: Row(
+        child: ErpResponsiveRow(
           children: [
             // Deal Number Badge
             Container(
@@ -722,7 +726,7 @@ class _DeliveryListItem extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 4,
                     children: [
-                      Row(
+                      ErpResponsiveRow(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(
@@ -763,7 +767,7 @@ class _DeliveryListItem extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Row(
+                  ErpResponsiveRow(
                     children: [
                       const Icon(
                         LucideIcons.mapPin,
@@ -785,7 +789,7 @@ class _DeliveryListItem extends StatelessWidget {
                   ),
                   if (item.receiverName != null) ...[
                     const SizedBox(height: 2),
-                    Row(
+                    ErpResponsiveRow(
                       children: [
                         const Icon(
                           LucideIcons.userCheck,
@@ -861,24 +865,13 @@ class _DeliveryListItem extends StatelessWidget {
             const SizedBox(width: 12),
             IconButton(
               icon: const Icon(
-                LucideIcons.pencil,
-                size: 15,
-                color: ErpColors.navy,
-              ),
-              tooltip: 'Edit Delivery Confirmation',
-              onPressed: () {
-                ConfirmDeliveryDialog.show(context, dealId: item.dealId);
-              },
-            ),
-            IconButton(
-              icon: const Icon(
                 LucideIcons.banknote,
                 size: 16,
                 color: ErpColors.navy,
               ),
-              tooltip: 'Pay Transport Freight (CT-065)',
+              tooltip: 'Pay Transport Freight',
               onPressed: () {
-                PayFreightDialog.show(
+                PayFreightScreen.open(
                   context,
                   dealId: item.dealId,
                   dealNumber: item.dealNumber ?? 'Deal Ref',
@@ -927,7 +920,7 @@ class _KpiCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            ErpResponsiveRow(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(

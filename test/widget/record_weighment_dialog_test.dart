@@ -10,7 +10,7 @@ import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/weight_mt.dart';
 import 'package:afridicoaldealererp/features/deals/providers/deal_providers.dart';
 import 'package:afridicoaldealererp/features/weighbridge/providers/weighbridge_providers.dart';
-import 'package:afridicoaldealererp/features/weighbridge/ui/record_weighment_dialog.dart';
+import 'package:afridicoaldealererp/features/weighbridge/ui/record_weighment_screen.dart';
 
 class FakeWeighbridgeService extends WeighbridgeService {
   FakeWeighbridgeService(AppDatabase database) : super(db: database);
@@ -45,7 +45,7 @@ class FakeWeighbridgeService extends WeighbridgeService {
 }
 
 void main() {
-  group('RecordWeighmentDialog Widget Tests (CT-061)', () {
+  group('RecordWeighmentScreen Widget Tests (CT-061)', () {
     late AppDatabase db;
     late FakeWeighbridgeService fakeService;
     final dealId = DealId('33333333-3333-4333-8333-333333333333');
@@ -85,7 +85,7 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light,
           home: Scaffold(
-            body: RecordWeighmentDialog(preselectedDealId: preselectedDealId),
+            body: RecordWeighmentScreen(preselectedDealId: preselectedDealId),
           ),
         ),
       );

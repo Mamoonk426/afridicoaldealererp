@@ -2,9 +2,11 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:afridicoaldealererp/core/database/app_database.dart'
     hide DealerProfile;
+import 'package:afridicoaldealererp/core/accounting/projections_service.dart';
 import 'package:afridicoaldealererp/core/sync/models/cloud_sync_event.dart';
 import 'package:afridicoaldealererp/core/sync/models/sync_conflict.dart';
 import 'package:afridicoaldealererp/core/sync/providers/sync_providers.dart';
@@ -12,6 +14,7 @@ import 'package:afridicoaldealererp/core/sync/services/cloud_pull_client.dart';
 import 'package:afridicoaldealererp/core/sync/services/cloud_pull_service.dart';
 import 'package:afridicoaldealererp/core/sync/services/network_connectivity_service.dart';
 import 'package:afridicoaldealererp/core/sync/services/outbox_dispatcher.dart';
+import 'package:afridicoaldealererp/features/authentication/providers/auth_state_provider.dart';
 import 'package:afridicoaldealererp/features/settings/providers/settings_providers.dart';
 import 'package:afridicoaldealererp/features/sync/models/sync_summary_stats.dart';
 import 'package:afridicoaldealererp/features/sync/providers/sync_dashboard_providers.dart';
@@ -48,6 +51,20 @@ class FakeOutboxDispatcher implements OutboxDispatcher {
       );
     }
   }
+}
+
+class FakeAuthenticatedNotifier extends AppAuthNotifier {
+  @override
+  AppAuthState build() => const AppAuthState(
+    status: AuthStatus.authenticated,
+    user: User(
+      id: 'dealer-111',
+      appMetadata: {},
+      userMetadata: {},
+      aud: 'authenticated',
+      createdAt: '2026-10-01T00:00:00Z',
+    ),
+  );
 }
 
 class FakeDealerProfileNotifier extends DealerProfileNotifier {
@@ -95,6 +112,15 @@ void main() {
           connectivityServiceProvider.overrideWithValue(connectivity),
           outboxDispatcherProvider.overrideWithValue(fakeDispatcher),
           cloudPullClientProvider.overrideWithValue(stubPullClient),
+          cloudPullServiceProvider.overrideWithValue(
+            CloudPullService(
+              db: db,
+              pullClient: stubPullClient,
+              projectionsService: ProjectionsService(db),
+              connectivityService: connectivity,
+            ),
+          ),
+          appAuthStateProvider.overrideWith(FakeAuthenticatedNotifier.new),
           dealerProfileProvider.overrideWith(
             () => FakeDealerProfileNotifier(testProfile),
           ),
@@ -337,7 +363,7 @@ void main() {
       final controller = container.read(manualSyncControllerProvider.notifier);
       final result = await controller.triggerSync(forceRetry: true);
 
-      expect(result.isSuccess, isTrue);
+      expect(result.isSuccess, isTrue, reason: result.errorMessage);
       expect(result.isOnline, isTrue);
       expect(result.pushedCount, equals(2));
       expect(fakeDispatcher.dispatchedCount, equals(2));

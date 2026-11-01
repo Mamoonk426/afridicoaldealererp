@@ -29,7 +29,7 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
       padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 20),
       child: Row(
         children: [
-          if (isCompact) ...[
+          if (onMenuPressed != null) ...[
             IconButton(
               onPressed: onMenuPressed,
               icon: const Icon(LucideIcons.menu, color: ErpColors.charcoal),
@@ -38,6 +38,7 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
             const SizedBox(width: 4),
           ],
           Flexible(
+            fit: isCompact ? FlexFit.tight : FlexFit.loose,
             child: Text(
               active.label,
               style: const TextStyle(
@@ -58,19 +59,15 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
                 borderRadius: BorderRadius.circular(4),
                 border: Border.all(color: ErpColors.border),
               ),
-              child: Text(
-                active.route,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: ErpColors.muted,
-                  fontFamily: 'monospace',
-                ),
+              child: const Text(
+                'Dealer Workspace',
+                style: TextStyle(fontSize: 11, color: ErpColors.muted),
               ),
             ),
           ],
-          const Spacer(),
+          if (!isCompact) const Spacer(),
           // Sync & Network status (CT-082)
-          const SyncIndicator(),
+          SyncIndicator(compact: isCompact),
           const SizedBox(width: 8),
           // Quick Lock Terminal Action
           IconButton(

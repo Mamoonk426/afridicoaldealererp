@@ -1,4 +1,7 @@
+import 'package:afridicoaldealererp/features/sync/providers/sync_dashboard_providers.dart';
+import 'package:afridicoaldealererp/features/sync/models/sync_summary_stats.dart';
 import 'package:drift/native.dart';
+import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,7 +16,7 @@ import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_p
 import 'package:afridicoaldealererp/features/deals/providers/deal_providers.dart';
 import 'package:afridicoaldealererp/features/parties/providers/party_providers.dart';
 import 'package:afridicoaldealererp/features/payments/providers/payment_providers.dart';
-import 'package:afridicoaldealererp/features/payments/ui/receive_payment_dialog.dart';
+import 'package:afridicoaldealererp/features/payments/ui/receive_payment_screen.dart';
 
 class FakePaymentService extends PaymentService {
   FakePaymentService(AppDatabase database) : super(db: database);
@@ -97,6 +100,25 @@ void main() {
     return ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
+        syncSummaryStatsProvider.overrideWithValue(
+          const SyncSummaryStats.empty(isOnline: false),
+        ),
+        partyBalanceProvider(partyId).overrideWith(
+          (ref) => Stream.value(
+            PartyBalanceProjection(
+              partyId: partyId,
+              signedNetBalance: const PkrAmount.zero(),
+            ),
+          ),
+        ),
+        accountBalanceProvider(accountId).overrideWith(
+          (ref) => Stream.value(
+            AccountBalanceProjection(
+              accountId: accountId,
+              currentBalance: const PkrAmount.zero(),
+            ),
+          ),
+        ),
         paymentServiceProvider.overrideWithValue(fakePaymentService),
         ownedAccountsStreamProvider.overrideWith(
           (ref) => Stream.value([testAccount]),
@@ -111,7 +133,7 @@ void main() {
               child ??
               Builder(
                 builder: (context) => ElevatedButton(
-                  onPressed: () => ReceivePaymentDialog.show(
+                  onPressed: () => ReceivePaymentScreen.open(
                     context,
                     preselectedPartyId: preselectedPartyId,
                     preselectedDealId: preselectedDealId,
@@ -126,7 +148,7 @@ void main() {
     );
   }
 
-  group('ReceivePaymentDialog Widget Tests (CT-044)', () {
+  group('ReceivePaymentScreen Widget Tests (CT-044)', () {
     late AppDatabase db;
 
     setUp(() {
@@ -143,6 +165,10 @@ void main() {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+        });
 
         final fakeService = FakePaymentService(db);
         await tester.pumpWidget(
@@ -176,6 +202,10 @@ void main() {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+        });
 
         final fakeService = FakePaymentService(db);
         await tester.pumpWidget(
@@ -200,6 +230,10 @@ void main() {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+        });
 
         final fakeService = FakePaymentService(db);
         await tester.pumpWidget(
@@ -253,6 +287,10 @@ void main() {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+        });
 
         final fakeService = FakePaymentService(db);
         await tester.pumpWidget(
@@ -272,7 +310,7 @@ void main() {
         // Deal reference badge shows FN-05 message
         expect(
           find.textContaining(
-            'Deal-referenced payment: Directly links collection to the selected deal (FN-05)',
+            'Deal-referenced payment: Directly links collection to the selected deal',
           ),
           findsOneWidget,
         );

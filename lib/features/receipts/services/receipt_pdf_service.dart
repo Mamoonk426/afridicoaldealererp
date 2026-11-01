@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:flutter/services.dart';
 
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -40,6 +40,7 @@ class ReceiptPdfService {
     Truck? truck,
     Driver? driver,
     bool isInternalAuthorized = false,
+    PdfPageFormat pageFormat = PdfPageFormat.a4,
   }) async {
     // 1. Invariant: Sale-only and Combined are disabled before sale finalization (DL-06)
     if (variant == ReceiptVariant.saleOnly &&
@@ -69,6 +70,11 @@ class ReceiptPdfService {
       );
     }
 
+    final branding = pw.MemoryImage(
+      (await rootBundle.load('assets/icons/Sunset Coal Loading Site.png'))
+          .buffer
+          .asUint8List(),
+    );
     final doc = pw.Document(
       title: '${aggregate.deal.dealNumber} - ${variant.title}',
       author: profile.businessName.isNotEmpty
@@ -88,49 +94,48 @@ class ReceiptPdfService {
         : '0300-1234567';
 
     doc.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(32),
+      pw.MultiPage(
+        pageFormat: pageFormat,
+        margin: const pw.EdgeInsets.all(40),
         build: (pw.Context context) {
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              // 1. Confidential Watermark Banner for Combined
-              if (variant == ReceiptVariant.combined) ...[
-                pw.Container(
-                  width: double.infinity,
-                  padding: const pw.EdgeInsets.symmetric(
-                    vertical: 4,
-                    horizontal: 8,
-                  ),
-                  decoration: pw.BoxDecoration(
-                    color: PdfColors.amber50,
-                    borderRadius: pw.BorderRadius.circular(4),
-                    border: pw.Border.all(
-                      color: PdfColors.amber800,
-                      width: 0.8,
-                    ),
-                  ),
-                  child: pw.Center(
-                    child: pw.Text(
-                      'INTERNAL DEALER RECORD -- STRICTLY CONFIDENTIAL -- NOT FOR EXTERNAL DISTRIBUTION',
-                      style: pw.TextStyle(
-                        fontSize: 8.5,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColors.brown900,
-                      ),
+          return [
+            // 1. Confidential Watermark Banner for Combined
+            if (variant == ReceiptVariant.combined) ...[
+              pw.Container(
+                width: double.infinity,
+                padding: const pw.EdgeInsets.symmetric(
+                  vertical: 4,
+                  horizontal: 8,
+                ),
+                decoration: pw.BoxDecoration(
+                  color: PdfColors.amber50,
+                  borderRadius: pw.BorderRadius.circular(4),
+                  border: pw.Border.all(color: PdfColors.amber800, width: 0.8),
+                ),
+                child: pw.Center(
+                  child: pw.Text(
+                    'INTERNAL DEALER RECORD -- STRICTLY CONFIDENTIAL -- NOT FOR EXTERNAL DISTRIBUTION',
+                    style: pw.TextStyle(
+                      fontSize: 8.5,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.brown900,
                     ),
                   ),
                 ),
-                pw.SizedBox(height: 14),
-              ],
+              ),
+              pw.SizedBox(height: 14),
+            ],
 
-              // 2. Business Branding & Document Header
-              pw.Row(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  pw.Column(
+            pw.Image(branding, width: 58, height: 58, fit: pw.BoxFit.contain),
+            pw.SizedBox(height: 8),
+            // 2. Business Branding & Document Header
+            pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Expanded(
+                  flex: 3,
+                  child: pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
                       pw.Text(
@@ -165,7 +170,11 @@ class ReceiptPdfService {
                       ),
                     ],
                   ),
-                  pw.Column(
+                ),
+                pw.SizedBox(width: 16),
+                pw.Expanded(
+                  flex: 2,
+                  child: pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.end,
                     children: [
                       pw.Container(
@@ -204,95 +213,101 @@ class ReceiptPdfService {
                       ),
                     ],
                   ),
-                ],
-              ),
-              pw.SizedBox(height: 12),
-              pw.Divider(thickness: 1, color: PdfColors.grey400),
-              pw.SizedBox(height: 12),
-
-              // 3. Party & Transit Information Block
-              _buildPartySection(
-                variant,
-                aggregate,
-                supplier,
-                customer,
-                truck,
-                driver,
-              ),
-              pw.SizedBox(height: 16),
-
-              // 4. Itemized Table
-              pw.Text(
-                variant == ReceiptVariant.combined
-                    ? 'SETTLEMENT PARTICULARS'
-                    : 'COMMODITY PARTICULARS',
-                style: pw.TextStyle(
-                  fontSize: 10,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.blueGrey900,
                 ),
-              ),
-              pw.SizedBox(height: 6),
-              _buildTable(variant, aggregate, breakdown),
-              pw.SizedBox(height: 24),
+              ],
+            ),
+            pw.SizedBox(height: 12),
+            pw.Divider(thickness: 1, color: PdfColors.grey400),
+            pw.SizedBox(height: 12),
 
-              // 5. Signature Lines
-              pw.Spacer(),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            // 3. Party & Transit Information Block
+            _buildPartySection(
+              variant,
+              aggregate,
+              supplier,
+              customer,
+              truck,
+              driver,
+            ),
+            pw.SizedBox(height: 16),
+
+            // Keep the itemized table and signatures on the same page.
+            pw.Inseparable(
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Column(
+                  pw.Text(
+                    variant == ReceiptVariant.combined
+                        ? 'SETTLEMENT PARTICULARS'
+                        : 'COMMODITY PARTICULARS',
+                    style: pw.TextStyle(
+                      fontSize: 10,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.blueGrey900,
+                    ),
+                  ),
+                  pw.SizedBox(height: 6),
+                  _buildTable(variant, aggregate, breakdown),
+                  pw.SizedBox(height: 24),
+
+                  // 5. Signature Lines
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                     children: [
-                      pw.Container(
-                        width: 160,
-                        height: 0.8,
-                        color: PdfColors.grey600,
+                      pw.Column(
+                        children: [
+                          pw.Container(
+                            width: 160,
+                            height: 0.8,
+                            color: PdfColors.grey600,
+                          ),
+                          pw.SizedBox(height: 4),
+                          pw.Text(
+                            'Authorized Dealer Signature',
+                            style: const pw.TextStyle(
+                              fontSize: 8.5,
+                              color: PdfColors.grey700,
+                            ),
+                          ),
+                        ],
                       ),
-                      pw.SizedBox(height: 4),
-                      pw.Text(
-                        'Authorized Dealer Signature',
-                        style: const pw.TextStyle(
-                          fontSize: 8.5,
-                          color: PdfColors.grey700,
-                        ),
+                      pw.Column(
+                        children: [
+                          pw.Container(
+                            width: 160,
+                            height: 0.8,
+                            color: PdfColors.grey600,
+                          ),
+                          pw.SizedBox(height: 4),
+                          pw.Text(
+                            variant == ReceiptVariant.purchaseOnly
+                                ? 'Supplier / Representative'
+                                : (variant == ReceiptVariant.saleOnly
+                                      ? 'Customer / Receiver'
+                                      : 'Audit Verification'),
+                            style: const pw.TextStyle(
+                              fontSize: 8.5,
+                              color: PdfColors.grey700,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  pw.Column(
-                    children: [
-                      pw.Container(
-                        width: 160,
-                        height: 0.8,
-                        color: PdfColors.grey600,
+                  pw.SizedBox(height: 14),
+                  pw.Center(
+                    child: pw.Text(
+                      'Pure read-only document generated for deal ${aggregate.deal.dealNumber}. Zero ledger alterations.',
+                      style: const pw.TextStyle(
+                        fontSize: 7.5,
+                        color: PdfColors.grey500,
                       ),
-                      pw.SizedBox(height: 4),
-                      pw.Text(
-                        variant == ReceiptVariant.purchaseOnly
-                            ? 'Supplier / Representative'
-                            : (variant == ReceiptVariant.saleOnly
-                                  ? 'Customer / Receiver'
-                                  : 'Audit Verification'),
-                        style: const pw.TextStyle(
-                          fontSize: 8.5,
-                          color: PdfColors.grey700,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
-              pw.SizedBox(height: 14),
-              pw.Center(
-                child: pw.Text(
-                  'Pure read-only document generated for deal ${aggregate.deal.dealNumber}. Zero ledger alterations.',
-                  style: const pw.TextStyle(
-                    fontSize: 7.5,
-                    color: PdfColors.grey500,
-                  ),
-                ),
-              ),
-            ],
-          );
+            ),
+          ];
         },
       ),
     );

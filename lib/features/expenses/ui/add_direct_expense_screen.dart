@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
@@ -12,35 +14,40 @@ import '../../bank_cash/models/owned_account.dart';
 import '../../bank_cash/providers/owned_account_providers.dart';
 import '../providers/expense_providers.dart';
 
-/// Interactive modal for recording itemized paid direct expenses for a coal deal (CT-051).
+/// Workspace page for recording itemized paid direct expenses for a coal deal (CT-051).
 ///
 /// Invariants:
 /// - Direct expenses attach to a specific deal (freight, loading, unloading, weighbridge, etc.).
 /// - Paid immediately upon entry; no Unpaid option (FN-10).
 /// - Capitalizes to Virtual Coal Inventory if unsold; adjusts COGS if deal is completed (FN-12).
-class AddDirectExpenseDialog extends ConsumerStatefulWidget {
-  const AddDirectExpenseDialog({
+class AddDirectExpenseScreen extends ConsumerStatefulWidget {
+  const AddDirectExpenseScreen({
     super.key,
     required this.dealId,
     required this.dealNumber,
     this.preselectedAccountId,
+    this.stageForPurchase = false,
+    this.initialDate,
   });
 
-  final DealId dealId;
+  final DealId? dealId;
   final String dealNumber;
   final AccountId? preselectedAccountId;
+  final bool stageForPurchase;
+  final BusinessDate? initialDate;
 
-  /// Shows the dialog modally and returns the created [ExpenseVoucher] if successful.
-  static Future<ExpenseVoucher?> show(
+  /// Opens the page and returns the created [ExpenseVoucher] if successful.
+  static Future<ExpenseVoucher?> open(
     BuildContext context, {
     required DealId dealId,
     required String dealNumber,
     AccountId? preselectedAccountId,
   }) {
-    return showDialog<ExpenseVoucher>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AddDirectExpenseDialog(
+    return ErpWorkflowScreen.open<ExpenseVoucher>(
+      context,
+      routeName: '/deals/${dealId.value}/expenses/new',
+
+      builder: (ctx) => AddDirectExpenseScreen(
         dealId: dealId,
         dealNumber: dealNumber,
         preselectedAccountId: preselectedAccountId,
@@ -48,9 +55,24 @@ class AddDirectExpenseDialog extends ConsumerStatefulWidget {
     );
   }
 
+  /// Collects a direct paid expense during purchase entry without posting it.
+  static Future<ExpenseVoucherDraft?> stage(
+    BuildContext context, {
+    required BusinessDate purchaseDate,
+  }) => ErpWorkflowScreen.open<ExpenseVoucherDraft>(
+    context,
+    routeName: '/purchases/expenses/new',
+    builder: (_) => AddDirectExpenseScreen(
+      dealId: null,
+      dealNumber: 'new purchase',
+      stageForPurchase: true,
+      initialDate: purchaseDate,
+    ),
+  );
+
   @override
-  ConsumerState<AddDirectExpenseDialog> createState() =>
-      _AddDirectExpenseDialogState();
+  ConsumerState<AddDirectExpenseScreen> createState() =>
+      _AddDirectExpenseScreenState();
 }
 
 class _LineItemEntry {
@@ -78,8 +100,8 @@ class _LineItemEntry {
   }
 }
 
-class _AddDirectExpenseDialogState
-    extends ConsumerState<AddDirectExpenseDialog> {
+class _AddDirectExpenseScreenState
+    extends ConsumerState<AddDirectExpenseScreen> {
   final _formKey = GlobalKey<FormState>();
 
   AccountId? _selectedAccountId;
@@ -94,7 +116,7 @@ class _AddDirectExpenseDialogState
   void initState() {
     super.initState();
     _selectedAccountId = widget.preselectedAccountId;
-    _expenseDate = BusinessDate.today();
+    _expenseDate = widget.initialDate ?? BusinessDate.today();
     _descriptionController = TextEditingController();
     _lines = [_LineItemEntry(category: ExpenseCategory.freight)];
   }
@@ -178,9 +200,14 @@ class _AddDirectExpenseDialogState
         lines: lineDrafts,
       );
 
+      if (widget.stageForPurchase) {
+        if (mounted) Navigator.of(context).pop(draft);
+        return;
+      }
+
       final voucher = await ref
           .read(expenseServiceProvider)
-          .postDirectExpenseVoucher(draft: draft, dealId: widget.dealId);
+          .postDirectExpenseVoucher(draft: draft, dealId: widget.dealId!);
 
       if (mounted) {
         Navigator.of(context).pop(voucher);
@@ -215,253 +242,248 @@ class _AddDirectExpenseDialogState
   Widget build(BuildContext context) {
     final accountsAsync = ref.watch(ownedAccountsStreamProvider);
 
-    return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(ErpRadii.card),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 780, maxHeight: 820),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Header
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: ErpColors.amber.withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        LucideIcons.truck,
-                        color: ErpColors.amberDark,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Add Direct Landed Cost (${widget.dealNumber})',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: ErpColors.charcoal,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            'Itemized freight, loading, and landed charges tied to this deal (CT-051).',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(LucideIcons.x, size: 20),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                if (_errorMessage != null) ...[
+    return ErpWorkflowScreen(
+      title: widget.stageForPurchase
+          ? 'Purchase expense'
+          : 'Direct deal expense',
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header
+              Row(
+                children: [
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: ErpColors.error.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(ErpRadii.control),
-                      border: Border.all(
-                        color: ErpColors.error.withValues(alpha: 0.3),
-                      ),
+                      color: ErpColors.amber.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          LucideIcons.alertCircle,
-                          color: ErpColors.error,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _errorMessage!,
-                            style: const TextStyle(
-                              color: ErpColors.error,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
+                    child: const Icon(
+                      LucideIcons.truck,
+                      color: ErpColors.amberDark,
+                      size: 22,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                ],
-
-                // Body (Scrollable)
-                Expanded(
-                  child: SingleChildScrollView(
+                  const SizedBox(width: 14),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Paying Account
-                        accountsAsync.when(
-                          loading: () => const LinearProgressIndicator(),
-                          error: (e, _) => Text(
-                            'Error loading accounts: $e',
-                            style: const TextStyle(color: ErpColors.error),
+                        Text(
+                          'Add Direct Landed Cost (${widget.dealNumber})',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: ErpColors.charcoal,
                           ),
-                          data: (accounts) {
-                            final activeAccounts = accounts
-                                .where((a) => !a.isArchived)
-                                .toList();
-                            return _buildAccountField(activeAccounts);
-                          },
                         ),
-                        const SizedBox(height: 16),
-
-                        // Date and Description Row
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: _buildDateField()),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: TextFormField(
-                                controller: _descriptionController,
-                                decoration: const InputDecoration(
-                                  labelText: 'Voucher Memo (Optional)',
-                                  hintText: 'e.g. Primary transport batch',
-                                  prefixIcon: Icon(
-                                    LucideIcons.fileText,
-                                    size: 18,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Section Heading
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Itemized Cost Lines',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: ErpColors.charcoal,
-                              ),
-                            ),
-                            TextButton.icon(
-                              onPressed: _addLine,
-                              icon: const Icon(LucideIcons.plus, size: 14),
-                              label: const Text('Add Another Cost'),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-
-                        // Line items list
-                        ListView.separated(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: _lines.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (ctx, index) => _buildLineCard(index),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-                const Divider(),
-                const SizedBox(height: 12),
-
-                // Footer with Total and Actions
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 12,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Total Direct Expense:',
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.stageForPurchase
+                              ? 'Saved with the draft; paid only when the purchase is confirmed.'
+                              : 'Itemized freight, loading, and landed charges tied to this deal.',
                           style: TextStyle(
                             fontSize: 12,
                             color: ErpColors.muted,
                           ),
                         ),
-                        Text(
-                          _totalAmount.formatPkr(),
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: ErpColors.navy,
-                          ),
-                        ),
                       ],
                     ),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        TextButton(
-                          onPressed: _isSubmitting
-                              ? null
-                              : () => Navigator.of(context).pop(),
-                          child: const Text('Cancel'),
-                        ),
-                        ElevatedButton.icon(
-                          onPressed: _isSubmitting ? null : _handleSubmit,
-                          icon: _isSubmitting
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(LucideIcons.check, size: 16),
-                          label: Text(
-                            _isSubmitting
-                                ? 'Posting...'
-                                : 'Post Direct Expense',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              if (_errorMessage != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: ErpColors.error.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(ErpRadii.control),
+                    border: Border.all(
+                      color: ErpColors.error.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        LucideIcons.alertCircle,
+                        color: ErpColors.error,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(
+                            color: ErpColors.error,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
                           ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: ErpColors.navy,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+
+              // Body (Scrollable)
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Paying Account
+                      accountsAsync.when(
+                        loading: () => const LinearProgressIndicator(),
+                        error: (e, _) => Text(
+                          'Error loading accounts: $e',
+                          style: const TextStyle(color: ErpColors.error),
+                        ),
+                        data: (accounts) {
+                          final activeAccounts = accounts
+                              .where((a) => !a.isArchived)
+                              .toList();
+                          return _buildAccountField(activeAccounts);
+                        },
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Date and Description Row
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: _buildDateField()),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _descriptionController,
+                              decoration: const InputDecoration(
+                                labelText: 'Voucher Memo (Optional)',
+                                hintText: 'e.g. Primary transport batch',
+                                prefixIcon: Icon(
+                                  LucideIcons.fileText,
+                                  size: 18,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Section Heading
+                      ErpResponsiveRow(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Itemized Cost Lines',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: ErpColors.charcoal,
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: _addLine,
+                            icon: const Icon(LucideIcons.plus, size: 14),
+                            label: const Text('Add Another Cost'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+
+                      // Line items list
+                      ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: _lines.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (ctx, index) => _buildLineCard(index),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 12),
+
+              // Footer with Total and Actions
+              Wrap(
+                spacing: 16,
+                runSpacing: 12,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Total Direct Expense:',
+                        style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                      ),
+                      Text(
+                        _totalAmount.formatPkr(),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: ErpColors.navy,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      TextButton(
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                        child: const Text('Cancel'),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: _isSubmitting ? null : _handleSubmit,
+                        icon: _isSubmitting
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(LucideIcons.check, size: 16),
+                        label: Text(
+                          _isSubmitting
+                              ? (widget.stageForPurchase
+                                    ? 'Adding...'
+                                    : 'Posting...')
+                              : (widget.stageForPurchase
+                                    ? 'Add to Purchase'
+                                    : 'Post Direct Expense'),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: ErpColors.navy,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

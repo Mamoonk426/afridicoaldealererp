@@ -34,6 +34,7 @@ class Purchases extends Table {
   IntColumn get ratePaisaPerMt => integer()(); // Paisa per MT
   IntColumn get totalAmountPaisa => integer()(); // Paisa
   TextColumn get mineName => text().nullable()();
+  TextColumn get stagedExpensesJson => text().nullable()();
   TextColumn get status => text()(); // 'draft', 'posted', 'reversed'
   DateTimeColumn get createdAt => dateTime()();
 

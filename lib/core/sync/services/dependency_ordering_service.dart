@@ -39,8 +39,57 @@ class DependencyOrderingService {
   Future<DependencyCheckResult> checkDependencies(CloudSyncEvent event) async {
     final payload = event.payload;
 
+    if (event.eventType == 'EXPENSE_LINES_SNAPSHOT') {
+      final voucherId = payload['voucher_id']?.toString();
+      if (voucherId == null || voucherId.isEmpty) {
+        throw StateError('Expense detail event is missing voucher UUID.');
+      }
+      final voucher = await (db.select(
+        db.expenseVouchers,
+      )..where((v) => v.id.equals(voucherId))).getSingleOrNull();
+      if (voucher == null) {
+        return DependencyCheckResult.missingParent(
+          missingAggregateType: 'EXPENSE_VOUCHER',
+          missingAggregateId: voucherId,
+        );
+      }
+    }
+
     // 1. Deal dependency check (for child events targeting a parent deal)
     final aggregateType = event.aggregateType.toUpperCase();
+    if (event.eventType == 'deal.shortage_approved') {
+      final deliveryId = payload['deliveryId']?.toString();
+      if (deliveryId == null || deliveryId.isEmpty) {
+        throw StateError('Shortage approval is missing its delivery UUID.');
+      }
+      final delivery = await (db.select(
+        db.deliveries,
+      )..where((d) => d.id.equals(deliveryId))).getSingleOrNull();
+      if (delivery == null) {
+        return DependencyCheckResult.missingParent(
+          missingAggregateType: 'DELIVERY',
+          missingAggregateId: deliveryId,
+        );
+      }
+    }
+    if (aggregateType == 'DEAL' &&
+        event.eventType != 'PURCHASE_CONFIRMED' &&
+        event.eventType != 'DEAL_PURCHASE_CONFIRMED' &&
+        event.eventType != 'OPENING_BALANCE_INVENTORY') {
+      final dealId =
+          payload['deal_id']?.toString() ??
+          payload['dealId']?.toString() ??
+          event.aggregateId;
+      final dealExists = await (db.select(
+        db.deals,
+      )..where((tbl) => tbl.id.equals(dealId))).getSingleOrNull();
+      if (dealExists == null) {
+        return DependencyCheckResult.missingParent(
+          missingAggregateType: 'DEAL',
+          missingAggregateId: dealId,
+        );
+      }
+    }
     if (aggregateType != 'DEAL') {
       final dealId = payload['deal_id']?.toString();
       if (dealId != null && dealId.isNotEmpty && dealId != event.aggregateId) {

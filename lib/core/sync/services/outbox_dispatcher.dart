@@ -8,6 +8,7 @@ import '../../identity/identifiers.dart';
 import '../../supabase_client/database/financial_operation_rpc_service.dart';
 import '../../types/business_date.dart';
 import '../../types/pkr_amount.dart';
+import 'remote_financial_references.dart';
 
 /// Result returned from dispatching a single outbox record to the remote store (CT-078 / CT-079).
 @immutable
@@ -49,10 +50,11 @@ abstract class OutboxDispatcher {
 
 /// Default implementation dispatching events to Supabase PostgreSQL RPC (CT-078 / CT-079).
 class SupabaseOutboxDispatcher implements OutboxDispatcher {
-  const SupabaseOutboxDispatcher({this.rpcService, this.db});
+  const SupabaseOutboxDispatcher({this.rpcService, this.db, this.references});
 
   final FinancialOperationRpcService? rpcService;
   final AppDatabase? db;
+  final RemoteFinancialReferences? references;
 
   @override
   Future<OutboxDispatchResult> dispatch(SyncOutboxData record) async {
@@ -124,6 +126,8 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
           }
         }
       }
+
+      await references?.ensureForJournal(journalEntry, payload: payload);
 
       final result = await service.commitOperation(
         operationId: opId,

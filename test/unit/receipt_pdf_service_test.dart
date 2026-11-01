@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:pdf/pdf.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/core/errors/app_failure.dart';
@@ -20,6 +21,7 @@ import 'package:afridicoaldealererp/features/trucks_drivers/models/driver.dart';
 import 'package:afridicoaldealererp/features/trucks_drivers/models/truck.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   const service = ReceiptPdfService();
 
   final dealId = DealId('11111111-1111-4111-8111-111111111111');
@@ -352,5 +354,40 @@ void main() {
       final header = utf8.decode(pdfBytes.sublist(0, 5));
       expect(header, equals('%PDF-'));
     });
+
+    test(
+      'long recorded details flow on a Letter page without layout failure',
+      () async {
+        final aggregate = DealAggregate(
+          deal: baseDeal,
+          purchase: basePurchase,
+          sale: baseSale,
+        );
+        final longProfile = defaultProfile.copyWith(
+          businessName: 'Khan & Sons Coal Merchants and Logistics',
+          address: List.filled(
+            34,
+            'Main Bypass Road, Industrial Area, Quetta, Balochistan',
+          ).join(', '),
+        );
+        final pdfBytes = await service.generateReceiptPdf(
+          variant: ReceiptVariant.combined,
+          aggregate: aggregate,
+          profile: longProfile,
+          supplier: supplier.copyWith(
+            name: 'Balochistan Mining Corporation and Regional Coal Suppliers',
+          ),
+          customer: customer.copyWith(
+            name: 'Habibullah Power and Industrial Energy Limited',
+          ),
+          truck: truck,
+          driver: driver,
+          isInternalAuthorized: true,
+          pageFormat: PdfPageFormat.letter,
+        );
+
+        expect(utf8.decode(pdfBytes.sublist(0, 5)), '%PDF-');
+      },
+    );
   });
 }

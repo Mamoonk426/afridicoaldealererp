@@ -2,6 +2,9 @@ import 'package:drift/drift.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../../core/accounting/financial_memo_display.dart';
+import '../../../core/accounting/party_trade_weight_totals.dart';
+import '../../../core/accounting/sale_ledger_deal_resolver.dart';
 import '../../../core/database/app_database.dart' hide DealerProfile;
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/business_date.dart';
@@ -54,6 +57,17 @@ class PartyLedgerReportService {
           ]));
 
     final rows = await query.get();
+    final tradeWeights = await partyTradeWeightTotals(
+      db,
+      partyId,
+      fromDate: fromDate,
+      toDate: toDate,
+    );
+    final saleDeals = await finalizedSaleDealsForParty(
+      db,
+      partyId,
+      rows.map((row) => row.readTable(db.journalEntries).memo),
+    );
 
     // 3. Preload deal references from payment vouchers & deals if linked
     final vouchers =
@@ -108,7 +122,11 @@ class PartyLedgerReportService {
       periodDebitsPaisa += debitPaisa;
       periodCreditsPaisa += creditPaisa;
 
-      final dealNumber = operationDealMap[entry.operationId];
+      final saleNumber = saleDealNumberFromMemo(entry.memo);
+      final saleDealId = saleNumber == null ? null : saleDeals[saleNumber];
+      final dealNumber = saleDealId == null
+          ? operationDealMap[entry.operationId]
+          : saleNumber;
 
       inWindowEntries.add(
         DetailedPartyLedgerEntry(
@@ -116,8 +134,11 @@ class PartyLedgerReportService {
           entryId: entry.id,
           operationId: entry.operationId,
           accountingDate: entry.accountingDate,
-          description: entry.memo ?? line.memo ?? 'Party ledger movement',
+          description: financialMemoDisplay(
+            entry.memo ?? line.memo ?? 'Party ledger movement',
+          ),
           dealNumber: dealNumber,
+          saleDealId: saleDealId,
           debit: PkrAmount.fromPaisa(debitPaisa),
           credit: PkrAmount.fromPaisa(creditPaisa),
           signedEffect: PkrAmount.fromPaisa(signedEffectPaisa),
@@ -146,6 +167,8 @@ class PartyLedgerReportService {
       periodDebits: periodDebits,
       periodCredits: periodCredits,
       closingSignedBalance: closingSignedBalance,
+      totalPurchasedWeight: tradeWeights.purchased,
+      totalSoldWeight: tradeWeights.sold,
     );
   }
 
@@ -297,6 +320,12 @@ class PartyLedgerReportService {
     buffer.writeln(
       'Opening Signed Balance,${statement.openingSignedBalance.paisa ~/ 100}',
     );
+    buffer.writeln(
+      'Total Ton Sold,${statement.totalSoldWeight.format(includeUnit: false)}',
+    );
+    buffer.writeln(
+      'Total Ton Purchased,${statement.totalPurchasedWeight.format(includeUnit: false)}',
+    );
     buffer.writeln();
 
     // Table Header
@@ -390,6 +419,7 @@ class PartyLedgerReportService {
   Future<Uint8List> generateDetailedPdfReport({
     required PartyDetailedLedgerStatement statement,
     required DealerProfile profile,
+    PdfPageFormat? pageFormat,
   }) async {
     final pdf = pw.Document(
       title: 'Party Ledger Statement - ${statement.partyName}',
@@ -422,54 +452,65 @@ class PartyLedgerReportService {
 
     pdf.addPage(
       pw.MultiPage(
-        pageFormat: PdfPageFormat.a4.landscape,
-        margin: const pw.EdgeInsets.all(24),
+        pageFormat: (pageFormat ?? PdfPageFormat.a4).landscape,
+        margin: const pw.EdgeInsets.all(32),
         header: (context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
             pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text(
-                      businessName,
-                      style: pw.TextStyle(
-                        fontSize: 16,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColors.blueGrey900,
-                      ),
-                    ),
-                    if (address.isNotEmpty || phone.isNotEmpty)
+                pw.Expanded(
+                  flex: 3,
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
                       pw.Text(
-                        [address, phone].where((s) => s.isNotEmpty).join(' | '),
-                        style: const pw.TextStyle(
-                          fontSize: 9,
-                          color: PdfColors.grey700,
+                        businessName,
+                        style: pw.TextStyle(
+                          fontSize: 16,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.blueGrey900,
                         ),
                       ),
-                  ],
+                      if (address.isNotEmpty || phone.isNotEmpty)
+                        pw.Text(
+                          [
+                            address,
+                            phone,
+                          ].where((s) => s.isNotEmpty).join(' | '),
+                          style: const pw.TextStyle(
+                            fontSize: 9,
+                            color: PdfColors.grey700,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.end,
-                  children: [
-                    pw.Text(
-                      'UNIFIED PARTY LEDGER STATEMENT',
-                      style: pw.TextStyle(
-                        fontSize: 13,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColors.blueGrey800,
+                pw.SizedBox(width: 16),
+                pw.Expanded(
+                  flex: 2,
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.end,
+                    children: [
+                      pw.Text(
+                        'UNIFIED PARTY LEDGER STATEMENT',
+                        textAlign: pw.TextAlign.right,
+                        style: pw.TextStyle(
+                          fontSize: 13,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.blueGrey800,
+                        ),
                       ),
-                    ),
-                    pw.Text(
-                      scopeText,
-                      style: const pw.TextStyle(
-                        fontSize: 8.5,
-                        color: PdfColors.grey600,
+                      pw.Text(
+                        scopeText,
+                        style: const pw.TextStyle(
+                          fontSize: 8.5,
+                          color: PdfColors.grey600,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -480,13 +521,16 @@ class PartyLedgerReportService {
         footer: (context) => pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pw.Text(
-              'Afridi Coal ERP | Pure Read-Only Party Statement | Running Balance: Sale (+), Purchase (-), Receipt (-), Payment (+)',
-              style: const pw.TextStyle(
-                fontSize: 7.5,
-                color: PdfColors.grey500,
+            pw.Expanded(
+              child: pw.Text(
+                'Afridi Coal ERP | Pure Read-Only Party Statement | Running Balance: Sale (+), Purchase (-), Receipt (-), Payment (+)',
+                style: const pw.TextStyle(
+                  fontSize: 7.5,
+                  color: PdfColors.grey500,
+                ),
               ),
             ),
+            pw.SizedBox(width: 12),
             pw.Text(
               'Page ${context.pageNumber} of ${context.pagesCount}',
               style: const pw.TextStyle(
@@ -505,73 +549,97 @@ class PartyLedgerReportService {
               borderRadius: pw.BorderRadius.circular(6),
               border: pw.Border.all(color: PdfColors.grey300),
             ),
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text(
-                      statement.partyName,
-                      style: pw.TextStyle(
-                        fontSize: 13,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColors.blueGrey900,
-                      ),
-                    ),
-                    pw.SizedBox(height: 2),
-                    pw.Text(
-                      'Role: ${statement.roleLabel}${statement.phone != null ? ' | Phone: ${statement.phone}' : ''}',
-                      style: const pw.TextStyle(
-                        fontSize: 8.5,
-                        color: PdfColors.grey700,
-                      ),
-                    ),
-                    if (statement.address != null &&
-                        statement.address!.isNotEmpty)
-                      pw.Text(
-                        'Address: ${statement.address}',
-                        style: const pw.TextStyle(
-                          fontSize: 8,
-                          color: PdfColors.grey600,
-                        ),
-                      ),
-                  ],
+                pw.Text(
+                  statement.partyName,
+                  style: pw.TextStyle(
+                    fontSize: 13,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColors.blueGrey900,
+                  ),
                 ),
-                pw.Row(
+                pw.SizedBox(height: 2),
+                pw.Text(
+                  'Role: ${statement.roleLabel}${statement.phone != null ? ' | Phone: ${statement.phone}' : ''}',
+                  style: const pw.TextStyle(
+                    fontSize: 8.5,
+                    color: PdfColors.grey700,
+                  ),
+                ),
+                if (statement.address != null && statement.address!.isNotEmpty)
+                  pw.Text(
+                    'Address: ${statement.address}',
+                    style: const pw.TextStyle(
+                      fontSize: 8,
+                      color: PdfColors.grey600,
+                    ),
+                  ),
+                pw.SizedBox(height: 10),
+                pw.Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    _buildPdfKpiItem(
-                      'OPENING POSITION',
-                      statement.openingSignedBalance.format(),
-                      'Prior to period',
+                    pw.SizedBox(
+                      width: 130,
+                      child: _buildPdfKpiItem(
+                        'OPENING POSITION',
+                        statement.openingSignedBalance.format(),
+                        'Prior to period',
+                      ),
                     ),
-                    pw.SizedBox(width: 14),
-                    _buildPdfKpiItem(
-                      'TOTAL DEBITS (+)',
-                      statement.periodDebits.format(),
-                      'Sales & Payments',
+                    pw.SizedBox(
+                      width: 130,
+                      child: _buildPdfKpiItem(
+                        'TOTAL DEBITS (+)',
+                        statement.periodDebits.format(),
+                        'Sales & Payments',
+                      ),
                     ),
-                    pw.SizedBox(width: 14),
-                    _buildPdfKpiItem(
-                      'TOTAL CREDITS (-)',
-                      statement.periodCredits.format(),
-                      'Purchases & Receipts',
+                    pw.SizedBox(
+                      width: 130,
+                      child: _buildPdfKpiItem(
+                        'TOTAL CREDITS (-)',
+                        statement.periodCredits.format(),
+                        'Purchases & Receipts',
+                      ),
                     ),
-                    pw.SizedBox(width: 14),
-                    _buildPdfKpiItem(
-                      'NET MOVEMENT',
-                      netMovement.format(),
-                      'Period Change',
+                    pw.SizedBox(
+                      width: 130,
+                      child: _buildPdfKpiItem(
+                        'NET MOVEMENT',
+                        netMovement.format(),
+                        'Period Change',
+                      ),
                     ),
-                    pw.SizedBox(width: 14),
-                    _buildPdfKpiItem(
-                      'CLOSING POSITION',
-                      statement.closingSignedBalance.format(),
-                      statement.isReceivable
-                          ? 'Receivable (+)'
-                          : statement.isPayable
-                          ? 'Payable (-)'
-                          : 'Settled',
+                    pw.SizedBox(
+                      width: 130,
+                      child: _buildPdfKpiItem(
+                        'CLOSING POSITION',
+                        statement.closingSignedBalance.format(),
+                        statement.isReceivable
+                            ? 'Receivable (+)'
+                            : statement.isPayable
+                            ? 'Payable (-)'
+                            : 'Settled',
+                      ),
+                    ),
+                    pw.SizedBox(
+                      width: 130,
+                      child: _buildPdfKpiItem(
+                        'TOTAL TON SOLD',
+                        statement.totalSoldWeight.format(),
+                        'Sale dates in range',
+                      ),
+                    ),
+                    pw.SizedBox(
+                      width: 130,
+                      child: _buildPdfKpiItem(
+                        'TOTAL TON PURCHASED',
+                        statement.totalPurchasedWeight.format(),
+                        'Purchase dates in range',
+                      ),
                     ),
                   ],
                 ),
@@ -582,6 +650,15 @@ class PartyLedgerReportService {
 
           // Transactions Table
           pw.TableHelper.fromTextArray(
+            columnWidths: const {
+              0: pw.FlexColumnWidth(1.1),
+              1: pw.FlexColumnWidth(3.2),
+              2: pw.FlexColumnWidth(1.5),
+              3: pw.FlexColumnWidth(1.4),
+              4: pw.FlexColumnWidth(1.4),
+              5: pw.FlexColumnWidth(1.4),
+              6: pw.FlexColumnWidth(1.6),
+            },
             headers: [
               'Date',
               'Description / Memo',

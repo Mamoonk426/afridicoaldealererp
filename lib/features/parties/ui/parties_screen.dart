@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../providers/party_providers.dart';
-import 'party_form_dialog.dart';
-import 'party_ledger_dialog.dart';
+import 'party_form_screen.dart';
+import 'party_ledger_screen.dart';
 
 /// Parties & Unified Signed Ledgers Screen (CT-022 / FN-01).
 class PartiesScreen extends ConsumerStatefulWidget {
@@ -93,12 +94,12 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Unified signed balance: sale (+), purchase (-), receipt (-), payment (+). (CT-022 / FN-01)',
+                  'Manage business parties and their unified account balances.',
                   style: TextStyle(color: ErpColors.muted, fontSize: 14),
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton.icon(
-                  onPressed: () => PartyFormDialog.show(context),
+                  onPressed: () => PartyFormScreen.open(context),
                   icon: const Icon(LucideIcons.userPlus, size: 16),
                   label: const Text('Add Party'),
                 ),
@@ -118,7 +119,7 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        'Unified signed balance: sale (+), purchase (-), receipt (-), payment (+). (CT-022 / FN-01)',
+                        'Manage business parties and their unified account balances.',
                         style: TextStyle(color: ErpColors.muted, fontSize: 14),
                       ),
                     ],
@@ -126,7 +127,7 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                 ),
                 const SizedBox(width: 16),
                 ElevatedButton.icon(
-                  onPressed: () => PartyFormDialog.show(context),
+                  onPressed: () => PartyFormScreen.open(context),
                   icon: const Icon(LucideIcons.userPlus, size: 16),
                   label: const Text('Add Party'),
                 ),
@@ -135,6 +136,36 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
           ],
           const SizedBox(height: 24),
 
+          ErpMetricGrid(
+            metrics: [
+              ErpMetric(
+                'Total Parties',
+                ref.watch(partiesStreamProvider).valueOrNull?.length.toString(),
+                LucideIcons.users,
+              ),
+              ErpMetric(
+                'Purchase Parties',
+                ref
+                    .watch(partiesStreamProvider)
+                    .valueOrNull
+                    ?.where((p) => p.isSupplier)
+                    .length
+                    .toString(),
+                LucideIcons.shoppingCart,
+              ),
+              ErpMetric(
+                'Sale Parties',
+                ref
+                    .watch(partiesStreamProvider)
+                    .valueOrNull
+                    ?.where((p) => p.isCustomer)
+                    .length
+                    .toString(),
+                LucideIcons.arrowUpRight,
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
           // Search & Filter controls
           Card(
             child: Padding(
@@ -510,7 +541,7 @@ class _PartyRow extends ConsumerWidget {
           Expanded(
             flex: 2,
             child: InkWell(
-              onTap: () => PartyLedgerDialog.show(context, party: party),
+              onTap: () => PartyLedgerScreen.open(context, party: party),
               borderRadius: BorderRadius.circular(4),
               child: _buildSignedBalanceDisplay(balance),
             ),
@@ -531,13 +562,13 @@ class _PartyRow extends ConsumerWidget {
                   visualDensity: VisualDensity.compact,
                   tooltip: 'View Ledger Statement',
                   onPressed: () =>
-                      PartyLedgerDialog.show(context, party: party),
+                      PartyLedgerScreen.open(context, party: party),
                 ),
                 IconButton(
                   icon: const Icon(LucideIcons.pencil, size: 16),
                   visualDensity: VisualDensity.compact,
                   tooltip: 'Edit Party',
-                  onPressed: () => PartyFormDialog.show(context, party: party),
+                  onPressed: () => PartyFormScreen.open(context, party: party),
                 ),
                 IconButton(
                   icon: const Icon(

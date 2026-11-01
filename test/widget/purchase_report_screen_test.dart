@@ -103,15 +103,18 @@ void main() {
   testWidgets(
     'renders screen header, guidance banner, and KPI summary metrics (CT-068)',
     (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
       await tester.pumpWidget(createSubject());
       await tester.pumpAndSettle();
 
-      expect(find.text('Coal Purchase Report (CT-068)'), findsOneWidget);
-      expect(find.textContaining('DT-02 & CT-068 Invariants'), findsOneWidget);
+      expect(find.text('Coal Purchase Report'), findsOneWidget);
+      expect(
+        find.textContaining('Purchase totals use the recorded purchase date'),
+        findsOneWidget,
+      );
 
       // KPI Cards
       expect(find.text('TOTAL PURCHASES'), findsOneWidget);
@@ -137,7 +140,7 @@ void main() {
   testWidgets(
     'filters purchases by dealStatus dropdown (pending_sale vs completed)',
     (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
@@ -161,7 +164,7 @@ void main() {
   );
 
   testWidgets('filters purchases by search bar query', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -179,7 +182,7 @@ void main() {
   testWidgets(
     'export CSV button shows snackbar confirmation without mutations',
     (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 

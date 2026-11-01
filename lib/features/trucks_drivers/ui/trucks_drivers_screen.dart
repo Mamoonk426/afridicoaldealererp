@@ -2,11 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../providers/truck_driver_providers.dart';
 
 class TrucksDriversScreen extends ConsumerWidget {
   const TrucksDriversScreen({super.key});
+
+  static Future<void> open(BuildContext context) =>
+      ErpWorkflowScreen.open<void>(
+        context,
+        routeName: '/transport/trucks-drivers',
+        builder: (_) => const ErpWorkflowScreen(
+          title: 'Truck & Driver Directory',
+          child: TrucksDriversScreen(),
+        ),
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -17,7 +29,7 @@ class TrucksDriversScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            ErpResponsiveRow(
               children: [
                 const Expanded(
                   child: Column(
@@ -83,7 +95,7 @@ class TrucksDriversScreen extends ConsumerWidget {
   }
 
   Future<void> _showCreateTruck(BuildContext context, WidgetRef ref) async {
-    final values = await _textDialog(
+    final values = await _openMasterDataEntry(
       context,
       title: 'Add Truck',
       fields: const [('Plate number', true), ('Notes', false)],
@@ -99,7 +111,7 @@ class TrucksDriversScreen extends ConsumerWidget {
   }
 
   Future<void> _showCreateDriver(BuildContext context, WidgetRef ref) async {
-    final values = await _textDialog(
+    final values = await _openMasterDataEntry(
       context,
       title: 'Add Driver',
       fields: const [
@@ -129,7 +141,7 @@ class TrucksDriversScreen extends ConsumerWidget {
     WidgetRef ref,
     Truck truck,
   ) async {
-    final values = await _textDialog(
+    final values = await _openMasterDataEntry(
       context,
       title: 'Edit Truck',
       fields: const [('Plate number', true), ('Notes', false)],
@@ -150,7 +162,7 @@ class TrucksDriversScreen extends ConsumerWidget {
     WidgetRef ref,
     Driver driver,
   ) async {
-    final values = await _textDialog(
+    final values = await _openMasterDataEntry(
       context,
       title: 'Edit Driver',
       fields: const [
@@ -383,15 +395,17 @@ class _DriverList extends ConsumerWidget {
       );
 }
 
-Future<List<String>?> _textDialog(
+Future<List<String>?> _openMasterDataEntry(
   BuildContext context, {
   required String title,
   required List<(String, bool)> fields,
   List<String>? initialValues,
 }) {
-  return showDialog<List<String>>(
-    context: context,
-    builder: (context) => _TextEntryDialog(
+  return ErpWorkflowScreen.open<List<String>>(
+    context,
+    routeName:
+        '/transport/${title.contains('Truck') ? 'trucks' : 'drivers'}/${title.startsWith('Add') ? 'new' : 'edit'}',
+    builder: (context) => _TextEntryScreen(
       title: title,
       fields: fields,
       initialValues: initialValues,
@@ -399,8 +413,8 @@ Future<List<String>?> _textDialog(
   );
 }
 
-class _TextEntryDialog extends StatefulWidget {
-  const _TextEntryDialog({
+class _TextEntryScreen extends StatefulWidget {
+  const _TextEntryScreen({
     required this.title,
     required this.fields,
     this.initialValues,
@@ -411,10 +425,10 @@ class _TextEntryDialog extends StatefulWidget {
   final List<String>? initialValues;
 
   @override
-  State<_TextEntryDialog> createState() => _TextEntryDialogState();
+  State<_TextEntryScreen> createState() => _TextEntryScreenState();
 }
 
-class _TextEntryDialogState extends State<_TextEntryDialog> {
+class _TextEntryScreenState extends State<_TextEntryScreen> {
   late final List<TextEditingController> _controllers;
 
   @override
@@ -442,42 +456,58 @@ class _TextEntryDialogState extends State<_TextEntryDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: SizedBox(
-        width: 420,
+    return ErpWorkflowScreen(
+      title: widget.title,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (var i = 0; i < widget.fields.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: TextField(
-                  controller: _controllers[i],
-                  decoration: InputDecoration(labelText: widget.fields[i].$1),
-                  autofocus: i == 0,
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < widget.fields.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TextField(
+                      controller: _controllers[i],
+                      decoration: InputDecoration(
+                        labelText: widget.fields[i].$1,
+                      ),
+                      autofocus: i == 0,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel'),
                 ),
-              ),
+                ElevatedButton(
+                  onPressed: () {
+                    if (widget.fields.asMap().entries.any(
+                      (e) =>
+                          e.value.$2 && _controllers[e.key].text.trim().isEmpty,
+                    )) {
+                      return;
+                    }
+                    Navigator.pop(
+                      context,
+                      _controllers.map((c) => c.text).toList(),
+                    );
+                  },
+                  child: const Text('Save'),
+                ),
+              ],
+            ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          onPressed: () {
-            if (widget.fields.asMap().entries.any(
-              (e) => e.value.$2 && _controllers[e.key].text.trim().isEmpty,
-            )) {
-              return;
-            }
-            Navigator.pop(context, _controllers.map((c) => c.text).toList());
-          },
-          child: const Text('Save'),
-        ),
-      ],
     );
   }
 }

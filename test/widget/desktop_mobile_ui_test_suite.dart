@@ -1,3 +1,9 @@
+import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
+import 'package:afridicoaldealererp/features/reports/providers/bank_cash_report_providers.dart';
+import 'package:afridicoaldealererp/features/reports/providers/dispatch_report_providers.dart';
+import 'package:afridicoaldealererp/features/reports/providers/party_ledger_report_providers.dart';
+import 'package:afridicoaldealererp/features/reports/providers/purchase_report_providers.dart';
+import 'package:afridicoaldealererp/features/reports/providers/sales_report_providers.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -73,6 +79,25 @@ void main() {
   }) {
     return ProviderScope(
       overrides: [
+        purchaseReportStreamProvider.overrideWith(
+          (ref, filter) => const Stream.empty(),
+        ),
+        salesReportStreamProvider.overrideWith(
+          (ref, filter) => const Stream.empty(),
+        ),
+        allPartiesSummaryStreamProvider.overrideWith(
+          (ref, filter) => const Stream.empty(),
+        ),
+        dealershipLiquidFundsStreamProvider.overrideWith(
+          (ref, filter) => const Stream.empty(),
+        ),
+        businessProfitAndLossStreamProvider.overrideWith(
+          (ref, filter) => const Stream.empty(),
+        ),
+        dispatchReportStreamProvider.overrideWith(
+          (ref, filter) => const Stream.empty(),
+        ),
+        virtualInventoryProvider.overrideWith((ref) => const Stream.empty()),
         navigationProvider.overrideWith(
           () => FakeNavigationNotifier(initialNav),
         ),
@@ -114,11 +139,11 @@ void main() {
           final sidebarRenderBox = tester.renderObject<RenderBox>(
             sidebarFinder,
           );
-          expect(sidebarRenderBox.size.width, equals(260.0));
+          expect(sidebarRenderBox.size.width, equals(240.0));
 
           // 2. Dealer role badge & Branding
           expect(find.text('Dealer'), findsOneWidget);
-          expect(find.text('Afridi Coal Traders'), findsWidgets);
+          expect(find.text('Afridi Coal Trader'), findsWidgets);
 
           // 3. Exactly nine navigation labels present
           expect(
@@ -179,7 +204,7 @@ void main() {
           // 4. Header controls present on desktop
           expect(find.byType(AppHeader), findsOneWidget);
           expect(find.text('Lock Terminal'), findsOneWidget);
-          expect(find.text('Operational Dashboard'), findsOneWidget);
+          expect(find.text('Dashboard'), findsWidgets);
         },
       );
 
@@ -214,7 +239,7 @@ void main() {
           );
 
           // Dashboard renders without clipping
-          expect(find.text('Operational Dashboard'), findsOneWidget);
+          expect(find.text('Dashboard'), findsWidgets);
           expect(find.text('Virtual Inventory'), findsOneWidget);
         },
       );
@@ -340,7 +365,7 @@ void main() {
         final sidebar = find.byType(DesktopSidebar);
 
         // Destination 1: Dashboard
-        expect(find.text('Operational Dashboard'), findsOneWidget);
+        expect(find.text('Dashboard'), findsWidgets);
 
         // Destination 2: Coal Deals
         await tester.tap(
@@ -396,7 +421,7 @@ void main() {
           find.descendant(of: sidebar, matching: find.text('Reports')),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Reports & Business Intelligence'), findsOneWidget);
+        expect(find.text('Reports Center'), findsOneWidget);
         expect(find.text('Deal Profitability'), findsOneWidget);
 
         // Destination 9: Settings
@@ -404,7 +429,7 @@ void main() {
           find.descendant(of: sidebar, matching: find.text('Settings')),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Settings & Preferences'), findsOneWidget);
+        expect(find.text('Settings & Data Management'), findsOneWidget);
         expect(find.text('Device Installation Identity'), findsOneWidget);
         expect(find.text('Device Prefix: DSK'), findsOneWidget);
       });

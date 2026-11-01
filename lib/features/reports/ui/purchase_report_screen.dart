@@ -5,6 +5,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../app/shell/erp_workspace_route.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/projections_models.dart';
 import '../../../core/types/business_date.dart';
 import '../../deals/ui/deal_detail_screen.dart';
@@ -23,19 +25,11 @@ import '../providers/purchase_report_providers.dart';
 class PurchaseReportScreen extends ConsumerStatefulWidget {
   const PurchaseReportScreen({super.key});
 
-  /// Shows the purchase report modally in a constrained dialog.
+  /// Shows the purchase report as a workspace page.
   static Future<void> show(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 1150,
-            maxHeight: 840,
-            minWidth: 700,
-          ),
-          child: const PurchaseReportScreen(),
-        ),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ErpWorkspaceRoute(child: const PurchaseReportScreen()),
       ),
     );
   }
@@ -148,7 +142,7 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Exported ${items.length} purchase records to CSV (copied to clipboard). Pure read with zero financial side effects.',
+          'Exported ${items.length} purchase records to CSV (copied to clipboard). ',
         ),
         backgroundColor: ErpColors.navy,
         behavior: SnackBarBehavior.floating,
@@ -190,14 +184,14 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
     final reportAsync = ref.watch(purchaseReportStreamProvider(filter));
 
     return Scaffold(
-      backgroundColor: ErpColors.surface,
+      backgroundColor: ErpColors.canvas,
       appBar: AppBar(
-        title: const Text('Coal Purchase Report (CT-068)'),
+        title: const Text('Coal Purchase Report'),
         backgroundColor: ErpColors.surface,
         elevation: 0,
         actions: [
           reportAsync.maybeWhen(
-            data: (data) => Row(
+            data: (data) => ErpResponsiveRow(
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
@@ -236,13 +230,13 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
                   color: ErpColors.navy.withValues(alpha: 0.15),
                 ),
               ),
-              child: const Row(
+              child: const ErpResponsiveRow(
                 children: [
                   Icon(LucideIcons.info, size: 16, color: ErpColors.navy),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'DT-02 & CT-068 Invariants: Purchase Report is scoped strictly by purchase_date. '
+                      'Purchase totals use the recorded purchase date. '
                       'Includes both pending sales (unsold virtual inventory) and completed deals. '
                       'Supplier settlement status is derived SOLELY from explicitly linked payment vouchers; '
                       'unreferenced vouchers never alter deal status.',
@@ -287,7 +281,7 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
                   const SizedBox(height: 24),
 
                   // Results header
-                  Row(
+                  ErpResponsiveRow(
                     children: [
                       Text(
                         'Committed Purchases (${data.items.length})',
@@ -315,16 +309,60 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
                   if (data.items.isEmpty)
                     _buildEmptyState()
                   else
-                    ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: data.items.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        return _PurchaseReportCard(item: data.items[index]);
-                      },
-                    ),
+                    MediaQuery.sizeOf(context).width >= 900
+                        ? ErpDataGrid(
+                            columns: [
+                              'Purchase date',
+                              'Deal ID',
+                              'Supplier',
+                              'Truck',
+                              'Weight (MT)',
+                              'Purchase amount',
+                              'Sale status',
+                              'Actions',
+                            ],
+                            numericColumns: {4, 5},
+                            rows: [
+                              for (final item in data.items)
+                                [
+                                  Text(item.purchaseDate.formatIso()),
+                                  Text(item.dealNumber),
+                                  Text(item.supplierName),
+                                  Text(item.truckPlate ?? '—'),
+                                  Text(item.loadingWeight.format()),
+                                  Text(item.purchaseCost.formatPkr()),
+                                  Text(
+                                    item.isPendingSale
+                                        ? 'Sale Pending'
+                                        : 'Completed',
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => ErpWorkspaceRoute(
+                                          child: DealDetailScreen(
+                                            dealId: item.dealId,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    child: const Text('View Deal'),
+                                  ),
+                                ],
+                            ],
+                          )
+                        : ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: data.items.length,
+                            separatorBuilder: (context, index) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              return _PurchaseReportCard(
+                                item: data.items[index],
+                              );
+                            },
+                          ),
                 ],
               ),
             ),
@@ -380,66 +418,74 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
                 const SizedBox(width: 8),
 
                 // Deal status filter dropdown
-                DropdownButton<String>(
-                  value: _dealStatusFilter,
-                  underline: const SizedBox.shrink(),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: ErpColors.navy,
-                    fontWeight: FontWeight.w600,
+                SizedBox(
+                  width: 230,
+                  child: DropdownButton<String>(
+                    isExpanded: true,
+                    value: _dealStatusFilter,
+                    underline: const SizedBox.shrink(),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: ErpColors.navy,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'all',
+                        child: Text('All Deals (Pending & Completed)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'pending_sale',
+                        child: Text('Pending Sale (Unsold Inventory)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'completed',
+                        child: Text('Completed (Finalized)'),
+                      ),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) {
+                        setState(() => _dealStatusFilter = val);
+                      }
+                    },
                   ),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'all',
-                      child: Text('All Deals (Pending & Completed)'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'pending_sale',
-                      child: Text('Pending Sale (Unsold Inventory)'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'completed',
-                      child: Text('Completed (Finalized)'),
-                    ),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) {
-                      setState(() => _dealStatusFilter = val);
-                    }
-                  },
                 ),
                 const SizedBox(width: 8),
 
                 // Settlement filter dropdown
-                DropdownButton<DealPaymentStatus?>(
-                  value: _paymentStatusFilter,
-                  underline: const SizedBox.shrink(),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: ErpColors.navy,
-                    fontWeight: FontWeight.w600,
+                SizedBox(
+                  width: 230,
+                  child: DropdownButton<DealPaymentStatus?>(
+                    isExpanded: true,
+                    value: _paymentStatusFilter,
+                    underline: const SizedBox.shrink(),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: ErpColors.navy,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: null,
+                        child: Text('All Settlement Statuses'),
+                      ),
+                      DropdownMenuItem(
+                        value: DealPaymentStatus.paid,
+                        child: Text('Supplier Paid'),
+                      ),
+                      DropdownMenuItem(
+                        value: DealPaymentStatus.partial,
+                        child: Text('Supplier Partial'),
+                      ),
+                      DropdownMenuItem(
+                        value: DealPaymentStatus.unpaid,
+                        child: Text('Supplier Unpaid'),
+                      ),
+                    ],
+                    onChanged: (val) {
+                      setState(() => _paymentStatusFilter = val);
+                    },
                   ),
-                  items: const [
-                    DropdownMenuItem(
-                      value: null,
-                      child: Text('All Settlement Statuses'),
-                    ),
-                    DropdownMenuItem(
-                      value: DealPaymentStatus.paid,
-                      child: Text('Supplier Paid'),
-                    ),
-                    DropdownMenuItem(
-                      value: DealPaymentStatus.partial,
-                      child: Text('Supplier Partial'),
-                    ),
-                    DropdownMenuItem(
-                      value: DealPaymentStatus.unpaid,
-                      child: Text('Supplier Unpaid'),
-                    ),
-                  ],
-                  onChanged: (val) {
-                    setState(() => _paymentStatusFilter = val);
-                  },
                 ),
               ],
             ),
@@ -582,7 +628,7 @@ class _KpiCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             children: [
               Icon(icon, size: 16, color: ErpColors.navy),
               const Spacer(),
@@ -661,17 +707,19 @@ class _PurchaseReportCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Top Row: Deal ID, Status Badge, Purchase Date
-            Row(
+            ErpResponsiveRow(
               children: [
                 InkWell(
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => DealDetailScreen(dealId: item.dealId),
+                        builder: (_) => ErpWorkspaceRoute(
+                          child: DealDetailScreen(dealId: item.dealId),
+                        ),
                       ),
                     );
                   },
-                  child: Row(
+                  child: ErpResponsiveRow(
                     children: [
                       Text(
                         item.dealNumber,
@@ -713,7 +761,7 @@ class _PurchaseReportCard extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                Row(
+                ErpResponsiveRow(
                   children: [
                     const Icon(
                       LucideIcons.calendar,

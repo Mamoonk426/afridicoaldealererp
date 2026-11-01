@@ -1,3 +1,5 @@
+import 'package:afridicoaldealererp/features/sync/providers/sync_dashboard_providers.dart';
+import 'package:afridicoaldealererp/features/sync/models/sync_summary_stats.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +17,7 @@ import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_p
 import 'package:afridicoaldealererp/features/deals/providers/deal_providers.dart';
 import 'package:afridicoaldealererp/features/parties/providers/party_providers.dart';
 import 'package:afridicoaldealererp/features/payments/providers/payment_providers.dart';
-import 'package:afridicoaldealererp/features/payments/ui/make_payment_dialog.dart';
+import 'package:afridicoaldealererp/features/payments/ui/make_payment_screen.dart';
 
 class FakePaymentService extends PaymentService {
   FakePaymentService(AppDatabase database) : super(db: database);
@@ -108,6 +110,17 @@ void main() {
     return ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
+        syncSummaryStatsProvider.overrideWithValue(
+          const SyncSummaryStats.empty(isOnline: false),
+        ),
+        partyBalanceProvider(supplierPartyId).overrideWith(
+          (ref) => Stream.value(
+            PartyBalanceProjection(
+              partyId: supplierPartyId,
+              signedNetBalance: const PkrAmount.zero(),
+            ),
+          ),
+        ),
         paymentServiceProvider.overrideWithValue(fakePaymentService),
         ownedAccountsStreamProvider.overrideWith(
           (ref) => Stream.value([testAccount]),
@@ -130,7 +143,7 @@ void main() {
               child ??
               Builder(
                 builder: (context) => ElevatedButton(
-                  onPressed: () => MakePaymentDialog.show(
+                  onPressed: () => MakePaymentScreen.open(
                     context,
                     preselectedPartyId: preselectedPartyId,
                     preselectedDealId: preselectedDealId,
@@ -145,7 +158,7 @@ void main() {
     );
   }
 
-  group('MakePaymentDialog Widget Tests (CT-045)', () {
+  group('MakePaymentScreen Widget Tests (CT-045)', () {
     late AppDatabase db;
 
     setUp(() {
@@ -162,6 +175,10 @@ void main() {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+        });
 
         final fakeService = FakePaymentService(db);
         await tester.pumpWidget(
@@ -196,6 +213,10 @@ void main() {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+        });
 
         final fakeService = FakePaymentService(db);
         await tester.pumpWidget(
@@ -220,6 +241,10 @@ void main() {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+        });
 
         final fakeService = FakePaymentService(db);
         await tester.pumpWidget(
@@ -273,6 +298,10 @@ void main() {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      });
 
       final fakeService = FakePaymentService(db);
       fakeService.shouldThrowInsufficientFunds = true;

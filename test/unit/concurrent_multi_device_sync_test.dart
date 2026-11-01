@@ -846,6 +846,8 @@ void main() {
           payload: {
             'deal_id': parentDealId,
             'deal_number': 'D-MOB1-000099',
+            'purchase_id': uuidService.generate(),
+            'inventory_lot_id': uuidService.generate(),
             'supplier_party_id': supplierId.value,
             'purchase_date': '2026-10-25',
             'purchased_weight_kg': 30000,

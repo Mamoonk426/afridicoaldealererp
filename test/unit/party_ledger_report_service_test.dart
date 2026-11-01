@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pdf/pdf.dart';
 
 import 'package:afridicoaldealererp/core/database/app_database.dart'
     hide DealerProfile;
@@ -531,6 +532,45 @@ void main() {
       expect(pdfBytes, isNotEmpty);
       expect(pdfBytes.length, greaterThan(1000));
       // PDF header magic bytes %PDF-
+      expect(String.fromCharCodes(pdfBytes.take(5)), '%PDF-');
+    });
+
+    test('party ledger PDF fits a Letter page with long party details', () async {
+      final original = await service.getDetailedPartyLedger(partyId: customerId);
+      final statement = PartyDetailedLedgerStatement(
+        partyId: original.partyId,
+        partyName:
+            'Fauji Cement Plant and Regional Coal Procurement Department',
+        phone: original.phone,
+        address: List.filled(
+          4,
+          'Main Industrial Estate Road, Rawalpindi, Punjab',
+        ).join(', '),
+        isCustomer: original.isCustomer,
+        isSupplier: original.isSupplier,
+        openingSignedBalance: original.openingSignedBalance,
+        entries: List.generate(
+          35,
+          (index) => original.entries[index % original.entries.length],
+        ),
+        periodDebits: original.periodDebits,
+        periodCredits: original.periodCredits,
+        closingSignedBalance: original.closingSignedBalance,
+      );
+      final profile = DealerProfile(
+        id: 'dealer-1',
+        businessName: 'Afridi Coal and Logistics Trading Company',
+        contactPhone: '0300-9999999',
+        address: 'Peshawar Industrial Estate and Regional Trading Office',
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+      );
+
+      final pdfBytes = await service.generateDetailedPdfReport(
+        statement: statement,
+        profile: profile,
+        pageFormat: PdfPageFormat.letter.landscape,
+      );
       expect(String.fromCharCodes(pdfBytes.take(5)), '%PDF-');
     });
   });

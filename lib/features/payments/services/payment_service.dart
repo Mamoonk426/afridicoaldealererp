@@ -122,13 +122,13 @@ class PaymentService {
         ? ' (Deal: ${draft.dealId!.value})'
         : '';
     final journal = JournalEntryDraft(
-      memo: 'Receipt received from ${party.name}$dealRefText',
+      memo: 'Payment received from ${party.name}$dealRefText',
       lines: [
         JournalLineDraft.debit(
           accountId: draft.accountId,
           accountType: AccountType.asset,
           amount: draft.amount,
-          memo: 'Receipt into ${account.accountLabel}',
+          memo: 'Payment received into ${account.accountLabel}',
         ),
         JournalLineDraft.credit(
           partyId: draft.partyId,

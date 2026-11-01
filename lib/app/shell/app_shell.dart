@@ -12,6 +12,7 @@ import '../../features/expenses/ui/expenses_screen.dart';
 import '../../features/parties/ui/parties_screen.dart';
 import '../../features/reports/ui/reports_screen.dart';
 import '../../features/settings/ui/settings_screen.dart';
+import '../../features/trucks_drivers/ui/trucks_drivers_screen.dart';
 import '../theme/app_theme.dart';
 import 'navigation_provider.dart';
 import 'widgets/app_header.dart';
@@ -26,6 +27,7 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  bool _sidebarCollapsed = false;
 
   Widget _buildBody(AppNavDestination destination) {
     switch (destination) {
@@ -79,6 +81,10 @@ class _AppShellState extends ConsumerState<AppShell> {
               drawer: Drawer(
                 child: DesktopSidebar(
                   onDestinationSelected: (_) => Navigator.of(context).pop(),
+                  onTruckDriverDirectorySelected: () {
+                    _scaffoldKey.currentState?.closeDrawer();
+                    TrucksDriversScreen.open(context);
+                  },
                 ),
               ),
               body: SafeArea(child: _buildBody(active)),
@@ -91,7 +97,11 @@ class _AppShellState extends ConsumerState<AppShell> {
             body: SafeArea(
               child: Row(
                 children: [
-                  const DesktopSidebar(),
+                  DesktopSidebar(
+                    collapsed: _sidebarCollapsed,
+                    onToggleCollapsed: () =>
+                        setState(() => _sidebarCollapsed = !_sidebarCollapsed),
+                  ),
                   Expanded(
                     child: Column(
                       children: [

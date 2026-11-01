@@ -101,7 +101,7 @@ void main() {
       expect(find.textContaining('Receivable (Owed to us)'), findsOneWidget);
     });
 
-    testWidgets('tapping Add Party opens PartyFormDialog modal', (
+    testWidgets('tapping Add Party opens PartyFormScreen modal', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1440, 900);
@@ -123,7 +123,7 @@ void main() {
     });
 
     testWidgets(
-      'tapping View Ledger opens PartyLedgerDialog with deterministic running balance (CT-043)',
+      'tapping View Ledger opens PartyLedgerScreen with deterministic running balance (CT-043)',
       (tester) async {
         tester.view.physicalSize = const Size(1440, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -193,7 +193,7 @@ void main() {
         await tester.tap(ledgerBtn);
         await tester.pumpAndSettle();
 
-        // Verify PartyLedgerDialog opens
+        // Verify PartyLedgerScreen opens
         expect(find.text('Total Debits (+)'), findsOneWidget);
         expect(find.text('Total Credits (-)'), findsOneWidget);
         expect(find.text('Closing Net Balance'), findsOneWidget);

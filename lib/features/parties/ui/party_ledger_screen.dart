@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/projections_providers.dart';
-import '../../payments/ui/make_payment_dialog.dart';
-import '../../payments/ui/receive_payment_dialog.dart';
+import '../../deals/ui/deal_ledger_details_dialog.dart';
+import '../../payments/ui/make_payment_screen.dart';
+import '../../payments/ui/receive_payment_screen.dart';
 import '../models/party.dart';
 
-/// Modal dialog displaying the authoritative unified signed ledger statement for a party (CT-043 / FN-01).
+/// Workspace page displaying the authoritative unified signed ledger statement for a party (CT-043 / FN-01).
 ///
 /// Invariants:
 /// - Deterministic running balance:
@@ -17,35 +20,44 @@ import '../models/party.dart';
 ///   - Zero (0) = Settled.
 /// - Every transaction row displays date, description, debit (+), credit (-), signed effect, and running signed balance.
 /// - Unreferenced vouchers and deal-referenced vouchers both contribute to the party's unified signed ledger (FN-04).
-class PartyLedgerDialog extends ConsumerWidget {
-  const PartyLedgerDialog({super.key, required this.party});
+class PartyLedgerScreen extends ConsumerStatefulWidget {
+  const PartyLedgerScreen({super.key, required this.party});
 
   final Party party;
 
-  /// Shows the party ledger dialog modally.
-  static Future<void> show(BuildContext context, {required Party party}) {
-    return showDialog<void>(
-      context: context,
-      builder: (ctx) => PartyLedgerDialog(party: party),
+  /// Opens the party ledger workspace page.
+  static Future<void> open(BuildContext context, {required Party party}) {
+    return ErpWorkflowScreen.open<void>(
+      context,
+      routeName: '/parties/${party.id.value}/ledger',
+      builder: (ctx) => PartyLedgerScreen(party: party),
     );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PartyLedgerScreen> createState() => _PartyLedgerScreenState();
+}
+
+class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
+  static const _pageSize = 20;
+  int _visibleRows = _pageSize;
+
+  @override
+  void didUpdateWidget(covariant PartyLedgerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.party.id != widget.party.id) _visibleRows = _pageSize;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final party = widget.party;
     final statementAsync = ref.watch(
       partyLedgerStatementStreamProvider(party.id),
     );
 
-    return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(ErpRadii.card),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: 960,
-          maxHeight: 750,
-          minWidth: 600,
-        ),
+    return ErpWorkflowScreen(
+      title: 'Party ledger',
+      child: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -67,35 +79,40 @@ class PartyLedgerDialog extends ConsumerWidget {
               const SizedBox(height: 20),
 
               // Ledger Transactions Table
-              Expanded(
-                child: statementAsync.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (err, _) => Center(
-                    child: Text(
-                      'Failed to load ledger: $err',
-                      style: const TextStyle(color: ErpColors.error),
-                    ),
+              statementAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, _) => Center(
+                  child: Text(
+                    'Failed to load ledger: $err',
+                    style: const TextStyle(color: ErpColors.error),
                   ),
-                  data: (statement) => _buildTransactionsView(statement),
+                ),
+                data: (statement) => Column(
+                  children: [
+                    _buildTransactionsView(statement),
+                    if (statement.entries.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      _buildLoadMore(statement.entries.length),
+                    ],
+                  ],
                 ),
               ),
 
               const SizedBox(height: 16),
               // Footer
-              Row(
+              ErpResponsiveRow(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Expanded(
                     child: Text(
-                      'FN-01 Invariant: Sale (+), Purchase (-), Receipt (-), Payment (+). Running balance is deterministic.',
+                      'Sales and payments made increase the net balance; purchases and receipts reduce it.',
                       style: TextStyle(fontSize: 12, color: ErpColors.muted),
                     ),
                   ),
                   const SizedBox(width: 12),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Close'),
+                    child: const Text('Back'),
                   ),
                 ],
               ),
@@ -107,14 +124,15 @@ class PartyLedgerDialog extends ConsumerWidget {
   }
 
   Widget _buildHeader(BuildContext context) {
-    return Row(
+    final party = widget.party;
+    return ErpResponsiveRow(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              ErpResponsiveRow(
                 children: [
                   const Icon(
                     LucideIcons.bookOpen,
@@ -142,7 +160,7 @@ class PartyLedgerDialog extends ConsumerWidget {
                 runSpacing: 4,
                 children: [
                   if (party.phone != null && party.phone!.isNotEmpty)
-                    Row(
+                    ErpResponsiveRow(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(
@@ -187,7 +205,7 @@ class PartyLedgerDialog extends ConsumerWidget {
                   side: const BorderSide(color: ErpColors.success),
                 ),
                 onPressed: () {
-                  ReceivePaymentDialog.show(
+                  ReceivePaymentScreen.open(
                     context,
                     preselectedPartyId: party.id,
                   );
@@ -202,14 +220,9 @@ class PartyLedgerDialog extends ConsumerWidget {
                   side: const BorderSide(color: ErpColors.error),
                 ),
                 onPressed: () {
-                  MakePaymentDialog.show(context, preselectedPartyId: party.id);
+                  MakePaymentScreen.open(context, preselectedPartyId: party.id);
                 },
               ),
-            IconButton(
-              icon: const Icon(LucideIcons.x, size: 20),
-              tooltip: 'Close',
-              onPressed: () => Navigator.of(context).pop(),
-            ),
           ],
         ),
       ],
@@ -237,39 +250,65 @@ class PartyLedgerDialog extends ConsumerWidget {
         ? '+${balance.format()}'
         : balance.format();
 
-    return Row(
+    return Column(
       children: [
-        // Debits
-        Expanded(
-          child: _SummaryBox(
-            title: 'Total Debits (+)',
-            value: statement.totalDebits.format(),
-            subtitle: 'Sales & Payments Made',
-            color: ErpColors.navy,
-          ),
-        ),
-        const SizedBox(width: 12),
+        ErpResponsiveRow(
+          children: [
+            // Debits
+            Expanded(
+              child: _SummaryBox(
+                title: 'Total Debits (+)',
+                value: statement.totalDebits.format(),
+                subtitle: 'Sales & Payments Made',
+                color: ErpColors.navy,
+              ),
+            ),
+            const SizedBox(width: 12),
 
-        // Credits
-        Expanded(
-          child: _SummaryBox(
-            title: 'Total Credits (-)',
-            value: statement.totalCredits.format(),
-            subtitle: 'Purchases & Receipts Collected',
-            color: ErpColors.slate,
-          ),
-        ),
-        const SizedBox(width: 12),
+            // Credits
+            Expanded(
+              child: _SummaryBox(
+                title: 'Total Credits (-)',
+                value: statement.totalCredits.format(),
+                subtitle: 'Purchases & Receipts Collected',
+                color: ErpColors.slate,
+              ),
+            ),
+            const SizedBox(width: 12),
 
-        // Closing Unified Balance
-        Expanded(
-          child: _SummaryBox(
-            title: 'Closing Net Balance',
-            value: formattedBalance,
-            subtitle: statusText,
-            color: balanceColor,
-            isHighlight: true,
-          ),
+            // Closing Unified Balance
+            Expanded(
+              child: _SummaryBox(
+                title: 'Closing Net Balance',
+                value: formattedBalance,
+                subtitle: statusText,
+                color: balanceColor,
+                isHighlight: true,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ErpResponsiveRow(
+          children: [
+            Expanded(
+              child: _SummaryBox(
+                title: 'Total Ton Sold',
+                value: statement.totalSoldWeight.format(),
+                subtitle: 'Finalized sales to this party',
+                color: ErpColors.success,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _SummaryBox(
+                title: 'Total Ton Purchased',
+                value: statement.totalPurchasedWeight.format(),
+                subtitle: 'Posted purchases from this party',
+                color: ErpColors.navy,
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -305,22 +344,28 @@ class PartyLedgerDialog extends ConsumerWidget {
       );
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(ErpRadii.control),
-        border: Border.all(color: ErpColors.border),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(ErpRadii.control),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.vertical,
+    return LayoutBuilder(
+      builder: (context, constraints) => Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(ErpRadii.control),
+          border: Border.all(color: ErpColors.border),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(ErpRadii.control),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 720),
+              constraints: BoxConstraints(
+                minWidth: constraints.maxWidth > 720
+                    ? constraints.maxWidth
+                    : 720,
+              ),
               child: DataTable(
                 headingRowColor: WidgetStateProperty.all(ErpColors.surfaceLow),
+                dataRowMinHeight: 56,
+                dataRowMaxHeight: 88,
                 horizontalMargin: 16,
                 columnSpacing: 20,
                 columns: const [
@@ -383,7 +428,9 @@ class PartyLedgerDialog extends ConsumerWidget {
                     numeric: true,
                   ),
                 ],
-                rows: statement.entries.map((entry) {
+                rows: statement.entries.reversed.take(_visibleRows).map((
+                  entry,
+                ) {
                   final effect = entry.signedEffect;
                   final isPositiveEffect = entry.isPositiveEffect;
                   final isNegativeEffect = entry.isNegativeEffect;
@@ -445,6 +492,24 @@ class PartyLedgerDialog extends ConsumerWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
+                            if (entry.saleDealId != null)
+                              InkWell(
+                                key: ValueKey(
+                                  'view_sale_deal_${entry.saleDealId!.value}',
+                                ),
+                                onTap: () => DealLedgerDetailsDialog.open(
+                                  context,
+                                  entry.saleDealId!,
+                                ),
+                                child: Text(
+                                  'View deal ${entry.saleDealNumber}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: ErpColors.navy,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -496,6 +561,29 @@ class PartyLedgerDialog extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildLoadMore(int totalRows) {
+    final shownRows = _visibleRows < totalRows ? _visibleRows : totalRows;
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 12,
+      runSpacing: 8,
+      children: [
+        Text(
+          'Showing $shownRows of $totalRows transactions',
+          style: const TextStyle(fontSize: 12, color: ErpColors.slate),
+        ),
+        if (shownRows < totalRows)
+          OutlinedButton.icon(
+            key: const ValueKey('party_ledger_load_more'),
+            onPressed: () => setState(() => _visibleRows += _pageSize),
+            icon: const Icon(LucideIcons.chevronsDown, size: 16),
+            label: const Text('Load 20 more'),
+          ),
+      ],
     );
   }
 

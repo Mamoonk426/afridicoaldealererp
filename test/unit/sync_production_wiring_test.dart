@@ -16,6 +16,7 @@ import 'package:afridicoaldealererp/core/sync/services/cloud_pull_client.dart';
 import 'package:afridicoaldealererp/core/sync/services/cloud_pull_service.dart';
 import 'package:afridicoaldealererp/core/sync/services/network_connectivity_service.dart';
 import 'package:afridicoaldealererp/core/sync/services/outbox_dispatcher.dart';
+import 'package:afridicoaldealererp/core/sync/services/remote_financial_references.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/features/authentication/providers/auth_state_provider.dart';
 import 'package:afridicoaldealererp/features/authentication/providers/login_provider.dart';
@@ -24,6 +25,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class MockRpcService implements FinancialOperationRpcService {
   RpcOperationResult? lastResult;
+  int calls = 0;
   JournalEntryDraft? capturedJournalEntry;
   String? capturedJournalMemo;
   JournalEntryId? capturedReversalId;
@@ -40,6 +42,7 @@ class MockRpcService implements FinancialOperationRpcService {
     JournalEntryId? reversalOfEntryId,
     JournalEntryDraft? journalEntry,
   }) async {
+    calls++;
     capturedJournalEntry = journalEntry;
     capturedJournalMemo = journalMemo;
     capturedReversalId = reversalOfEntryId;
@@ -52,6 +55,20 @@ class MockRpcService implements FinancialOperationRpcService {
       processedAt: DateTime.now(),
     );
     return lastResult!;
+  }
+}
+
+class FakeRemoteReferences implements RemoteFinancialReferences {
+  JournalEntryDraft? receivedJournal;
+  bool shouldFail = false;
+
+  @override
+  Future<void> ensureForJournal(
+    JournalEntryDraft? journal, {
+    Map<String, dynamic> payload = const {},
+  }) async {
+    receivedJournal = journal;
+    if (shouldFail) throw StateError('Missing remote prerequisite');
   }
 }
 
@@ -136,7 +153,12 @@ void main() {
 
     test('SupabaseOutboxDispatcher queries SQLite journal and transmits journal lines to RPC', () async {
       final mockRpc = MockRpcService();
-      final dispatcher = SupabaseOutboxDispatcher(rpcService: mockRpc, db: db);
+      final references = FakeRemoteReferences();
+      final dispatcher = SupabaseOutboxDispatcher(
+        rpcService: mockRpc,
+        db: db,
+        references: references,
+      );
 
       const opId = '11111111-1111-4111-8111-111111111111';
       const jeId = '44444444-4444-4444-8444-444444444444';
@@ -238,6 +260,7 @@ void main() {
         equals('Coal delivery purchase payment'),
       );
       expect(mockRpc.capturedJournalEntry, isNotNull);
+      expect(references.receivedJournal, isNotNull);
 
       final capturedDraft = mockRpc.capturedJournalEntry!;
       expect(capturedDraft.lines.length, equals(2));
@@ -245,6 +268,13 @@ void main() {
       expect(capturedDraft.lines[1].debit.paisa, equals(500000));
       expect(capturedDraft.lines[0].accountType, equals(AccountType.asset));
       expect(capturedDraft.lines[1].accountType, equals(AccountType.liability));
+
+      // A missing prerequisite keeps the same operation queued for retry.
+      references.shouldFail = true;
+      final failed = await dispatcher.dispatch(outboxEntry);
+      expect(failed.isSuccess, isFalse);
+      expect(failed.isTransient, isTrue);
+      expect(mockRpc.calls, 1);
     });
 
     test('CloudPullService drains multiple paginated batches (>100 events) and updates watermarks', () async {

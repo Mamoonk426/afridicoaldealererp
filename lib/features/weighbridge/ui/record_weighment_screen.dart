@@ -1,7 +1,10 @@
+import '../../../core/widgets/erp_components.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
@@ -10,7 +13,7 @@ import '../../../core/types/weight_mt.dart';
 import '../../deals/providers/deal_providers.dart';
 import '../providers/weighbridge_providers.dart';
 
-/// Modal dialog for capturing an official physical weighbridge scale ticket (CT-061).
+/// Workspace page for capturing an official physical weighbridge scale ticket (CT-061).
 ///
 /// Invariants (PRD-OPS-02, OP-02, OP-04):
 /// - Valid target DealId required.
@@ -18,30 +21,31 @@ import '../providers/weighbridge_providers.dart';
 /// - Positive verified net weight required (via Gross - Tare or Direct Net).
 /// - Non-negative net weight; Gross >= Tare.
 /// - Pure operational record: does not modify GL ledgers directly.
-class RecordWeighmentDialog extends ConsumerStatefulWidget {
-  const RecordWeighmentDialog({super.key, this.preselectedDealId});
+class RecordWeighmentScreen extends ConsumerStatefulWidget {
+  const RecordWeighmentScreen({super.key, this.preselectedDealId});
 
   final DealId? preselectedDealId;
 
   /// Shows the modal dialog and returns the created [WeighmentRecord] if saved.
-  static Future<WeighmentRecord?> show(
+  static Future<WeighmentRecord?> open(
     BuildContext context, {
     DealId? preselectedDealId,
   }) {
-    return showDialog<WeighmentRecord>(
-      context: context,
-      barrierDismissible: false,
+    return ErpWorkflowScreen.open<WeighmentRecord>(
+      context,
+      routeName: '/dispatches/weighments/new',
+
       builder: (ctx) =>
-          RecordWeighmentDialog(preselectedDealId: preselectedDealId),
+          RecordWeighmentScreen(preselectedDealId: preselectedDealId),
     );
   }
 
   @override
-  ConsumerState<RecordWeighmentDialog> createState() =>
-      _RecordWeighmentDialogState();
+  ConsumerState<RecordWeighmentScreen> createState() =>
+      _RecordWeighmentScreenState();
 }
 
-class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
+class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
   final _formKey = GlobalKey<FormState>();
 
   DealId? _selectedDealId;
@@ -248,10 +252,8 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
       varianceKg = computedNet.inKg - purchaseWeight.inKg;
     }
 
-    return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(ErpRadii.card),
-      ),
+    return ErpWorkflowScreen(
+      title: 'Record weighment',
       child: Container(
         width: 600,
         constraints: const BoxConstraints(maxHeight: 760),
@@ -300,10 +302,6 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
                         ),
                       ],
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(LucideIcons.x, size: 20),
-                    onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
@@ -685,7 +683,7 @@ class _RecordWeighmentDialogState extends ConsumerState<RecordWeighmentDialog> {
               const SizedBox(height: 20),
 
               // Footer Buttons
-              Row(
+              ErpResponsiveRow(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   OutlinedButton(

@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../providers/backup_restore_providers.dart';
 import '../providers/google_drive_providers.dart';
@@ -45,13 +47,13 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     final validationResult = ref.watch(backupValidationStateProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Backup & Recovery (Screen 29)')),
+      appBar: AppBar(title: const Text('Backup & Recovery')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(ErpSpacing.page),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            ErpResponsiveRow(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
@@ -107,10 +109,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            ErpResponsiveRow(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Row(
+                const ErpResponsiveRow(
                   children: [
                     Icon(
                       LucideIcons.hardDriveDownload,
@@ -119,7 +121,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                     ),
                     SizedBox(width: 10),
                     Text(
-                      'Local Data Export (CT-084)',
+                      'Local Data Export',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -177,7 +179,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: ErpColors.error),
                 ),
-                child: Row(
+                child: ErpResponsiveRow(
                   children: [
                     const Icon(
                       LucideIcons.circleAlert,
@@ -222,10 +224,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
+              ErpResponsiveRow(
                 children: [
                   const Icon(
                     LucideIcons.circleCheck,
@@ -242,7 +244,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                   ),
                 ],
               ),
-              Row(
+              ErpResponsiveRow(
                 children: [
                   OutlinedButton.icon(
                     key: const ValueKey('copy_json_button'),
@@ -291,7 +293,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             runSpacing: 10,
             children: [
               _buildInfoItem('Dealer', manifest.dealerBusinessName),
-              _buildInfoItem('Dealer UUID', manifest.dealerId),
+              _buildInfoItem('Dealer reference', manifest.dealerId),
               _buildInfoItem(
                 'Device',
                 '${manifest.devicePrefix} (${manifest.deviceId.substring(0, 8)}...)',
@@ -316,7 +318,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               borderRadius: BorderRadius.circular(4),
               border: Border.all(color: ErpColors.border),
             ),
-            child: Row(
+            child: ErpResponsiveRow(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(LucideIcons.hash, size: 14, color: ErpColors.navy),
@@ -324,7 +326,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 Text(
                   'Payload SHA-256: ${manifest.payloadChecksumSha256}',
                   style: const TextStyle(
-                    fontFamily: 'monospace',
+                    fontFamily: 'Inter',
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -334,7 +336,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           ),
           const SizedBox(height: 12),
           // Journal balance invariant
-          Row(
+          ErpResponsiveRow(
             children: [
               Icon(
                 journalTotals.isBalanced
@@ -381,15 +383,15 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            ErpResponsiveRow(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Row(
+                const ErpResponsiveRow(
                   children: [
                     Icon(LucideIcons.cloud, color: ErpColors.navy, size: 22),
                     SizedBox(width: 10),
                     Text(
-                      'Google Drive Cloud Backup (CT-085)',
+                      'Google Drive Cloud Backup',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -404,7 +406,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             const SizedBox(height: 8),
             const Text(
               'Uploads authenticated, encrypted business backups to user-authorized Google Drive. '
-              'No provider connected status until genuine authorization (CT-085 Acceptance). '
+              'Connect your Google Drive backup folder to begin. '
               'Failures strictly preserve local backup intact.',
               style: TextStyle(color: ErpColors.muted, fontSize: 13),
             ),
@@ -416,7 +418,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 if (!isConnected)
                   ElevatedButton.icon(
                     key: const ValueKey('connect_gdrive_button'),
-                    onPressed: () => _showConnectGoogleDriveDialog(context),
+                    onPressed: () => _openGoogleDriveConnection(context),
                     icon: const Icon(LucideIcons.link, size: 16),
                     label: const Text('Authorize Google Drive'),
                     style: ElevatedButton.styleFrom(
@@ -524,7 +526,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         color: bg,
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Row(
+      child: ErpResponsiveRow(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 14, color: fg),
@@ -559,7 +561,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             children: [
               Icon(
                 isSuccess ? LucideIcons.circleCheck : LucideIcons.triangleAlert,
@@ -570,7 +572,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               Expanded(
                 child: Text(
                   isSuccess
-                      ? 'Backup Encrypted & Uploaded Successfully (CT-085)'
+                      ? 'Backup Encrypted & Uploaded Successfully'
                       : 'Cloud Upload Failed — Local Backup Safely Preserved',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
@@ -594,7 +596,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             ),
           if (result.localBackupPreservedPath != null) ...[
             const SizedBox(height: 4),
-            Row(
+            ErpResponsiveRow(
               children: [
                 const Icon(
                   LucideIcons.hardDrive,
@@ -608,7 +610,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                     style: const TextStyle(
                       fontSize: 11,
                       color: ErpColors.muted,
-                      fontFamily: 'monospace',
+                      fontFamily: 'Inter',
                     ),
                   ),
                 ),
@@ -628,7 +630,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       children: [
         const Divider(),
         const SizedBox(height: 12),
-        const Row(
+        const ErpResponsiveRow(
           children: [
             Icon(LucideIcons.cloudDownload, size: 16, color: ErpColors.slate),
             SizedBox(width: 6),
@@ -725,64 +727,17 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     );
   }
 
-  void _showConnectGoogleDriveDialog(BuildContext context) {
-    final folderController = TextEditingController(
-      text: '/GoogleDrive/AfridiCoalBackups',
+  Future<void> _openGoogleDriveConnection(BuildContext context) async {
+    final path = await ErpWorkflowScreen.open<String>(
+      context,
+      routeName: '/settings/backup/google-drive',
+      builder: (_) => const _GoogleDriveConnectionScreen(),
     );
-
-    showDialog<void>(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(LucideIcons.cloud, color: ErpColors.navy),
-            SizedBox(width: 8),
-            Text('Connect Google Drive'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Specify your Google Drive for Desktop synchronized directory or cloud backup folder (CT-085):',
-              style: TextStyle(fontSize: 13, color: ErpColors.muted),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              key: const ValueKey('gdrive_folder_input'),
-              controller: folderController,
-              decoration: const InputDecoration(
-                labelText: 'Google Drive Desktop Path',
-                hintText: 'e.g. G:\\My Drive\\Afridi Coal Backups',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            key: const ValueKey('confirm_connect_gdrive_button'),
-            onPressed: () async {
-              final path = folderController.text.trim();
-              Navigator.of(dialogCtx).pop();
-              await ref
-                  .read(googleDriveConnectionStateProvider.notifier)
-                  .connectDesktopFolder(path);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ErpColors.navy,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Authorize & Connect'),
-          ),
-        ],
-      ),
-    );
+    if (path != null && mounted) {
+      await ref
+          .read(googleDriveConnectionStateProvider.notifier)
+          .connectDesktopFolder(path);
+    }
   }
 
   Widget _buildValidationCard(
@@ -797,7 +752,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            ErpResponsiveRow(
               children: [
                 const Icon(
                   LucideIcons.shieldAlert,
@@ -806,7 +761,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 ),
                 const SizedBox(width: 10),
                 const Text(
-                  'Backup Validation & Inspection (CT-084 / CT-087)',
+                  'Backup Validation & Inspection',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -814,7 +769,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                   ),
                 ),
                 const Spacer(),
-                Row(
+                ErpResponsiveRow(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Text(
@@ -833,7 +788,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Performs pure read-only dry-run verification: validates schema version, SHA-256 payload checksum, '
+              'Check backup compatibility, file integrity, '
               'entity completeness, double-entry ledger balance, and verifies absence of plaintext credentials.',
               style: TextStyle(color: ErpColors.muted, fontSize: 13),
             ),
@@ -842,7 +797,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               key: const ValueKey('backup_json_input'),
               controller: _jsonInputController,
               maxLines: 5,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              style: const TextStyle(fontFamily: 'Inter', fontSize: 12),
               decoration: const InputDecoration(
                 hintText:
                     'Paste backup JSON string here for dry-run inspection...',
@@ -850,7 +805,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Row(
+            ErpResponsiveRow(
               children: [
                 ElevatedButton.icon(
                   key: const ValueKey('validate_backup_button'),
@@ -911,7 +866,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             children: [
               Icon(
                 isValid ? LucideIcons.circleCheck : LucideIcons.octagonX,
@@ -946,7 +901,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           const Divider(),
           const SizedBox(height: 12),
           const Text(
-            'Invariant Verification Checklist:',
+            'Backup Verification Checklist:',
             style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: 13,
@@ -993,7 +948,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             ...result.errors.map(
               (err) => Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
+                child: ErpResponsiveRow(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Icon(LucideIcons.x, color: ErpColors.error, size: 14),
@@ -1017,7 +972,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             const SizedBox(height: 16),
             const Divider(),
             const SizedBox(height: 12),
-            Row(
+            ErpResponsiveRow(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Expanded(
@@ -1116,7 +1071,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             children: [
               const Icon(
                 LucideIcons.checkCheck,
@@ -1169,7 +1124,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
   Widget _buildChecklistItem(String title, bool isPassing) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
+      child: ErpResponsiveRow(
         children: [
           Icon(
             isPassing ? LucideIcons.check : LucideIcons.x,
@@ -1225,10 +1180,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            ErpResponsiveRow(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
+                ErpResponsiveRow(
                   children: [
                     const Icon(
                       LucideIcons.database,
@@ -1240,7 +1195,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Independent Remote Snapshot (CT-086)',
+                          'Independent Remote Snapshot',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -1248,7 +1203,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Row(
+                        ErpResponsiveRow(
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -1346,7 +1301,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: Colors.blue.shade200),
               ),
-              child: const Row(
+              child: const ErpResponsiveRow(
                 children: [
                   Icon(LucideIcons.info, color: Colors.blue, size: 18),
                   SizedBox(width: 10),
@@ -1377,7 +1332,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: ErpColors.error),
                 ),
-                child: Row(
+                child: ErpResponsiveRow(
                   children: [
                     const Icon(
                       LucideIcons.alertTriangle,
@@ -1436,7 +1391,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: ErpColors.border),
                     ),
-                    child: const Row(
+                    child: const ErpResponsiveRow(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
@@ -1486,10 +1441,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: ErpColors.border),
       ),
-      child: Row(
+      child: ErpResponsiveRow(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
+          ErpResponsiveRow(
             children: [
               const Icon(
                 LucideIcons.fileArchive,
@@ -1500,7 +1455,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  ErpResponsiveRow(
                     children: [
                       Text(
                         'Snapshot ${snapshot.snapshotId.substring(0, 8)}',
@@ -1642,7 +1597,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          ErpResponsiveRow(
             children: [
               Icon(
                 isSuccess ? LucideIcons.shieldCheck : LucideIcons.alertTriangle,
@@ -1719,7 +1674,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             ...result.diagnostics.map(
               (d) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
+                child: ErpResponsiveRow(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Icon(
@@ -1757,4 +1712,77 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       ),
     );
   }
+}
+
+class _GoogleDriveConnectionScreen extends StatefulWidget {
+  const _GoogleDriveConnectionScreen();
+  @override
+  State<_GoogleDriveConnectionScreen> createState() =>
+      _GoogleDriveConnectionScreenState();
+}
+
+class _GoogleDriveConnectionScreenState
+    extends State<_GoogleDriveConnectionScreen> {
+  final _folderController = TextEditingController(
+    text: '/GoogleDrive/AfridiCoalBackups',
+  );
+  @override
+  void dispose() {
+    _folderController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ErpWorkflowScreen(
+    title: 'Connect Google Drive',
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Specify your Google Drive for Desktop synchronized directory or cloud backup folder:',
+                style: TextStyle(fontSize: 13, color: ErpColors.muted),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                key: const ValueKey('gdrive_folder_input'),
+                controller: _folderController,
+                decoration: const InputDecoration(
+                  labelText: 'Google Drive Desktop Path',
+                  hintText: 'e.g. G:\\My Drive\\Afridi Coal Backups',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                key: const ValueKey('confirm_connect_gdrive_button'),
+                onPressed: () =>
+                    Navigator.of(context).pop(_folderController.text.trim()),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ErpColors.navy,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('Authorize & Connect'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }

@@ -10,7 +10,7 @@ import 'package:afridicoaldealererp/core/types/weight_mt.dart';
 import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart';
 import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_providers.dart';
 import 'package:afridicoaldealererp/features/expenses/providers/expense_providers.dart';
-import 'package:afridicoaldealererp/features/expenses/ui/pay_freight_dialog.dart';
+import 'package:afridicoaldealererp/features/expenses/ui/pay_freight_screen.dart';
 
 class FakeFreightExpenseService implements ExpenseService {
   FreightPaymentDraft? capturedDraft;
@@ -40,7 +40,7 @@ class FakeFreightExpenseService implements ExpenseService {
 }
 
 void main() {
-  group('PayFreightDialog Widget Tests (CT-065)', () {
+  group('PayFreightScreen Widget Tests (CT-065)', () {
     final dealId = DealId('11111111-1111-4111-8111-111111111111');
     final accountId = AccountId('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 
@@ -79,7 +79,7 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light,
           home: Scaffold(
-            body: PayFreightDialog(
+            body: PayFreightScreen(
               dealId: dealId,
               dealNumber: 'D-DSK-000001',
               truckPlate: 'TK-7744',
@@ -102,12 +102,15 @@ void main() {
 
         expect(find.text('Pay Transport Freight'), findsOneWidget);
         expect(
-          find.text('Deal D-DSK-000001 • Direct Landed Cost (CT-065)'),
+          find.text('Deal D-DSK-000001 • Direct Landed Cost'),
           findsOneWidget,
         );
         expect(find.textContaining('Truck: TK-7744'), findsOneWidget);
         expect(find.textContaining('Driver: Gul Muhammad'), findsOneWidget);
-        expect(find.textContaining('AC-04 / FN-12 Invariant:'), findsOneWidget);
+        expect(
+          find.textContaining('Paid freight reduces the selected'),
+          findsOneWidget,
+        );
       },
     );
 

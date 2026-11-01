@@ -106,12 +106,12 @@ void main() {
         expect(find.text('Completed'), findsOneWidget);
 
         // Verify recorded purchase dates and suppliers are displayed (CT-034)
-        expect(find.text('•  Purchase Date: 2026-10-20'), findsOneWidget);
-        expect(find.text('•  Purchase Date: 2026-10-25'), findsOneWidget);
-        expect(find.text('•  Purchase Date: 2026-10-26'), findsOneWidget);
-        expect(find.text('Supplier: Quetta Mines'), findsOneWidget);
-        expect(find.text('Supplier: Sindh Lignite Corp'), findsOneWidget);
-        expect(find.text('Customer: Alpha Steel Mills'), findsOneWidget);
+        expect(find.text('2026-10-20'), findsOneWidget);
+        expect(find.text('2026-10-25'), findsOneWidget);
+        expect(find.text('2026-10-26'), findsOneWidget);
+        expect(find.text('Quetta Mines'), findsOneWidget);
+        expect(find.text('Sindh Lignite Corp'), findsOneWidget);
+        expect(find.text('Alpha Steel Mills'), findsOneWidget);
       },
     );
 
