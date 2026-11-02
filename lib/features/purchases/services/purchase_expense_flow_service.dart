@@ -45,9 +45,12 @@ class PurchaseExpenseFlowService {
       );
     }
     final encoded = encodePurchaseExpenseDrafts(drafts);
-    await (db.update(db.purchases)
-          ..where((p) => p.dealId.equals(dealId.value.toLowerCase())))
-        .write(PurchasesCompanion(stagedExpensesJson: Value(encoded)));
+    await db.transaction(() async {
+      await (db.update(db.purchases)
+            ..where((p) => p.dealId.equals(dealId.value.toLowerCase())))
+          .write(PurchasesCompanion(stagedExpensesJson: Value(encoded)));
+      await dealService.queueDraftSnapshot(dealId);
+    });
   }
 
   Future<DealAggregate> confirmPurchaseWithExpenses(DealId dealId) =>

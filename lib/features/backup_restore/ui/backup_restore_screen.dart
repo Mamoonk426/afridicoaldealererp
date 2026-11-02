@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
+import '../../../core/database/app_database.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../providers/backup_restore_providers.dart';
 import '../providers/google_drive_providers.dart';
@@ -15,6 +16,7 @@ import '../models/restore_models.dart';
 import '../providers/restore_providers.dart';
 import 'widgets/restore_impact_dialog.dart';
 import '../../settings/providers/settings_providers.dart';
+import '../../authentication/providers/auth_state_provider.dart';
 
 /// Screen 29: Backup & Recovery Center (CT-084 / CT-087).
 ///
@@ -24,7 +26,9 @@ import '../../settings/providers/settings_providers.dart';
 /// - Pure read-only verification: file selection or validation NEVER triggers automatic restore.
 /// - Validates balanced double-entry journals (debits == credits).
 class BackupRestoreScreen extends ConsumerStatefulWidget {
-  const BackupRestoreScreen({super.key});
+  const BackupRestoreScreen({super.key, this.recoveryOnly = false});
+
+  final bool recoveryOnly;
 
   @override
   ConsumerState<BackupRestoreScreen> createState() =>
@@ -76,17 +80,26 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             ),
             const SizedBox(height: 24),
 
-            // Card 1: Create Consistent Backup Export (CT-084)
-            _buildExportCard(context, exportState),
-            const SizedBox(height: 24),
+            if (widget.recoveryOnly) ...[
+              const Text(
+                'Choose an existing validated backup. Creating a backup from this incomplete installation is disabled.',
+              ),
+              const SizedBox(height: 24),
+            ] else ...[
+              // Card 1: Create Consistent Backup Export (CT-084)
+              _buildExportCard(context, exportState),
+              const SizedBox(height: 24),
+            ],
 
             // Card 2: Google Drive Cloud Backup (CT-085)
             _buildGoogleDriveCard(context),
             const SizedBox(height: 24),
 
-            // Card 3: Independent PostgreSQL Remote Snapshot (CT-086)
-            _buildPostgresSnapshotCard(context),
-            const SizedBox(height: 24),
+            if (!widget.recoveryOnly) ...[
+              // Card 3: Independent PostgreSQL Remote Snapshot (CT-086)
+              _buildPostgresSnapshotCard(context),
+              const SizedBox(height: 24),
+            ],
 
             // Card 4: Dry-Run Validation & Inspection (CT-084 / CT-087)
             _buildValidationCard(context, validationResult),
@@ -404,10 +417,12 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Uploads authenticated, encrypted business backups to user-authorized Google Drive. '
-              'Connect your Google Drive backup folder to begin. '
-              'Failures strictly preserve local backup intact.',
+            Text(
+              widget.recoveryOnly
+                  ? 'Connect Google Drive to download an existing encrypted backup for validation and restore.'
+                  : 'Uploads authenticated, encrypted business backups to user-authorized Google Drive. '
+                        'Connect your Google Drive backup folder to begin. '
+                        'Failures strictly preserve local backup intact.',
               style: TextStyle(color: ErpColors.muted, fontSize: 13),
             ),
             const SizedBox(height: 16),
@@ -427,35 +442,36 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                     ),
                   ),
                 if (isConnected) ...[
-                  ElevatedButton.icon(
-                    key: const ValueKey('upload_to_gdrive_button'),
-                    onPressed: isUploading
-                        ? null
-                        : () async {
-                            await ref
-                                .read(googleDriveUploadStateProvider.notifier)
-                                .triggerUpload();
-                          },
-                    icon: isUploading
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(LucideIcons.uploadCloud, size: 16),
-                    label: Text(
-                      isUploading
-                          ? 'Encrypting & Uploading...'
-                          : 'Upload Encrypted Backup',
+                  if (!widget.recoveryOnly)
+                    ElevatedButton.icon(
+                      key: const ValueKey('upload_to_gdrive_button'),
+                      onPressed: isUploading
+                          ? null
+                          : () async {
+                              await ref
+                                  .read(googleDriveUploadStateProvider.notifier)
+                                  .triggerUpload();
+                            },
+                      icon: isUploading
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(LucideIcons.uploadCloud, size: 16),
+                      label: Text(
+                        isUploading
+                            ? 'Encrypting & Uploading...'
+                            : 'Upload Encrypted Backup',
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ErpColors.navy,
+                        foregroundColor: Colors.white,
+                      ),
                     ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ErpColors.navy,
-                      foregroundColor: Colors.white,
-                    ),
-                  ),
                   OutlinedButton.icon(
                     key: const ValueKey('disconnect_gdrive_button'),
                     onPressed: isUploading
@@ -1000,15 +1016,17 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                     try {
                       final raw = _jsonInputController.text.trim();
                       final package = BackupPackage.fromJsonString(raw);
-                      final profileAsync = ref.read(dealerProfileProvider);
-                      final dealerProfile =
-                          profileAsync.valueOrNull ??
-                          await ref.read(dealerProfileProvider.future);
                       final currentDealerId =
-                          dealerProfile?.id ??
-                          '00000000-0000-4000-8000-000000000001';
-                      final currentBusinessName =
-                          dealerProfile?.businessName ?? 'Afridi Coal Traders';
+                          ref.read(appAuthStateProvider).user?.id ??
+                          ref.read(dealerProfileProvider).valueOrNull?.id;
+                      if (currentDealerId == null) {
+                        throw StateError('Sign in before restoring a backup.');
+                      }
+                      final db = ref.read(appDatabaseProvider);
+                      final profiles = await db.select(db.dealerProfiles).get();
+                      final currentBusinessName = profiles.isEmpty
+                          ? 'Dealer backup'
+                          : profiles.first.businessName;
 
                       final impact = await ref
                           .read(databaseRestoreServiceProvider)

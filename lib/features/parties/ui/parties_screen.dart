@@ -320,18 +320,39 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                     return _buildEmptyState();
                   }
 
-                  return Column(
-                    children: [
-                      _buildTableHeader(),
-                      const Divider(),
-                      ...items.map(
-                        (party) => _PartyRow(
-                          key: ValueKey(party.id.value),
-                          party: party,
-                          onDelete: () => _deleteParty(party),
-                        ),
-                      ),
-                    ],
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth >= 900) {
+                        return Column(
+                          children: [
+                            _buildTableHeader(),
+                            const Divider(),
+                            ...items.map(
+                              (party) => _PartyRow(
+                                key: ValueKey(party.id.value),
+                                party: party,
+                                onDelete: () => _deleteParty(party),
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+
+                      return ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: items.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final party = items[index];
+                          return _PartyCard(
+                            key: ValueKey(party.id.value),
+                            party: party,
+                            onDelete: () => _deleteParty(party),
+                          );
+                        },
+                      );
+                    },
                   );
                 },
               ),
@@ -650,6 +671,125 @@ class _PartyRow extends ConsumerWidget {
             fontSize: 11,
             color: isPositive || isNegative ? color : ErpColors.muted,
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PartyCard extends ConsumerWidget {
+  const _PartyCard({super.key, required this.party, required this.onDelete});
+
+  final Party party;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final balanceAsync = ref.watch(partyBalanceProvider(party.id));
+    final balance = balanceAsync.asData?.value;
+
+    final pkr = balance?.signedNetBalance;
+    final isPositive = balance?.isReceivable ?? false;
+    final isNegative = balance?.isPayable ?? false;
+
+    final balanceLabel = pkr != null
+        ? (isPositive
+              ? '+${pkr.formatPkr()} (Receivable (Owed to us))'
+              : isNegative
+              ? '${pkr.formatPkr()} (Payable (We owe))'
+              : 'PKR 0.00 (Settled)')
+        : 'Loading balance...';
+
+    final shortBalanceStr = pkr != null
+        ? (isPositive ? '+${pkr.formatPkr()}' : pkr.formatPkr())
+        : '...';
+
+    final balanceColor = isPositive
+        ? ErpColors.success
+        : isNegative
+        ? ErpColors.error
+        : ErpColors.slate;
+
+    return ExpandableDataCard(
+      title: party.name,
+      subtitle: party.phone ?? 'No phone',
+      leadingIcon: LucideIcons.users,
+      primaryAmount: shortBalanceStr,
+      primaryAmountColor: balanceColor,
+      statusBadge: Wrap(
+        spacing: 4,
+        children: [
+          if (party.isSupplier)
+            const CardStatusBadge(
+              label: 'Supplier',
+              color: ErpColors.amberDark,
+              backgroundColor: ErpColors.amberSurface,
+            ),
+          if (party.isCustomer)
+            const CardStatusBadge(
+              label: 'Customer',
+              color: ErpColors.navy,
+              backgroundColor: ErpColors.surfaceLow,
+            ),
+          if (party.isTransporter)
+            const CardStatusBadge(
+              label: 'Transporter',
+              color: ErpColors.success,
+              backgroundColor: ErpColors.successSurface,
+            ),
+        ],
+      ),
+      summaryItems: [
+        if (party.address != null && party.address!.isNotEmpty)
+          CardSummaryItem(label: 'Address', value: party.address!),
+      ],
+      detailFields: [
+        CardDetailField(
+          label: 'Contact Phone',
+          value: party.phone ?? 'No phone',
+        ),
+        CardDetailField(
+          label: 'Yard / Address',
+          value: party.address ?? 'No address',
+        ),
+        CardDetailField(
+          label: 'Internal Notes',
+          value: party.notes ?? 'No notes',
+        ),
+        CardDetailField(
+          label: 'Unified Roles',
+          value: [
+            if (party.isSupplier) 'Supplier',
+            if (party.isCustomer) 'Customer',
+            if (party.isTransporter) 'Transporter',
+          ].join(' • '),
+        ),
+        CardDetailField(
+          label: 'Signed Balance',
+          value: balanceLabel,
+          valueColor: balanceColor,
+          isEmphasized: true,
+        ),
+      ],
+      actions: [
+        OutlinedButton.icon(
+          onPressed: () => PartyLedgerScreen.open(context, party: party),
+          icon: const Icon(LucideIcons.bookOpen, size: 14),
+          label: const Text('View Ledger Statement'),
+        ),
+        IconButton(
+          tooltip: 'Edit Party',
+          icon: const Icon(LucideIcons.pencil, size: 16),
+          onPressed: () => PartyFormScreen.open(context, party: party),
+        ),
+        IconButton(
+          tooltip: 'Delete Party',
+          icon: const Icon(
+            LucideIcons.trash2,
+            size: 16,
+            color: ErpColors.error,
+          ),
+          onPressed: onDelete,
         ),
       ],
     );

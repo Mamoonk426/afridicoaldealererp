@@ -704,302 +704,432 @@ class _PendingSaleReportCard extends StatelessWidget {
         ? ErpColors.amberDark
         : ErpColors.navy;
 
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: const BorderSide(color: ErpColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Header: Deal #, Purchase Date, Holding Days Badge, Supplier Status Badge, Complete Sale CTA
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ErpResponsiveRow(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    InkWell(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ErpWorkspaceRoute(
-                              child: DealDetailScreen(dealId: item.dealId),
-                            ),
-                          ),
-                        );
-                      },
-                      child: ErpResponsiveRow(
-                        children: [
-                          Text(
-                            item.dealNumber,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.navy,
-                              decoration: TextDecoration.underline,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          const Icon(
-                            LucideIcons.externalLink,
-                            size: 12,
-                            color: ErpColors.navy,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Purchased: ${item.purchaseDate.formatIso()}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: ErpColors.muted,
-                      ),
-                    ),
-                    if (item.mineName != null) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: ErpColors.surface,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: ErpColors.border),
-                        ),
-                        child: Text(
-                          'Mine: ${item.mineName}',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: ErpColors.muted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    // Holding Days Badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: holdingBadgeColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: holdingBadgeColor.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Text(
-                        '$holdingDays days in inventory',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: holdingBadgeColor,
-                        ),
-                      ),
-                    ),
-
-                    // Supplier Settlement Badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: statusColor.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Text(
-                        statusLabel,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: statusColor,
-                        ),
-                      ),
-                    ),
-
-                    // CT-070 Acceptance CTA: "completion CTA routes to linked sale"
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: ErpColors.navy,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        elevation: 0,
-                      ),
-                      icon: const Icon(LucideIcons.arrowRight, size: 14),
-                      label: const Text(
-                        'Complete Sale',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ErpWorkspaceRoute(
-                              child: FinalizeSaleScreen(dealId: item.dealId),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 600) {
+          return ExpandableDataCard(
+            key: ValueKey('pending_sale_report_card_${item.dealId.value}'),
+            leadingIcon: LucideIcons.package,
+            title: item.dealNumber,
+            subtitle: item.purchaseDate.formatIso(),
+            primaryAmount: item.totalInventoryCostBasis.format(),
+            statusBadge: CardStatusBadge(
+              label: '$holdingDays days in inventory',
+              color: holdingBadgeColor,
+              backgroundColor: holdingBadgeColor.withValues(alpha: 0.1),
             ),
-            const Divider(height: 18),
+            summaryItems: [
+              CardSummaryItem(label: 'Supplier', value: item.supplierName),
+              CardSummaryItem(
+                label: 'Weight',
+                value: '${item.loadingWeight.inMt.toStringAsFixed(3)} MT',
+              ),
+              CardSummaryItem(label: 'Payment', value: statusLabel),
+            ],
+            detailFields: [
+              CardDetailField(label: 'Deal Number', value: item.dealNumber),
+              CardDetailField(
+                label: 'Purchase Date',
+                value: item.purchaseDate.formatIso(),
+              ),
+              const CardDetailField(
+                label: 'Inventory Status',
+                value: 'Unsold Virtual Inventory (Pending Sale)',
+              ),
+              CardDetailField(
+                label: 'Holding Time',
+                value: '$holdingDays days in inventory',
+                valueColor: holdingBadgeColor,
+              ),
+              CardDetailField(label: 'Supplier', value: item.supplierName),
+              if (item.mineName != null)
+                CardDetailField(label: 'Mine', value: item.mineName!),
+              if (item.truckPlate != null)
+                CardDetailField(label: 'Truck Plate', value: item.truckPlate!),
+              if (item.driverName != null)
+                CardDetailField(
+                  label: 'Driver',
+                  value:
+                      '${item.driverName!}${item.driverPhone != null ? ' (${item.driverPhone})' : ''}',
+                ),
+              CardDetailField(
+                label: 'Unsold Weight',
+                value: '${item.loadingWeight.inMt.toStringAsFixed(3)} MT',
+              ),
+              CardDetailField(
+                label: 'Purchase Rate',
+                value: item.purchaseRate.format(),
+              ),
+              CardDetailField(
+                label: 'Raw Purchase Cost',
+                value: item.purchaseCost.format(),
+              ),
+              CardDetailField(
+                label: 'Direct Landed Expenses',
+                value: item.directExpenses.format(),
+              ),
+              CardDetailField(
+                label: 'Total Inventory Valuation',
+                value: item.totalInventoryCostBasis.format(),
+                isEmphasized: true,
+              ),
+              CardDetailField(
+                label: 'Supplier Payment Status',
+                value: statusLabel,
+                valueColor: statusColor,
+              ),
+              CardDetailField(
+                label: 'Paid to Supplier',
+                value: item.supplierPaidAmount.format(),
+              ),
+              CardDetailField(
+                label: 'Remaining Payable',
+                value: item.supplierRemainingPayable.format(),
+                valueColor: item.supplierRemainingPayable.isZero
+                    ? null
+                    : ErpColors.error,
+              ),
+            ],
+            actions: [
+              OutlinedButton.icon(
+                key: ValueKey('view_pending_sale_deal_${item.dealId.value}'),
+                icon: const Icon(LucideIcons.externalLink, size: 14),
+                label: const Text('View Deal Details'),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ErpWorkspaceRoute(
+                        child: DealDetailScreen(dealId: item.dealId),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              ElevatedButton.icon(
+                key: ValueKey('complete_sale_${item.dealId.value}'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ErpColors.navy,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                ),
+                icon: const Icon(LucideIcons.arrowRight, size: 14),
+                label: const Text('Complete Sale'),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ErpWorkspaceRoute(
+                        child: FinalizeSaleScreen(dealId: item.dealId),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          );
+        }
 
-            // Parties and Logistics
-            ErpResponsiveRow(
+        return Card(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: const BorderSide(color: ErpColors.border),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  flex: 4,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ErpResponsiveRow(
-                        children: [
-                          const Icon(
-                            LucideIcons.factory,
-                            size: 14,
-                            color: ErpColors.navy,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'Supplier: ${item.supplierName}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: ErpColors.charcoal,
+                // Top Header: Deal #, Purchase Date, Holding Days Badge, Supplier Status Badge, Complete Sale CTA
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ErpResponsiveRow(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        InkWell(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ErpWorkspaceRoute(
+                                  child: DealDetailScreen(dealId: item.dealId),
+                                ),
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            );
+                          },
+                          child: ErpResponsiveRow(
+                            children: [
+                              Text(
+                                item.dealNumber,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: ErpColors.navy,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(
+                                LucideIcons.externalLink,
+                                size: 12,
+                                color: ErpColors.navy,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Purchased: ${item.purchaseDate.formatIso()}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: ErpColors.muted,
+                          ),
+                        ),
+                        if (item.mineName != null) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: ErpColors.surface,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: ErpColors.border),
+                            ),
+                            child: Text(
+                              'Mine: ${item.mineName}',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: ErpColors.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        // Holding Days Badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: holdingBadgeColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: holdingBadgeColor.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Text(
+                            '$holdingDays days in inventory',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: holdingBadgeColor,
+                            ),
+                          ),
+                        ),
+
+                        // Supplier Settlement Badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: statusColor.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Text(
+                            statusLabel,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: statusColor,
+                            ),
+                          ),
+                        ),
+
+                        // CT-070 Acceptance CTA: "completion CTA routes to linked sale"
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ErpColors.navy,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            elevation: 0,
+                          ),
+                          icon: const Icon(LucideIcons.arrowRight, size: 14),
+                          label: const Text(
+                            'Complete Sale',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ErpWorkspaceRoute(
+                                  child: FinalizeSaleScreen(
+                                    dealId: item.dealId,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const Divider(height: 18),
+
+                // Parties and Logistics
+                ErpResponsiveRow(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 4,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ErpResponsiveRow(
+                            children: [
+                              const Icon(
+                                LucideIcons.factory,
+                                size: 14,
+                                color: ErpColors.navy,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'Supplier: ${item.supplierName}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: ErpColors.charcoal,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Status: Unsold Virtual Inventory (Pending Sale)',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                          if (item.truckPlate != null ||
+                              item.driverName != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              'Truck: ${item.truckPlate ?? '-'} • Driver: ${item.driverName ?? '-'}${item.driverPhone != null ? ' (${item.driverPhone})' : ''}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.muted,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      flex: 3,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Unsold Weight: ${item.loadingWeight.inMt.toStringAsFixed(3)} MT',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: ErpColors.charcoal,
+                            ),
+                          ),
+                          Text(
+                            'Purchase Rate: ${item.purchaseRate.format()}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                          Text(
+                            'Raw Purchase Cost: ${item.purchaseCost.format()}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Status: Unsold Virtual Inventory (Pending Sale)',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: ErpColors.muted,
-                        ),
-                      ),
-                      if (item.truckPlate != null ||
-                          item.driverName != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          'Truck: ${item.truckPlate ?? '-'} • Driver: ${item.driverName ?? '-'}${item.driverPhone != null ? ' (${item.driverPhone})' : ''}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: ErpColors.muted,
+                    ),
+                    Expanded(
+                      flex: 4,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            'Total Inventory Valuation: ${item.totalInventoryCostBasis.format()}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: ErpColors.navy,
+                            ),
                           ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Unsold Weight: ${item.loadingWeight.inMt.toStringAsFixed(3)} MT',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: ErpColors.charcoal,
-                        ),
+                          Text(
+                            'Direct Landed Costs: ${item.directExpenses.format()}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                            textAlign: TextAlign.end,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Paid: ${item.supplierPaidAmount.format()} | Payable: ${item.supplierRemainingPayable.format()}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: item.supplierRemainingPayable.isZero
+                                  ? ErpColors.muted
+                                  : ErpColors.error,
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        'Purchase Rate: ${item.purchaseRate.format()}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: ErpColors.muted,
-                        ),
-                      ),
-                      Text(
-                        'Raw Purchase Cost: ${item.purchaseCost.format()}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: ErpColors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  flex: 4,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'Total Inventory Valuation: ${item.totalInventoryCostBasis.format()}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: ErpColors.navy,
-                        ),
-                      ),
-                      Text(
-                        'Direct Landed Costs: ${item.directExpenses.format()}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: ErpColors.muted,
-                        ),
-                        textAlign: TextAlign.end,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Paid: ${item.supplierPaidAmount.format()} | Payable: ${item.supplierRemainingPayable.format()}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: item.supplierRemainingPayable.isZero
-                              ? ErpColors.muted
-                              : ErpColors.error,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

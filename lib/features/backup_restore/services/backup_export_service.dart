@@ -68,7 +68,11 @@ class BackupExportService {
       final journalLinesRows = await _db.select(_db.journalLines).get();
       final devicesRows = await _db.select(_db.devices).get();
 
-      final currentDevice = await deviceEnrollmentService.getOrEnrollDevice();
+      // An empty installation has no enrolled device yet. A pre-restore safety
+      // export must not create one merely to describe an empty database.
+      final currentDevice = devicesRows.isEmpty
+          ? null
+          : await deviceEnrollmentService.getOrEnrollDevice();
 
       final activeProfile = profileRows.isNotEmpty ? profileRows.first : null;
       final dealerId =
@@ -115,8 +119,8 @@ class BackupExportService {
         exportedAt: DateTime.now().toUtc(),
         dealerId: dealerId,
         dealerBusinessName: businessName,
-        deviceId: currentDevice.deviceUuid,
-        devicePrefix: currentDevice.devicePrefix,
+        deviceId: currentDevice?.deviceUuid ?? '',
+        devicePrefix: currentDevice?.devicePrefix ?? '',
         appVersion: appVersion,
         entityCounts: payload.getEntityCounts(),
         payloadChecksumSha256: payloadChecksum,

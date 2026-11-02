@@ -695,313 +695,427 @@ class _PurchaseReportCard extends StatelessWidget {
         break;
     }
 
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: const BorderSide(color: ErpColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Row: Deal ID, Status Badge, Purchase Date
-            ErpResponsiveRow(
-              children: [
-                InkWell(
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => ErpWorkspaceRoute(
-                          child: DealDetailScreen(dealId: item.dealId),
-                        ),
-                      ),
-                    );
-                  },
-                  child: ErpResponsiveRow(
-                    children: [
-                      Text(
-                        item.dealNumber,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: ErpColors.navy,
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        LucideIcons.externalLink,
-                        size: 12,
-                        color: ErpColors.navy,
-                      ),
-                    ],
-                  ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 600) {
+          return ExpandableDataCard(
+            key: ValueKey('purchase_report_card_${item.dealId.value}'),
+            leadingIcon: LucideIcons.package,
+            title: item.dealNumber,
+            subtitle: item.purchaseDate.formatIso(),
+            primaryAmount: item.totalLandedCost.format(),
+            statusBadge: CardStatusBadge(
+              label: item.isPendingSale ? 'Pending Sale' : 'Completed',
+              color: statusColor,
+              backgroundColor: statusBg,
+            ),
+            summaryItems: [
+              CardSummaryItem(label: 'Supplier', value: item.supplierName),
+              CardSummaryItem(
+                label: 'Weight',
+                value: item.loadingWeight.format(),
+              ),
+              CardSummaryItem(
+                label: 'Payment',
+                value: item.supplierPaymentStatus.displayName.toUpperCase(),
+              ),
+            ],
+            detailFields: [
+              CardDetailField(label: 'Deal Number', value: item.dealNumber),
+              CardDetailField(
+                label: 'Purchase Date',
+                value: item.purchaseDate.formatIso(),
+              ),
+              CardDetailField(
+                label: 'Status',
+                value: item.isPendingSale
+                    ? 'Pending Sale (Virtual Inventory)'
+                    : 'Completed Deal',
+                valueColor: statusColor,
+              ),
+              CardDetailField(label: 'Supplier', value: item.supplierName),
+              CardDetailField(
+                label: 'Mine / Origin',
+                value: item.mineName ?? 'Standard Mine',
+              ),
+              if (item.customerName != null)
+                CardDetailField(label: 'Sold to', value: item.customerName!),
+              CardDetailField(
+                label: 'Loading Weight',
+                value: item.loadingWeight.format(),
+              ),
+              CardDetailField(
+                label: 'Truck Plate',
+                value: item.truckPlate ?? 'Unassigned',
+              ),
+              CardDetailField(
+                label: 'Driver',
+                value: item.driverName ?? 'Unassigned',
+              ),
+              CardDetailField(
+                label: 'Purchase Rate',
+                value: item.purchaseRate.format(),
+              ),
+              CardDetailField(
+                label: 'Purchase Cost',
+                value: item.purchaseCost.format(),
+              ),
+              if (item.directExpenses.paisa > 0)
+                CardDetailField(
+                  label: 'Direct Landed Expenses',
+                  value:
+                      '+${item.directExpenses.format()} landed freight/handling',
                 ),
-                const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusBg,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    item.isPendingSale
-                        ? 'PENDING SALE (VIRTUAL INVENTORY)'
-                        : 'COMPLETED DEAL',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: statusColor,
+              CardDetailField(
+                label: 'Total Landed Cost',
+                value: item.totalLandedCost.format(),
+                isEmphasized: true,
+              ),
+              CardDetailField(
+                label: 'Supplier Payment Status',
+                value: item.supplierPaymentStatus.displayName.toUpperCase(),
+                valueColor: settlementColor,
+              ),
+              CardDetailField(
+                label: 'Supplier Paid Amount',
+                value: item.supplierPaidAmount.format(),
+              ),
+              CardDetailField(
+                label: 'Remaining Payable',
+                value: item.supplierRemainingPayable.format(),
+                valueColor: item.supplierRemainingPayable.paisa > 0
+                    ? ErpColors.error
+                    : null,
+              ),
+            ],
+            actions: [
+              OutlinedButton.icon(
+                key: ValueKey('view_purchase_deal_${item.dealId.value}'),
+                icon: const Icon(LucideIcons.externalLink, size: 14),
+                label: const Text('View Deal Details'),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ErpWorkspaceRoute(
+                        child: DealDetailScreen(dealId: item.dealId),
+                      ),
                     ),
-                  ),
-                ),
-                const Spacer(),
+                  );
+                },
+              ),
+            ],
+          );
+        }
+
+        return Card(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: const BorderSide(color: ErpColors.border),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top Row: Deal ID, Status Badge, Purchase Date
                 ErpResponsiveRow(
                   children: [
-                    const Icon(
-                      LucideIcons.calendar,
-                      size: 13,
-                      color: ErpColors.muted,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Purchase Date: ${item.purchaseDate.formatIso()}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: ErpColors.slate,
+                    InkWell(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ErpWorkspaceRoute(
+                              child: DealDetailScreen(dealId: item.dealId),
+                            ),
+                          ),
+                        );
+                      },
+                      child: ErpResponsiveRow(
+                        children: [
+                          Text(
+                            item.dealNumber,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: ErpColors.navy,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            LucideIcons.externalLink,
+                            size: 12,
+                            color: ErpColors.navy,
+                          ),
+                        ],
                       ),
                     ),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusBg,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        item.isPendingSale
+                            ? 'PENDING SALE (VIRTUAL INVENTORY)'
+                            : 'COMPLETED DEAL',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: statusColor,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    ErpResponsiveRow(
+                      children: [
+                        const Icon(
+                          LucideIcons.calendar,
+                          size: 13,
+                          color: ErpColors.muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Purchase Date: ${item.purchaseDate.formatIso()}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: ErpColors.slate,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
+                ),
+                const Divider(height: 18),
+
+                // 4 Columns: Supplier & Mine, Truck & Weight, Cost & Landed, Settlement
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= 800;
+                    return Wrap(
+                      spacing: 16,
+                      runSpacing: 12,
+                      children: [
+                        // Col 1: Supplier & Origin
+                        SizedBox(
+                          width: isWide
+                              ? (constraints.maxWidth - 48) / 4
+                              : (constraints.maxWidth - 16) / 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'SUPPLIER & ORIGIN',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: ErpColors.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                item.supplierName,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: ErpColors.charcoal,
+                                ),
+                              ),
+                              Text(
+                                'Mine: ${item.mineName ?? 'Standard Mine'}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: ErpColors.muted,
+                                ),
+                              ),
+                              if (item.customerName != null) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Sold to: ${item.customerName}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.slate,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+
+                        // Col 2: Truck & Weight
+                        SizedBox(
+                          width: isWide
+                              ? (constraints.maxWidth - 48) / 4
+                              : (constraints.maxWidth - 16) / 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'TRUCK & LOADING WEIGHT',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: ErpColors.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Weight: ${item.loadingWeight.format()}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: ErpColors.navy,
+                                ),
+                              ),
+                              Text(
+                                'Truck: ${item.truckPlate ?? 'Unassigned'}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: ErpColors.charcoal,
+                                ),
+                              ),
+                              Text(
+                                'Driver: ${item.driverName ?? 'Unassigned'}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: ErpColors.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // Col 3: Cost & Landed Total
+                        SizedBox(
+                          width: isWide
+                              ? (constraints.maxWidth - 48) / 4
+                              : (constraints.maxWidth - 16) / 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'PURCHASE & LANDED COSTS',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: ErpColors.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Rate: ${item.purchaseRate.format()}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: ErpColors.charcoal,
+                                ),
+                              ),
+                              Text(
+                                'Cost: ${item.purchaseCost.format()}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: ErpColors.navy,
+                                ),
+                              ),
+                              if (item.directExpenses.paisa > 0)
+                                Text(
+                                  '+${item.directExpenses.format()} landed freight/handling',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.muted,
+                                  ),
+                                ),
+                              Text(
+                                'Total Landed: ${item.totalLandedCost.format()}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: ErpColors.charcoal,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // Col 4: Supplier Settlement (CT-046 / FN-04)
+                        SizedBox(
+                          width: isWide
+                              ? (constraints.maxWidth - 48) / 4
+                              : (constraints.maxWidth - 16) / 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'SUPPLIER SETTLEMENT',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: ErpColors.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: settlementBg,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  item.supplierPaymentStatus.displayName
+                                      .toUpperCase(),
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: settlementColor,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Paid: ${item.supplierPaidAmount.format()}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: ErpColors.charcoal,
+                                ),
+                              ),
+                              Text(
+                                'Payable: ${item.supplierRemainingPayable.format()}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight:
+                                      item.supplierRemainingPayable.paisa > 0
+                                      ? FontWeight.w600
+                                      : FontWeight.normal,
+                                  color: item.supplierRemainingPayable.paisa > 0
+                                      ? ErpColors.error
+                                      : ErpColors.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
-            const Divider(height: 18),
-
-            // 4 Columns: Supplier & Mine, Truck & Weight, Cost & Landed, Settlement
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final isWide = constraints.maxWidth >= 800;
-                return Wrap(
-                  spacing: 16,
-                  runSpacing: 12,
-                  children: [
-                    // Col 1: Supplier & Origin
-                    SizedBox(
-                      width: isWide
-                          ? (constraints.maxWidth - 48) / 4
-                          : (constraints.maxWidth - 16) / 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'SUPPLIER & ORIGIN',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            item.supplierName,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.charcoal,
-                            ),
-                          ),
-                          Text(
-                            'Mine: ${item.mineName ?? 'Standard Mine'}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                          if (item.customerName != null) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              'Sold to: ${item.customerName}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: ErpColors.slate,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-
-                    // Col 2: Truck & Weight
-                    SizedBox(
-                      width: isWide
-                          ? (constraints.maxWidth - 48) / 4
-                          : (constraints.maxWidth - 16) / 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'TRUCK & LOADING WEIGHT',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Weight: ${item.loadingWeight.format()}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.navy,
-                            ),
-                          ),
-                          Text(
-                            'Truck: ${item.truckPlate ?? 'Unassigned'}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.charcoal,
-                            ),
-                          ),
-                          Text(
-                            'Driver: ${item.driverName ?? 'Unassigned'}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Col 3: Cost & Landed Total
-                    SizedBox(
-                      width: isWide
-                          ? (constraints.maxWidth - 48) / 4
-                          : (constraints.maxWidth - 16) / 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'PURCHASE & LANDED COSTS',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Rate: ${item.purchaseRate.format()}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: ErpColors.charcoal,
-                            ),
-                          ),
-                          Text(
-                            'Cost: ${item.purchaseCost.format()}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.navy,
-                            ),
-                          ),
-                          if (item.directExpenses.paisa > 0)
-                            Text(
-                              '+${item.directExpenses.format()} landed freight/handling',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: ErpColors.muted,
-                              ),
-                            ),
-                          Text(
-                            'Total Landed: ${item.totalLandedCost.format()}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: ErpColors.charcoal,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Col 4: Supplier Settlement (CT-046 / FN-04)
-                    SizedBox(
-                      width: isWide
-                          ? (constraints.maxWidth - 48) / 4
-                          : (constraints.maxWidth - 16) / 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'SUPPLIER SETTLEMENT',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: settlementBg,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              item.supplierPaymentStatus.displayName
-                                  .toUpperCase(),
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: settlementColor,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Paid: ${item.supplierPaidAmount.format()}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: ErpColors.charcoal,
-                            ),
-                          ),
-                          Text(
-                            'Payable: ${item.supplierRemainingPayable.format()}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight:
-                                  item.supplierRemainingPayable.paisa > 0
-                                  ? FontWeight.w600
-                                  : FontWeight.normal,
-                              color: item.supplierRemainingPayable.paisa > 0
-                                  ? ErpColors.error
-                                  : ErpColors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

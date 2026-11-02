@@ -663,357 +663,510 @@ class _DispatchReportCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: const BorderSide(color: ErpColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Row: Deal ID, Status Badge, Event Date
-            ErpResponsiveRow(
-              children: [
-                InkWell(
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => ErpWorkspaceRoute(
-                          child: DealDetailScreen(dealId: item.dealId),
-                        ),
-                      ),
-                    );
-                  },
-                  child: ErpResponsiveRow(
-                    children: [
-                      Text(
-                        item.dealNumber,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: ErpColors.navy,
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        LucideIcons.externalLink,
-                        size: 12,
-                        color: ErpColors.navy,
-                      ),
-                    ],
-                  ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 600) {
+          return ExpandableDataCard(
+            key: ValueKey('dispatch_report_card_${item.dealId.value}'),
+            leadingIcon: LucideIcons.truck,
+            title: item.dealNumber,
+            subtitle: item.effectiveEventDate.formatIso(),
+            primaryAmount: item.loadingWeight.format(),
+            statusBadge: CardStatusBadge(
+              label: item.dealStatus.toUpperCase(),
+              color: item.dealStatus == 'completed'
+                  ? ErpColors.success
+                  : ErpColors.navy,
+              backgroundColor: item.dealStatus == 'completed'
+                  ? ErpColors.success.withValues(alpha: 0.1)
+                  : ErpColors.navy.withValues(alpha: 0.1),
+            ),
+            summaryItems: [
+              CardSummaryItem(
+                label: 'Truck',
+                value: item.truckPlate ?? 'Unassigned',
+              ),
+              CardSummaryItem(
+                label: 'Driver',
+                value: item.driverName ?? 'Unassigned',
+              ),
+              if (item.hasDelivery)
+                CardSummaryItem(
+                  label: 'Delivered',
+                  value: item.deliveredWeight!.format(),
+                )
+              else
+                const CardSummaryItem(label: 'Delivery', value: 'In Transit'),
+            ],
+            detailFields: [
+              CardDetailField(label: 'Deal Number', value: item.dealNumber),
+              CardDetailField(
+                label: 'Operational Event Date',
+                value: item.effectiveEventDate.formatIso(),
+              ),
+              CardDetailField(
+                label: 'Deal Status',
+                value: item.dealStatus.toUpperCase(),
+              ),
+              CardDetailField(
+                label: 'Truck Plate',
+                value: item.truckPlate ?? 'Unassigned Truck',
+              ),
+              CardDetailField(
+                label: 'Driver',
+                value: item.driverName ?? 'Unassigned',
+              ),
+              CardDetailField(
+                label: 'Loading Weight',
+                value: item.loadingWeight.format(),
+              ),
+              CardDetailField(
+                label: 'Mine / Origin',
+                value: item.originLocation ?? 'N/A',
+              ),
+              if (item.hasWeighment) ...[
+                CardDetailField(
+                  label: 'Scale Net Weight',
+                  value: item.netWeight!.format(),
                 ),
-                const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: item.dealStatus == 'completed'
-                        ? ErpColors.success.withValues(alpha: 0.1)
-                        : ErpColors.navy.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    item.dealStatus.toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: item.dealStatus == 'completed'
-                          ? ErpColors.success
-                          : ErpColors.navy,
+                CardDetailField(
+                  label: 'Weighbridge Scale',
+                  value: item.scaleName ?? 'Standard Scale',
+                ),
+                CardDetailField(
+                  label: 'Scale Slip Info',
+                  value:
+                      'Slip #${item.slipNumber ?? 'N/A'} • ${item.weighmentDate?.formatIso() ?? ''}',
+                ),
+              ] else
+                const CardDetailField(
+                  label: 'Scale Weighment',
+                  value: 'Pending Scale Slip',
+                ),
+              if (item.hasDelivery) ...[
+                CardDetailField(
+                  label: 'Delivered Weight',
+                  value: item.deliveredWeight!.format(),
+                ),
+                CardDetailField(
+                  label: 'Destination',
+                  value: item.destinationLocation ?? 'Destination unassigned',
+                ),
+                CardDetailField(
+                  label: 'Receiving GRN Info',
+                  value:
+                      'GRN #${item.receivingSlipNumber ?? 'N/A'} • ${item.deliveryDate?.formatIso() ?? ''}',
+                ),
+              ] else
+                const CardDetailField(
+                  label: 'Delivery Status',
+                  value: 'In Transit (Pending)',
+                  valueColor: ErpColors.warning,
+                ),
+              if (item.hasTransitShortage)
+                CardDetailField(
+                  label: 'Transit Shortage',
+                  value:
+                      '-${item.transitShortage!.format()} (${item.shortagePercentage.toStringAsFixed(1)}%)',
+                  valueColor: ErpColors.error,
+                )
+              else if (item.hasDelivery)
+                const CardDetailField(
+                  label: 'Transit Shortage',
+                  value: 'Zero Transit Shortage',
+                  valueColor: ErpColors.success,
+                )
+              else
+                const CardDetailField(
+                  label: 'Transit Shortage',
+                  value: 'Shortage Pending',
+                ),
+              CardDetailField(
+                label: 'Freight Paid',
+                value: item.totalFreightPaid.format(),
+              ),
+              if (item.biltyNumbers.isNotEmpty)
+                CardDetailField(
+                  label: 'Bilty Numbers',
+                  value: item.biltyNumbers.join(', '),
+                ),
+            ],
+            actions: [
+              OutlinedButton.icon(
+                key: ValueKey('view_dispatch_deal_${item.dealId.value}'),
+                icon: const Icon(LucideIcons.externalLink, size: 14),
+                label: const Text('View Deal Details'),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ErpWorkspaceRoute(
+                        child: DealDetailScreen(dealId: item.dealId),
+                      ),
                     ),
-                  ),
-                ),
-                const Spacer(),
+                  );
+                },
+              ),
+            ],
+          );
+        }
+
+        return Card(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: const BorderSide(color: ErpColors.border),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top Row: Deal ID, Status Badge, Event Date
                 ErpResponsiveRow(
                   children: [
-                    const Icon(
-                      LucideIcons.calendar,
-                      size: 13,
-                      color: ErpColors.muted,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Operational Event: ${item.effectiveEventDate.formatIso()}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: ErpColors.slate,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const Divider(height: 18),
-
-            // 4-Column operational details
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final isWide = constraints.maxWidth >= 800;
-                return Wrap(
-                  spacing: 16,
-                  runSpacing: 12,
-                  children: [
-                    // Col 1: Dispatch & Truck Details
-                    SizedBox(
-                      width: isWide
-                          ? (constraints.maxWidth - 48) / 4
-                          : (constraints.maxWidth - 16) / 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    InkWell(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ErpWorkspaceRoute(
+                              child: DealDetailScreen(dealId: item.dealId),
+                            ),
+                          ),
+                        );
+                      },
+                      child: ErpResponsiveRow(
                         children: [
-                          const Text(
-                            'DISPATCH & TRUCK',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
                           Text(
-                            item.truckPlate ?? 'Unassigned Truck',
+                            item.dealNumber,
                             style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.charcoal,
-                            ),
-                          ),
-                          Text(
-                            'Driver: ${item.driverName ?? 'Unassigned'}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.slate,
-                            ),
-                          ),
-                          Text(
-                            'Loading MT: ${item.loadingWeight.format()}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
                               color: ErpColors.navy,
+                              decoration: TextDecoration.underline,
                             ),
                           ),
-                          Text(
-                            'Mine: ${item.originLocation ?? 'N/A'}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.muted,
-                            ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            LucideIcons.externalLink,
+                            size: 12,
+                            color: ErpColors.navy,
                           ),
                         ],
                       ),
                     ),
-
-                    // Col 2: Scale Weighment Reading (CT-061)
-                    SizedBox(
-                      width: isWide
-                          ? (constraints.maxWidth - 48) / 4
-                          : (constraints.maxWidth - 16) / 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'WEIGHBRIDGE SLIP',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.muted,
-                            ),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: item.dealStatus == 'completed'
+                            ? ErpColors.success.withValues(alpha: 0.1)
+                            : ErpColors.navy.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        item.dealStatus.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: item.dealStatus == 'completed'
+                              ? ErpColors.success
+                              : ErpColors.navy,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    ErpResponsiveRow(
+                      children: [
+                        const Icon(
+                          LucideIcons.calendar,
+                          size: 13,
+                          color: ErpColors.muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Operational Event: ${item.effectiveEventDate.formatIso()}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: ErpColors.slate,
                           ),
-                          const SizedBox(height: 4),
-                          if (item.hasWeighment) ...[
-                            Text(
-                              'Net: ${item.netWeight!.format()}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: ErpColors.charcoal,
-                              ),
-                            ),
-                            Text(
-                              'Scale: ${item.scaleName ?? 'Standard Scale'}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: ErpColors.slate,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              'Slip #${item.slipNumber ?? 'N/A'} • ${item.weighmentDate?.formatIso() ?? ''}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: ErpColors.muted,
-                              ),
-                            ),
-                          ] else ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: ErpColors.border.withValues(alpha: 0.5),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: const Text(
-                                'Pending Scale Slip',
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const Divider(height: 18),
+
+                // 4-Column operational details
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= 800;
+                    return Wrap(
+                      spacing: 16,
+                      runSpacing: 12,
+                      children: [
+                        // Col 1: Dispatch & Truck Details
+                        SizedBox(
+                          width: isWide
+                              ? (constraints.maxWidth - 48) / 4
+                              : (constraints.maxWidth - 16) / 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'DISPATCH & TRUCK',
                                 style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: ErpColors.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                item.truckPlate ?? 'Unassigned Truck',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: ErpColors.charcoal,
+                                ),
+                              ),
+                              Text(
+                                'Driver: ${item.driverName ?? 'Unassigned'}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: ErpColors.slate,
+                                ),
+                              ),
+                              Text(
+                                'Loading MT: ${item.loadingWeight.format()}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: ErpColors.navy,
+                                ),
+                              ),
+                              Text(
+                                'Mine: ${item.originLocation ?? 'N/A'}',
+                                style: const TextStyle(
                                   fontSize: 11,
                                   color: ErpColors.muted,
                                 ),
                               ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-
-                    // Col 3: Delivery Confirmation (CT-062)
-                    SizedBox(
-                      width: isWide
-                          ? (constraints.maxWidth - 48) / 4
-                          : (constraints.maxWidth - 16) / 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'DESTINATION DELIVERY',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.muted,
-                            ),
+                            ],
                           ),
-                          const SizedBox(height: 4),
-                          if (item.hasDelivery) ...[
-                            Text(
-                              'Delivered: ${item.deliveredWeight!.format()}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: ErpColors.navy,
-                              ),
-                            ),
-                            Text(
-                              item.destinationLocation ??
-                                  'Destination unassigned',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: ErpColors.slate,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              'GRN #${item.receivingSlipNumber ?? 'N/A'} • ${item.deliveryDate?.formatIso() ?? ''}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: ErpColors.muted,
-                              ),
-                            ),
-                          ] else ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: ErpColors.warning.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: const Text(
-                                'In Transit (Pending)',
+                        ),
+
+                        // Col 2: Scale Weighment Reading (CT-061)
+                        SizedBox(
+                          width: isWide
+                              ? (constraints.maxWidth - 48) / 4
+                              : (constraints.maxWidth - 16) / 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'WEIGHBRIDGE SLIP',
                                 style: TextStyle(
-                                  fontSize: 11,
-                                  color: ErpColors.warning,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: ErpColors.muted,
                                 ),
                               ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                              const SizedBox(height: 4),
+                              if (item.hasWeighment) ...[
+                                Text(
+                                  'Net: ${item.netWeight!.format()}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: ErpColors.charcoal,
+                                  ),
+                                ),
+                                Text(
+                                  'Scale: ${item.scaleName ?? 'Standard Scale'}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.slate,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  'Slip #${item.slipNumber ?? 'N/A'} • ${item.weighmentDate?.formatIso() ?? ''}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.muted,
+                                  ),
+                                ),
+                              ] else ...[
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: ErpColors.border.withValues(
+                                      alpha: 0.5,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    'Pending Scale Slip',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: ErpColors.muted,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
 
-                    // Col 4: Shortage & Freight Costs (CT-065)
-                    SizedBox(
-                      width: isWide
-                          ? (constraints.maxWidth - 48) / 4
-                          : (constraints.maxWidth - 16) / 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'SHORTAGE & FREIGHT',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.muted,
-                            ),
+                        // Col 3: Delivery Confirmation (CT-062)
+                        SizedBox(
+                          width: isWide
+                              ? (constraints.maxWidth - 48) / 4
+                              : (constraints.maxWidth - 16) / 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'DESTINATION DELIVERY',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: ErpColors.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              if (item.hasDelivery) ...[
+                                Text(
+                                  'Delivered: ${item.deliveredWeight!.format()}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: ErpColors.navy,
+                                  ),
+                                ),
+                                Text(
+                                  item.destinationLocation ??
+                                      'Destination unassigned',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.slate,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  'GRN #${item.receivingSlipNumber ?? 'N/A'} • ${item.deliveryDate?.formatIso() ?? ''}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.muted,
+                                  ),
+                                ),
+                              ] else ...[
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: ErpColors.warning.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    'In Transit (Pending)',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: ErpColors.warning,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
-                          const SizedBox(height: 4),
-                          if (item.hasTransitShortage) ...[
-                            Text(
-                              'Shortage: -${item.transitShortage!.format()} (${item.shortagePercentage.toStringAsFixed(1)}%)',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: ErpColors.error,
+                        ),
+
+                        // Col 4: Shortage & Freight Costs (CT-065)
+                        SizedBox(
+                          width: isWide
+                              ? (constraints.maxWidth - 48) / 4
+                              : (constraints.maxWidth - 16) / 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'SHORTAGE & FREIGHT',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: ErpColors.muted,
+                                ),
                               ),
-                            ),
-                          ] else if (item.hasDelivery) ...[
-                            const Text(
-                              'Zero Transit Shortage',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: ErpColors.success,
+                              const SizedBox(height: 4),
+                              if (item.hasTransitShortage) ...[
+                                Text(
+                                  'Shortage: -${item.transitShortage!.format()} (${item.shortagePercentage.toStringAsFixed(1)}%)',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: ErpColors.error,
+                                  ),
+                                ),
+                              ] else if (item.hasDelivery) ...[
+                                const Text(
+                                  'Zero Transit Shortage',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: ErpColors.success,
+                                  ),
+                                ),
+                              ] else ...[
+                                const Text(
+                                  'Shortage Pending',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: ErpColors.muted,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 2),
+                              Text(
+                                'Freight: ${item.totalFreightPaid.format()}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: ErpColors.charcoal,
+                                ),
                               ),
-                            ),
-                          ] else ...[
-                            const Text(
-                              'Shortage Pending',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: ErpColors.muted,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 2),
-                          Text(
-                            'Freight: ${item.totalFreightPaid.format()}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: ErpColors.charcoal,
-                            ),
+                              if (item.biltyNumbers.isNotEmpty)
+                                Text(
+                                  'Bilty: ${item.biltyNumbers.join(", ")}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.muted,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                            ],
                           ),
-                          if (item.biltyNumbers.isNotEmpty)
-                            Text(
-                              'Bilty: ${item.biltyNumbers.join(", ")}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: ErpColors.muted,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              },
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

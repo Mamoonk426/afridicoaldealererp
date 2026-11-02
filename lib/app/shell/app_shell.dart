@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/sync/providers/sync_providers.dart';
+import '../../core/sync/providers/fresh_install_recovery_provider.dart';
+import '../../features/authentication/providers/auth_state_provider.dart';
 import '../../features/authentication/providers/session_inactivity_provider.dart';
 import '../../features/banking/ui/banking_screen.dart';
 import '../../features/dashboard/ui/dashboard_screen.dart';
@@ -13,6 +15,7 @@ import '../../features/parties/ui/parties_screen.dart';
 import '../../features/reports/ui/reports_screen.dart';
 import '../../features/settings/ui/settings_screen.dart';
 import '../../features/trucks_drivers/ui/trucks_drivers_screen.dart';
+import '../../features/sync/ui/fresh_install_recovery_screen.dart';
 import '../theme/app_theme.dart';
 import 'navigation_provider.dart';
 import 'widgets/app_header.dart';
@@ -54,6 +57,15 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    if (ref.watch(appAuthStateProvider).isAuthenticated) {
+      final recovery = ref.watch(freshInstallRecoveryProvider);
+      if (recovery.isLoading) {
+        return const FreshInstallRecoveryScreen();
+      }
+      if (recovery.hasError) {
+        return FreshInstallRecoveryScreen(error: recovery.error);
+      }
+    }
     ref.watch(syncAutoStartProvider);
     final active = ref.watch(navigationProvider);
     final inactivityService = ref.watch(sessionInactivityServiceProvider);
@@ -74,17 +86,29 @@ class _AppShellState extends ConsumerState<AppShell> {
             return Scaffold(
               key: _scaffoldKey,
               backgroundColor: ErpColors.canvas,
-              appBar: AppHeader(
-                isCompact: true,
-                onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
+              appBar: PreferredSize(
+                preferredSize: Size.fromHeight(
+                  60 + MediaQuery.paddingOf(context).top,
+                ),
+                child: SafeArea(
+                  bottom: false,
+                  child: AppHeader(
+                    isCompact: true,
+                    onMenuPressed: () =>
+                        _scaffoldKey.currentState?.openDrawer(),
+                  ),
+                ),
               ),
               drawer: Drawer(
-                child: DesktopSidebar(
-                  onDestinationSelected: (_) => Navigator.of(context).pop(),
-                  onTruckDriverDirectorySelected: () {
-                    _scaffoldKey.currentState?.closeDrawer();
-                    TrucksDriversScreen.open(context);
-                  },
+                backgroundColor: ErpColors.charcoal,
+                child: SafeArea(
+                  child: DesktopSidebar(
+                    onDestinationSelected: (_) => Navigator.of(context).pop(),
+                    onTruckDriverDirectorySelected: () {
+                      _scaffoldKey.currentState?.closeDrawer();
+                      TrucksDriversScreen.open(context);
+                    },
+                  ),
                 ),
               ),
               body: SafeArea(child: _buildBody(active)),

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
+import '../../../core/widgets/erp_motion.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../bank_cash/models/owned_account.dart';
 import '../../bank_cash/providers/owned_account_providers.dart';
@@ -136,8 +137,9 @@ class BankingScreen extends ConsumerWidget {
               ],
             ),
           ],
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           ErpMetricGrid(
+            dense: true,
             metrics: [
               ErpMetric(
                 'Total Bank & Cash',
@@ -156,7 +158,7 @@ class BankingScreen extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           Card(
             child: accounts.when(
               loading: () => const Padding(
@@ -243,6 +245,7 @@ class BankingScreen extends ConsumerWidget {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
+      animationStyle: ErpMotion.dialogStyle(context),
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Bank Account?'),
         content: Text(
@@ -267,7 +270,9 @@ class BankingScreen extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Account deleted successfully.'),
+            content: ErpSuccessIndicator(
+              message: 'Account deleted successfully.',
+            ),
             backgroundColor: ErpColors.success,
           ),
         );
@@ -298,76 +303,175 @@ class _AccountRow extends ConsumerWidget {
       error: (_, _) => 'PKR 0.00',
     );
 
-    return ErpResponsiveTile(
-      onTap: () => AccountStatementScreen.open(context, account: account),
-      leading: Icon(
-        account.type == OwnedAccountType.cash
-            ? LucideIcons.wallet
-            : LucideIcons.landmark,
-        color: ErpColors.amberDark,
-      ),
-      title: Text(
-        account.label,
-        style: const TextStyle(fontWeight: FontWeight.w700),
-      ),
-      subtitle: Text(
-        account.type == OwnedAccountType.cash
-            ? 'Cash in Hand • System Account • Projected Balance: $balanceText'
-            : '${account.bankName} • IBAN ${account.iban} • Projected Balance: $balanceText',
-      ),
-      trailing: ErpResponsiveRow(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: ErpColors.canvas,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: ErpColors.border),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 600) {
+          return ExpandableDataCard(
+            key: ValueKey('account_card_${account.id.value}'),
+            leadingIcon: account.type == OwnedAccountType.cash
+                ? LucideIcons.wallet
+                : LucideIcons.landmark,
+            title: account.label,
+            subtitle: account.type == OwnedAccountType.cash
+                ? 'Cash in Hand (System Account)'
+                : (account.bankName != null && account.bankName!.isNotEmpty
+                      ? account.bankName!
+                      : 'Bank Account'),
+            primaryAmount: balanceText,
+            statusBadge: CardStatusBadge(
+              label: account.type == OwnedAccountType.cash ? 'CASH' : 'BANK',
+              color: ErpColors.navy,
+              backgroundColor: ErpColors.navy.withValues(alpha: 0.1),
             ),
-            child: Text(
-              balanceText,
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-                color: ErpColors.charcoal,
+            summaryItems: [
+              if (account.iban != null && account.iban!.isNotEmpty)
+                CardSummaryItem(label: 'IBAN', value: account.iban!),
+              if (account.accountNumber != null &&
+                  account.accountNumber!.isNotEmpty)
+                CardSummaryItem(
+                  label: 'Account #',
+                  value: account.accountNumber!,
+                ),
+            ],
+            detailFields: [
+              CardDetailField(label: 'Account Label', value: account.label),
+              CardDetailField(
+                label: 'Account Type',
+                value: account.type == OwnedAccountType.cash
+                    ? 'Cash Account'
+                    : 'Bank Account',
               ),
-            ),
+              CardDetailField(
+                label: 'Projected Balance',
+                value: balanceText,
+                isEmphasized: true,
+              ),
+              if (account.bankName != null && account.bankName!.isNotEmpty)
+                CardDetailField(label: 'Bank Name', value: account.bankName!),
+              if (account.accountNumber != null &&
+                  account.accountNumber!.isNotEmpty)
+                CardDetailField(
+                  label: 'Account Number',
+                  value: account.accountNumber!,
+                ),
+              if (account.iban != null && account.iban!.isNotEmpty)
+                CardDetailField(label: 'IBAN', value: account.iban!),
+              if (account.branchName != null && account.branchName!.isNotEmpty)
+                CardDetailField(
+                  label: 'Branch Name',
+                  value: account.branchName!,
+                ),
+            ],
+            actions: [
+              OutlinedButton.icon(
+                key: ValueKey('account_statement_btn_${account.id.value}'),
+                icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
+                label: const Text('Account Statement'),
+                onPressed: () =>
+                    AccountStatementScreen.open(context, account: account),
+              ),
+              if (!account.isSystemCash) ...[
+                if (onArchive != null)
+                  OutlinedButton.icon(
+                    key: ValueKey('account_archive_btn_${account.id.value}'),
+                    icon: const Icon(LucideIcons.archive, size: 14),
+                    label: const Text('Archive'),
+                    onPressed: onArchive,
+                  ),
+                if (onDelete != null)
+                  OutlinedButton.icon(
+                    key: ValueKey('account_delete_btn_${account.id.value}'),
+                    icon: const Icon(
+                      LucideIcons.trash2,
+                      size: 14,
+                      color: ErpColors.error,
+                    ),
+                    label: const Text(
+                      'Delete',
+                      style: TextStyle(color: ErpColors.error),
+                    ),
+                    onPressed: onDelete,
+                  ),
+              ],
+            ],
+          );
+        }
+
+        return ErpResponsiveTile(
+          onTap: () => AccountStatementScreen.open(context, account: account),
+          leading: Icon(
+            account.type == OwnedAccountType.cash
+                ? LucideIcons.wallet
+                : LucideIcons.landmark,
+            color: ErpColors.amberDark,
           ),
-          const SizedBox(width: 8),
-          OutlinedButton.icon(
-            icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
-            label: const Text('Statement'),
-            onPressed: () =>
-                AccountStatementScreen.open(context, account: account),
+          title: Text(
+            account.label,
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(width: 8),
-          if (account.isSystemCash)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8),
-              child: Text(
-                'Required System Account',
-                style: TextStyle(fontSize: 12, color: ErpColors.muted),
+          subtitle: Text(
+            account.type == OwnedAccountType.cash
+                ? 'Cash in Hand • System Account • Projected Balance: $balanceText'
+                : '${account.bankName} • IBAN ${account.iban} • Projected Balance: $balanceText',
+          ),
+          trailing: ErpResponsiveRow(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: ErpColors.canvas,
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: ErpColors.border),
+                ),
+                child: Text(
+                  balanceText,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: ErpColors.charcoal,
+                  ),
+                ),
               ),
-            )
-          else ...[
-            IconButton(
-              tooltip: 'Archive',
-              icon: const Icon(LucideIcons.archive, size: 18),
-              onPressed: onArchive,
-            ),
-            IconButton(
-              tooltip: 'Delete',
-              icon: const Icon(
-                LucideIcons.trash2,
-                size: 18,
-                color: ErpColors.error,
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
+                label: const Text('Statement'),
+                onPressed: () =>
+                    AccountStatementScreen.open(context, account: account),
               ),
-              onPressed: onDelete,
-            ),
-          ],
-        ],
-      ),
+              const SizedBox(width: 8),
+              if (account.isSystemCash)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    'Required System Account',
+                    style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                  ),
+                )
+              else ...[
+                IconButton(
+                  tooltip: 'Archive',
+                  icon: const Icon(LucideIcons.archive, size: 18),
+                  onPressed: onArchive,
+                ),
+                IconButton(
+                  tooltip: 'Delete',
+                  icon: const Icon(
+                    LucideIcons.trash2,
+                    size: 18,
+                    color: ErpColors.error,
+                  ),
+                  onPressed: onDelete,
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

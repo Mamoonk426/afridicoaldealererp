@@ -9,8 +9,17 @@ import '../../../core/database/app_database.dart' hide DealerProfile;
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/business_date.dart';
 import '../../../core/types/pkr_amount.dart';
+import '../../../core/types/rate_per_mt.dart';
+import '../../../core/types/weight_mt.dart';
 import '../../settings/models/dealer_profile.dart';
 import '../models/party_ledger_report_models.dart';
+
+final _purchaseMemoPattern = RegExp(
+  r'^Purchase confirmation:\s*(D-[A-Za-z0-9_-]+)$',
+);
+
+String? _purchaseDealNumberFromMemo(String? memo) =>
+    memo == null ? null : _purchaseMemoPattern.firstMatch(memo)?.group(1);
 
 /// Pure read-only service for generating Unified Party Ledger reports and exports (CT-072).
 ///
@@ -69,6 +78,52 @@ class PartyLedgerReportService {
       rows.map((row) => row.readTable(db.journalEntries).memo),
     );
 
+    // Trade measurements come from recorded purchases/sales, never from a
+    // ledger amount, payment, or inferred delivery quantity.
+    final purchaseNumbers = rows
+        .map(
+          (row) => _purchaseDealNumberFromMemo(
+            row.readTable(db.journalEntries).memo,
+          ),
+        )
+        .whereType<String>()
+        .toSet();
+    final purchaseDeals = purchaseNumbers.isEmpty
+        ? <Deal>[]
+        : await (db.select(
+            db.deals,
+          )..where((d) => d.dealNumber.isIn(purchaseNumbers))).get();
+    final purchaseDealIds = purchaseDeals.map((d) => d.id).toSet();
+    final purchaseRows = purchaseDealIds.isEmpty
+        ? <Purchase>[]
+        : await (db.select(db.purchases)..where(
+                (p) =>
+                    p.dealId.isIn(purchaseDealIds) &
+                    p.supplierPartyId.equals(partyIdStr) &
+                    p.status.isIn(const ['posted', 'reversed']),
+              ))
+              .get();
+    final purchasesByDealId = {for (final p in purchaseRows) p.dealId: p};
+    final purchasesByNumber = {
+      for (final d in purchaseDeals)
+        if (purchasesByDealId[d.id] != null)
+          d.dealNumber: purchasesByDealId[d.id]!,
+    };
+    final saleDealIds = saleDeals.values.map((id) => id.value).toSet();
+    final saleRows = saleDealIds.isEmpty
+        ? <Sale>[]
+        : await (db.select(db.sales)..where(
+                (s) =>
+                    s.dealId.isIn(saleDealIds) &
+                    s.customerPartyId.equals(partyIdStr) &
+                    s.status.isIn(const ['finalized', 'reversed']),
+              ))
+              .get();
+    final salesByDealId = <String, List<Sale>>{};
+    for (final sale in saleRows) {
+      salesByDealId.putIfAbsent(sale.dealId, () => []).add(sale);
+    }
+
     // 3. Preload deal references from payment vouchers & deals if linked
     final vouchers =
         await (db.select(db.paymentVouchers)..where(
@@ -124,9 +179,32 @@ class PartyLedgerReportService {
 
       final saleNumber = saleDealNumberFromMemo(entry.memo);
       final saleDealId = saleNumber == null ? null : saleDeals[saleNumber];
-      final dealNumber = saleDealId == null
-          ? operationDealMap[entry.operationId]
-          : saleNumber;
+      final purchaseNumber = _purchaseDealNumberFromMemo(entry.memo);
+      final candidatePurchase = purchasesByNumber[purchaseNumber];
+      final purchase =
+          candidatePurchase != null &&
+              candidatePurchase.purchaseDate == entryDate &&
+              candidatePurchase.totalAmountPaisa == creditPaisa &&
+              debitPaisa == 0
+          ? candidatePurchase
+          : null;
+      Sale? sale;
+      if (saleDealId != null) {
+        for (final candidate
+            in salesByDealId[saleDealId.value] ?? const <Sale>[]) {
+          if (candidate.saleDate == entryDate &&
+              candidate.totalAmountPaisa == debitPaisa &&
+              creditPaisa == 0) {
+            sale = candidate;
+            break;
+          }
+        }
+      }
+      final dealNumber = sale != null
+          ? saleNumber
+          : purchase != null
+          ? purchaseNumber
+          : operationDealMap[entry.operationId];
 
       inWindowEntries.add(
         DetailedPartyLedgerEntry(
@@ -139,6 +217,15 @@ class PartyLedgerReportService {
           ),
           dealNumber: dealNumber,
           saleDealId: saleDealId,
+          soldWeight: sale == null ? null : WeightMt.fromKg(sale.soldWeightKg),
+          purchasedWeight: purchase == null
+              ? null
+              : WeightMt.fromKg(purchase.purchasedWeightKg),
+          ratePerMt: sale != null
+              ? RatePerMt.fromPaisa(sale.ratePaisaPerMt)
+              : purchase != null
+              ? RatePerMt.fromPaisa(purchase.ratePaisaPerMt)
+              : null,
           debit: PkrAmount.fromPaisa(debitPaisa),
           credit: PkrAmount.fromPaisa(creditPaisa),
           signedEffect: PkrAmount.fromPaisa(signedEffectPaisa),
@@ -592,24 +679,8 @@ class PartyLedgerReportService {
                     pw.SizedBox(
                       width: 130,
                       child: _buildPdfKpiItem(
-                        'TOTAL DEBITS (+)',
-                        statement.periodDebits.format(),
-                        'Sales & Payments',
-                      ),
-                    ),
-                    pw.SizedBox(
-                      width: 130,
-                      child: _buildPdfKpiItem(
-                        'TOTAL CREDITS (-)',
-                        statement.periodCredits.format(),
-                        'Purchases & Receipts',
-                      ),
-                    ),
-                    pw.SizedBox(
-                      width: 130,
-                      child: _buildPdfKpiItem(
                         'NET MOVEMENT',
-                        netMovement.format(),
+                        _formatSignedEffect(netMovement),
                         'Period Change',
                       ),
                     ),
@@ -652,21 +723,23 @@ class PartyLedgerReportService {
           pw.TableHelper.fromTextArray(
             columnWidths: const {
               0: pw.FlexColumnWidth(1.1),
-              1: pw.FlexColumnWidth(3.2),
-              2: pw.FlexColumnWidth(1.5),
-              3: pw.FlexColumnWidth(1.4),
-              4: pw.FlexColumnWidth(1.4),
-              5: pw.FlexColumnWidth(1.4),
+              1: pw.FlexColumnWidth(1.5),
+              2: pw.FlexColumnWidth(2.8),
+              3: pw.FlexColumnWidth(1.1),
+              4: pw.FlexColumnWidth(1.1),
+              5: pw.FlexColumnWidth(1.5),
               6: pw.FlexColumnWidth(1.6),
+              7: pw.FlexColumnWidth(1.7),
             },
             headers: [
               'Date',
-              'Description / Memo',
               'Deal Reference',
-              'Debit (+) (PKR)',
-              'Credit (-) (PKR)',
-              'Signed Effect',
-              'Running Balance',
+              'Movement / Memo',
+              'Sold (MT)',
+              'Purchased (MT)',
+              'Rate / MT (PKR)',
+              'Signed Effect (PKR)',
+              'Running Balance (PKR)',
             ],
             headerStyle: pw.TextStyle(
               fontSize: 8,
@@ -682,6 +755,7 @@ class PartyLedgerReportService {
               // Opening Balance Line
               [
                 statement.fromDate?.formatIso() ?? '-',
+                '-',
                 'Opening Balance (Prior to period window)',
                 '-',
                 '-',
@@ -692,11 +766,12 @@ class PartyLedgerReportService {
               ...statement.entries.map((e) {
                 return [
                   e.accountingDate,
-                  e.description,
                   e.dealNumber ?? '-',
-                  e.debit.isZero ? '-' : e.debit.format(),
-                  e.credit.isZero ? '-' : e.credit.format(),
-                  e.signedEffect.format(),
+                  e.description,
+                  e.soldWeight?.format(includeUnit: false) ?? '-',
+                  e.purchasedWeight?.format(includeUnit: false) ?? '-',
+                  e.ratePerMt?.format(includeUnit: false) ?? '-',
+                  _formatSignedEffect(e.signedEffect),
                   e.runningSignedBalance.format(),
                 ];
               }),
@@ -734,6 +809,9 @@ class PartyLedgerReportService {
       ],
     );
   }
+
+  String _formatSignedEffect(PkrAmount value) =>
+      value.isPositive ? '+${value.format()}' : value.format();
 
   String _escapeCsv(String value) {
     if (value.contains(',') || value.contains('"') || value.contains('\n')) {

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
+import '../../../core/widgets/erp_motion.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
@@ -213,8 +214,9 @@ class _AddDirectExpenseScreenState
         Navigator.of(context).pop(voucher);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Direct expense of ${_totalAmount.formatPkr()} added to ${widget.dealNumber}.',
+            content: ErpSuccessIndicator(
+              message:
+                  'Direct expense of ${_totalAmount.formatPkr()} added to ${widget.dealNumber}.',
             ),
             backgroundColor: ErpColors.success,
           ),

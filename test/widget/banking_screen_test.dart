@@ -6,6 +6,7 @@ import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
+import 'package:afridicoaldealererp/core/widgets/erp_components.dart';
 import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart';
 import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_providers.dart';
 import 'package:afridicoaldealererp/features/banking/ui/banking_screen.dart';
@@ -189,5 +190,51 @@ void main() {
         expect(find.text('Closing Balance'), findsOneWidget);
       },
     );
+
+    testWidgets('renders expandable data cards on mobile width (< 600px)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createWidget());
+      await tester.pumpAndSettle();
+
+      // Verify KPI metrics grid is 2 per row on mobile width
+      final cardFinders = find.descendant(
+        of: find.byType(ErpMetricGrid),
+        matching: find.byType(SizedBox),
+      );
+      final firstCardWidth = tester.getSize(cardFinders.first).width;
+      // 390 - 48 = 342. (342 - 10) / 2 = 166px.
+      expect(firstCardWidth, closeTo(166, 1.0));
+
+      // Check mobile account card exists
+      final bankCard = find.byKey(
+        ValueKey('account_card_${bankAccount.id.value}'),
+      );
+      expect(bankCard, findsOneWidget);
+
+      // Before expansion, detailed fields like IBAN and Statement button in card are not expanded
+      expect(
+        find.byKey(ValueKey('account_statement_btn_${bankAccount.id.value}')),
+        findsNothing,
+      );
+
+      // Tap to expand
+      await tester.ensureVisible(bankCard);
+      await tester.pumpAndSettle();
+      await tester.tap(bankCard);
+      await tester.pumpAndSettle();
+
+      // Now details are visible
+      expect(find.text('Account Number'), findsOneWidget);
+      expect(find.text('0101010101'), findsOneWidget);
+      expect(
+        find.byKey(ValueKey('account_statement_btn_${bankAccount.id.value}')),
+        findsOneWidget,
+      );
+    });
   });
 }

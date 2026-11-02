@@ -149,6 +149,14 @@ class ManualSyncController extends Notifier<AsyncValue<SyncExecutionResult?>> {
         throw StateError('Sign in before synchronizing data.');
       }
       final pullResult = await pullService.pullAndReplay(dealerId: dealerId);
+      final db = ref.read(appDatabaseProvider);
+      final unsent = (await db.select(db.syncOutbox).get())
+          .where((event) => event.status != 'synced')
+          .length;
+      final openConflicts = (await db.select(db.syncConflicts).get())
+          .where((conflict) => conflict.status == 'open')
+          .length;
+      final clean = unsent == 0 && openConflicts == 0;
 
       final executionResult = SyncExecutionResult(
         pushedCount: pushed,
@@ -156,8 +164,14 @@ class ManualSyncController extends Notifier<AsyncValue<SyncExecutionResult?>> {
         conflictsFlagged: pullResult.eventsConflictFlagged,
         requeuedCount: pullResult.eventsRequeued,
         isOnline: true,
-        errorMessage: pullResult.isSuccess ? null : pullResult.errorMessage,
-        isSuccess: pullResult.isSuccess,
+        errorMessage: !pullResult.isComplete
+            ? 'Cloud history is still downloading. Run Sync Now again.'
+            : (!pullResult.isSuccess
+                  ? pullResult.errorMessage
+                  : (!clean
+                        ? '$unsent change(s) still need cloud acknowledgement; $openConflicts conflict(s) need review.'
+                        : null)),
+        isSuccess: pullResult.isSuccess && pullResult.isComplete && clean,
       );
 
       state = AsyncData(executionResult);
@@ -180,6 +194,14 @@ class ManualSyncController extends Notifier<AsyncValue<SyncExecutionResult?>> {
   /// Marks an open conflict as resolved in the audit ledger without altering immutable posted financial entries.
   Future<void> resolveConflict(String conflictId) async {
     final db = ref.read(appDatabaseProvider);
+    final conflict = await (db.select(
+      db.syncConflicts,
+    )..where((tbl) => tbl.id.equals(conflictId))).getSingleOrNull();
+    if (conflict?.conflictType == ConflictType.mutableRecordConflict.dbValue) {
+      throw StateError(
+        'Reconcile the competing record versions before resolving this conflict.',
+      );
+    }
     await (db.update(
       db.syncConflicts,
     )..where((tbl) => tbl.id.equals(conflictId))).write(

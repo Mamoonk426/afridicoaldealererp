@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../accounting/journal_draft.dart';
 import '../../database/app_database.dart';
@@ -9,6 +10,7 @@ import '../../supabase_client/database/financial_operation_rpc_service.dart';
 import '../../types/business_date.dart';
 import '../../types/pkr_amount.dart';
 import 'remote_financial_references.dart';
+import 'mutable_record_sync.dart';
 
 /// Result returned from dispatching a single outbox record to the remote store (CT-078 / CT-079).
 @immutable
@@ -19,6 +21,7 @@ class OutboxDispatchResult {
     this.isDuplicate = false,
     this.processedAt,
     this.rawResponse,
+    this.isConflict = false,
   }) : isSuccess = true,
        errorMessage = null,
        isTransient = false;
@@ -27,6 +30,7 @@ class OutboxDispatchResult {
     this.errorMessage, {
     this.isTransient = true,
     this.isDuplicate = false,
+    this.isConflict = false,
   }) : isSuccess = false,
        remoteCommitId = null,
        message = null,
@@ -36,6 +40,7 @@ class OutboxDispatchResult {
   final bool isSuccess;
   final bool isDuplicate;
   final bool isTransient;
+  final bool isConflict;
   final String? remoteCommitId;
   final String? message;
   final String? errorMessage;
@@ -50,14 +55,58 @@ abstract class OutboxDispatcher {
 
 /// Default implementation dispatching events to Supabase PostgreSQL RPC (CT-078 / CT-079).
 class SupabaseOutboxDispatcher implements OutboxDispatcher {
-  const SupabaseOutboxDispatcher({this.rpcService, this.db, this.references});
+  const SupabaseOutboxDispatcher({
+    this.rpcService,
+    this.db,
+    this.references,
+    this.client,
+  });
 
   final FinancialOperationRpcService? rpcService;
   final AppDatabase? db;
   final RemoteFinancialReferences? references;
+  final SupabaseClient? client;
 
   @override
   Future<OutboxDispatchResult> dispatch(SyncOutboxData record) async {
+    if (record.eventType == MutableRecordSync.eventType) {
+      final supabase = client;
+      if (supabase == null) {
+        return const OutboxDispatchResult.failure(
+          'Supabase client not configured',
+        );
+      }
+      try {
+        final payload = jsonDecode(record.payloadJson) as Map<String, dynamic>;
+        final response = await supabase.rpc(
+          'commit_mutable_record',
+          params: {
+            'p_operation_id': record.operationId,
+            'p_entity_type': payload['entity_type'],
+            'p_entity_id': payload['entity_id'],
+            'p_base_revision': payload['base_revision'],
+            'p_deleted': payload['deleted'],
+            'p_record': payload['record'],
+          },
+        );
+        final result = Map<String, dynamic>.from(response as Map);
+        final status = result['status']?.toString();
+        if (status == 'applied' || status == 'duplicate') {
+          return OutboxDispatchResult.success(
+            remoteCommitId: record.operationId,
+            isDuplicate: status == 'duplicate',
+            rawResponse: result,
+          );
+        }
+        return OutboxDispatchResult.failure(
+          result['message']?.toString() ?? 'Mutable record was rejected',
+          isTransient: false,
+          isConflict: status == 'conflict',
+        );
+      } catch (e) {
+        return OutboxDispatchResult.failure(e.toString());
+      }
+    }
     final service = rpcService;
     if (service == null) {
       return const OutboxDispatchResult.failure(

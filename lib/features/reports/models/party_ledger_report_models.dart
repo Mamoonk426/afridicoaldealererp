@@ -1,6 +1,7 @@
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/business_date.dart';
 import '../../../core/types/pkr_amount.dart';
+import '../../../core/types/rate_per_mt.dart';
 import '../../../core/types/weight_mt.dart';
 
 /// Filter criteria for the Unified Party Ledger Report (CT-072 / Screen 35).
@@ -113,6 +114,9 @@ class DetailedPartyLedgerEntry {
     required this.description,
     this.dealNumber,
     this.saleDealId,
+    this.soldWeight,
+    this.purchasedWeight,
+    this.ratePerMt,
     required this.debit,
     required this.credit,
     required this.signedEffect,
@@ -127,6 +131,12 @@ class DetailedPartyLedgerEntry {
   final String description;
   final String? dealNumber;
   final DealId? saleDealId;
+
+  /// Recorded trade details, present only on the matching posted trade row.
+  /// Receipt, payment, adjustment, and reversal movements do not infer weight.
+  final WeightMt? soldWeight;
+  final WeightMt? purchasedWeight;
+  final RatePerMt? ratePerMt;
 
   /// Debit (+) amount.
   final PkrAmount debit;

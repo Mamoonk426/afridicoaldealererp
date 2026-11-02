@@ -8,7 +8,8 @@ import '../../database/app_database.dart';
 enum ConflictType {
   postedFinancialDivergence,
   missingParentDependency,
-  concurrentDraftEdit;
+  concurrentDraftEdit,
+  mutableRecordConflict;
 
   static ConflictType fromString(String value) {
     switch (value.toUpperCase()) {
@@ -16,6 +17,8 @@ enum ConflictType {
         return ConflictType.postedFinancialDivergence;
       case 'MISSING_PARENT_DEPENDENCY':
         return ConflictType.missingParentDependency;
+      case 'MUTABLE_RECORD_CONFLICT':
+        return ConflictType.mutableRecordConflict;
       case 'CONCURRENT_DRAFT_EDIT':
       default:
         return ConflictType.concurrentDraftEdit;
@@ -30,6 +33,8 @@ enum ConflictType {
         return 'MISSING_PARENT_DEPENDENCY';
       case ConflictType.concurrentDraftEdit:
         return 'CONCURRENT_DRAFT_EDIT';
+      case ConflictType.mutableRecordConflict:
+        return 'MUTABLE_RECORD_CONFLICT';
     }
   }
 }

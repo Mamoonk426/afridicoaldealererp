@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../../core/identity/identifiers.dart';
+import '../../../core/widgets/erp_motion.dart';
 import '../../../core/types/rate_per_mt.dart';
 import '../../bank_cash/providers/owned_account_providers.dart';
 import '../../deliveries/providers/delivery_providers.dart';
@@ -24,6 +25,7 @@ class DealLedgerDetailsDialog extends ConsumerWidget {
   static Future<void> open(BuildContext context, DealId dealId) =>
       showDialog<void>(
         context: context,
+        animationStyle: ErpMotion.dialogStyle(context),
         builder: (_) => DealLedgerDetailsDialog(dealId: dealId),
       );
 

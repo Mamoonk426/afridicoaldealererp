@@ -277,35 +277,45 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 // Account Selector Dropdown
-                DropdownButton<AccountId?>(
-                  value: _selectedAccountId,
-                  hint: const Text(
-                    'All Accounts (Consolidated Summary)',
-                    style: TextStyle(fontSize: 13, color: ErpColors.navy),
-                  ),
-                  underline: const SizedBox.shrink(),
-                  items: [
-                    const DropdownMenuItem<AccountId?>(
-                      value: null,
-                      child: Text(
+                Builder(
+                  builder: (context) {
+                    final hasSelectedValue =
+                        _selectedAccountId == null ||
+                        accounts.any((a) => a.accountId == _selectedAccountId);
+                    return DropdownButton<AccountId?>(
+                      value: hasSelectedValue ? _selectedAccountId : null,
+                      hint: const Text(
                         'All Accounts (Consolidated Summary)',
                         style: TextStyle(fontSize: 13, color: ErpColors.navy),
                       ),
-                    ),
-                    ...accounts.map(
-                      (acc) => DropdownMenuItem<AccountId?>(
-                        value: acc.accountId,
-                        child: Text(
-                          '${acc.accountLabel} (${acc.accountType})',
-                          style: const TextStyle(fontSize: 13),
+                      underline: const SizedBox.shrink(),
+                      items: [
+                        const DropdownMenuItem<AccountId?>(
+                          value: null,
+                          child: Text(
+                            'All Accounts (Consolidated Summary)',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: ErpColors.navy,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
-                  onChanged: (val) {
-                    setState(() {
-                      _selectedAccountId = val;
-                    });
+                        ...accounts.map(
+                          (acc) => DropdownMenuItem<AccountId?>(
+                            value: acc.accountId,
+                            child: Text(
+                              '${acc.accountLabel} (${acc.accountType})',
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ),
+                        ),
+                      ],
+                      onChanged: (val) {
+                        setState(() {
+                          _selectedAccountId = val;
+                        });
+                      },
+                    );
                   },
                 ),
                 const SizedBox(width: 8),
@@ -476,7 +486,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // KPI Summary Cards
-            _buildDealershipSummaryCards(summary),
+            _buildDealershipSummaryCards(summary, accounts),
             const SizedBox(height: 16),
 
             // Invariant Segregation Audit Card
@@ -515,227 +525,312 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 880),
-                        child: DataTable(
-                          headingRowColor: WidgetStateProperty.all(
-                            ErpColors.surface,
-                          ),
-                          horizontalMargin: 12,
-                          columnSpacing: 16,
-                          columns: const [
-                            DataColumn(
-                              label: Text(
-                                'Account Label',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        if (constraints.maxWidth >= 900) {
+                          return SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minWidth: 880),
+                              child: DataTable(
+                                headingRowColor: WidgetStateProperty.all(
+                                  ErpColors.surface,
                                 ),
-                              ),
-                            ),
-                            DataColumn(
-                              label: Text(
-                                'Type',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                            DataColumn(
-                              label: Text(
-                                'Bank Details',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                            DataColumn(
-                              label: Text(
-                                'Opening Balance',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              numeric: true,
-                            ),
-                            DataColumn(
-                              label: Text(
-                                'Money In (+) (PKR)',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              numeric: true,
-                            ),
-                            DataColumn(
-                              label: Text(
-                                'Money Out (-) (PKR)',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              numeric: true,
-                            ),
-                            DataColumn(
-                              label: Text(
-                                'Closing Balance',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              numeric: true,
-                            ),
-                            DataColumn(
-                              label: Text(
-                                'Movements',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              numeric: true,
-                            ),
-                            DataColumn(
-                              label: Text(
-                                'Action',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                          ],
-                          rows: accounts.map((acc) {
-                            return DataRow(
-                              cells: [
-                                DataCell(
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        acc.isCash
-                                            ? LucideIcons.wallet
-                                            : LucideIcons.landmark,
-                                        size: 14,
-                                        color: acc.isCash
-                                            ? ErpColors.slate
-                                            : ErpColors.navy,
+                                horizontalMargin: 12,
+                                columnSpacing: 16,
+                                columns: const [
+                                  DataColumn(
+                                    label: Text(
+                                      'Account Label',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
                                       ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        acc.accountLabel,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 12,
+                                    ),
+                                  ),
+                                  DataColumn(
+                                    label: Text(
+                                      'Type',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                  DataColumn(
+                                    label: Text(
+                                      'Bank Details',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                  DataColumn(
+                                    label: Text(
+                                      'Opening Balance',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    numeric: true,
+                                  ),
+                                  DataColumn(
+                                    label: Text(
+                                      'Money In (+) (PKR)',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    numeric: true,
+                                  ),
+                                  DataColumn(
+                                    label: Text(
+                                      'Money Out (-) (PKR)',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    numeric: true,
+                                  ),
+                                  DataColumn(
+                                    label: Text(
+                                      'Closing Balance',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    numeric: true,
+                                  ),
+                                  DataColumn(
+                                    label: Text(
+                                      'Movements',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    numeric: true,
+                                  ),
+                                  DataColumn(
+                                    label: Text(
+                                      'Action',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                rows: accounts.map((acc) {
+                                  return DataRow(
+                                    cells: [
+                                      DataCell(
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              acc.isCash
+                                                  ? LucideIcons.wallet
+                                                  : LucideIcons.landmark,
+                                              size: 14,
+                                              color: acc.isCash
+                                                  ? ErpColors.slate
+                                                  : ErpColors.navy,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              acc.accountLabel,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      DataCell(
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: acc.isCash
+                                                ? ErpColors.slate.withValues(
+                                                    alpha: 0.1,
+                                                  )
+                                                : ErpColors.navy.withValues(
+                                                    alpha: 0.1,
+                                                  ),
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            acc.accountType,
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                              color: acc.isCash
+                                                  ? ErpColors.slate
+                                                  : ErpColors.navy,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      DataCell(
+                                        Text(
+                                          acc.displaySubtitle,
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            color: ErpColors.muted,
+                                          ),
+                                        ),
+                                      ),
+                                      DataCell(
+                                        Text(
+                                          acc.openingBalance.format(),
+                                          style: const TextStyle(fontSize: 12),
+                                        ),
+                                      ),
+                                      DataCell(
+                                        Text(
+                                          acc.periodInflows.format(),
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: ErpColors.success,
+                                          ),
+                                        ),
+                                      ),
+                                      DataCell(
+                                        Text(
+                                          acc.periodOutflows.format(),
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: ErpColors.error,
+                                          ),
+                                        ),
+                                      ),
+                                      DataCell(
+                                        Text(
+                                          acc.closingBalance.format(),
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                            color: ErpColors.navy,
+                                          ),
+                                        ),
+                                      ),
+                                      DataCell(
+                                        Text(
+                                          '${acc.movementCount}',
+                                          style: const TextStyle(fontSize: 12),
+                                        ),
+                                      ),
+                                      DataCell(
+                                        TextButton.icon(
+                                          icon: const Icon(
+                                            LucideIcons.fileText,
+                                            size: 12,
+                                          ),
+                                          label: const Text(
+                                            'Statement',
+                                            style: TextStyle(fontSize: 11),
+                                          ),
+                                          onPressed: () => setState(
+                                            () => _selectedAccountId =
+                                                acc.accountId,
+                                          ),
                                         ),
                                       ),
                                     ],
-                                  ),
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                          );
+                        }
+
+                        return ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: accounts.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final acc = accounts[index];
+                            return ExpandableDataCard(
+                              title: acc.accountLabel,
+                              subtitle: acc.displaySubtitle,
+                              leadingIcon: acc.isCash
+                                  ? LucideIcons.wallet
+                                  : LucideIcons.landmark,
+                              primaryAmount: acc.closingBalance.format(),
+                              statusBadge: CardStatusBadge(
+                                label: acc.accountType,
+                                color: acc.isCash
+                                    ? ErpColors.slate
+                                    : ErpColors.navy,
+                              ),
+                              summaryItems: [
+                                CardSummaryItem(
+                                  label: 'Movements',
+                                  value: '${acc.movementCount}',
                                 ),
-                                DataCell(
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: acc.isCash
-                                          ? ErpColors.slate.withValues(
-                                              alpha: 0.1,
-                                            )
-                                          : ErpColors.navy.withValues(
-                                              alpha: 0.1,
-                                            ),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      acc.accountType,
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                        color: acc.isCash
-                                            ? ErpColors.slate
-                                            : ErpColors.navy,
-                                      ),
-                                    ),
-                                  ),
+                              ],
+                              detailFields: [
+                                CardDetailField(
+                                  label: 'Account Type',
+                                  value: acc.accountType,
                                 ),
-                                DataCell(
-                                  Text(
-                                    acc.displaySubtitle,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      color: ErpColors.muted,
-                                    ),
-                                  ),
+                                CardDetailField(
+                                  label: 'Bank Details',
+                                  value: acc.displaySubtitle,
                                 ),
-                                DataCell(
-                                  Text(
-                                    acc.openingBalance.format(),
-                                    style: const TextStyle(fontSize: 12),
-                                  ),
+                                CardDetailField(
+                                  label: 'Opening Balance',
+                                  value: acc.openingBalance.format(),
                                 ),
-                                DataCell(
-                                  Text(
-                                    acc.periodInflows.format(),
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: ErpColors.success,
-                                    ),
-                                  ),
+                                CardDetailField(
+                                  label: 'Money In (+)',
+                                  value: acc.periodInflows.format(),
+                                  valueColor: ErpColors.success,
                                 ),
-                                DataCell(
-                                  Text(
-                                    acc.periodOutflows.format(),
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: ErpColors.error,
-                                    ),
-                                  ),
+                                CardDetailField(
+                                  label: 'Money Out (-)',
+                                  value: acc.periodOutflows.format(),
+                                  valueColor: ErpColors.error,
                                 ),
-                                DataCell(
-                                  Text(
-                                    acc.closingBalance.format(),
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: ErpColors.navy,
-                                    ),
-                                  ),
+                                CardDetailField(
+                                  label: 'Closing Balance',
+                                  value: acc.closingBalance.format(),
+                                  isEmphasized: true,
                                 ),
-                                DataCell(
-                                  Text(
-                                    '${acc.movementCount}',
-                                    style: const TextStyle(fontSize: 12),
-                                  ),
+                                CardDetailField(
+                                  label: 'Total Movements',
+                                  value: '${acc.movementCount}',
                                 ),
-                                DataCell(
-                                  TextButton.icon(
-                                    icon: const Icon(
-                                      LucideIcons.fileText,
-                                      size: 12,
-                                    ),
-                                    label: const Text(
-                                      'Statement',
-                                      style: TextStyle(fontSize: 11),
-                                    ),
-                                    onPressed: () => setState(
-                                      () => _selectedAccountId = acc.accountId,
-                                    ),
+                              ],
+                              actions: [
+                                OutlinedButton.icon(
+                                  icon: const Icon(
+                                    LucideIcons.fileText,
+                                    size: 14,
+                                  ),
+                                  label: const Text('Statement'),
+                                  onPressed: () => setState(
+                                    () => _selectedAccountId = acc.accountId,
                                   ),
                                 ),
                               ],
                             );
-                          }).toList(),
-                        ),
-                      ),
+                          },
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -839,10 +934,18 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
     );
   }
 
-  Widget _buildDealershipSummaryCards(DealershipLiquidFundsSummary summary) {
+  Widget _buildDealershipSummaryCards(
+    DealershipLiquidFundsSummary summary,
+    List<AccountBalanceSummaryItem> accounts,
+  ) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cardWidth = (constraints.maxWidth - 36) / 4;
+        final isDesktop = constraints.maxWidth >= 900;
+        final cardWidth = isDesktop
+            ? (constraints.maxWidth - 36) / 4
+            : (constraints.maxWidth - 12) / 2;
+
+        final cashAccount = accounts.where((a) => a.isCash).firstOrNull;
 
         return Wrap(
           spacing: 12,
@@ -855,15 +958,27 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                   'All ${summary.activeAccountsCount} active owned accounts',
               icon: LucideIcons.coins,
               accentColor: ErpColors.navy,
-              width: cardWidth.clamp(200.0, 320.0),
+              width: cardWidth,
             ),
-            _buildKpiCard(
-              title: 'CASH IN HAND',
-              value: summary.totalCashInHand.format(),
-              subtitle: 'Physical cash available in hand',
-              icon: LucideIcons.wallet,
-              accentColor: ErpColors.slate,
-              width: cardWidth.clamp(200.0, 320.0),
+            InkWell(
+              onTap: cashAccount == null
+                  ? null
+                  : () {
+                      setState(() {
+                        _selectedAccountId = cashAccount.accountId;
+                      });
+                    },
+              borderRadius: BorderRadius.circular(10),
+              child: _buildKpiCard(
+                title: 'CASH IN HAND',
+                value: summary.totalCashInHand.format(),
+                subtitle: cashAccount != null
+                    ? 'Physical cash in hand • Tap for statement'
+                    : 'Physical cash available in hand',
+                icon: LucideIcons.wallet,
+                accentColor: ErpColors.slate,
+                width: cardWidth,
+              ),
             ),
             _buildKpiCard(
               title: 'BANK BALANCES',
@@ -871,7 +986,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
               subtitle: 'Commercial bank account balances',
               icon: LucideIcons.landmark,
               accentColor: ErpColors.navy,
-              width: cardWidth.clamp(200.0, 320.0),
+              width: cardWidth,
             ),
             _buildKpiCard(
               title: 'NET PERIOD CASH FLOW',
@@ -883,7 +998,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                   : summary.periodNetCashFlow.isNegative
                   ? ErpColors.error
                   : ErpColors.navy,
-              width: cardWidth.clamp(200.0, 320.0),
+              width: cardWidth,
             ),
           ],
         );
@@ -990,38 +1105,51 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
   }
 
   Widget _buildAccountPeriodKpiCards(DetailedAccountStatementReport report) {
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      children: [
-        _buildKpiCard(
-          title: 'OPENING BALANCE',
-          value: report.openingBalance.format(),
-          subtitle: 'Prior to statement period',
-          icon: LucideIcons.history,
-        ),
-        _buildKpiCard(
-          title: 'TOTAL MONEY IN (+)',
-          value: report.periodInflows.format(),
-          subtitle: 'Receipts & Transfers In',
-          icon: LucideIcons.arrowDownLeft,
-          accentColor: ErpColors.success,
-        ),
-        _buildKpiCard(
-          title: 'TOTAL MONEY OUT (-)',
-          value: report.periodOutflows.format(),
-          subtitle: 'Payments, Expenses, Drawings',
-          icon: LucideIcons.arrowUpRight,
-          accentColor: ErpColors.error,
-        ),
-        _buildKpiCard(
-          title: 'CLOSING RECONCILED',
-          value: report.closingBalance.format(),
-          subtitle: 'Reconciles to physical account',
-          icon: LucideIcons.landmark,
-          accentColor: ErpColors.navy,
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isDesktop = constraints.maxWidth >= 900;
+        final cardWidth = isDesktop
+            ? (constraints.maxWidth - 36) / 4
+            : (constraints.maxWidth - 12) / 2;
+
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            _buildKpiCard(
+              title: 'OPENING BALANCE',
+              value: report.openingBalance.format(),
+              subtitle: 'Prior to statement period',
+              icon: LucideIcons.history,
+              width: cardWidth,
+            ),
+            _buildKpiCard(
+              title: 'TOTAL MONEY IN (+)',
+              value: report.periodInflows.format(),
+              subtitle: 'Receipts & Transfers In',
+              icon: LucideIcons.arrowDownLeft,
+              accentColor: ErpColors.success,
+              width: cardWidth,
+            ),
+            _buildKpiCard(
+              title: 'TOTAL MONEY OUT (-)',
+              value: report.periodOutflows.format(),
+              subtitle: 'Payments, Expenses, Drawings',
+              icon: LucideIcons.arrowUpRight,
+              accentColor: ErpColors.error,
+              width: cardWidth,
+            ),
+            _buildKpiCard(
+              title: 'CLOSING RECONCILED',
+              value: report.closingBalance.format(),
+              subtitle: 'Reconciles to physical account',
+              icon: LucideIcons.landmark,
+              accentColor: ErpColors.navy,
+              width: cardWidth,
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -1057,285 +1185,492 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 880),
-                child: DataTable(
-                  headingRowColor: WidgetStateProperty.all(ErpColors.surface),
-                  horizontalMargin: 12,
-                  columnSpacing: 16,
-                  columns: const [
-                    DataColumn(
-                      label: Text(
-                        'Date',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth >= 900) {
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 880),
+                      child: DataTable(
+                        headingRowColor: WidgetStateProperty.all(
+                          ErpColors.surface,
                         ),
-                      ),
-                    ),
-                    DataColumn(
-                      label: Text(
-                        'Category',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    DataColumn(
-                      label: Text(
-                        'Description / Reference',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    DataColumn(
-                      label: Text(
-                        'Party / Counterpart',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    DataColumn(
-                      label: Text(
-                        'Deal #',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    DataColumn(
-                      label: Text(
-                        'Money In (+) (PKR)',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                      numeric: true,
-                    ),
-                    DataColumn(
-                      label: Text(
-                        'Money Out (-) (PKR)',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                      numeric: true,
-                    ),
-                    DataColumn(
-                      label: Text(
-                        'Running Balance',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                      numeric: true,
-                    ),
-                  ],
-                  rows: [
-                    // Opening Balance Row
-                    DataRow(
-                      color: WidgetStateProperty.all(
-                        ErpColors.surface.withValues(alpha: 0.5),
-                      ),
-                      cells: [
-                        DataCell(
-                          Text(
-                            report.fromDate?.formatIso() ?? '—',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                        ),
-                        const DataCell(
-                          Text(
-                            'Opening Balance',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.navy,
-                            ),
-                          ),
-                        ),
-                        const DataCell(
-                          Text(
-                            'Prior to statement period window',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ),
-                        const DataCell(
-                          Text(
-                            '—',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                        ),
-                        const DataCell(
-                          Text(
-                            '—',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                        ),
-                        const DataCell(
-                          Text(
-                            '—',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                        ),
-                        const DataCell(
-                          Text(
-                            '—',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                        ),
-                        DataCell(
-                          Text(
-                            report.openingBalance.format(),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.navy,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    ...report.movements.map((m) {
-                      Color typeColor;
-                      switch (m.movementType) {
-                        case BankCashMovementType.receipt:
-                          typeColor = ErpColors.success;
-                          break;
-                        case BankCashMovementType.payment:
-                          typeColor = ErpColors.error;
-                          break;
-                        case BankCashMovementType.transferIn:
-                        case BankCashMovementType.transferOut:
-                          typeColor = ErpColors.slate;
-                          break;
-                        case BankCashMovementType.ownerDrawing:
-                          typeColor = Colors.orange.shade800;
-                          break;
-                        case BankCashMovementType.directExpense:
-                        case BankCashMovementType.generalExpense:
-                          typeColor = ErpColors.error;
-                          break;
-                        default:
-                          typeColor = ErpColors.navy;
-                      }
-
-                      return DataRow(
-                        cells: [
-                          DataCell(
-                            Text(
-                              m.accountingDate,
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                          ),
-                          DataCell(
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: typeColor.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                m.typeLabel,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: typeColor,
-                                ),
-                              ),
-                            ),
-                          ),
-                          DataCell(
-                            Text(
-                              m.description,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                          DataCell(
-                            Text(
-                              m.partyName ?? m.counterAccountLabel ?? '—',
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                          ),
-                          DataCell(
-                            Text(
-                              m.dealNumber ?? '—',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: ErpColors.muted,
-                              ),
-                            ),
-                          ),
-                          DataCell(
-                            Text(
-                              m.moneyIn.isPositive ? m.moneyIn.format() : '—',
+                        horizontalMargin: 12,
+                        columnSpacing: 16,
+                        columns: const [
+                          DataColumn(
+                            label: Text(
+                              'Date',
                               style: TextStyle(
-                                fontSize: 12,
-                                color: m.moneyIn.isPositive
-                                    ? ErpColors.success
-                                    : ErpColors.muted,
-                              ),
-                            ),
-                          ),
-                          DataCell(
-                            Text(
-                              m.moneyOut.isPositive ? m.moneyOut.format() : '—',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: m.moneyOut.isPositive
-                                    ? ErpColors.error
-                                    : ErpColors.muted,
-                              ),
-                            ),
-                          ),
-                          DataCell(
-                            Text(
-                              m.runningBalance.format(),
-                              style: const TextStyle(
-                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
-                                color: ErpColors.navy,
+                                fontSize: 12,
                               ),
                             ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'Category',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'Description / Reference',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'Party / Counterpart',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'Deal #',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'Money In (+) (PKR)',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                            numeric: true,
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'Money Out (-) (PKR)',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                            numeric: true,
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'Running Balance',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                            numeric: true,
                           ),
                         ],
-                      );
-                    }),
+                        rows: [
+                          // Opening Balance Row
+                          DataRow(
+                            color: WidgetStateProperty.all(
+                              ErpColors.surface.withValues(alpha: 0.5),
+                            ),
+                            cells: [
+                              DataCell(
+                                Text(
+                                  report.fromDate?.formatIso() ?? '—',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.muted,
+                                  ),
+                                ),
+                              ),
+                              const DataCell(
+                                Text(
+                                  'Opening Balance',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: ErpColors.navy,
+                                  ),
+                                ),
+                              ),
+                              const DataCell(
+                                Text(
+                                  'Prior to statement period window',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                              ),
+                              const DataCell(
+                                Text(
+                                  '—',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.muted,
+                                  ),
+                                ),
+                              ),
+                              const DataCell(
+                                Text(
+                                  '—',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.muted,
+                                  ),
+                                ),
+                              ),
+                              const DataCell(
+                                Text(
+                                  '—',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.muted,
+                                  ),
+                                ),
+                              ),
+                              const DataCell(
+                                Text(
+                                  '—',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.muted,
+                                  ),
+                                ),
+                              ),
+                              DataCell(
+                                Text(
+                                  report.openingBalance.format(),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: ErpColors.navy,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          ...report.movements.map((m) {
+                            Color typeColor;
+                            switch (m.movementType) {
+                              case BankCashMovementType.receipt:
+                                typeColor = ErpColors.success;
+                                break;
+                              case BankCashMovementType.payment:
+                                typeColor = ErpColors.error;
+                                break;
+                              case BankCashMovementType.transferIn:
+                              case BankCashMovementType.transferOut:
+                                typeColor = ErpColors.slate;
+                                break;
+                              case BankCashMovementType.ownerDrawing:
+                                typeColor = Colors.orange.shade800;
+                                break;
+                              case BankCashMovementType.directExpense:
+                              case BankCashMovementType.generalExpense:
+                                typeColor = ErpColors.error;
+                                break;
+                              default:
+                                typeColor = ErpColors.navy;
+                            }
+
+                            return DataRow(
+                              cells: [
+                                DataCell(
+                                  Text(
+                                    m.accountingDate,
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                ),
+                                DataCell(
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: typeColor.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      m.typeLabel,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: typeColor,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    m.description,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    m.partyName ?? m.counterAccountLabel ?? '—',
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    m.dealNumber ?? '—',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: ErpColors.muted,
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    m.moneyIn.isPositive
+                                        ? m.moneyIn.format()
+                                        : '—',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: m.moneyIn.isPositive
+                                          ? ErpColors.success
+                                          : ErpColors.muted,
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    m.moneyOut.isPositive
+                                        ? m.moneyOut.format()
+                                        : '—',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: m.moneyOut.isPositive
+                                          ? ErpColors.error
+                                          : ErpColors.muted,
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Text(
+                                    m.runningBalance.format(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: ErpColors.navy,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                if (report.movements.isEmpty && report.openingBalance.isZero) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            LucideIcons.fileSpreadsheet,
+                            size: 40,
+                            color: ErpColors.muted,
+                          ),
+                          SizedBox(height: 12),
+                          Text(
+                            'No posted money movements found for this account in the selected period.',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: ErpColors.slate,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Movements appear here automatically when cash receipts, payments, transfers, or expenses are recorded.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: ErpColors.muted,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                return Column(
+                  children: [
+                    if (!report.openingBalance.isZero ||
+                        report.fromDate != null) ...[
+                      ExpandableDataCard(
+                        title: 'Opening Balance',
+                        subtitle: report.fromDate != null
+                            ? 'Prior to ${report.fromDate!.formatIso()}'
+                            : 'Starting funds',
+                        leadingIcon: LucideIcons.history,
+                        primaryAmount: report.openingBalance.format(),
+                        statusBadge: const CardStatusBadge(
+                          label: 'OPENING',
+                          color: ErpColors.slate,
+                        ),
+                        detailFields: [
+                          CardDetailField(
+                            label: 'Period Window',
+                            value: report.fromDate?.formatIso() ?? 'Start',
+                          ),
+                          CardDetailField(
+                            label: 'Description',
+                            value: 'Balance prior to selected period window',
+                          ),
+                          CardDetailField(
+                            label: 'Opening Amount',
+                            value: report.openingBalance.format(),
+                            isEmphasized: true,
+                          ),
+                        ],
+                      ),
+                      if (report.movements.isNotEmpty)
+                        const SizedBox(height: 10),
+                    ],
+                    if (report.movements.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(
+                          vertical: 20,
+                          horizontal: 16,
+                        ),
+                        child: Center(
+                          child: Text(
+                            'No additional money movements recorded in this period.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: report.movements.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final m = report.movements[index];
+                          Color typeColor;
+                          switch (m.movementType) {
+                            case BankCashMovementType.receipt:
+                              typeColor = ErpColors.success;
+                              break;
+                            case BankCashMovementType.payment:
+                              typeColor = ErpColors.navy;
+                              break;
+                            case BankCashMovementType.transferIn:
+                            case BankCashMovementType.transferOut:
+                              typeColor = Colors.purple.shade700;
+                              break;
+                            case BankCashMovementType.ownerDrawing:
+                              typeColor = Colors.orange.shade800;
+                              break;
+                            case BankCashMovementType.directExpense:
+                            case BankCashMovementType.generalExpense:
+                              typeColor = ErpColors.error;
+                              break;
+                            default:
+                              typeColor = ErpColors.navy;
+                          }
+
+                          return ExpandableDataCard(
+                            title: m.description,
+                            subtitle: 'Date: ${m.accountingDate}',
+                            leadingIcon: m.moneyIn.isPositive
+                                ? LucideIcons.arrowDownLeft
+                                : LucideIcons.arrowUpRight,
+                            primaryAmount: m.runningBalance.format(),
+                            primaryAmountColor: m.runningBalance.isNegative
+                                ? ErpColors.error
+                                : ErpColors.navy,
+                            statusBadge: CardStatusBadge(
+                              label: m.typeLabel,
+                              color: typeColor,
+                            ),
+                            summaryItems: [
+                              if (m.partyName != null)
+                                CardSummaryItem(
+                                  label: 'Party',
+                                  value: m.partyName!,
+                                ),
+                              if (m.dealNumber != null)
+                                CardSummaryItem(
+                                  label: 'Deal #',
+                                  value: m.dealNumber!,
+                                ),
+                            ],
+                            detailFields: [
+                              CardDetailField(
+                                label: 'Posting Date',
+                                value: m.accountingDate,
+                              ),
+                              CardDetailField(
+                                label: 'Category',
+                                value: m.typeLabel,
+                                valueColor: typeColor,
+                              ),
+                              CardDetailField(
+                                label: 'Description',
+                                value: m.description,
+                              ),
+                              CardDetailField(
+                                label: 'Party / Counterpart',
+                                value: m.partyName ?? '—',
+                              ),
+                              CardDetailField(
+                                label: 'Deal Reference',
+                                value: m.dealNumber ?? '—',
+                              ),
+                              CardDetailField(
+                                label: 'Money In (+)',
+                                value: m.moneyIn.isPositive
+                                    ? m.moneyIn.format()
+                                    : '—',
+                                valueColor: ErpColors.success,
+                              ),
+                              CardDetailField(
+                                label: 'Money Out (-)',
+                                value: m.moneyOut.isPositive
+                                    ? m.moneyOut.format()
+                                    : '—',
+                                valueColor: ErpColors.charcoal,
+                              ),
+                              CardDetailField(
+                                label: 'Running Balance',
+                                value: m.runningBalance.format(),
+                                valueColor: m.runningBalance.isNegative
+                                    ? ErpColors.error
+                                    : ErpColors.navy,
+                                isEmphasized: true,
+                              ),
+                            ],
+                          );
+                        },
+                      ),
                   ],
-                ),
-              ),
+                );
+              },
             ),
           ],
         ),

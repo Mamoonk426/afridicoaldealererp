@@ -132,6 +132,38 @@ void main() {
   }
 
   group('BackupRestoreScreen Widget Tests (CT-084 / CT-087 / Screen 29)', () {
+    testWidgets(
+      'fresh-install recovery mode offers restore without creating backups',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        await tester.pumpWidget(
+          buildTestApp(home: const BackupRestoreScreen(recoveryOnly: true)),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('generate_backup_button')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('upload_to_gdrive_button')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('create_postgres_snapshot_button')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('validate_backup_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('connect_gdrive_button')),
+          findsOneWidget,
+        );
+      },
+    );
+
     testWidgets('renders Screen 29 with export and validation sections', (
       tester,
     ) async {

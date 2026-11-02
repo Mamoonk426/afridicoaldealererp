@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/identity/identity_providers.dart';
 import '../../settings/providers/settings_providers.dart';
+import '../../authentication/providers/auth_state_provider.dart';
 import '../models/backup_package.dart';
 import '../models/backup_validation_result.dart';
 import '../services/backup_export_service.dart';
@@ -76,8 +77,9 @@ class BackupValidationNotifier extends Notifier<BackupValidationResult?> {
     final validator = ref.read(backupValidationServiceProvider);
     String? expectedDealerId;
     if (enforceCurrentDealer) {
-      final profile = ref.read(dealerProfileProvider).valueOrNull;
-      expectedDealerId = profile?.id;
+      expectedDealerId =
+          ref.read(appAuthStateProvider).user?.id ??
+          ref.read(dealerProfileProvider).valueOrNull?.id;
     }
 
     final result = validator.validateJsonString(
@@ -96,8 +98,9 @@ class BackupValidationNotifier extends Notifier<BackupValidationResult?> {
     final validator = ref.read(backupValidationServiceProvider);
     String? expectedDealerId;
     if (enforceCurrentDealer) {
-      final profile = ref.read(dealerProfileProvider).valueOrNull;
-      expectedDealerId = profile?.id;
+      expectedDealerId =
+          ref.read(appAuthStateProvider).user?.id ??
+          ref.read(dealerProfileProvider).valueOrNull?.id;
     }
 
     final result = validator.validatePackage(

@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme/app_theme.dart';
+import 'erp_motion.dart';
+import 'responsive_data_view.dart';
+
+export 'responsive_data_view.dart';
 
 /// Keeps the desktop row, but lets its contents wrap at narrow field-terminal widths.
 /// Flex children are unwrapped only in the wrapping layout, where horizontal flex
@@ -182,69 +186,93 @@ class ErpMetric {
 }
 
 class ErpMetricGrid extends StatelessWidget {
-  const ErpMetricGrid({super.key, required this.metrics});
+  const ErpMetricGrid({
+    super.key,
+    required this.metrics,
+    this.columns,
+    this.dense = false,
+  });
   final List<ErpMetric> metrics;
+  final int? columns;
+  final bool dense;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final count = constraints.maxWidth >= 900
-          ? metrics.length.clamp(1, 4)
-          : constraints.maxWidth >= 600
-          ? 2
-          : 1;
-      final width = (constraints.maxWidth - (count - 1) * 16) / count;
+      final isDesktop = constraints.maxWidth >= 900;
+      final count = columns ??
+          (isDesktop
+              ? metrics.length.clamp(1, 4)
+              : 2);
+      final spacing = dense ? 10.0 : 16.0;
+      final width = (constraints.maxWidth - (count - 1) * spacing) / count;
       return Wrap(
-        spacing: 16,
-        runSpacing: 16,
+        spacing: spacing,
+        runSpacing: spacing,
         children: [
-          for (final metric in metrics)
+          for (final (i, metric) in metrics.indexed)
             SizedBox(
               width: width,
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+              child: ErpEntrance(
+                index: i,
+                child: ErpHoverCard(
+                  child: Card(
+                    child: Padding(
+                      padding: dense
+                          ? const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            )
+                          : const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              metric.label,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: ErpColors.muted,
-                                fontWeight: FontWeight.w500,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  metric.label,
+                                  style: TextStyle(
+                                    fontSize: dense ? 12 : 13,
+                                    color: ErpColors.muted,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
+                              Container(
+                                padding: EdgeInsets.all(dense ? 6 : 10),
+                                decoration: BoxDecoration(
+                                  color: metric.color == ErpColors.charcoal
+                                      ? ErpColors.surfaceLow
+                                      : metric.color.withValues(alpha: 0.08),
+                                  borderRadius: BorderRadius.circular(
+                                    dense ? 8 : 10,
+                                  ),
+                                ),
+                                child: Icon(
+                                  metric.icon,
+                                  color: metric.color,
+                                  size: dense ? 16 : 20,
+                                ),
+                              ),
+                            ],
                           ),
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: metric.color == ErpColors.charcoal
-                                  ? ErpColors.surfaceLow
-                                  : metric.color.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(
-                              metric.icon,
+                          SizedBox(height: dense ? 8 : 18),
+                          ErpAnimatedValue(
+                            metric.value,
+                            style: TextStyle(
                               color: metric.color,
-                              size: 20,
+                              fontSize: dense ? 18 : 26,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 18),
-                      Text(
-                        metric.value ?? '—',
-                        style: TextStyle(
-                          color: metric.color,
-                          fontSize: 26,
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -372,35 +400,111 @@ class _ErpDataGridState extends State<ErpDataGrid> {
   Widget build(BuildContext context) => Card(
     clipBehavior: Clip.antiAlias,
     child: LayoutBuilder(
-      builder: (context, constraints) => Scrollbar(
-        controller: _scrollController,
-        thumbVisibility: true,
-        child: SingleChildScrollView(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 900) {
+          return ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            itemCount: widget.rows.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
+            itemBuilder: (context, rowIndex) {
+              final row = widget.rows[rowIndex];
+              String title = 'Record #${rowIndex + 1}';
+              Widget? leadingWidget;
+              if (row.isNotEmpty) {
+                final c0 = row.first;
+                if (c0 is Text && c0.data != null && c0.data!.isNotEmpty) {
+                  title = c0.data!;
+                } else if (c0 is TextButton && c0.child is Text) {
+                  title = (c0.child as Text).data ?? 'Record';
+                  leadingWidget = c0;
+                } else {
+                  leadingWidget = c0;
+                }
+              }
+
+              String? subtitle;
+              if (row.length > 1 &&
+                  row[1] is Text &&
+                  (row[1] as Text).data != null) {
+                final colName = widget.columns.length > 1
+                    ? widget.columns[1]
+                    : 'Field';
+                subtitle = '$colName: ${(row[1] as Text).data}';
+              }
+
+              final detailWidgets = <Widget>[];
+              final actions = <Widget>[];
+
+              for (var column = 1; column < row.length; column++) {
+                final cell = row[column];
+                final colName = column < widget.columns.length
+                    ? widget.columns[column]
+                    : 'Field $column';
+
+                if (cell is TextButton ||
+                    cell is ElevatedButton ||
+                    cell is OutlinedButton ||
+                    cell is IconButton) {
+                  actions.add(cell);
+                } else {
+                  detailWidgets.add(
+                    CardDetailField(label: colName, valueWidget: cell),
+                  );
+                }
+              }
+
+              return ExpandableDataCard(
+                title: title,
+                subtitle: subtitle,
+                leadingWidget:
+                    leadingWidget != null && leadingWidget is! TextButton
+                    ? leadingWidget
+                    : null,
+                detailFields: detailWidgets,
+                actions: actions,
+              );
+            },
+          );
+        }
+        return Scrollbar(
           controller: _scrollController,
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.only(bottom: 12),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minWidth: constraints.maxWidth > widget.minWidth
-                  ? constraints.maxWidth
-                  : widget.minWidth,
-            ),
-            child: DataTable(
-              columns: [
-                for (var i = 0; i < widget.columns.length; i++)
-                  DataColumn(
-                    label: Text(widget.columns[i].toUpperCase()),
-                    numeric: widget.numericColumns.contains(i),
-                  ),
-              ],
-              rows: [
-                for (final row in widget.rows)
-                  DataRow(cells: [for (final cell in row) DataCell(cell)]),
-              ],
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _scrollController,
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.only(bottom: 12),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: constraints.maxWidth > widget.minWidth
+                    ? constraints.maxWidth
+                    : widget.minWidth,
+              ),
+              child: DataTable(
+                columns: [
+                  for (var i = 0; i < widget.columns.length; i++)
+                    DataColumn(
+                      label: Text(widget.columns[i].toUpperCase()),
+                      numeric: widget.numericColumns.contains(i),
+                    ),
+                ],
+                rows: [
+                  for (final row in widget.rows)
+                    DataRow(
+                      color: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.hovered)
+                            ? ErpColors.amber.withValues(alpha: .055)
+                            : null,
+                      ),
+                      cells: [for (final cell in row) DataCell(cell)],
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     ),
   );
 }

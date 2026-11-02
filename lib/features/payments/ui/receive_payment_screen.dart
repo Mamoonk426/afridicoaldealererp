@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
+import '../../../core/widgets/erp_motion.dart';
 import 'payment_impact_preview.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
@@ -155,8 +156,9 @@ class _ReceivePaymentScreenState extends ConsumerState<ReceivePaymentScreen> {
         Navigator.of(context).pop(voucher);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Payment voucher posted successfully! Received ${draft.amount.formatPkr()}.',
+            content: ErpSuccessIndicator(
+              message:
+                  'Payment voucher posted successfully! Received ${draft.amount.formatPkr()}.',
             ),
             backgroundColor: ErpColors.navy,
           ),

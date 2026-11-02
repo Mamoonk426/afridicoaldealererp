@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,6 +13,8 @@ import 'package:afridicoaldealererp/core/types/weight_mt.dart';
 import 'package:afridicoaldealererp/features/parties/providers/party_providers.dart';
 import 'package:afridicoaldealererp/features/reports/providers/party_ledger_report_providers.dart';
 import 'package:afridicoaldealererp/features/reports/ui/party_ledger_report_screen.dart';
+import 'package:afridicoaldealererp/features/reports/export/report_file_saver.dart';
+import 'package:afridicoaldealererp/features/settings/providers/settings_providers.dart';
 
 class FakePartyLedgerReportService extends Fake
     implements PartyLedgerReportService {
@@ -29,6 +34,31 @@ class FakePartyLedgerReportService extends Fake
   }) {
     return 'CSV_DIRECTORY\nParties,2\nReceivables,160000';
   }
+}
+
+class FakeReportFileSaver extends Fake implements ReportFileSaver {
+  Uint8List? savedBytes;
+  String? savedName;
+
+  @override
+  Future<String?> saveWorkbook({
+    required Uint8List bytes,
+    required String suggestedName,
+  }) async {
+    savedBytes = bytes;
+    savedName = suggestedName;
+    return '/Downloads/$suggestedName';
+  }
+}
+
+class FakeDealerProfileService extends Fake implements DealerProfileService {
+  @override
+  Future<DealerProfile> getProfile() async => DealerProfile(
+    id: 'dealer-1',
+    businessName: 'Afridi Coal ERP',
+    createdAt: DateTime(2026, 10, 1),
+    updatedAt: DateTime(2026, 10, 1),
+  );
 }
 
 void main() {
@@ -142,11 +172,18 @@ void main() {
   Widget createWidget({
     PartyId? initialPartyId,
     PartyDetailedLedgerStatement? detailedStatement,
+    FakeReportFileSaver? fileSaver,
   }) {
     return ProviderScope(
       overrides: [
         partyLedgerReportServiceProvider.overrideWithValue(
           FakePartyLedgerReportService(),
+        ),
+        reportFileSaverProvider.overrideWithValue(
+          fileSaver ?? FakeReportFileSaver(),
+        ),
+        dealerProfileServiceProvider.overrideWithValue(
+          FakeDealerProfileService(),
         ),
         partiesStreamProvider.overrideWith(
           (ref) => Stream.value([customerParty, supplierParty]),
@@ -228,6 +265,25 @@ void main() {
         expect(find.text('7.000 MT'), findsOneWidget);
         expect(find.text('TOTAL TON PURCHASED'), findsOneWidget);
         expect(find.text('12.000 MT'), findsOneWidget);
+
+        // Verify KPI cards are arranged in sequence with two cards per row
+        final openingDy = tester.getTopLeft(find.text('OPENING POSITION')).dy;
+        final debitsDy = tester.getTopLeft(find.text('TOTAL DEBITS (+)')).dy;
+        expect(openingDy, equals(debitsDy));
+
+        final creditsDy = tester.getTopLeft(find.text('TOTAL CREDITS (-)')).dy;
+        final closingDy = tester
+            .getTopLeft(find.text('NET CLOSING POSITION'))
+            .dy;
+        expect(creditsDy, equals(closingDy));
+        expect(creditsDy, greaterThan(openingDy));
+
+        final tonSoldDy = tester.getTopLeft(find.text('TOTAL TON SOLD')).dy;
+        final tonPurchasedDy = tester
+            .getTopLeft(find.text('TOTAL TON PURCHASED'))
+            .dy;
+        expect(tonSoldDy, equals(tonPurchasedDy));
+        expect(tonSoldDy, greaterThan(creditsDy));
         expect(
           find.text('Opening Balance (Prior to period window)'),
           findsOneWidget,
@@ -266,25 +322,48 @@ void main() {
       },
     );
 
-    testWidgets('export CSV shows confirmation snackbar', (tester) async {
+    testWidgets('directory export saves a genuine Excel workbook', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createWidget());
+      final fileSaver = FakeReportFileSaver();
+      await tester.pumpWidget(createWidget(fileSaver: fileSaver));
       await tester.pumpAndSettle();
 
-      // Find and tap Export CSV button in directory view
-      final csvButton = find.byTooltip('Export Directory CSV (Pure Read)');
-      expect(csvButton, findsOneWidget);
-      await tester.tap(csvButton);
-      await tester.pump();
-
-      // Check snackbar
-      expect(
-        find.textContaining('Exported directory of 2 party balances to CSV'),
-        findsOneWidget,
+      final exportButton = find.byTooltip(
+        'Export Directory Excel (.xlsx) (Pure Read)',
       );
+      expect(exportButton, findsOneWidget);
+      await tester.tap(exportButton);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Excel workbook saved to'), findsOneWidget);
+      expect(fileSaver.savedName, endsWith('.xlsx'));
+      expect(fileSaver.savedBytes?.take(4).toList(), [0x50, 0x4b, 0x03, 0x04]);
+    });
+
+    testWidgets('selected party export saves an Excel workbook', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      final fileSaver = FakeReportFileSaver();
+      await tester.pumpWidget(
+        createWidget(initialPartyId: customerPartyId, fileSaver: fileSaver),
+      );
+      await tester.pumpAndSettle();
+
+      final exportButton = find.byTooltip('Export Excel (.xlsx) (Pure Read)');
+      expect(exportButton, findsOneWidget);
+      await tester.tap(exportButton);
+      await tester.pumpAndSettle();
+
+      expect(fileSaver.savedName, contains('Fauji Cement Plant'));
+      expect(fileSaver.savedBytes?.take(4).toList(), [0x50, 0x4b, 0x03, 0x04]);
     });
 
     testWidgets('detailed ledger loads 20 more rows and resets on filter', (
@@ -354,5 +433,72 @@ void main() {
       expect(table().rows, hasLength(20));
       expect(loadMore, findsOneWidget);
     });
+
+    testWidgets(
+      'renders ExpandableDataCard on mobile viewport for directory and statement',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
+
+        // In directory view on mobile: no DataTable
+        expect(find.byType(DataTable), findsNothing);
+
+        // Directory cards should be rendered
+        expect(
+          find.byKey(ValueKey('party_summary_${customerPartyId.value}')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(ValueKey('party_summary_${supplierPartyId.value}')),
+          findsOneWidget,
+        );
+
+        // Ensure directory card is visible
+        await tester.ensureVisible(
+          find.byKey(ValueKey('party_summary_${customerPartyId.value}')),
+        );
+        await tester.pumpAndSettle();
+
+        // Tap card to expand details
+        await tester.tap(
+          find.byKey(ValueKey('party_summary_${customerPartyId.value}')),
+        );
+        await tester.pumpAndSettle();
+
+        // Check detail fields
+        expect(find.text('Customer'), findsWidgets);
+        final statementButton = find.byKey(
+          ValueKey('open_statement_${customerPartyId.value}'),
+        );
+        expect(statementButton, findsOneWidget);
+
+        // Ensure statement button is visible and tap it
+        await tester.ensureVisible(statementButton);
+        await tester.pumpAndSettle();
+        await tester.tap(statementButton);
+        await tester.pumpAndSettle();
+
+        // In detailed statement view on mobile: no DataTable
+        expect(find.byType(DataTable), findsNothing);
+
+        final ledgerCard = find.byKey(const ValueKey('ledger_entry_line-1'));
+        await tester.ensureVisible(ledgerCard);
+        await tester.pumpAndSettle();
+
+        // Ledger entry expandable cards should be rendered
+        expect(ledgerCard, findsOneWidget);
+
+        // Tap entry card to expand details
+        await tester.tap(ledgerCard);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Running Balance'), findsWidgets);
+        expect(find.text('Coal Sale D-002'), findsWidgets);
+      },
+    );
   });
 }

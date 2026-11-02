@@ -9,6 +9,7 @@ This directory contains reproducible SQL migrations for the remote PostgreSQL da
 - `20261030000004_create_deliveries.sql`: Physical delivery confirmations, with deal-owner RLS. Device-local outbox, watermarks, conflicts, and dependency queues remain in Drift.
 - `20261030000005_harden_financial_access.sql`: Restrict posted journal/event writes to server-side code and authenticated access to the app RPCs.
 - `20261030000006_validate_expense_detail_replay.sql`: Guard one-time historical expense-line replay without any additional financial posting.
+- `20261101000007_mutable_record_sync.sql`: Revision-checked, idempotent sync for editable master records and unposted draft snapshots. Requires deployment before clients send `MUTABLE_RECORD_CHANGED` operations.
 
 ## Deployment Instructions
 1. Install Supabase CLI:

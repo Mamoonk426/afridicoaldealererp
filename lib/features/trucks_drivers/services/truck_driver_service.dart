@@ -4,6 +4,7 @@ import '../../../core/database/app_database.dart' as db;
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
 import '../../../core/identity/uuid_service.dart';
+import '../../../core/sync/services/mutable_record_sync.dart';
 import '../models/driver.dart';
 import '../models/truck.dart';
 
@@ -11,9 +12,13 @@ class TruckDriverService {
   TruckDriverService({
     required db.AppDatabase database,
     required this.uuidService,
-  }) : _db = database;
+    this.dealerId = '00000000-0000-0000-0000-000000000001',
+  }) : _db = database,
+       _mutable = MutableRecordSync(database);
 
   final db.AppDatabase _db;
+  final String dealerId;
+  final MutableRecordSync _mutable;
   final UuidService uuidService;
 
   Stream<List<Truck>> watchTrucks({bool includeArchived = false}) {
@@ -50,16 +55,19 @@ class TruckDriverService {
       notes: _optional(notes),
       createdAt: DateTime.now(),
     );
-    await _db
-        .into(_db.trucks)
-        .insert(
-          db.TrucksCompanion.insert(
-            id: truck.id.value,
-            plateNumber: truck.plateNumber,
-            notes: Value(truck.notes),
-            createdAt: truck.createdAt,
-          ),
-        );
+    await _db.transaction(() async {
+      await _db
+          .into(_db.trucks)
+          .insert(
+            db.TrucksCompanion.insert(
+              id: truck.id.value,
+              plateNumber: truck.plateNumber,
+              notes: Value(truck.notes),
+              createdAt: truck.createdAt,
+            ),
+          );
+      await _queueTruck(truck.id);
+    });
     return truck;
   }
 
@@ -81,18 +89,21 @@ class TruckDriverService {
       notes: _optional(notes),
       createdAt: DateTime.now(),
     );
-    await _db
-        .into(_db.drivers)
-        .insert(
-          db.DriversCompanion.insert(
-            id: driver.id.value,
-            name: driver.name,
-            phone: Value(driver.phone),
-            cnic: Value(driver.cnic),
-            notes: Value(driver.notes),
-            createdAt: driver.createdAt,
-          ),
-        );
+    await _db.transaction(() async {
+      await _db
+          .into(_db.drivers)
+          .insert(
+            db.DriversCompanion.insert(
+              id: driver.id.value,
+              name: driver.name,
+              phone: Value(driver.phone),
+              cnic: Value(driver.cnic),
+              notes: Value(driver.notes),
+              createdAt: driver.createdAt,
+            ),
+          );
+      await _queueDriver(driver.id);
+    });
     return driver;
   }
 
@@ -119,12 +130,15 @@ class TruckDriverService {
     if (duplicate.isNotEmpty) {
       throw ValidationFailure(message: 'Truck "$plate" already exists.');
     }
-    await (_db.update(_db.trucks)..where((t) => t.id.equals(id.value))).write(
-      db.TrucksCompanion(
-        plateNumber: Value(plate),
-        notes: Value(_optional(notes)),
-      ),
-    );
+    await _db.transaction(() async {
+      await (_db.update(_db.trucks)..where((t) => t.id.equals(id.value))).write(
+        db.TrucksCompanion(
+          plateNumber: Value(plate),
+          notes: Value(_optional(notes)),
+        ),
+      );
+      await _queueTruck(id);
+    });
   }
 
   Future<void> updateDriver({
@@ -144,26 +158,36 @@ class TruckDriverService {
     if (current == null) {
       throw const InvalidReferenceFailure(message: 'Driver was not found.');
     }
-    await (_db.update(_db.drivers)..where((d) => d.id.equals(id.value))).write(
-      db.DriversCompanion(
-        name: Value(cleanName),
-        phone: Value(_optional(phone)),
-        cnic: Value(_optional(cnic)),
-        notes: Value(_optional(notes)),
-      ),
-    );
+    await _db.transaction(() async {
+      await (_db.update(
+        _db.drivers,
+      )..where((d) => d.id.equals(id.value))).write(
+        db.DriversCompanion(
+          name: Value(cleanName),
+          phone: Value(_optional(phone)),
+          cnic: Value(_optional(cnic)),
+          notes: Value(_optional(notes)),
+        ),
+      );
+      await _queueDriver(id);
+    });
   }
 
   Future<void> archiveTruck(TruckId id) async {
-    await (_db.update(_db.trucks)..where((t) => t.id.equals(id.value))).write(
-      db.TrucksCompanion(archivedAt: Value(DateTime.now())),
-    );
+    await _db.transaction(() async {
+      await (_db.update(_db.trucks)..where((t) => t.id.equals(id.value))).write(
+        db.TrucksCompanion(archivedAt: Value(DateTime.now())),
+      );
+      await _queueTruck(id);
+    });
   }
 
   Future<void> archiveDriver(DriverId id) async {
-    await (_db.update(_db.drivers)..where((d) => d.id.equals(id.value))).write(
-      db.DriversCompanion(archivedAt: Value(DateTime.now())),
-    );
+    await _db.transaction(() async {
+      await (_db.update(_db.drivers)..where((d) => d.id.equals(id.value)))
+          .write(db.DriversCompanion(archivedAt: Value(DateTime.now())));
+      await _queueDriver(id);
+    });
   }
 
   /// Checks if a truck is referenced in any purchase or dispatch transaction.
@@ -188,7 +212,16 @@ class TruckDriverService {
             'Cannot delete truck "${current.plateNumber}" because it is referenced in transactions. Archive it instead.',
       );
     }
-    await (_db.delete(_db.trucks)..where((t) => t.id.equals(id.value))).go();
+    await _db.transaction(() async {
+      await (_db.delete(_db.trucks)..where((t) => t.id.equals(id.value))).go();
+      await _mutable.queue(
+        dealerId: dealerId,
+        type: 'TRUCK',
+        id: id.value,
+        record: const {},
+        deleted: true,
+      );
+    });
   }
 
   /// Checks if a driver is referenced in any purchase or deal transaction.
@@ -213,7 +246,16 @@ class TruckDriverService {
             'Cannot delete driver "${current.name}" because they are referenced in transactions. Archive them instead.',
       );
     }
-    await (_db.delete(_db.drivers)..where((d) => d.id.equals(id.value))).go();
+    await _db.transaction(() async {
+      await (_db.delete(_db.drivers)..where((d) => d.id.equals(id.value))).go();
+      await _mutable.queue(
+        dealerId: dealerId,
+        type: 'DRIVER',
+        id: id.value,
+        record: const {},
+        deleted: true,
+      );
+    });
   }
 
   Future<List<Truck>> getTrucks({bool includeArchived = false}) async {
@@ -247,6 +289,31 @@ class TruckDriverService {
   }
 
   String _cleanPlate(String value) => value.trim().toUpperCase();
+
+  Future<void> _queueTruck(TruckId id) async {
+    final row = await (_db.select(
+      _db.trucks,
+    )..where((t) => t.id.equals(id.value))).getSingle();
+    await _mutable.queue(
+      dealerId: dealerId,
+      type: 'TRUCK',
+      id: id.value,
+      record: row.toJson(),
+    );
+  }
+
+  Future<void> _queueDriver(DriverId id) async {
+    final row = await (_db.select(
+      _db.drivers,
+    )..where((d) => d.id.equals(id.value))).getSingle();
+    await _mutable.queue(
+      dealerId: dealerId,
+      type: 'DRIVER',
+      id: id.value,
+      record: row.toJson(),
+    );
+  }
+
   String? _optional(String? value) =>
       value?.trim().isEmpty ?? true ? null : value!.trim();
 

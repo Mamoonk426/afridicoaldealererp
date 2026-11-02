@@ -128,5 +128,53 @@ void main() {
       expect(find.text('Gul Muhammad'), findsOneWidget);
       expect(find.text('+92 301 7778899'), findsOneWidget);
     });
+
+    testWidgets('renders expandable cards on mobile width (< 600px)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createWidget());
+      await tester.pumpAndSettle();
+
+      // Verify mobile truck card exists
+      final truckCard = find.byKey(ValueKey('truck_card_${t1.id.value}'));
+      expect(truckCard, findsOneWidget);
+
+      // Before expansion, edit button is not visible
+      expect(find.byKey(ValueKey('edit_truck_${t1.id.value}')), findsNothing);
+
+      // Tap to expand
+      await tester.tap(truckCard);
+      await tester.pumpAndSettle();
+
+      // Now edit button and secondary details are visible
+      expect(find.byKey(ValueKey('edit_truck_${t1.id.value}')), findsOneWidget);
+      expect(find.text('Plate Number'), findsOneWidget);
+
+      // Switch to Drivers tab
+      await tester.tap(find.text('Drivers'));
+      await tester.pumpAndSettle();
+
+      // Verify mobile driver card exists
+      final driverCard = find.byKey(ValueKey('driver_card_${d1.id.value}'));
+      expect(driverCard, findsOneWidget);
+
+      // Before expansion, edit driver button is not visible
+      expect(find.byKey(ValueKey('edit_driver_${d1.id.value}')), findsNothing);
+
+      // Tap to expand
+      await tester.tap(driverCard);
+      await tester.pumpAndSettle();
+
+      // Now edit button and driver name are visible
+      expect(
+        find.byKey(ValueKey('edit_driver_${d1.id.value}')),
+        findsOneWidget,
+      );
+      expect(find.text('Driver Name'), findsOneWidget);
+    });
   });
 }

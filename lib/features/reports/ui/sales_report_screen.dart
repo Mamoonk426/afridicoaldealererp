@@ -704,264 +704,384 @@ class _SalesReportCard extends StatelessWidget {
     final isProfitable = item.isProfitable;
     final profitColor = isProfitable ? ErpColors.success : ErpColors.error;
 
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: const BorderSide(color: ErpColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Row: Deal #, Sale Date, Margin Badge, Collection Badge
-            ErpResponsiveRow(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                ErpResponsiveRow(
-                  children: [
-                    InkWell(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ErpWorkspaceRoute(
-                              child: DealDetailScreen(dealId: item.dealId),
-                            ),
-                          ),
-                        );
-                      },
-                      child: ErpResponsiveRow(
-                        children: [
-                          Text(
-                            item.dealNumber,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.navy,
-                              decoration: TextDecoration.underline,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          const Icon(
-                            LucideIcons.externalLink,
-                            size: 12,
-                            color: ErpColors.navy,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Sale: ${item.saleDate.formatIso()}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: ErpColors.muted,
-                      ),
-                    ),
-                    if (item.mineNo != null) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: ErpColors.surface,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: ErpColors.border),
-                        ),
-                        child: Text(
-                          'Mine: ${item.mineNo}',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: ErpColors.muted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                ErpResponsiveRow(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Gross Margin Badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: profitColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: profitColor.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Text(
-                        '${item.grossMarginPercent >= 0 ? '+' : ''}${item.grossMarginPercent.toStringAsFixed(1)}% Margin',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: profitColor,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // Collection Status Badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: statusColor.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Text(
-                        statusLabel,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: statusColor,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 600) {
+          return ExpandableDataCard(
+            key: ValueKey('sales_report_card_${item.dealId.value}'),
+            leadingIcon: LucideIcons.banknote,
+            title: item.dealNumber,
+            subtitle: item.saleDate.formatIso(),
+            primaryAmount: item.revenue.format(),
+            statusBadge: CardStatusBadge(
+              label: statusLabel,
+              color: statusColor,
+              backgroundColor: statusColor.withValues(alpha: 0.1),
             ),
-            const Divider(height: 18),
+            summaryItems: [
+              CardSummaryItem(label: 'Customer', value: item.customerName),
+              CardSummaryItem(
+                label: 'Profit',
+                value: item.grossProfit.format(),
+              ),
+              CardSummaryItem(
+                label: 'Margin',
+                value:
+                    '${item.grossMarginPercent >= 0 ? '+' : ''}${item.grossMarginPercent.toStringAsFixed(1)}%',
+              ),
+            ],
+            detailFields: [
+              CardDetailField(label: 'Deal Number', value: item.dealNumber),
+              CardDetailField(
+                label: 'Sale Date',
+                value: item.saleDate.formatIso(),
+              ),
+              if (item.mineNo != null)
+                CardDetailField(label: 'Mine No', value: item.mineNo!),
+              CardDetailField(label: 'Customer', value: item.customerName),
+              CardDetailField(label: 'Supplier', value: item.supplierName),
+              CardDetailField(
+                label: 'Purchase Date',
+                value: item.purchaseDate.formatIso(),
+              ),
+              if (item.truckPlate != null)
+                CardDetailField(label: 'Truck Plate', value: item.truckPlate!),
+              if (item.driverName != null)
+                CardDetailField(
+                  label: 'Driver',
+                  value:
+                      '${item.driverName!}${item.driverPhone != null ? ' (${item.driverPhone})' : ''}',
+                ),
+              CardDetailField(
+                label: 'Sold Weight',
+                value: '${item.soldWeight.inMt.toStringAsFixed(3)} MT',
+              ),
+              CardDetailField(
+                label: 'Sale Rate',
+                value: item.saleRate.format(),
+              ),
+              CardDetailField(label: 'Revenue', value: item.revenue.format()),
+              CardDetailField(
+                label: 'Purchased Weight',
+                value:
+                    '${item.purchasedWeight.inMt.toStringAsFixed(3)} MT (${item.weightVarianceKg >= 0 ? '+' : ''}${item.weightVarianceKg} kg)',
+              ),
+              CardDetailField(
+                label: 'Purchase Cost',
+                value: item.purchaseCost.format(),
+              ),
+              CardDetailField(
+                label: 'Direct Landed Expenses',
+                value: item.directExpenses.format(),
+              ),
+              CardDetailField(
+                label: 'Landed COGS',
+                value: item.landedCogs.format(),
+              ),
+              CardDetailField(
+                label: 'Gross Profit',
+                value: item.grossProfit.format(),
+                valueColor: profitColor,
+                isEmphasized: true,
+              ),
+              CardDetailField(
+                label: 'Gross Margin %',
+                value:
+                    '${item.grossMarginPercent >= 0 ? '+' : ''}${item.grossMarginPercent.toStringAsFixed(1)}%',
+                valueColor: profitColor,
+              ),
+              CardDetailField(
+                label: 'Collected Amount',
+                value: item.customerCollectedAmount.format(),
+              ),
+              CardDetailField(
+                label: 'Remaining Receivable',
+                value: item.customerRemainingReceivable.format(),
+                valueColor: item.customerRemainingReceivable.isZero
+                    ? null
+                    : ErpColors.error,
+              ),
+            ],
+            actions: [
+              OutlinedButton.icon(
+                key: ValueKey('view_sale_deal_${item.dealId.value}'),
+                icon: const Icon(LucideIcons.externalLink, size: 14),
+                label: const Text('View Deal Details'),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ErpWorkspaceRoute(
+                        child: DealDetailScreen(dealId: item.dealId),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          );
+        }
 
-            // Parties and Logistics
-            ErpResponsiveRow(
+        return Card(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: const BorderSide(color: ErpColors.border),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  flex: 4,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ErpResponsiveRow(
-                        children: [
-                          const Icon(
-                            LucideIcons.user,
-                            size: 14,
-                            color: ErpColors.navy,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'Customer: ${item.customerName}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: ErpColors.charcoal,
+                // Top Row: Deal #, Sale Date, Margin Badge, Collection Badge
+                ErpResponsiveRow(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    ErpResponsiveRow(
+                      children: [
+                        InkWell(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ErpWorkspaceRoute(
+                                  child: DealDetailScreen(dealId: item.dealId),
+                                ),
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            );
+                          },
+                          child: ErpResponsiveRow(
+                            children: [
+                              Text(
+                                item.dealNumber,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: ErpColors.navy,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(
+                                LucideIcons.externalLink,
+                                size: 12,
+                                color: ErpColors.navy,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Sale: ${item.saleDate.formatIso()}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: ErpColors.muted,
+                          ),
+                        ),
+                        if (item.mineNo != null) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: ErpColors.surface,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: ErpColors.border),
+                            ),
+                            child: Text(
+                              'Mine: ${item.mineNo}',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: ErpColors.muted,
+                              ),
                             ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Supplier: ${item.supplierName} • Purchased: ${item.purchaseDate.formatIso()}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: ErpColors.muted,
+                      ],
+                    ),
+                    ErpResponsiveRow(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Gross Margin Badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: profitColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: profitColor.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Text(
+                            '${item.grossMarginPercent >= 0 ? '+' : ''}${item.grossMarginPercent.toStringAsFixed(1)}% Margin',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: profitColor,
+                            ),
+                          ),
                         ),
-                      ),
-                      if (item.truckPlate != null ||
-                          item.driverName != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          'Truck: ${item.truckPlate ?? '-'} • Driver: ${item.driverName ?? '-'}${item.driverPhone != null ? ' (${item.driverPhone})' : ''}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: ErpColors.muted,
+                        const SizedBox(width: 8),
+                        // Collection Status Badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: statusColor.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Text(
+                            statusLabel,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: statusColor,
+                            ),
                           ),
                         ),
                       ],
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                Expanded(
-                  flex: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Sold Weight: ${item.soldWeight.inMt.toStringAsFixed(3)} MT',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: ErpColors.charcoal,
-                        ),
+                const Divider(height: 18),
+
+                // Parties and Logistics
+                ErpResponsiveRow(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 4,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ErpResponsiveRow(
+                            children: [
+                              const Icon(
+                                LucideIcons.user,
+                                size: 14,
+                                color: ErpColors.navy,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'Customer: ${item.customerName}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: ErpColors.charcoal,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Supplier: ${item.supplierName} • Purchased: ${item.purchaseDate.formatIso()}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                          if (item.truckPlate != null ||
+                              item.driverName != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              'Truck: ${item.truckPlate ?? '-'} • Driver: ${item.driverName ?? '-'}${item.driverPhone != null ? ' (${item.driverPhone})' : ''}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ErpColors.muted,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                      Text(
-                        'Rate: ${item.saleRate.format()} (Revenue: ${item.revenue.format()})',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: ErpColors.muted,
-                        ),
+                    ),
+                    Expanded(
+                      flex: 3,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Sold Weight: ${item.soldWeight.inMt.toStringAsFixed(3)} MT',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: ErpColors.charcoal,
+                            ),
+                          ),
+                          Text(
+                            'Rate: ${item.saleRate.format()} (Revenue: ${item.revenue.format()})',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                          Text(
+                            'Purchased: ${item.purchasedWeight.inMt.toStringAsFixed(3)} MT (${item.weightVarianceKg >= 0 ? '+' : ''}${item.weightVarianceKg} kg)',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        'Purchased: ${item.purchasedWeight.inMt.toStringAsFixed(3)} MT (${item.weightVarianceKg >= 0 ? '+' : ''}${item.weightVarianceKg} kg)',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: ErpColors.muted,
-                        ),
+                    ),
+                    Expanded(
+                      flex: 4,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            'Gross Profit: ${item.grossProfit.format()}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: isProfitable
+                                  ? ErpColors.success
+                                  : ErpColors.error,
+                            ),
+                          ),
+                          Text(
+                            'Landed COGS: ${item.landedCogs.format()} (Base: ${item.purchaseCost.format()} + Direct: ${item.directExpenses.format()})',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                            ),
+                            textAlign: TextAlign.end,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Collected: ${item.customerCollectedAmount.format()} | Receivable: ${item.customerRemainingReceivable.format()}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: item.customerRemainingReceivable.isZero
+                                  ? ErpColors.muted
+                                  : ErpColors.error,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  flex: 4,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'Gross Profit: ${item.grossProfit.format()}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: isProfitable
-                              ? ErpColors.success
-                              : ErpColors.error,
-                        ),
-                      ),
-                      Text(
-                        'Landed COGS: ${item.landedCogs.format()} (Base: ${item.purchaseCost.format()} + Direct: ${item.directExpenses.format()})',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: ErpColors.muted,
-                        ),
-                        textAlign: TextAlign.end,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Collected: ${item.customerCollectedAmount.format()} | Receivable: ${item.customerRemainingReceivable.format()}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: item.customerRemainingReceivable.isZero
-                              ? ErpColors.muted
-                              : ErpColors.error,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

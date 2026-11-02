@@ -4,6 +4,7 @@ import '../../../core/database/app_database.dart' as db;
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
 import '../../../core/identity/uuid_service.dart';
+import '../../../core/sync/services/mutable_record_sync.dart';
 import '../models/owned_account.dart';
 
 class OwnedAccountService {
@@ -11,9 +12,11 @@ class OwnedAccountService {
     required db.AppDatabase database,
     required this.uuidService,
     required this.dealerId,
-  }) : _db = database;
+  }) : _db = database,
+       _mutable = MutableRecordSync(database);
 
   final db.AppDatabase _db;
+  final MutableRecordSync _mutable;
   final UuidService uuidService;
   final String dealerId;
 
@@ -38,9 +41,12 @@ class OwnedAccountService {
     final existing = await getCashInHand();
     if (existing != null) {
       if (existing.isArchived) {
-        await (_db.update(_db.bankAccounts)
-              ..where((a) => a.id.equals(existing.id.value)))
-            .write(const db.BankAccountsCompanion(archivedAt: Value(null)));
+        await _db.transaction(() async {
+          await (_db.update(_db.bankAccounts)
+                ..where((a) => a.id.equals(existing.id.value)))
+              .write(const db.BankAccountsCompanion(archivedAt: Value(null)));
+          await _queueAccount(existing.id);
+        });
         return existing.copyWithArchived(null);
       }
       return existing;
@@ -54,18 +60,21 @@ class OwnedAccountService {
       isSystemCash: true,
       createdAt: now,
     );
-    await _db
-        .into(_db.bankAccounts)
-        .insert(
-          db.BankAccountsCompanion.insert(
-            id: account.id.value,
-            dealerId: dealerId,
-            accountType: 'CASH',
-            accountLabel: account.label,
-            isSystemCash: const Value(true),
-            createdAt: now,
-          ),
-        );
+    await _db.transaction(() async {
+      await _db
+          .into(_db.bankAccounts)
+          .insert(
+            db.BankAccountsCompanion.insert(
+              id: account.id.value,
+              dealerId: dealerId,
+              accountType: 'CASH',
+              accountLabel: account.label,
+              isSystemCash: const Value(true),
+              createdAt: now,
+            ),
+          );
+      await _queueAccount(account.id);
+    });
     return account;
   }
 
@@ -107,21 +116,24 @@ class OwnedAccountService {
       isSystemCash: false,
       createdAt: now,
     );
-    await _db
-        .into(_db.bankAccounts)
-        .insert(
-          db.BankAccountsCompanion.insert(
-            id: account.id.value,
-            dealerId: dealerId,
-            accountType: 'BANK',
-            accountLabel: account.label,
-            bankName: Value(account.bankName),
-            accountNumber: Value(account.accountNumber),
-            iban: Value(account.iban),
-            branchName: Value(account.branchName),
-            createdAt: now,
-          ),
-        );
+    await _db.transaction(() async {
+      await _db
+          .into(_db.bankAccounts)
+          .insert(
+            db.BankAccountsCompanion.insert(
+              id: account.id.value,
+              dealerId: dealerId,
+              accountType: 'BANK',
+              accountLabel: account.label,
+              bankName: Value(account.bankName),
+              accountNumber: Value(account.accountNumber),
+              iban: Value(account.iban),
+              branchName: Value(account.branchName),
+              createdAt: now,
+            ),
+          );
+      await _queueAccount(account.id);
+    });
     return account;
   }
 
@@ -140,8 +152,11 @@ class OwnedAccountService {
             'Cash in Hand is a required system account and cannot be archived.',
       );
     }
-    await (_db.update(_db.bankAccounts)..where((a) => a.id.equals(id.value)))
-        .write(db.BankAccountsCompanion(archivedAt: Value(DateTime.now())));
+    await _db.transaction(() async {
+      await (_db.update(_db.bankAccounts)..where((a) => a.id.equals(id.value)))
+          .write(db.BankAccountsCompanion(archivedAt: Value(DateTime.now())));
+      await _queueAccount(id);
+    });
   }
 
   /// Checks if an owned bank account is referenced in payment vouchers or journal entries (CT-028).
@@ -178,9 +193,18 @@ class OwnedAccountService {
             'Cannot delete account "${rows.first.accountLabel}" because it is linked to transactions. Archive it instead.',
       );
     }
-    await (_db.delete(
-      _db.bankAccounts,
-    )..where((a) => a.id.equals(id.value))).go();
+    await _db.transaction(() async {
+      await (_db.delete(
+        _db.bankAccounts,
+      )..where((a) => a.id.equals(id.value))).go();
+      await _mutable.queue(
+        dealerId: dealerId,
+        type: 'BANK_ACCOUNT',
+        id: id.value,
+        record: const {},
+        deleted: true,
+      );
+    });
   }
 
   bool _isValidIban(String value) {
@@ -198,6 +222,18 @@ class OwnedAccountService {
       }
     }
     return remainder == 1;
+  }
+
+  Future<void> _queueAccount(AccountId id) async {
+    final row = await (_db.select(
+      _db.bankAccounts,
+    )..where((a) => a.id.equals(id.value))).getSingle();
+    await _mutable.queue(
+      dealerId: dealerId,
+      type: 'BANK_ACCOUNT',
+      id: id.value,
+      record: row.toJson(),
+    );
   }
 
   String? _optional(String? value) =>

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/identity/identity_providers.dart';
 import '../../settings/providers/settings_providers.dart';
+import '../../authentication/providers/auth_state_provider.dart';
 import '../models/restore_models.dart';
 import '../services/database_restore_service.dart';
 import '../services/restore_reconciliation_service.dart';
@@ -41,14 +42,14 @@ final restoreImpactProvider =
       package,
     ) async {
       final service = ref.watch(databaseRestoreServiceProvider);
-      final profileAsync = ref.watch(dealerProfileProvider);
-      final dealerProfile =
-          profileAsync.valueOrNull ??
-          await ref.watch(dealerProfileProvider.future);
       final currentDealerId =
-          dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
-      final currentBusinessName =
-          dealerProfile?.businessName ?? 'Afridi Coal Traders';
+          ref.watch(appAuthStateProvider).user?.id ??
+          (await ref.watch(dealerProfileProvider.future)).id;
+      final db = ref.watch(appDatabaseProvider);
+      final profiles = await db.select(db.dealerProfiles).get();
+      final currentBusinessName = profiles.isEmpty
+          ? 'Dealer backup'
+          : profiles.first.businessName;
 
       return service.calculateImpact(
         package: package,
@@ -77,9 +78,12 @@ class RestoreExecutionNotifier
     state = const AsyncValue.loading();
     try {
       final service = ref.read(databaseRestoreServiceProvider);
-      final dealerProfile = ref.read(dealerProfileProvider).valueOrNull;
       final currentDealerId =
-          dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
+          ref.read(appAuthStateProvider).user?.id ??
+          ref.read(dealerProfileProvider).valueOrNull?.id;
+      if (currentDealerId == null) {
+        throw StateError('Sign in before restoring a backup.');
+      }
 
       final result = await service.executeRestore(
         package: package,

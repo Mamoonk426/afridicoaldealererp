@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -14,8 +15,23 @@ import 'auth_window_bar.dart';
 import 'login_screen.dart';
 import 'pin_setup_screen.dart';
 
-class PinUnlockScreen extends ConsumerWidget {
+class PinUnlockScreen extends ConsumerStatefulWidget {
   const PinUnlockScreen({super.key});
+
+  @override
+  ConsumerState<PinUnlockScreen> createState() => _PinUnlockScreenState();
+}
+
+class _PinUnlockScreenState extends ConsumerState<PinUnlockScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      FocusManager.instance.primaryFocus?.unfocus();
+      SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+    });
+  }
 
   Future<void> _unlock(BuildContext context, WidgetRef ref) async {
     final result = await ref.read(pinUnlockProvider.notifier).verify();
@@ -36,10 +52,11 @@ class PinUnlockScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final state = ref.watch(pinUnlockProvider);
     return Scaffold(
       backgroundColor: ErpColors.canvas,
+      resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: Column(
           children: [
@@ -48,7 +65,7 @@ class PinUnlockScreen extends ConsumerWidget {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final compact = constraints.maxWidth < 980;
-                  return ErpResponsiveRow(
+                  return Row(
                     children: [
                       if (!compact)
                         const Expanded(flex: 42, child: AuthBrandPanel()),
@@ -100,13 +117,18 @@ class _UnlockPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     color: ErpColors.canvas,
     alignment: Alignment.center,
-    padding: const EdgeInsets.all(24),
+    padding: EdgeInsets.all(
+      MediaQuery.sizeOf(context).shortestSide < 600 ? 12 : 24,
+    ),
     child: SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 450),
         child: Card(
           child: Padding(
-            padding: const EdgeInsets.all(36),
+            padding: EdgeInsets.all(
+              MediaQuery.sizeOf(context).shortestSide < 600 ? 20 : 36,
+            ),
             child: Column(
               children: [
                 Stack(
@@ -227,36 +249,37 @@ class _UnlockPanel extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 26),
-                ErpResponsiveRow(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Row(
                   children: List.generate(
                     6,
-                    (index) => Container(
-                      width: 44,
-                      height: 48,
-                      margin: EdgeInsets.only(right: index == 5 ? 0 : 10),
-                      decoration: BoxDecoration(
-                        color: state.isLockedOut
-                            ? ErpColors.surfaceLow
-                            : ErpColors.canvas,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
+                    (index) => Expanded(
+                      child: Container(
+                        key: ValueKey('pin_slot_$index'),
+                        height: 48,
+                        margin: EdgeInsets.only(right: index == 5 ? 0 : 6),
+                        decoration: BoxDecoration(
                           color: state.isLockedOut
-                              ? ErpColors.border
-                              : index == state.enteredPin.length
-                              ? ErpColors.amber
-                              : ErpColors.borderStrong,
-                          width: index == state.enteredPin.length ? 2 : 1,
+                              ? ErpColors.surfaceLow
+                              : ErpColors.canvas,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: state.isLockedOut
+                                ? ErpColors.border
+                                : index == state.enteredPin.length
+                                ? ErpColors.amber
+                                : ErpColors.borderStrong,
+                            width: index == state.enteredPin.length ? 2 : 1,
+                          ),
                         ),
-                      ),
-                      child: Center(
-                        child: index < state.enteredPin.length
-                            ? const Icon(
-                                LucideIcons.circle,
-                                color: ErpColors.charcoal,
-                                size: 10,
-                              )
-                            : null,
+                        child: Center(
+                          child: index < state.enteredPin.length
+                              ? const Icon(
+                                  LucideIcons.circle,
+                                  color: ErpColors.charcoal,
+                                  size: 10,
+                                )
+                              : null,
+                        ),
                       ),
                     ),
                   ),
@@ -551,33 +574,35 @@ class _Keypad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 3,
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 2.1,
-      children: [
-        ...keys.map(
-          (key) => _KeyButton(
-            label: key,
-            enabled: enabled,
-            onPressed: enabled ? () => onDigit(key) : null,
+    return LayoutBuilder(
+      builder: (context, constraints) => GridView.count(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisCount: 3,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: constraints.maxWidth < 360 ? 1.7 : 2.1,
+        children: [
+          ...keys.map(
+            (key) => _KeyButton(
+              label: key,
+              enabled: enabled,
+              onPressed: enabled ? () => onDigit(key) : null,
+            ),
           ),
-        ),
-        const SizedBox.shrink(),
-        _KeyButton(
-          label: '0',
-          enabled: enabled,
-          onPressed: enabled ? () => onDigit('0') : null,
-        ),
-        _KeyButton(
-          icon: LucideIcons.delete,
-          enabled: enabled,
-          onPressed: enabled ? onBackspace : null,
-        ),
-      ],
+          const SizedBox.shrink(),
+          _KeyButton(
+            label: '0',
+            enabled: enabled,
+            onPressed: enabled ? () => onDigit('0') : null,
+          ),
+          _KeyButton(
+            icon: LucideIcons.delete,
+            enabled: enabled,
+            onPressed: enabled ? onBackspace : null,
+          ),
+        ],
+      ),
     );
   }
 }

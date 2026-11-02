@@ -381,8 +381,9 @@ void main() {
       test('AC-01: Save draft purchase; delete draft -> zero ledger, inventory, or account changes', () async {
         final initialJournalCount =
             (await db.select(db.journalEntries).get()).length;
-        final initialOutboxCount =
-            (await db.select(db.syncOutbox).get()).length;
+        final initialOutboxCount = (await db.select(db.syncOutbox).get())
+            .where((event) => event.eventType != 'MUTABLE_RECORD_CHANGED')
+            .length;
 
         // Create draft deal
         final deal = await dealService.createDraftDeal(
@@ -403,19 +404,13 @@ void main() {
         );
 
         // Delete draft deal
-        await db.customUpdate(
-          'DELETE FROM purchases WHERE deal_id = ?',
-          variables: [drift.Variable.withString(deal.id.value)],
-        );
-        await db.customUpdate(
-          'DELETE FROM deals WHERE id = ?',
-          variables: [drift.Variable.withString(deal.id.value)],
-        );
+        await dealService.deleteDraftDeal(deal.id);
 
         final postDeleteJournalCount =
             (await db.select(db.journalEntries).get()).length;
-        final postDeleteOutboxCount =
-            (await db.select(db.syncOutbox).get()).length;
+        final postDeleteOutboxCount = (await db.select(db.syncOutbox).get())
+            .where((event) => event.eventType != 'MUTABLE_RECORD_CHANGED')
+            .length;
 
         expect(postDeleteJournalCount, equals(initialJournalCount));
         expect(postDeleteOutboxCount, equals(initialOutboxCount));

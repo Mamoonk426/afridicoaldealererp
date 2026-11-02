@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
+import '../../../core/widgets/erp_motion.dart';
 import '../../reports/models/purchase_report_models.dart';
 import '../../reports/models/sales_report_models.dart';
 
@@ -85,11 +86,21 @@ class _DashboardTradingChartsState extends State<DashboardTradingCharts> {
                         for (var i = 0; i < months.length; i++)
                           '${months[i].year}-${months[i].month}: ${line ? 'trading profit ${profit[i].toStringAsFixed(2)}' : 'sales ${sales[i].toStringAsFixed(2)}, purchases ${purchases[i].toStringAsFixed(2)}'} rupees',
                       ].join('; '),
-                      child: CustomPaint(
-                        painter: _TradingChartPainter(
-                          months: months,
-                          first: line ? profit : sales,
-                          second: line ? null : purchases,
+                      child: TweenAnimationBuilder<double>(
+                        key: ValueKey('$title-$_months'),
+                        tween: Tween(begin: 0, end: 1),
+                        duration: ErpMotion.duration(
+                          context,
+                          ErpMotion.entrance,
+                        ),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, progress, child) => CustomPaint(
+                          painter: _TradingChartPainter(
+                            months: months,
+                            first: line ? profit : sales,
+                            second: line ? null : purchases,
+                            progress: progress,
+                          ),
                         ),
                       ),
                     )
@@ -134,10 +145,12 @@ class _TradingChartPainter extends CustomPainter {
     required this.months,
     required this.first,
     this.second,
+    required this.progress,
   });
   final List<DateTime> months;
   final List<double> first;
   final List<double>? second;
+  final double progress;
   @override
   void paint(Canvas canvas, Size size) {
     final values = [...first, ...?second, 0.0];
@@ -208,7 +221,7 @@ class _TradingChartPainter extends CustomPainter {
       if (second != null) {
         final width = math.min(16.0, step * 0.28);
         for (var j = 0; j < 2; j++) {
-          final value = j == 0 ? first[i] : second![i];
+          final value = (j == 0 ? first[i] : second![i]) * progress;
           final left = x + (j == 0 ? -width - 2 : 2);
           canvas.drawRRect(
             RRect.fromRectAndRadius(
@@ -225,12 +238,12 @@ class _TradingChartPainter extends CustomPainter {
         }
       } else {
         if (i == 0) {
-          line.moveTo(x, y(first[i]));
+          line.moveTo(x, y(first[i] * progress));
         } else {
-          line.lineTo(x, y(first[i]));
+          line.lineTo(x, y(first[i] * progress));
         }
         canvas.drawCircle(
-          Offset(x, y(first[i])),
+          Offset(x, y(first[i] * progress)),
           3,
           Paint()..color = ErpColors.success,
         );
@@ -248,5 +261,9 @@ class _TradingChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _TradingChartPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _TradingChartPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.first != first ||
+      oldDelegate.second != second ||
+      oldDelegate.months != months;
 }

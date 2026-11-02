@@ -485,8 +485,13 @@ void main() {
         expect(pushedD1, greaterThanOrEqualTo(1));
         expect(pushedD2, greaterThanOrEqualTo(1));
 
-        // Verify cloud received both operations
-        expect(cloud.eventLog.length, equals(2));
+        // Each device sends its draft snapshots followed by its posting.
+        expect(
+          cloud.eventLog
+              .where((event) => event.eventType == 'PURCHASE_CONFIRMED')
+              .length,
+          equals(2),
+        );
 
         // 5. Cross-device synchronization:
         // Device 1 pulls Device 2's event; Device 2 pulls Device 1's event

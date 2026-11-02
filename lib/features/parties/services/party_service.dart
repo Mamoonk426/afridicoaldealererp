@@ -1,5 +1,3 @@
-import 'dart:developer' as developer;
-
 import 'package:drift/drift.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -7,6 +5,7 @@ import '../../../core/database/app_database.dart' hide Party;
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
 import '../../../core/identity/uuid_service.dart';
+import '../../../core/sync/services/mutable_record_sync.dart';
 import '../models/party.dart';
 
 /// Service managing unified trading party operations and cascade deletion prevention.
@@ -22,10 +21,12 @@ class PartyService {
     SupabaseClient? supabaseClient,
     String? dealerId,
   }) : _db = database,
+       _mutable = MutableRecordSync(database),
        _supabase = supabaseClient,
        _dealerId = dealerId ?? '00000000-0000-0000-0000-000000000001';
 
   final AppDatabase _db;
+  final MutableRecordSync _mutable;
   final UuidService uuidService;
   final SupabaseClient? _supabase;
   final String _dealerId;
@@ -178,30 +179,29 @@ class PartyService {
     );
     party.validate();
 
-    // 1. Local SQLite insertion
-    await _db
-        .into(_db.parties)
-        .insert(
-          PartiesCompanion(
-            id: Value(party.id.value),
-            dealerId: Value(party.dealerId),
-            name: Value(party.name),
-            normalizedName: Value(party.normalizedName),
-            phone: Value(party.phone),
-            email: Value(party.email),
-            address: Value(party.address),
-            notes: Value(party.notes),
-            isSupplier: Value(party.isSupplier),
-            isCustomer: Value(party.isCustomer),
-            isTransporter: Value(party.isTransporter),
-            isMiner: Value(party.isMiner),
-            createdAt: Value(now),
-            updatedAt: Value(now),
-          ),
-        );
-
-    // 2. Remote Supabase insertion if online
-    await _syncPartyRemote(party);
+    await _db.transaction(() async {
+      await _db
+          .into(_db.parties)
+          .insert(
+            PartiesCompanion(
+              id: Value(party.id.value),
+              dealerId: Value(party.dealerId),
+              name: Value(party.name),
+              normalizedName: Value(party.normalizedName),
+              phone: Value(party.phone),
+              email: Value(party.email),
+              address: Value(party.address),
+              notes: Value(party.notes),
+              isSupplier: Value(party.isSupplier),
+              isCustomer: Value(party.isCustomer),
+              isTransporter: Value(party.isTransporter),
+              isMiner: Value(party.isMiner),
+              createdAt: Value(now),
+              updatedAt: Value(now),
+            ),
+          );
+      await _queueParty(party.id);
+    });
 
     return party;
   }
@@ -245,25 +245,26 @@ class PartyService {
     );
     updated.validate();
 
-    await (_db.update(
-      _db.parties,
-    )..where((tbl) => tbl.id.equals(id.value))).write(
-      PartiesCompanion(
-        name: Value(updated.name),
-        normalizedName: Value(updated.normalizedName),
-        phone: Value(updated.phone),
-        email: Value(updated.email),
-        address: Value(updated.address),
-        notes: Value(updated.notes),
-        isSupplier: Value(updated.isSupplier),
-        isCustomer: Value(updated.isCustomer),
-        isTransporter: Value(updated.isTransporter),
-        isMiner: Value(updated.isMiner),
-        updatedAt: Value(now),
-      ),
-    );
-
-    await _syncPartyRemote(updated);
+    await _db.transaction(() async {
+      await (_db.update(
+        _db.parties,
+      )..where((tbl) => tbl.id.equals(id.value))).write(
+        PartiesCompanion(
+          name: Value(updated.name),
+          normalizedName: Value(updated.normalizedName),
+          phone: Value(updated.phone),
+          email: Value(updated.email),
+          address: Value(updated.address),
+          notes: Value(updated.notes),
+          isSupplier: Value(updated.isSupplier),
+          isCustomer: Value(updated.isCustomer),
+          isTransporter: Value(updated.isTransporter),
+          isMiner: Value(updated.isMiner),
+          updatedAt: Value(now),
+        ),
+      );
+      await _queueParty(id);
+    });
     return updated;
   }
 
@@ -319,43 +320,49 @@ class PartyService {
       );
     }
 
-    // Delete from local SQLite
-    await (_db.delete(
-      _db.parties,
-    )..where((tbl) => tbl.id.equals(id.value))).go();
-
-    // Delete from Supabase if online
-    if (_supabase != null && _supabase.auth.currentUser != null) {
-      try {
-        await _supabase.from('parties').delete().eq('id', id.value);
-      } catch (e) {
-        developer.log('Remote party deletion failed: $e', name: 'PartyService');
-      }
-    }
+    await _db.transaction(() async {
+      await (_db.delete(
+        _db.parties,
+      )..where((tbl) => tbl.id.equals(id.value))).go();
+      await _mutable.queue(
+        dealerId: dealerId,
+        type: 'PARTY',
+        id: id.value,
+        record: const {},
+        deleted: true,
+      );
+    });
   }
 
   /// Soft-archives a party, hiding it from active pickers while preserving all transaction history.
   Future<Party> archiveParty(PartyId id) async {
     final now = DateTime.now();
-    await (_db.update(_db.parties)..where((tbl) => tbl.id.equals(id.value)))
-        .write(PartiesCompanion(archivedAt: Value(now), updatedAt: Value(now)));
+    await _db.transaction(() async {
+      await (_db.update(
+        _db.parties,
+      )..where((tbl) => tbl.id.equals(id.value))).write(
+        PartiesCompanion(archivedAt: Value(now), updatedAt: Value(now)),
+      );
+      await _queueParty(id);
+    });
 
     final updated = (await getPartyById(id))!;
-    await _syncPartyRemote(updated);
     return updated;
   }
 
   /// Unarchives an archived party, restoring it to active selection.
   Future<Party> unarchiveParty(PartyId id) async {
     final now = DateTime.now();
-    await (_db.update(
-      _db.parties,
-    )..where((tbl) => tbl.id.equals(id.value))).write(
-      PartiesCompanion(archivedAt: const Value(null), updatedAt: Value(now)),
-    );
+    await _db.transaction(() async {
+      await (_db.update(
+        _db.parties,
+      )..where((tbl) => tbl.id.equals(id.value))).write(
+        PartiesCompanion(archivedAt: const Value(null), updatedAt: Value(now)),
+      );
+      await _queueParty(id);
+    });
 
     final updated = (await getPartyById(id))!;
-    await _syncPartyRemote(updated);
     return updated;
   }
 
@@ -379,29 +386,15 @@ class PartyService {
     );
   }
 
-  Future<void> _syncPartyRemote(Party party) async {
-    final client = _supabase;
-    if (client == null || client.auth.currentUser == null) return;
-
-    try {
-      await client.from('parties').upsert({
-        'id': party.id.value,
-        'dealer_id': party.dealerId,
-        'name': party.name,
-        'normalized_name': party.normalizedName,
-        'phone': party.phone,
-        'email': party.email,
-        'address': party.address,
-        'notes': party.notes,
-        'is_supplier': party.isSupplier,
-        'is_customer': party.isCustomer,
-        'is_transporter': party.isTransporter,
-        'is_miner': party.isMiner,
-        'archived_at': party.archivedAt?.toIso8601String(),
-        'updated_at': party.updatedAt.toIso8601String(),
-      });
-    } catch (e) {
-      developer.log('Remote party sync failed: $e', name: 'PartyService');
-    }
+  Future<void> _queueParty(PartyId id) async {
+    final row = await (_db.select(
+      _db.parties,
+    )..where((p) => p.id.equals(id.value))).getSingle();
+    await _mutable.queue(
+      dealerId: dealerId,
+      type: 'PARTY',
+      id: id.value,
+      record: row.toJson(),
+    );
   }
 }

@@ -224,5 +224,55 @@ void main() {
         expect(device.devicePrefix, equals('DSK3'));
       },
     );
+
+    test(
+      'fresh signed-in installation uses dealer-scoped cloud prefix',
+      () async {
+        const dealerId = '11111111-1111-4111-8111-111111111111';
+        const remoteDeviceId = '22222222-2222-4222-8222-222222222222';
+        final service = DeviceEnrollmentService(
+          database: db1,
+          uuidService: uuidService,
+          secureStorage: const FlutterSecureStorage(),
+          remotePrefixProvisioner: (owner, uuid, platform) async {
+            expect(owner, dealerId);
+            expect(uuidService.isValid(uuid), isTrue);
+            expect(platform, DevicePlatform.desktop);
+            return (deviceId: remoteDeviceId, prefix: 'DSK2');
+          },
+        );
+        final device = await service.getOrEnrollDevice(
+          dealerId: dealerId,
+          targetPlatform: DevicePlatform.desktop,
+        );
+        expect(device.id.value, remoteDeviceId);
+        expect(device.devicePrefix, 'DSK2');
+        expect(
+          (await db1.select(db1.devices).get()).single.devicePrefix,
+          'DSK2',
+        );
+      },
+    );
+
+    test(
+      'failed cloud prefix allocation leaves installation uncreated',
+      () async {
+        final service = DeviceEnrollmentService(
+          database: db1,
+          uuidService: uuidService,
+          secureStorage: const FlutterSecureStorage(),
+          remotePrefixProvisioner: (_, _, _) async =>
+              throw StateError('Cloud unavailable'),
+        );
+        await expectLater(
+          service.getOrEnrollDevice(
+            dealerId: '11111111-1111-4111-8111-111111111111',
+            targetPlatform: DevicePlatform.desktop,
+          ),
+          throwsStateError,
+        );
+        expect(await db1.select(db1.devices).get(), isEmpty);
+      },
+    );
   });
 }

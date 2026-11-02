@@ -17,6 +17,8 @@ import 'cloud_master_data_pull.dart';
 import 'dependency_ordering_service.dart';
 import 'network_connectivity_service.dart';
 import 'remote_financial_references.dart';
+import 'mutable_record_replay.dart';
+import 'mutable_record_sync.dart';
 import 'sync_conflict_policy.dart';
 
 /// Result summary of a cloud pull and projection replay execution (CT-080 / CT-081).
@@ -31,6 +33,7 @@ class CloudPullResult {
     this.lastCursor,
     this.errorMessage,
     this.isSuccess = true,
+    this.isComplete = true,
   });
 
   const CloudPullResult.offline()
@@ -41,7 +44,8 @@ class CloudPullResult {
       eventsRequeued = 0,
       lastCursor = null,
       errorMessage = 'Device is currently offline.',
-      isSuccess = false;
+      isSuccess = false,
+      isComplete = false;
 
   const CloudPullResult.failure(this.errorMessage)
     : eventsPulled = 0,
@@ -50,7 +54,8 @@ class CloudPullResult {
       eventsConflictFlagged = 0,
       eventsRequeued = 0,
       lastCursor = null,
-      isSuccess = false;
+      isSuccess = false,
+      isComplete = false;
 
   final int eventsPulled;
   final int eventsApplied;
@@ -60,6 +65,9 @@ class CloudPullResult {
   final String? lastCursor;
   final String? errorMessage;
   final bool isSuccess;
+
+  /// False when the page limit was reached before the cloud stream was drained.
+  final bool isComplete;
 }
 
 /// Service orchestrating incremental cloud event pulls, deduplication, conflict policy, and projection replay (CT-080 / CT-081 / SY-03 / SY-04).
@@ -114,6 +122,117 @@ class CloudPullService {
     return pull.whenComplete(() => _activePull = null);
   }
 
+  /// Repairs draft rows left behind by older replay code after their posted
+  /// financial events were already applied. The cloud event and local journal
+  /// are required; this never creates another posting or changes posted rows.
+  Future<int> repairCompletedDealDrafts({required String dealerId}) async {
+    final needed = <String, Set<String>>{};
+    final expectedIds = <String, String>{};
+    for (final deal
+        in await (db.select(db.deals)..where(
+              (d) => d.dealerId.equals(dealerId) & d.status.equals('completed'),
+            ))
+            .get()) {
+      final purchase = await (db.select(
+        db.purchases,
+      )..where((p) => p.dealId.equals(deal.id))).getSingleOrNull();
+      final sale = await (db.select(
+        db.sales,
+      )..where((s) => s.dealId.equals(deal.id))).getSingleOrNull();
+      final missing = <String>{};
+      if (purchase == null || purchase.status == 'draft') {
+        missing.add('PURCHASE_CONFIRMED');
+        if (purchase != null) {
+          expectedIds['${deal.id}:PURCHASE_CONFIRMED'] = purchase.id;
+        }
+      } else if (purchase.status != 'posted') {
+        throw StateError(
+          'Deal ${deal.dealNumber} has a non-draft purchase conflict.',
+        );
+      }
+      if (sale == null || sale.status == 'draft') {
+        missing.add('SALE_FINALIZED');
+        if (sale != null) {
+          expectedIds['${deal.id}:SALE_FINALIZED'] = sale.id;
+        }
+      } else if (sale.status != 'finalized') {
+        throw StateError(
+          'Deal ${deal.dealNumber} has a non-draft sale conflict.',
+        );
+      }
+      if (missing.isNotEmpty) {
+        needed[deal.id] = missing;
+      }
+    }
+    if (needed.isEmpty) return 0;
+
+    final found = <String, CloudSyncEvent>{};
+    String? cursor;
+    for (var pageNumber = 0; pageNumber < 1000; pageNumber++) {
+      final page = await pullClient.pullEvents(
+        dealerId: dealerId,
+        afterCursor: cursor,
+        limit: 100,
+      );
+      if (page.isEmpty) break;
+      for (final event in page) {
+        final dealId =
+            event.payload['deal_id']?.toString() ?? event.aggregateId;
+        final requiredTypes = needed[dealId];
+        if (event.dealerId != dealerId ||
+            requiredTypes == null ||
+            !requiredTypes.contains(event.eventType)) {
+          continue;
+        }
+        final key = '$dealId:${event.eventType}';
+        final recordId = event
+            .payload[event.eventType == 'SALE_FINALIZED'
+                ? 'sale_id'
+                : 'purchase_id']
+            ?.toString();
+        final expectedId = expectedIds[key];
+        if (expectedId != null && recordId != expectedId) continue;
+        if (found.containsKey(key) && expectedId == null) {
+          throw StateError(
+            'More than one cloud event could repair deal $dealId.',
+          );
+        }
+        found[key] = event;
+      }
+      cursor = page.last.cursor;
+      if (page.length < 100) break;
+    }
+
+    for (final entry in needed.entries) {
+      for (final type in entry.value) {
+        final event = found['${entry.key}:$type'];
+        if (event == null) {
+          throw StateError(
+            'Cloud history cannot repair completed deal ${entry.key}.',
+          );
+        }
+        final localJournal =
+            await (db.select(db.journalEntries)..where(
+                  (j) => j.operationId.equals(event.operationId.toLowerCase()),
+                ))
+                .getSingleOrNull();
+        if (localJournal == null) {
+          throw StateError('Posted journal is missing for deal ${entry.key}.');
+        }
+      }
+    }
+
+    await db.transaction(() async {
+      for (final entry in needed.entries) {
+        for (final type in ['PURCHASE_CONFIRMED', 'SALE_FINALIZED']) {
+          if (!entry.value.contains(type)) continue;
+          await _applyDomainPayload(found['${entry.key}:$type']!);
+        }
+      }
+    });
+    return needed.length;
+  }
+
   Future<CloudPullResult> _pullAndReplay({
     required String dealerId,
     required int limit,
@@ -158,6 +277,7 @@ class CloudPullService {
         );
 
         if (events.isEmpty) {
+          hasMore = false;
           break;
         }
 
@@ -178,6 +298,44 @@ class CloudPullService {
             latestCursor = event.cursor;
             // Advance cursor watermark to avoid re-fetching
             await _updatePullWatermark(opId, event.cursor);
+            continue;
+          }
+
+          if (event.eventType == MutableRecordSync.eventType) {
+            final applied = await db.transaction(() async {
+              final accepted = await MutableRecordReplay(db).apply(event);
+              if (!accepted) return false;
+              await db
+                  .into(db.inboxDedup)
+                  .insert(
+                    InboxDedupCompanion.insert(
+                      operationId: opId,
+                      processedAt: DateTime.now(),
+                    ),
+                  );
+              await _updatePullWatermark(opId, event.cursor);
+              return true;
+            });
+            latestCursor = event.cursor;
+            if (applied) {
+              totalApplied++;
+              await _processResolvedDependencies(
+                event.aggregateType.toUpperCase(),
+                event.aggregateId,
+              );
+              if (event.aggregateType.toUpperCase() == 'BANK_ACCOUNT') {
+                await _processResolvedDependencies(
+                  'ACCOUNT',
+                  event.aggregateId,
+                );
+              }
+              if (event.aggregateType.toUpperCase() == 'DRAFT_DEAL') {
+                await _processResolvedDependencies('DEAL', event.aggregateId);
+              }
+            } else {
+              totalConflicts++;
+              await _updatePullWatermark(opId, event.cursor);
+            }
             continue;
           }
 
@@ -307,6 +465,7 @@ class CloudPullService {
         eventsRequeued: totalRequeued,
         lastCursor: latestCursor,
         isSuccess: unresolved.isEmpty,
+        isComplete: !hasMore,
         errorMessage: unresolved.isEmpty
             ? null
             : '${unresolved.length} cloud event(s) are waiting for missing records.',
@@ -589,9 +748,32 @@ class CloudPullService {
                 updatedAt: event.createdAt,
               ),
             );
-      } else if (event.eventType == 'SALE_FINALIZED') {
-        await (db.update(db.deals)..where((tbl) => tbl.id.equals(dealId)))
-            .write(const DealsCompanion(status: Value('completed')));
+      } else {
+        if (existingDeal.dealNumber != dealNumber ||
+            existingDeal.dealerId != event.dealerId) {
+          throw StateError('Cloud deal identity does not match local deal.');
+        }
+        if (event.eventType == 'SALE_FINALIZED') {
+          await (db.update(
+            db.deals,
+          )..where((tbl) => tbl.id.equals(dealId))).write(
+            DealsCompanion(
+              status: const Value('completed'),
+              updatedAt: Value(event.createdAt),
+              closedAt: Value(event.createdAt),
+            ),
+          );
+        } else if (event.eventType == 'PURCHASE_CONFIRMED' &&
+            existingDeal.status == 'draft') {
+          await (db.update(
+            db.deals,
+          )..where((tbl) => tbl.id.equals(dealId))).write(
+            DealsCompanion(
+              status: const Value('pending_sale'),
+              updatedAt: Value(event.createdAt),
+            ),
+          );
+        }
       }
 
       if (event.eventType == 'OPENING_BALANCE_INVENTORY') {
@@ -643,6 +825,14 @@ class CloudPullService {
         final existingPurchase = await (db.select(
           db.purchases,
         )..where((tbl) => tbl.id.equals(purchaseId))).getSingleOrNull();
+        final purchaseForDeal = await (db.select(
+          db.purchases,
+        )..where((tbl) => tbl.dealId.equals(dealId))).getSingleOrNull();
+        if (purchaseForDeal != null && purchaseForDeal.id != purchaseId) {
+          throw StateError(
+            'Cloud purchase UUID differs from the deal purchase.',
+          );
+        }
         if (existingPurchase == null) {
           await db
               .into(db.purchases)
@@ -666,6 +856,38 @@ class CloudPullService {
                   createdAt: event.createdAt,
                 ),
               );
+        } else if (existingPurchase.status == 'draft') {
+          if (existingPurchase.dealId != dealId) {
+            throw StateError('Draft purchase belongs to another deal.');
+          }
+          await (db.update(
+            db.purchases,
+          )..where((tbl) => tbl.id.equals(purchaseId))).write(
+            PurchasesCompanion(
+              supplierPartyId: Value(payload['supplier_party_id'] as String),
+              truckId: Value(payload['truck_id']?.toString()),
+              driverId: Value(payload['driver_id']?.toString()),
+              purchaseDate: Value(
+                payload['purchase_date']?.toString() ??
+                    event.createdAt.toIso8601String().substring(0, 10),
+              ),
+              purchasedWeightKg: Value(
+                (payload['purchased_weight_kg'] as num).toInt(),
+              ),
+              ratePaisaPerMt: Value(
+                (payload['rate_paisa_per_mt'] as num).toInt(),
+              ),
+              totalAmountPaisa: Value(
+                (payload['total_amount_paisa'] as num).toInt(),
+              ),
+              mineName: Value(payload['mine_name']?.toString()),
+              status: const Value('posted'),
+            ),
+          );
+        } else if (existingPurchase.status != 'posted') {
+          throw StateError(
+            'Cannot replace a non-draft purchase during replay.',
+          );
         }
         await db
             .into(db.virtualInventoryLots)
@@ -690,6 +912,12 @@ class CloudPullService {
         final existingSale = await (db.select(
           db.sales,
         )..where((tbl) => tbl.id.equals(saleId))).getSingleOrNull();
+        final saleForDeal = await (db.select(
+          db.sales,
+        )..where((tbl) => tbl.dealId.equals(dealId))).getSingleOrNull();
+        if (saleForDeal != null && saleForDeal.id != saleId) {
+          throw StateError('Cloud sale UUID differs from the deal sale.');
+        }
         if (existingSale == null) {
           await db
               .into(db.sales)
@@ -712,6 +940,35 @@ class CloudPullService {
                   createdAt: event.createdAt,
                 ),
               );
+        } else if (existingSale.status == 'draft') {
+          if (existingSale.dealId != dealId) {
+            throw StateError('Draft sale belongs to another deal.');
+          }
+          await (db.update(
+            db.sales,
+          )..where((tbl) => tbl.id.equals(saleId))).write(
+            SalesCompanion(
+              customerPartyId: Value(payload['customer_party_id'] as String),
+              saleDate: Value(
+                payload['sale_date']?.toString() ??
+                    event.createdAt.toIso8601String().substring(0, 10),
+              ),
+              soldWeightKg: Value((payload['sold_weight_kg'] as num).toInt()),
+              ratePaisaPerMt: Value(
+                (payload['rate_paisa_per_mt'] as num).toInt(),
+              ),
+              totalAmountPaisa: Value(
+                (payload['total_amount_paisa'] as num).toInt(),
+              ),
+              mineNo: Value(payload['mine_no']?.toString()),
+              status: const Value('finalized'),
+              paymentStatus: Value(
+                payload['payment_status']?.toString() ?? 'unpaid',
+              ),
+            ),
+          );
+        } else if (existingSale.status != 'finalized') {
+          throw StateError('Cannot replace a non-draft sale during replay.');
         }
         await (db.update(
           db.virtualInventoryLots,

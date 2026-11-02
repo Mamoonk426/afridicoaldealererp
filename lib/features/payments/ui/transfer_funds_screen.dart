@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/widgets/erp_motion.dart';
+
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
@@ -143,8 +145,9 @@ class _TransferFundsScreenState extends ConsumerState<TransferFundsScreen> {
         Navigator.of(context).pop(voucher);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Successfully transferred ${amount.formatPkr()} between accounts.',
+            content: ErpSuccessIndicator(
+              message:
+                  'Successfully transferred ${amount.formatPkr()} between accounts.',
             ),
             backgroundColor: ErpColors.success,
           ),

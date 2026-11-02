@@ -46,7 +46,7 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  static const currentSchemaVersion = 5;
+  static const currentSchemaVersion = 6;
 
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
@@ -115,6 +115,14 @@ class AppDatabase extends _$AppDatabase {
         if (!await _purchaseColumnExists('staged_expenses_json')) {
           await m.addColumn(purchases, purchases.stagedExpensesJson);
         }
+      }
+      if (from < 6) {
+        // CT-094: Mutable record sync (offline edit & deletion synchronization).
+        // All required tables (sync_watermarks, inbox_dedup, sync_conflicts,
+        // sync_dependency_queue, audit_logs) were created in the v4 migration.
+        // This guard is idempotent: _createMissingSyncSupportTables checks each
+        // table individually before creating, so running it again is safe.
+        await _createMissingSyncSupportTables(m);
       }
     },
   );

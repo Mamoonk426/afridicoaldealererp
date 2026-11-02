@@ -429,82 +429,76 @@ class _PendingSaleCard extends StatelessWidget {
         ? '${(deal.purchaseRatePaisaPerMt! / 100).toStringAsFixed(0)} PKR/MT'
         : '—';
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(ErpRadii.card),
-        border: Border.all(color: ErpColors.border),
-      ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Top bar: Deal ref, status badge, and "Finalize Sale" action
-          ErpResponsiveRow(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: ErpColors.amberSurface,
-                  borderRadius: BorderRadius.circular(8),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 600) {
+          return ExpandableDataCard(
+            title: deal.dealNumber,
+            subtitle: 'Purchase: ${deal.purchaseDate?.toIsoDate() ?? '—'}',
+            leadingIcon: LucideIcons.hourglass,
+            primaryAmount: deal.purchaseTotal?.format(),
+            statusBadge: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: ErpColors.amberSurface,
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(
+                  color: ErpColors.amber.withValues(alpha: 0.3),
                 ),
-                child: const Icon(
-                  LucideIcons.hourglass,
-                  size: 20,
+              ),
+              child: const Text(
+                'Pending Sale',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
                   color: ErpColors.amberDark,
                 ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ErpResponsiveRow(
-                      children: [
-                        Text(
-                          deal.dealNumber,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: ErpColors.amberSurface,
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(
-                              color: ErpColors.amber.withValues(alpha: 0.3),
-                            ),
-                          ),
-                          child: const Text(
-                            'Pending Sale',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: ErpColors.amberDark,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Seq #${deal.localSequence} • Prefix: ${deal.devicePrefix}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: ErpColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
+            ),
+            summaryItems: [
+              if (deal.supplierName != null)
+                CardSummaryItem(label: 'Supplier', value: deal.supplierName!),
+              if (deal.truckPlate != null)
+                CardSummaryItem(label: 'Truck', value: deal.truckPlate!),
+            ],
+            detailFields: [
+              CardDetailField(
+                label: 'Deal Sequence',
+                value:
+                    'Seq #${deal.localSequence} • Prefix: ${deal.devicePrefix}',
               ),
-              const SizedBox(width: 12),
+              CardDetailField(
+                label: 'Purchase Date',
+                value: deal.purchaseDate?.toIsoDate() ?? '—',
+              ),
+              CardDetailField(
+                label: 'Supplier',
+                value: deal.supplierName ?? '—',
+              ),
+              CardDetailField(
+                label: 'Purchased Weight',
+                value: deal.purchasedWeight?.format() ?? '—',
+                isEmphasized: true,
+              ),
+              CardDetailField(label: 'Purchase Rate', value: purchaseRateStr),
+              CardDetailField(
+                label: 'Cost Basis',
+                value: deal.purchaseTotal?.format() ?? '—',
+                isEmphasized: true,
+              ),
+              if (deal.truckPlate != null)
+                CardDetailField(label: 'Truck', value: deal.truckPlate!),
+              if (deal.driverName != null)
+                CardDetailField(label: 'Driver', value: deal.driverName!),
+              if (deal.mineName != null)
+                CardDetailField(label: 'Mine / Source', value: deal.mineName!),
+              const CardDetailField(
+                label: 'Virtual Inventory',
+                value: 'Virtual Inventory active (awaiting sale finalization)',
+                valueColor: ErpColors.amberDark,
+              ),
+            ],
+            actions: [
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ErpColors.navy,
@@ -519,87 +513,185 @@ class _PendingSaleCard extends StatelessWidget {
                 label: const Text('Finalize Sale'),
               ),
             ],
-          ),
-          const SizedBox(height: 16),
-          const Divider(height: 1),
-          const SizedBox(height: 16),
+          );
+        }
 
-          // Details grid: strictly recorded purchase information (zero fabricated customer/profit)
-          Wrap(
-            spacing: 24,
-            runSpacing: 12,
+        return Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(ErpRadii.card),
+            border: Border.all(color: ErpColors.border),
+          ),
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _InfoItem(
-                label: 'Purchase Date',
-                value: deal.purchaseDate?.toIsoDate() ?? '—',
-                icon: LucideIcons.calendar,
+              // Top bar: Deal ref, status badge, and "Finalize Sale" action
+              ErpResponsiveRow(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: ErpColors.amberSurface,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      LucideIcons.hourglass,
+                      size: 20,
+                      color: ErpColors.amberDark,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ErpResponsiveRow(
+                          children: [
+                            Text(
+                              deal.dealNumber,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 16,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: ErpColors.amberSurface,
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: ErpColors.amber.withValues(alpha: 0.3),
+                                ),
+                              ),
+                              child: const Text(
+                                'Pending Sale',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: ErpColors.amberDark,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Seq #${deal.localSequence} • Prefix: ${deal.devicePrefix}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: ErpColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ErpColors.navy,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                    ),
+                    onPressed: onFinalizeSale,
+                    icon: const Icon(LucideIcons.checkCheck, size: 16),
+                    label: const Text('Finalize Sale'),
+                  ),
+                ],
               ),
-              _InfoItem(
-                label: 'Supplier',
-                value: deal.supplierName ?? '—',
-                icon: LucideIcons.user,
+              const SizedBox(height: 16),
+              const Divider(height: 1),
+              const SizedBox(height: 16),
+
+              // Details grid: strictly recorded purchase information (zero fabricated customer/profit)
+              Wrap(
+                spacing: 24,
+                runSpacing: 12,
+                children: [
+                  _InfoItem(
+                    label: 'Purchase Date',
+                    value: deal.purchaseDate?.toIsoDate() ?? '—',
+                    icon: LucideIcons.calendar,
+                  ),
+                  _InfoItem(
+                    label: 'Supplier',
+                    value: deal.supplierName ?? '—',
+                    icon: LucideIcons.user,
+                  ),
+                  _InfoItem(
+                    label: 'Purchased Weight',
+                    value: deal.purchasedWeight?.format() ?? '—',
+                    icon: LucideIcons.scale,
+                    isHighlight: true,
+                  ),
+                  _InfoItem(
+                    label: 'Purchase Rate',
+                    value: purchaseRateStr,
+                    icon: LucideIcons.tag,
+                  ),
+                  _InfoItem(
+                    label: 'Cost Basis',
+                    value: deal.purchaseTotal?.format() ?? '—',
+                    icon: LucideIcons.coins,
+                    isHighlight: true,
+                  ),
+                  if (deal.truckPlate != null)
+                    _InfoItem(
+                      label: 'Truck',
+                      value: deal.truckPlate!,
+                      icon: LucideIcons.truck,
+                    ),
+                  if (deal.driverName != null)
+                    _InfoItem(
+                      label: 'Driver',
+                      value: deal.driverName!,
+                      icon: LucideIcons.userCheck,
+                    ),
+                  if (deal.mineName != null)
+                    _InfoItem(
+                      label: 'Mine / Source',
+                      value: deal.mineName!,
+                      icon: LucideIcons.mapPin,
+                    ),
+                ],
               ),
-              _InfoItem(
-                label: 'Purchased Weight',
-                value: deal.purchasedWeight?.format() ?? '—',
-                icon: LucideIcons.scale,
-                isHighlight: true,
-              ),
-              _InfoItem(
-                label: 'Purchase Rate',
-                value: purchaseRateStr,
-                icon: LucideIcons.tag,
-              ),
-              _InfoItem(
-                label: 'Cost Basis',
-                value: deal.purchaseTotal?.format() ?? '—',
-                icon: LucideIcons.coins,
-                isHighlight: true,
-              ),
-              if (deal.truckPlate != null)
-                _InfoItem(
-                  label: 'Truck',
-                  value: deal.truckPlate!,
-                  icon: LucideIcons.truck,
+              const SizedBox(height: 14),
+
+              // Virtual Inventory notice (DL-03 / DL-04)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
                 ),
-              if (deal.driverName != null)
-                _InfoItem(
-                  label: 'Driver',
-                  value: deal.driverName!,
-                  icon: LucideIcons.userCheck,
+                decoration: BoxDecoration(
+                  color: ErpColors.surfaceLow,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: ErpColors.border),
                 ),
-              if (deal.mineName != null)
-                _InfoItem(
-                  label: 'Mine / Source',
-                  value: deal.mineName!,
-                  icon: LucideIcons.mapPin,
+                child: const ErpResponsiveRow(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(LucideIcons.info, size: 14, color: ErpColors.slate),
+                    SizedBox(width: 8),
+                    Text(
+                      'Virtual Inventory active. Customer and COGS are finalized upon sale completion.',
+                      style: TextStyle(fontSize: 12, color: ErpColors.slate),
+                    ),
+                  ],
                 ),
+              ),
             ],
           ),
-          const SizedBox(height: 14),
-
-          // Virtual Inventory notice (DL-03 / DL-04)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: ErpColors.surfaceLow,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: ErpColors.border),
-            ),
-            child: const ErpResponsiveRow(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(LucideIcons.info, size: 14, color: ErpColors.slate),
-                SizedBox(width: 8),
-                Text(
-                  'Virtual Inventory active. Customer and COGS are finalized upon sale completion.',
-                  style: TextStyle(fontSize: 12, color: ErpColors.slate),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

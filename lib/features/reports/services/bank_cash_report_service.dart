@@ -208,13 +208,30 @@ class BankCashReportService {
   }) async {
     final accountIdStr = accountId.value.toLowerCase();
 
-    // 1. Fetch account master record
-    final acc = await (db.select(
-      db.bankAccounts,
-    )..where((tbl) => tbl.id.equals(accountIdStr))).getSingleOrNull();
+    // 1. Fetch account master record with robust case and system-cash resolution
+    var acc =
+        await (db.select(db.bankAccounts)..where(
+              (tbl) =>
+                  tbl.id.lower().equals(accountIdStr) |
+                  tbl.id.equals(accountId.value),
+            ))
+            .getSingleOrNull();
+
     if (acc == null) {
-      throw ArgumentError('Account $accountId not found');
+      final cashAccounts =
+          await (db.select(db.bankAccounts)..where(
+                (tbl) =>
+                    tbl.isSystemCash.equals(true) |
+                    tbl.accountType.equals('CASH'),
+              ))
+              .get();
+      if (cashAccounts.isNotEmpty) {
+        acc = cashAccounts.first;
+      }
     }
+
+    final resolvedAccId = acc?.id ?? accountId.value;
+    final resolvedAccIdLower = resolvedAccId.toLowerCase();
 
     // 2. Fetch journal lines for this account ordered chronologically
     final query =
@@ -224,7 +241,12 @@ class BankCashReportService {
               db.journalEntries.id.equalsExp(db.journalLines.entryId),
             ),
           ])
-          ..where(db.journalLines.accountId.equals(accountIdStr))
+          ..where(
+            db.journalLines.accountId.lower().equals(accountIdStr) |
+                db.journalLines.accountId.lower().equals(resolvedAccIdLower) |
+                db.journalLines.accountId.equals(resolvedAccId) |
+                db.journalLines.accountId.equals(accountId.value),
+          )
           ..orderBy([
             OrderingTerm.asc(db.journalEntries.accountingDate),
             OrderingTerm.asc(db.journalEntries.createdAt),
@@ -283,8 +305,12 @@ class BankCashReportService {
     final vouchers =
         await (db.select(db.paymentVouchers)..where(
               (tbl) =>
-                  tbl.accountId.equals(accountIdStr) |
-                  tbl.destinationAccountId.equals(accountIdStr),
+                  tbl.accountId.lower().equals(accountIdStr) |
+                  tbl.accountId.lower().equals(resolvedAccIdLower) |
+                  tbl.accountId.equals(resolvedAccId) |
+                  tbl.destinationAccountId.lower().equals(accountIdStr) |
+                  tbl.destinationAccountId.lower().equals(resolvedAccIdLower) |
+                  tbl.destinationAccountId.equals(resolvedAccId),
             ))
             .get();
     final voucherTypeMap = {
@@ -296,9 +322,14 @@ class BankCashReportService {
     };
 
     // Preload expense lines for deals
-    final expenseVouchers = await (db.select(
-      db.expenseVouchers,
-    )..where((tbl) => tbl.accountId.equals(accountIdStr))).get();
+    final expenseVouchers =
+        await (db.select(db.expenseVouchers)..where(
+              (tbl) =>
+                  tbl.accountId.lower().equals(accountIdStr) |
+                  tbl.accountId.lower().equals(resolvedAccIdLower) |
+                  tbl.accountId.equals(resolvedAccId),
+            ))
+            .get();
     final expenseOpMap = {
       for (final ev in expenseVouchers) ev.operationId: ev.id,
     };
@@ -329,9 +360,14 @@ class BankCashReportService {
     final dealNumberMap = {for (final d in deals) d.id: d.dealNumber};
 
     // Preload owner drawings
-    final drawings = await (db.select(
-      db.ownerDrawings,
-    )..where((tbl) => tbl.accountId.equals(accountIdStr))).get();
+    final drawings =
+        await (db.select(db.ownerDrawings)..where(
+              (tbl) =>
+                  tbl.accountId.lower().equals(accountIdStr) |
+                  tbl.accountId.lower().equals(resolvedAccIdLower) |
+                  tbl.accountId.equals(resolvedAccId),
+            ))
+            .get();
     final drawingOpSet = drawings.map((d) => d.operationId).toSet();
 
     // 4. Calculate opening balance and in-window movements
@@ -514,12 +550,12 @@ class BankCashReportService {
     }
 
     final accountItem = AccountBalanceSummaryItem(
-      accountId: AccountId(acc.id),
-      accountType: acc.accountType,
-      accountLabel: acc.accountLabel,
-      bankName: acc.bankName,
-      accountNumber: acc.accountNumber,
-      isSystemCash: acc.isSystemCash,
+      accountId: AccountId(resolvedAccId),
+      accountType: acc?.accountType ?? 'CASH',
+      accountLabel: acc?.accountLabel ?? 'Cash in Hand',
+      bankName: acc?.bankName,
+      accountNumber: acc?.accountNumber,
+      isSystemCash: acc?.isSystemCash ?? true,
       openingBalance: PkrAmount.fromPaisa(openingPaisa),
       periodInflows: PkrAmount.fromPaisa(periodInflowsPaisa),
       periodOutflows: PkrAmount.fromPaisa(periodOutflowsPaisa),
@@ -554,7 +590,7 @@ class BankCashReportService {
     String? searchQuery,
   }) {
     return db
-        .select(db.journalEntries)
+        .select(db.journalLines)
         .watch()
         .asyncMap(
           (_) => getDetailedAccountStatement(

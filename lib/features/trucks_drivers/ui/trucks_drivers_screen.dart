@@ -290,10 +290,83 @@ class _TruckList extends ConsumerWidget {
         error: (e, _) => Center(child: Text('Unable to load trucks: $e')),
         data: (items) => items.isEmpty
             ? const Center(child: Text('No trucks configured.'))
-            : ListView(
-                children: items
-                    .map(
-                      (truck) => ListTile(
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final isMobile = constraints.maxWidth < 600;
+                  return ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) =>
+                        SizedBox(height: isMobile ? 10 : 0),
+                    itemBuilder: (context, index) {
+                      final truck = items[index];
+                      if (isMobile) {
+                        return ExpandableDataCard(
+                          key: ValueKey('truck_card_${truck.id.value}'),
+                          leadingIcon: LucideIcons.truck,
+                          title: truck.plateNumber,
+                          subtitle:
+                              truck.notes != null && truck.notes!.isNotEmpty
+                              ? truck.notes!
+                              : 'No notes',
+                          statusBadge: CardStatusBadge(
+                            label: 'TRUCK',
+                            color: ErpColors.navy,
+                            backgroundColor: ErpColors.navy.withValues(
+                              alpha: 0.1,
+                            ),
+                          ),
+                          detailFields: [
+                            CardDetailField(
+                              label: 'Plate Number',
+                              value: truck.plateNumber,
+                              isEmphasized: true,
+                            ),
+                            CardDetailField(
+                              label: 'Notes',
+                              value: truck.notes ?? 'None',
+                            ),
+                          ],
+                          actions: [
+                            OutlinedButton.icon(
+                              key: ValueKey('edit_truck_${truck.id.value}'),
+                              icon: const Icon(LucideIcons.pencil, size: 14),
+                              label: const Text('Edit'),
+                              onPressed: () => onEdit(context, ref, truck),
+                            ),
+                            OutlinedButton.icon(
+                              key: ValueKey('archive_truck_${truck.id.value}'),
+                              icon: const Icon(LucideIcons.archive, size: 14),
+                              label: const Text('Archive'),
+                              onPressed: () async {
+                                try {
+                                  await ref
+                                      .read(truckDriverServiceProvider)
+                                      .archiveTruck(truck.id);
+                                } catch (e) {
+                                  if (context.mounted) _error(context, e);
+                                }
+                              },
+                            ),
+                            OutlinedButton.icon(
+                              key: ValueKey('delete_truck_${truck.id.value}'),
+                              icon: const Icon(
+                                LucideIcons.trash2,
+                                size: 14,
+                                color: ErpColors.error,
+                              ),
+                              label: const Text(
+                                'Delete',
+                                style: TextStyle(color: ErpColors.error),
+                              ),
+                              onPressed: () => onDelete(context, ref, truck),
+                            ),
+                          ],
+                        );
+                      }
+
+                      return ListTile(
                         leading: const Icon(LucideIcons.truck),
                         title: Text(truck.plateNumber),
                         subtitle: Text(truck.notes ?? 'No notes'),
@@ -329,9 +402,10 @@ class _TruckList extends ConsumerWidget {
                             ),
                           ],
                         ),
-                      ),
-                    )
-                    .toList(),
+                      );
+                    },
+                  );
+                },
               ),
       );
 }
@@ -349,10 +423,103 @@ class _DriverList extends ConsumerWidget {
         error: (e, _) => Center(child: Text('Unable to load drivers: $e')),
         data: (items) => items.isEmpty
             ? const Center(child: Text('No drivers configured.'))
-            : ListView(
-                children: items
-                    .map(
-                      (driver) => ListTile(
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final isMobile = constraints.maxWidth < 600;
+                  return ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) =>
+                        SizedBox(height: isMobile ? 10 : 0),
+                    itemBuilder: (context, index) {
+                      final driver = items[index];
+                      if (isMobile) {
+                        return ExpandableDataCard(
+                          key: ValueKey('driver_card_${driver.id.value}'),
+                          leadingIcon: LucideIcons.userRound,
+                          title: driver.name,
+                          subtitle: driver.phone ?? 'No phone',
+                          statusBadge: CardStatusBadge(
+                            label: 'DRIVER',
+                            color: ErpColors.navy,
+                            backgroundColor: ErpColors.navy.withValues(
+                              alpha: 0.1,
+                            ),
+                          ),
+                          summaryItems: [
+                            if (driver.phone != null &&
+                                driver.phone!.isNotEmpty)
+                              CardSummaryItem(
+                                label: 'Phone',
+                                value: driver.phone!,
+                              ),
+                            if (driver.cnic != null && driver.cnic!.isNotEmpty)
+                              CardSummaryItem(
+                                label: 'CNIC',
+                                value: driver.cnic!,
+                              ),
+                          ],
+                          detailFields: [
+                            CardDetailField(
+                              label: 'Driver Name',
+                              value: driver.name,
+                              isEmphasized: true,
+                            ),
+                            CardDetailField(
+                              label: 'Phone',
+                              value: driver.phone ?? 'None',
+                            ),
+                            CardDetailField(
+                              label: 'CNIC',
+                              value: driver.cnic ?? 'None',
+                            ),
+                            CardDetailField(
+                              label: 'Notes',
+                              value: driver.notes ?? 'None',
+                            ),
+                          ],
+                          actions: [
+                            OutlinedButton.icon(
+                              key: ValueKey('edit_driver_${driver.id.value}'),
+                              icon: const Icon(LucideIcons.pencil, size: 14),
+                              label: const Text('Edit'),
+                              onPressed: () => onEdit(context, ref, driver),
+                            ),
+                            OutlinedButton.icon(
+                              key: ValueKey(
+                                'archive_driver_${driver.id.value}',
+                              ),
+                              icon: const Icon(LucideIcons.archive, size: 14),
+                              label: const Text('Archive'),
+                              onPressed: () async {
+                                try {
+                                  await ref
+                                      .read(truckDriverServiceProvider)
+                                      .archiveDriver(driver.id);
+                                } catch (e) {
+                                  if (context.mounted) _error(context, e);
+                                }
+                              },
+                            ),
+                            OutlinedButton.icon(
+                              key: ValueKey('delete_driver_${driver.id.value}'),
+                              icon: const Icon(
+                                LucideIcons.trash2,
+                                size: 14,
+                                color: ErpColors.error,
+                              ),
+                              label: const Text(
+                                'Delete',
+                                style: TextStyle(color: ErpColors.error),
+                              ),
+                              onPressed: () => onDelete(context, ref, driver),
+                            ),
+                          ],
+                        );
+                      }
+
+                      return ListTile(
                         leading: const Icon(LucideIcons.userRound),
                         title: Text(driver.name),
                         subtitle: Text(driver.phone ?? 'No phone'),
@@ -388,9 +555,10 @@ class _DriverList extends ConsumerWidget {
                             ),
                           ],
                         ),
-                      ),
-                    )
-                    .toList(),
+                      );
+                    },
+                  );
+                },
               ),
       );
 }

@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
+import '../../identity/uuid_service.dart';
+import '../models/sync_conflict.dart';
 import 'network_connectivity_service.dart';
 import 'outbox_dispatcher.dart';
 import 'outbox_retry_policy.dart';
@@ -100,9 +102,36 @@ class OutboxRetryWorker {
 
       if (eligible.isEmpty) return 0;
 
+      // SQLite stores DateTime at second precision. Local insertion order
+      // preserves dependencies saved within that same second.
+      final orderedIds = await db
+          .customSelect('SELECT id FROM sync_outbox ORDER BY rowid ASC')
+          .get();
+      final positions = <String, int>{};
+      for (var i = 0; i < orderedIds.length; i++) {
+        positions[orderedIds[i].read<String>('id')] = i;
+      }
+      eligible.sort((a, b) {
+        final byTime = a.createdAt.compareTo(b.createdAt);
+        return byTime != 0
+            ? byTime
+            : (positions[a.id] ?? 0).compareTo(positions[b.id] ?? 0);
+      });
+
       int syncedCount = 0;
 
       for (final record in eligible) {
+        if (record.status == 'failed' &&
+            record.eventType == 'MUTABLE_RECORD_CHANGED') {
+          final openConflict =
+              await (db.select(db.syncConflicts)..where(
+                    (c) =>
+                        c.operationId.equals(record.operationId) &
+                        c.status.equals('open'),
+                  ))
+                  .getSingleOrNull();
+          if (openConflict != null) continue;
+        }
         // Re-check connectivity before each dispatch
         if (!_connectivity.isOnline) {
           break;
@@ -148,6 +177,29 @@ class OutboxRetryWorker {
 
           syncedCount++;
         } else {
+          if (result.isConflict) {
+            final previous =
+                await (db.select(db.syncConflicts)
+                      ..where((c) => c.operationId.equals(record.operationId)))
+                    .getSingleOrNull();
+            if (previous == null) {
+              await db
+                  .into(db.syncConflicts)
+                  .insert(
+                    SyncConflictsCompanion.insert(
+                      id: const UuidService().generate(),
+                      operationId: record.operationId,
+                      conflictType: ConflictType.mutableRecordConflict.dbValue,
+                      detailsJson: jsonEncode({
+                        'aggregate_type': record.aggregateType,
+                        'aggregate_id': record.aggregateId,
+                        'reason': result.errorMessage,
+                      }),
+                      createdAt: DateTime.now(),
+                    ),
+                  );
+            }
+          }
           // Bounded exponential backoff calculation
           final nextRetryCount = record.retryCount + 1;
           final nextRetryTime = _retryPolicy.calculateNextRetryAt(

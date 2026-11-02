@@ -155,7 +155,9 @@ void main() {
         expect(find.text('Account: Cash in Hand'), findsOneWidget);
         expect(
           tester.getTopLeft(find.text('Transfer to Cash in Hand')).dy,
-          lessThan(tester.getTopLeft(find.text('Payment from Lucky Cement')).dy),
+          lessThan(
+            tester.getTopLeft(find.text('Payment from Lucky Cement')).dy,
+          ),
         );
 
         // Running Balances in Table
@@ -164,6 +166,86 @@ void main() {
           find.text('Rs 400,000.00'),
           findsWidgets,
         ); // Summary Closing and Row 2 Running Balance
+      },
+    );
+
+    testWidgets(
+      'renders expandable transaction cards without layout errors on mobile screens',
+      (tester) async {
+        tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+        tester.view.devicePixelRatio = 3.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final statement = AccountStatement(
+          accountId: testAccount.id,
+          openingBalance: PkrAmount.fromRupees(100000),
+          totalDebits: PkrAmount.fromRupees(500000),
+          totalCredits: PkrAmount.fromRupees(200000),
+          closingBalance: PkrAmount.fromRupees(400000),
+          fromDate: const BusinessDate(2026, 10, 1),
+          toDate: const BusinessDate(2026, 10, 31),
+          entries: [
+            AccountStatementEntry(
+              lineId: 'line-1',
+              entryId: 'entry-1',
+              operationId: 'op-1',
+              accountingDate: '2026-10-05',
+              entryMemo: 'Payment from Lucky Cement',
+              lineMemo: 'Receipt into Meezan Bank',
+              partyId: PartyId('33333333-3333-4333-8333-333333333333'),
+              partyName: 'Lucky Cement Industries',
+              debit: PkrAmount.fromRupees(500000),
+              credit: const PkrAmount.zero(),
+              netMovement: PkrAmount.fromRupees(500000),
+              runningBalance: PkrAmount.fromRupees(600000),
+              createdAt: DateTime(2026, 10, 5),
+            ),
+            AccountStatementEntry(
+              lineId: 'line-2',
+              entryId: 'entry-2',
+              operationId: 'op-2',
+              accountingDate: '2026-10-12',
+              entryMemo: 'Transfer to Cash in Hand',
+              lineMemo: 'Transfer source',
+              counterAccountId: AccountId(
+                '11111111-1111-4111-8111-111111111111',
+              ),
+              counterAccountLabel: 'Cash in Hand',
+              debit: const PkrAmount.zero(),
+              credit: PkrAmount.fromRupees(200000),
+              netMovement: PkrAmount.fromRupees(-200000),
+              runningBalance: PkrAmount.fromRupees(400000),
+              createdAt: DateTime(2026, 10, 12),
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(createWidget(statement: statement));
+        await tester.pumpAndSettle();
+
+        // Check that mobile ledger container is rendered
+        expect(
+          find.byKey(const ValueKey('account_statement_ledger')),
+          findsOneWidget,
+        );
+
+        // Verify transaction cards exist and render labels properly
+        expect(find.text('Payment from Lucky Cement'), findsOneWidget);
+        expect(find.text('Transfer to Cash in Hand'), findsOneWidget);
+        expect(find.text('+Rs 500,000.00'), findsOneWidget);
+        expect(find.text('-Rs 200,000.00'), findsOneWidget);
+
+        // Verify full-width action buttons for Transfer and Owner Drawing
+        final transferFinder = find.widgetWithText(OutlinedButton, 'Transfer');
+        final drawingFinder = find.widgetWithText(OutlinedButton, 'Owner Drawing');
+        expect(transferFinder, findsOneWidget);
+        expect(drawingFinder, findsOneWidget);
+
+        final transferWidth = tester.getSize(transferFinder).width;
+        final drawingWidth = tester.getSize(drawingFinder).width;
+        expect(transferWidth, closeTo(drawingWidth, 1.0));
+        // Available width: 390 - (24 * 2) = 342. Two buttons with 10px gap: 166px each.
+        expect(transferWidth + drawingWidth + 10, closeTo(342, 1.0));
       },
     );
 

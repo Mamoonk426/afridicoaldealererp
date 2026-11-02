@@ -6,6 +6,7 @@ import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
 import 'package:afridicoaldealererp/core/types/weight_mt.dart';
+import 'package:afridicoaldealererp/core/widgets/responsive_data_view.dart';
 import 'package:afridicoaldealererp/features/deals/providers/deal_providers.dart';
 import 'package:afridicoaldealererp/features/deals/ui/deal_ledger_details_dialog.dart';
 import 'package:afridicoaldealererp/features/parties/providers/party_providers.dart';
@@ -89,6 +90,23 @@ void main() {
       expect(find.text('Total Ton Purchased'), findsOneWidget);
       expect(find.text('12.000 MT'), findsOneWidget);
 
+      // Verify KPI cards are arranged in sequence with two cards per row
+      final debitsDy = tester.getTopLeft(find.text('Total Debits (+)')).dy;
+      final creditsDy = tester.getTopLeft(find.text('Total Credits (-)')).dy;
+      expect(debitsDy, equals(creditsDy));
+
+      final balanceDy = tester.getTopLeft(find.text('Closing Net Balance')).dy;
+      final txDy = tester.getTopLeft(find.text('Total Transactions')).dy;
+      expect(balanceDy, equals(txDy));
+      expect(balanceDy, greaterThan(debitsDy));
+
+      final tonSoldDy = tester.getTopLeft(find.text('Total Ton Sold')).dy;
+      final tonPurchasedDy = tester
+          .getTopLeft(find.text('Total Ton Purchased'))
+          .dy;
+      expect(tonSoldDy, equals(tonPurchasedDy));
+      expect(tonSoldDy, greaterThan(balanceDy));
+
       expect(
         tester.getTopLeft(find.text('Newer receipt')).dy,
         lessThan(tester.getTopLeft(find.text('Older sale')).dy),
@@ -151,9 +169,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    DataTable table() => tester.widget<DataTable>(find.byType(DataTable));
+    int cardCount() => find.byType(ExpandableDataCard).evaluate().length;
     final loadMore = find.byKey(const ValueKey('party_ledger_load_more'));
-    expect(table().rows, hasLength(20));
+    expect(cardCount(), 20);
     expect(find.text('Transaction 44'), findsOneWidget);
     expect(find.text('Transaction 0'), findsNothing);
     expect(find.text('Showing 20 of 45 transactions'), findsOneWidget);
@@ -161,13 +179,13 @@ void main() {
     await tester.ensureVisible(loadMore);
     await tester.tap(loadMore);
     await tester.pumpAndSettle();
-    expect(table().rows, hasLength(40));
+    expect(cardCount(), 40);
     expect(find.text('Showing 40 of 45 transactions'), findsOneWidget);
 
     await tester.ensureVisible(loadMore);
     await tester.tap(loadMore);
     await tester.pumpAndSettle();
-    expect(table().rows, hasLength(45));
+    expect(cardCount(), 45);
     expect(find.text('Transaction 0'), findsOneWidget);
     expect(find.text('Showing 45 of 45 transactions'), findsOneWidget);
     expect(loadMore, findsNothing);

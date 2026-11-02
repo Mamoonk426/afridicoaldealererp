@@ -8,6 +8,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../app/shell/navigation_provider.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../../core/widgets/erp_components.dart';
+import '../../../core/widgets/erp_motion.dart';
 import '../../reports/providers/purchase_report_providers.dart';
 import '../../reports/providers/sales_report_providers.dart';
 import '../../reports/providers/party_ledger_report_providers.dart';
@@ -48,63 +49,74 @@ class DashboardScreen extends ConsumerWidget {
     final pendingCount = purchases?.items
         .where((item) => item.isPendingSale)
         .length;
+    final compactKpis = MediaQuery.sizeOf(context).width < 600;
     void newDeal() => Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ErpWorkspaceRoute(child: const PurchaseDraftScreen()),
       ),
     );
+    var tileIndex = 0;
     Widget tile(
       String label,
       String? value,
       IconData icon, {
       Color color = ErpColors.charcoal,
-    }) => Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    }) => ErpEntrance(
+      index: tileIndex++,
+      child: ErpHoverCard(
+        child: Card(
+          child: Padding(
+            padding: EdgeInsets.all(compactKpis ? 12 : 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: const TextStyle(
-                      color: ErpColors.muted,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.5,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          color: ErpColors.muted,
+                          fontSize: compactKpis ? 10 : 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
                     ),
-                  ),
+                    Container(
+                      padding: EdgeInsets.all(compactKpis ? 7 : 10),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.07),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        icon,
+                        color: color,
+                        size: compactKpis ? 16 : 20,
+                      ),
+                    ),
+                  ],
                 ),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.07),
-                    borderRadius: BorderRadius.circular(10),
+                SizedBox(height: compactKpis ? 10 : 20),
+                ErpAnimatedValue(
+                  value,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: compactKpis ? 16 : 26,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
-                  child: Icon(icon, color: color, size: 20),
                 ),
               ],
             ),
-            const SizedBox(height: 20),
-            Text(
-              value ?? '—',
-              style: TextStyle(
-                color: color,
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(compactKpis ? 12 : 24),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ErpPageHeader(
             title: 'Dashboard',
@@ -115,17 +127,21 @@ class DashboardScreen extends ConsumerWidget {
                 avatar: Icon(LucideIcons.calendar, size: 16),
                 label: Text('All time'),
               ),
-              ElevatedButton.icon(
-                onPressed: newDeal,
-                icon: const Icon(LucideIcons.plus, size: 18),
-                label: const Text('New Deal'),
+              ErpPressable(
+                child: ElevatedButton.icon(
+                  onPressed: newDeal,
+                  icon: const Icon(LucideIcons.plus, size: 18),
+                  label: const Text('New Deal'),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 24),
           LayoutBuilder(
             builder: (context, constraints) {
-              final count = constraints.maxWidth >= 900
+              final count = compactKpis
+                  ? 2
+                  : constraints.maxWidth >= 900
                   ? 3
                   : constraints.maxWidth >= 540
                   ? 2
@@ -180,7 +196,11 @@ class DashboardScreen extends ConsumerWidget {
           const SizedBox(height: 20),
           LayoutBuilder(
             builder: (context, constraints) {
-              final count = constraints.maxWidth >= 760 ? 3 : 1;
+              final count = compactKpis
+                  ? 2
+                  : constraints.maxWidth >= 760
+                  ? 3
+                  : 1;
               final width = (constraints.maxWidth - (count - 1) * 16) / count;
               return Wrap(
                 spacing: 16,
@@ -219,39 +239,125 @@ class DashboardScreen extends ConsumerWidget {
           const SizedBox(height: 24),
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: ErpResponsiveRow(
-                children: [
-                  const Text(
-                    'Quick Actions',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const Spacer(),
-                  ElevatedButton.icon(
-                    onPressed: newDeal,
-                    icon: const Icon(LucideIcons.plus, size: 16),
-                    label: const Text('New Deal'),
-                  ),
-                  const SizedBox(width: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => ReceivePaymentScreen.open(context),
-                    icon: const Icon(LucideIcons.arrowDownLeft, size: 16),
-                    label: const Text('Receive Payment'),
-                  ),
-                  const SizedBox(width: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => MakePaymentScreen.open(context),
-                    icon: const Icon(LucideIcons.arrowUpRight, size: 16),
-                    label: const Text('Make Payment'),
-                  ),
-                  const SizedBox(width: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => AddGeneralExpenseScreen.open(context),
-                    icon: const Icon(LucideIcons.receipt, size: 16),
-                    label: const Text('Add Expense'),
-                  ),
-                ],
-              ),
+              padding: EdgeInsets.all(compactKpis ? 14 : 20),
+              child: compactKpis
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Quick Actions',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 16),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ErpPressable(
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton.icon(
+                                  onPressed: newDeal,
+                                  icon: const Icon(LucideIcons.plus, size: 16),
+                                  label: const Text('New Deal'),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            ErpPressable(
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: () =>
+                                      ReceivePaymentScreen.open(context),
+                                  icon: const Icon(
+                                    LucideIcons.arrowDownLeft,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Receive Payment'),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            ErpPressable(
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: () =>
+                                      MakePaymentScreen.open(context),
+                                  icon: const Icon(
+                                    LucideIcons.arrowUpRight,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Make Payment'),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            ErpPressable(
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: () =>
+                                      AddGeneralExpenseScreen.open(context),
+                                  icon: const Icon(
+                                    LucideIcons.receipt,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Add Expense'),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    )
+                  : ErpResponsiveRow(
+                      children: [
+                        const Text(
+                          'Quick Actions',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const Spacer(),
+                        ErpPressable(
+                          child: ElevatedButton.icon(
+                            onPressed: newDeal,
+                            icon: const Icon(LucideIcons.plus, size: 16),
+                            label: const Text('New Deal'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        ErpPressable(
+                          child: OutlinedButton.icon(
+                            onPressed: () => ReceivePaymentScreen.open(context),
+                            icon: const Icon(
+                              LucideIcons.arrowDownLeft,
+                              size: 16,
+                            ),
+                            label: const Text('Receive Payment'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        ErpPressable(
+                          child: OutlinedButton.icon(
+                            onPressed: () => MakePaymentScreen.open(context),
+                            icon: const Icon(
+                              LucideIcons.arrowUpRight,
+                              size: 16,
+                            ),
+                            label: const Text('Make Payment'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        ErpPressable(
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                AddGeneralExpenseScreen.open(context),
+                            icon: const Icon(LucideIcons.receipt, size: 16),
+                            label: const Text('Add Expense'),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
           const SizedBox(height: 24),

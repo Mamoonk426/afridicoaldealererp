@@ -252,7 +252,7 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
 
     return Column(
       children: [
-        ErpResponsiveRow(
+        Row(
           children: [
             // Debits
             Expanded(
@@ -274,8 +274,11 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                 color: ErpColors.slate,
               ),
             ),
-            const SizedBox(width: 12),
-
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
             // Closing Unified Balance
             Expanded(
               child: _SummaryBox(
@@ -286,10 +289,21 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                 isHighlight: true,
               ),
             ),
+            const SizedBox(width: 12),
+
+            // Total Transactions
+            Expanded(
+              child: _SummaryBox(
+                title: 'Total Transactions',
+                value: '${statement.entryCount} Entries',
+                subtitle: 'Authoritative ledger records',
+                color: ErpColors.navy,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 12),
-        ErpResponsiveRow(
+        Row(
           children: [
             Expanded(
               child: _SummaryBox(
@@ -345,222 +359,338 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
     }
 
     return LayoutBuilder(
-      builder: (context, constraints) => Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(ErpRadii.control),
-          border: Border.all(color: ErpColors.border),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(ErpRadii.control),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: constraints.maxWidth > 720
-                    ? constraints.maxWidth
-                    : 720,
-              ),
-              child: DataTable(
-                headingRowColor: WidgetStateProperty.all(ErpColors.surfaceLow),
-                dataRowMinHeight: 56,
-                dataRowMaxHeight: 88,
-                horizontalMargin: 16,
-                columnSpacing: 20,
-                columns: const [
-                  DataColumn(
-                    label: Text(
-                      'Date',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                  DataColumn(
-                    label: Text(
-                      'Description',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                  DataColumn(
-                    label: Text(
-                      'Debit (+)',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                    numeric: true,
-                  ),
-                  DataColumn(
-                    label: Text(
-                      'Credit (-)',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                    numeric: true,
-                  ),
-                  DataColumn(
-                    label: Text(
-                      'Net Effect',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                    numeric: true,
-                  ),
-                  DataColumn(
-                    label: Text(
-                      'Running Balance',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                    numeric: true,
-                  ),
-                ],
-                rows: statement.entries.reversed.take(_visibleRows).map((
-                  entry,
-                ) {
-                  final effect = entry.signedEffect;
-                  final isPositiveEffect = entry.isPositiveEffect;
-                  final isNegativeEffect = entry.isNegativeEffect;
+      builder: (context, constraints) {
+        final visibleEntries = statement.entries.reversed
+            .take(_visibleRows)
+            .toList();
 
-                  final effectColor = isPositiveEffect
-                      ? ErpColors.success
-                      : isNegativeEffect
-                      ? ErpColors.error
-                      : ErpColors.slate;
-
-                  final effectLabel = isPositiveEffect
-                      ? '+${effect.format()}'
-                      : effect.format();
-
-                  final runningBal = entry.runningSignedBalance;
-                  final runningColor = runningBal.isPositive
-                      ? ErpColors.success
-                      : runningBal.isNegative
-                      ? ErpColors.error
-                      : ErpColors.charcoal;
-
-                  final runningLabel = runningBal.isPositive
-                      ? '+${runningBal.format()}'
-                      : runningBal.format();
-
-                  return DataRow(
-                    cells: [
-                      DataCell(
-                        Text(
-                          entry.accountingDate,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
+        if (constraints.maxWidth >= 900) {
+          return Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(ErpRadii.control),
+              border: Border.all(color: ErpColors.border),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(ErpRadii.control),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: constraints.maxWidth > 720
+                        ? constraints.maxWidth
+                        : 720,
+                  ),
+                  child: DataTable(
+                    headingRowColor: WidgetStateProperty.all(
+                      ErpColors.surfaceLow,
+                    ),
+                    dataRowMinHeight: 56,
+                    dataRowMaxHeight: 88,
+                    horizontalMargin: 16,
+                    columnSpacing: 20,
+                    columns: const [
+                      DataColumn(
+                        label: Text(
+                          'Date',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
                           ),
                         ),
                       ),
-                      DataCell(
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+                      DataColumn(
+                        label: Text(
+                          'Description',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      DataColumn(
+                        label: Text(
+                          'Debit (+)',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                        numeric: true,
+                      ),
+                      DataColumn(
+                        label: Text(
+                          'Credit (-)',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                        numeric: true,
+                      ),
+                      DataColumn(
+                        label: Text(
+                          'Net Effect',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                        numeric: true,
+                      ),
+                      DataColumn(
+                        label: Text(
+                          'Running Balance',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                        numeric: true,
+                      ),
+                    ],
+                    rows: visibleEntries.map((entry) {
+                      final effect = entry.signedEffect;
+                      final isPositiveEffect = entry.isPositiveEffect;
+                      final isNegativeEffect = entry.isNegativeEffect;
+
+                      final effectColor = isPositiveEffect
+                          ? ErpColors.success
+                          : isNegativeEffect
+                          ? ErpColors.error
+                          : ErpColors.slate;
+
+                      final effectLabel = isPositiveEffect
+                          ? '+${effect.format()}'
+                          : effect.format();
+
+                      final runningBal = entry.runningSignedBalance;
+                      final runningColor = runningBal.isPositive
+                          ? ErpColors.success
+                          : runningBal.isNegative
+                          ? ErpColors.error
+                          : ErpColors.charcoal;
+
+                      final runningLabel = runningBal.isPositive
+                          ? '+${runningBal.format()}'
+                          : runningBal.format();
+
+                      return DataRow(
+                        cells: [
+                          DataCell(
                             Text(
-                              entry.entryMemo,
+                              entry.accountingDate,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          DataCell(
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  entry.entryMemo,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                if (entry.lineMemo != null &&
+                                    entry.lineMemo!.isNotEmpty)
+                                  Text(
+                                    entry.lineMemo!,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: ErpColors.muted,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                if (entry.saleDealId != null)
+                                  InkWell(
+                                    key: ValueKey(
+                                      'view_sale_deal_${entry.saleDealId!.value}',
+                                    ),
+                                    onTap: () => DealLedgerDetailsDialog.open(
+                                      context,
+                                      entry.saleDealId!,
+                                    ),
+                                    child: Text(
+                                      'View deal ${entry.saleDealNumber}',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: ErpColors.navy,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              entry.debit.isPositive
+                                  ? entry.debit.format()
+                                  : '—',
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
+                                color: ErpColors.navy,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
-                            if (entry.lineMemo != null &&
-                                entry.lineMemo!.isNotEmpty)
-                              Text(
-                                entry.lineMemo!,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: ErpColors.muted,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                          ),
+                          DataCell(
+                            Text(
+                              entry.credit.isPositive
+                                  ? entry.credit.format()
+                                  : '—',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: ErpColors.slate,
                               ),
-                            if (entry.saleDealId != null)
-                              InkWell(
-                                key: ValueKey(
-                                  'view_sale_deal_${entry.saleDealId!.value}',
-                                ),
-                                onTap: () => DealLedgerDetailsDialog.open(
-                                  context,
-                                  entry.saleDealId!,
-                                ),
-                                child: Text(
-                                  'View deal ${entry.saleDealNumber}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: ErpColors.navy,
-                                    decoration: TextDecoration.underline,
-                                  ),
-                                ),
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              effectLabel,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: effectColor,
                               ),
-                          ],
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          entry.debit.isPositive ? entry.debit.format() : '—',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: ErpColors.navy,
+                            ),
                           ),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          entry.credit.isPositive ? entry.credit.format() : '—',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: ErpColors.slate,
+                          DataCell(
+                            Text(
+                              runningLabel,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: runningColor,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          effectLabel,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: effectColor,
-                          ),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          runningLabel,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: runningColor,
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                }).toList(),
+                        ],
+                      );
+                    }).toList(),
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-      ),
+          );
+        }
+
+        return ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: visibleEntries.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            final entry = visibleEntries[index];
+            final effect = entry.signedEffect;
+            final isPositiveEffect = entry.isPositiveEffect;
+            final isNegativeEffect = entry.isNegativeEffect;
+
+            final effectColor = isPositiveEffect
+                ? ErpColors.success
+                : isNegativeEffect
+                ? ErpColors.error
+                : ErpColors.slate;
+
+            final effectLabel = isPositiveEffect
+                ? '+${effect.format()}'
+                : effect.format();
+
+            final runningBal = entry.runningSignedBalance;
+            final runningColor = runningBal.isPositive
+                ? ErpColors.success
+                : runningBal.isNegative
+                ? ErpColors.error
+                : ErpColors.charcoal;
+
+            final runningLabel = runningBal.isPositive
+                ? '+${runningBal.format()}'
+                : runningBal.format();
+
+            return ExpandableDataCard(
+              title: entry.entryMemo,
+              subtitle: 'Date: ${entry.accountingDate}',
+              leadingIcon: isPositiveEffect
+                  ? LucideIcons.arrowDownLeft
+                  : LucideIcons.arrowUpRight,
+              primaryAmount: runningLabel,
+              primaryAmountColor: runningColor,
+              statusBadge: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: effectColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: effectColor.withValues(alpha: 0.3)),
+                ),
+                child: Text(
+                  effectLabel,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: effectColor,
+                  ),
+                ),
+              ),
+              summaryItems: [
+                if (entry.lineMemo != null && entry.lineMemo!.isNotEmpty)
+                  CardSummaryItem(label: 'Note', value: entry.lineMemo!),
+              ],
+              detailFields: [
+                CardDetailField(label: 'Date', value: entry.accountingDate),
+                CardDetailField(label: 'Description', value: entry.entryMemo),
+                if (entry.lineMemo != null && entry.lineMemo!.isNotEmpty)
+                  CardDetailField(label: 'Line Memo', value: entry.lineMemo!),
+                CardDetailField(
+                  label: 'Debit (+)',
+                  value: entry.debit.isPositive ? entry.debit.format() : '—',
+                  valueColor: ErpColors.navy,
+                ),
+                CardDetailField(
+                  label: 'Credit (-)',
+                  value: entry.credit.isPositive ? entry.credit.format() : '—',
+                  valueColor: ErpColors.slate,
+                ),
+                CardDetailField(
+                  label: 'Net Effect',
+                  value: effectLabel,
+                  valueColor: effectColor,
+                  isEmphasized: true,
+                ),
+                CardDetailField(
+                  label: 'Running Balance',
+                  value: runningLabel,
+                  valueColor: runningColor,
+                  isEmphasized: true,
+                ),
+              ],
+              actions: [
+                if (entry.saleDealId != null)
+                  OutlinedButton.icon(
+                    key: ValueKey('view_sale_deal_${entry.saleDealId!.value}'),
+                    onPressed: () => DealLedgerDetailsDialog.open(
+                      context,
+                      entry.saleDealId!,
+                    ),
+                    icon: const Icon(LucideIcons.fileText, size: 14),
+                    label: Text('View deal ${entry.saleDealNumber ?? ""}'),
+                  ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 

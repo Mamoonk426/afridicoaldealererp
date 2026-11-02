@@ -386,7 +386,12 @@ void main() {
         expect((await db.select(db.deals).get()).single.status, 'pending_sale');
         expect((await db.select(db.expenseVouchers).get()).length, 1);
         expect((await db.select(db.journalEntries).get()).length, 3);
-        expect((await db.select(db.syncOutbox).get()).length, 2);
+        expect(
+          (await db.select(db.syncOutbox).get())
+              .where((event) => event.eventType != 'MUTABLE_RECORD_CHANGED')
+              .length,
+          2,
+        );
       },
     );
     testWidgets('renders all fields and validates required inputs', (

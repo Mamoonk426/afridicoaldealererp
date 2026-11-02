@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
+import '../../../core/widgets/erp_motion.dart';
 import '../../purchases/ui/purchase_draft_screen.dart';
 import '../providers/deal_providers.dart';
 import 'deal_detail_screen.dart';
@@ -485,7 +486,11 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                         separatorBuilder: (_, _) => const Divider(height: 1),
                         itemBuilder: (context, index) {
                           final deal = filtered[index];
-                          return _DealRow(deal: deal);
+                          return ErpEntrance(
+                            key: ValueKey(deal.id),
+                            index: index < 8 ? index : 0,
+                            child: _DealRow(deal: deal),
+                          );
                         },
                       );
                     },
@@ -531,124 +536,93 @@ class _DealRow extends StatelessWidget {
     };
 
     final purchaseDateStr = deal.purchaseDate != null
-        ? 'Purchase Date: ${deal.purchaseDate!.toIsoDate()}'
-        : (deal.isDraft ? 'Purchase Date: Not set' : 'Purchase Date: —');
+        ? deal.purchaseDate!.toIsoDate()
+        : (deal.isDraft ? 'Not set' : '—');
 
-    return InkWell(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
+    void openDeal() {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
           builder: (_) => deal.isDraft
               ? PurchaseDraftScreen(dealId: deal.id)
               : DealDetailScreen(dealId: deal.id),
         ),
-      ),
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-        child: ErpResponsiveRow(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: ErpColors.surfaceLow,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(
-                LucideIcons.package,
-                size: 20,
-                color: ErpColors.slate,
-              ),
+      );
+    }
+
+    final amountStr = deal.status == DealStatus.completed
+        ? deal.saleTotal?.formatPkr()
+        : deal.purchaseTotal?.formatPkr();
+
+    return ExpandableDataCard(
+      title: deal.dealNumber,
+      subtitle: 'Date: $purchaseDateStr',
+      leadingIcon: LucideIcons.package,
+      primaryAmount: amountStr,
+      statusBadge: ErpAnimatedStatusBadge(
+        status: deal.status,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: badgeBg,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: badgeColor.withValues(alpha: 0.3)),
+          ),
+          child: Text(
+            badgeLabel,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: badgeColor,
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ErpResponsiveRow(
-                    children: [
-                      Text(
-                        deal.dealNumber,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '•  $purchaseDateStr',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: ErpColors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        'Seq #${deal.localSequence} • Prefix: ${deal.devicePrefix}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: ErpColors.muted,
-                        ),
-                      ),
-                      if (deal.supplierName != null)
-                        Text(
-                          'Supplier: ${deal.supplierName}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: ErpColors.charcoal,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      if (deal.purchasedWeight != null &&
-                          deal.purchaseTotal != null)
-                        Text(
-                          '${deal.purchasedWeight!.format()} • ${deal.purchaseTotal!.format()}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: ErpColors.slate,
-                          ),
-                        ),
-                      if (deal.customerName != null)
-                        Text(
-                          'Customer: ${deal.customerName}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: ErpColors.navy,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: badgeBg,
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: badgeColor.withValues(alpha: 0.3)),
-              ),
-              child: Text(
-                badgeLabel,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: badgeColor,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
+      summaryItems: [
+        if (deal.supplierName != null)
+          CardSummaryItem(label: 'Supplier', value: deal.supplierName!),
+        if (deal.customerName != null)
+          CardSummaryItem(label: 'Customer', value: deal.customerName!),
+      ],
+      detailFields: [
+        CardDetailField(
+          label: 'Deal Sequence',
+          value: 'Seq #${deal.localSequence} • Prefix: ${deal.devicePrefix}',
+        ),
+        CardDetailField(label: 'Purchase Date', value: purchaseDateStr),
+        CardDetailField(label: 'Supplier', value: deal.supplierName ?? '—'),
+        CardDetailField(
+          label: 'Customer',
+          value: deal.customerName ?? 'Not assigned',
+        ),
+        CardDetailField(label: 'Assigned Truck', value: deal.truckPlate ?? '—'),
+        CardDetailField(
+          label: 'Purchased Weight',
+          value: deal.purchasedWeight?.format() ?? '—',
+        ),
+        CardDetailField(
+          label: 'Purchase Total',
+          value: deal.purchaseTotal?.formatPkr() ?? '—',
+          isEmphasized: true,
+        ),
+        CardDetailField(
+          label: 'Sale Total',
+          value: deal.saleTotal?.formatPkr() ?? '—',
+          isEmphasized: true,
+        ),
+        CardDetailField(
+          label: 'Status',
+          value: badgeLabel,
+          valueColor: badgeColor,
+          isEmphasized: true,
+        ),
+      ],
+      actions: [
+        OutlinedButton.icon(
+          onPressed: openDeal,
+          icon: const Icon(LucideIcons.eye, size: 14),
+          label: const Text('View Deal Details'),
+        ),
+      ],
     );
   }
 }

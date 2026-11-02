@@ -79,6 +79,14 @@ class _DataSynchronizationScreenState
             // Invariant / Offline Guarantee Banner
             _buildOfflineNoticeBanner(isOnline),
             const SizedBox(height: 16),
+            _buildRecoveryReadiness(
+              stats,
+              syncControllerState.valueOrNull,
+              ref.watch(outboxEventsStreamProvider).hasValue &&
+                  ref.watch(syncConflictsStreamProvider).hasValue &&
+                  ref.watch(syncDependencyQueueStreamProvider).hasValue,
+            ),
+            const SizedBox(height: 16),
 
             // Feedback Banner from manual sync action
             if (syncControllerState.hasValue &&
@@ -194,6 +202,48 @@ class _DataSynchronizationScreenState
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildRecoveryReadiness(
+    SyncSummaryStats stats,
+    SyncExecutionResult? lastSync,
+    bool queuesLoaded,
+  ) {
+    final clearQueue =
+        stats.pendingCount == 0 &&
+        stats.inFlightCount == 0 &&
+        stats.failedCount == 0 &&
+        stats.openConflictsCount == 0 &&
+        stats.dependencyQueueCount == 0;
+    final ready = queuesLoaded && clearQueue && lastSync?.isSuccess == true;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Before reinstalling another device',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              ready
+                  ? 'This device has no queued or failed changes after a successful Sync Now. Sign in on the reinstalled device to download cloud records.'
+                  : 'Keep this device installed. Connect to the internet, tap Sync Now, then resolve any queued, failed, or conflicted changes before reinstalling the other device.',
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Pending: ${stats.pendingCount}  •  In flight: ${stats.inFlightCount}  •  Failed: ${stats.failedCount}  •  Conflicts: ${stats.openConflictsCount}',
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Changes saved only on a deleted device cannot be recovered from Supabase.',
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -791,7 +841,9 @@ class _DataSynchronizationScreenState
                   ),
                 ),
                 title: Text(
-                  conflict.conflictType.name,
+                  conflict.conflictType == ConflictType.mutableRecordConflict
+                      ? 'Concurrent record edit'
+                      : conflict.conflictType.name,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
@@ -819,7 +871,15 @@ class _DataSynchronizationScreenState
                     ),
                   ],
                 ),
-                trailing: isOpen
+                trailing:
+                    isOpen &&
+                        conflict.conflictType ==
+                            ConflictType.mutableRecordConflict
+                    ? const Tooltip(
+                        message: 'Competing edits need manual reconciliation.',
+                        child: Icon(LucideIcons.triangleAlert),
+                      )
+                    : isOpen
                     ? OutlinedButton(
                         key: ValueKey('resolve_conflict_${conflict.id}'),
                         onPressed: () =>

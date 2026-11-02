@@ -198,5 +198,73 @@ void main() {
       expect(find.byType(RecordWeighmentScreen), findsOneWidget);
       expect(find.text('Save Weighbridge Slip'), findsOneWidget);
     });
+
+    testWidgets(
+      'renders expandable data cards on mobile for weighments and deliveries',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        await tester.pumpWidget(
+          createSubject(
+            weighments: [weighment1, weighment2],
+            deliveries: [delivery1],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Check mobile weighment card exists
+        final weighmentCardFinder = find.byKey(
+          ValueKey('weighment_card_${weighment1.id.value}'),
+        );
+        expect(weighmentCardFinder, findsOneWidget);
+
+        // Before expansion, secondary detail fields like Tare Weight are not visible
+        expect(find.text('Tare Weight'), findsNothing);
+
+        // Scroll to card and tap to expand weighment card
+        await tester.ensureVisible(weighmentCardFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(weighmentCardFinder);
+        await tester.pumpAndSettle();
+
+        // Now secondary details are visible
+        expect(find.text('Tare Weight'), findsOneWidget);
+        expect(find.text('14.000 MT'), findsOneWidget);
+        expect(find.text('Quetta Central Scale'), findsWidgets);
+        expect(
+          find.byKey(ValueKey('view_deal_weighment_${weighment1.id.value}')),
+          findsOneWidget,
+        );
+
+        // Switch to Destination Deliveries tab
+        await tester.ensureVisible(find.text('Destination Deliveries (1)'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Destination Deliveries (1)'));
+        await tester.pumpAndSettle();
+
+        // Check mobile delivery card exists
+        final deliveryCardFinder = find.byKey(
+          ValueKey('delivery_card_${delivery1.id.value}'),
+        );
+        expect(deliveryCardFinder, findsOneWidget);
+        expect(find.text('Delivered: 28.200 MT'), findsOneWidget);
+
+        // Before expansion, Receiver Name is not visible
+        expect(find.text('Receiver Name'), findsNothing);
+
+        // Scroll to card and tap to expand delivery card
+        await tester.ensureVisible(deliveryCardFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(deliveryCardFinder);
+        await tester.pumpAndSettle();
+
+        // Now receiver name, pay freight button, and details are visible
+        expect(find.text('Receiver Name'), findsOneWidget);
+        expect(find.text('Tariq Mehmood'), findsOneWidget);
+        expect(
+          find.byKey(ValueKey('pay_freight_delivery_${delivery1.id.value}')),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

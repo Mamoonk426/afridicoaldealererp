@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../database/app_database.dart';
+import 'mutable_record_sync.dart';
 
 /// Downloads real, owner-scoped master rows before financial event replay.
 abstract class CloudMasterDataPull {
@@ -31,6 +32,14 @@ class SupabaseCloudMasterDataPull implements CloudMasterDataPull {
   }
 
   DateTime _time(Object? value) => DateTime.parse(value as String);
+
+  Future<bool> _wasDeleted(String type, String id) async {
+    final key = MutableRecordSync.streamName(type, id);
+    final row = await (db.select(
+      db.syncWatermarks,
+    )..where((w) => w.streamName.equals(key))).getSingleOrNull();
+    return row?.lastCursor == 'deleted';
+  }
 
   @override
   Future<void> pull({required String dealerId}) async {
@@ -68,6 +77,7 @@ class SupabaseCloudMasterDataPull implements CloudMasterDataPull {
             mode: InsertMode.insertOrIgnore,
           );
       for (final row in parties) {
+        if (await _wasDeleted('PARTY', row['id'] as String)) continue;
         await db
             .into(db.parties)
             .insert(
@@ -94,6 +104,7 @@ class SupabaseCloudMasterDataPull implements CloudMasterDataPull {
             );
       }
       for (final row in accounts) {
+        if (await _wasDeleted('BANK_ACCOUNT', row['id'] as String)) continue;
         await db
             .into(db.bankAccounts)
             .insert(
@@ -116,6 +127,7 @@ class SupabaseCloudMasterDataPull implements CloudMasterDataPull {
             );
       }
       for (final row in trucks) {
+        if (await _wasDeleted('TRUCK', row['id'] as String)) continue;
         await db
             .into(db.trucks)
             .insert(
@@ -132,6 +144,7 @@ class SupabaseCloudMasterDataPull implements CloudMasterDataPull {
             );
       }
       for (final row in drivers) {
+        if (await _wasDeleted('DRIVER', row['id'] as String)) continue;
         await db
             .into(db.drivers)
             .insert(

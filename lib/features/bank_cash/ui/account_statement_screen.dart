@@ -149,8 +149,7 @@ class _AccountStatementScreenState
               ),
             ),
           ),
-          SliverFillRemaining(
-            hasScrollBody: false,
+          SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
               child: statementAsync.when(
@@ -174,80 +173,88 @@ class _AccountStatementScreenState
     final account = widget.account;
     final isCash = account.type == OwnedAccountType.cash;
 
-    return ErpResponsiveRow(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          isCash ? LucideIcons.wallet : LucideIcons.landmark,
-          size: 26,
-          color: ErpColors.navy,
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ErpResponsiveRow(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              isCash ? LucideIcons.wallet : LucideIcons.landmark,
+              size: 26,
+              color: ErpColors.navy,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Flexible(
-                    child: Text(
-                      account.label,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: ErpColors.charcoal,
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          account.label,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: ErpColors.charcoal,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isCash
+                              ? ErpColors.amber.withValues(alpha: 0.15)
+                              : ErpColors.navy.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          isCash ? 'Cash in Hand' : 'Bank Account',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isCash ? ErpColors.amberDark : ErpColors.navy,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isCash
-                          ? ErpColors.amber.withValues(alpha: 0.15)
-                          : ErpColors.navy.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      isCash ? 'Cash in Hand' : 'Bank Account',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: isCash ? ErpColors.amberDark : ErpColors.navy,
-                      ),
-                    ),
+                  const SizedBox(height: 4),
+                  Text(
+                    isCash
+                        ? 'Owned primary physical cash repository'
+                        : '${account.bankName ?? 'Bank'} • Acc #${account.accountNumber ?? '—'}${account.iban != null ? ' • IBAN: ${account.iban}' : ''}',
+                    style: const TextStyle(fontSize: 13, color: ErpColors.slate),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                isCash
-                    ? 'Owned primary physical cash repository'
-                    : '${account.bankName ?? 'Bank'} • Acc #${account.accountNumber ?? '—'}${account.iban != null ? ' • IBAN: ${account.iban}' : ''}',
-                style: const TextStyle(fontSize: 13, color: ErpColors.slate),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            OutlinedButton.icon(
-              icon: const Icon(LucideIcons.arrowLeftRight, size: 14),
-              label: const Text('Transfer'),
-              onPressed: () => TransferFundsScreen.open(context),
             ),
-            OutlinedButton.icon(
-              icon: const Icon(LucideIcons.userMinus, size: 14),
-              label: const Text('Drawing'),
-              onPressed: () => OwnerDrawingScreen.open(context),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                icon: const Icon(LucideIcons.arrowLeftRight, size: 14),
+                label: const Text('Transfer'),
+                onPressed: () => TransferFundsScreen.open(context),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                icon: const Icon(LucideIcons.userMinus, size: 14),
+                label: const Text('Owner Drawing'),
+                onPressed: () => OwnerDrawingScreen.open(context),
+              ),
             ),
           ],
         ),
@@ -257,6 +264,7 @@ class _AccountStatementScreenState
 
   Widget _buildFilterBar() {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: ErpColors.canvas,
@@ -348,96 +356,224 @@ class _AccountStatementScreenState
   }
 
   Widget _buildSummaryCards(AccountStatement statement) {
-    return ErpResponsiveRow(
-      children: [
-        // Opening Balance
-        Expanded(
-          child: _SummaryBox(
-            title: 'Opening Balance',
-            value: statement.openingBalance.formatPkr(),
-            subtitle: _fromDate != null
-                ? 'Prior to ${_fromDate!.formatIso()}'
-                : 'At account creation',
-            color: ErpColors.slate,
-          ),
-        ),
-        const SizedBox(width: 10),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isDesktop = constraints.maxWidth >= 900;
+        final cardWidth = isDesktop
+            ? (constraints.maxWidth - (10 * 3)) / 4
+            : (constraints.maxWidth - 10) / 2;
 
-        // Total Debits (Money In)
-        Expanded(
-          child: _SummaryBox(
-            title: 'Money In (+)',
-            value: statement.totalDebits.formatPkr(),
-            subtitle: 'Receipts & Transfers In',
-            color: ErpColors.success,
-          ),
-        ),
-        const SizedBox(width: 10),
+        return Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            // Opening Balance
+            SizedBox(
+              width: cardWidth,
+              child: _SummaryBox(
+                title: 'Opening Balance',
+                value: statement.openingBalance.formatPkr(),
+                subtitle: _fromDate != null
+                    ? 'Prior to ${_fromDate!.formatIso()}'
+                    : 'At account creation',
+                color: ErpColors.slate,
+              ),
+            ),
 
-        // Total Credits (Money Out)
-        Expanded(
-          child: _SummaryBox(
-            title: 'Money Out (-)',
-            value: statement.totalCredits.formatPkr(),
-            subtitle: 'Payments, Drawings & Expenses',
-            color: ErpColors.error,
-          ),
-        ),
-        const SizedBox(width: 10),
+            // Total Debits (Money In)
+            SizedBox(
+              width: cardWidth,
+              child: _SummaryBox(
+                title: 'Money In (+)',
+                value: statement.totalDebits.formatPkr(),
+                subtitle: 'Receipts & Transfers In',
+                color: ErpColors.success,
+              ),
+            ),
 
-        // Closing Balance
-        Expanded(
-          child: _SummaryBox(
-            title: 'Closing Balance',
-            value: statement.closingBalance.formatPkr(),
-            subtitle: 'Reconciled Ledger Total',
-            color: statement.closingBalance.isNegative
-                ? ErpColors.error
-                : ErpColors.navy,
-            isHighlight: true,
-          ),
-        ),
-      ],
+            // Total Credits (Money Out)
+            SizedBox(
+              width: cardWidth,
+              child: _SummaryBox(
+                title: 'Money Out (-)',
+                value: statement.totalCredits.formatPkr(),
+                subtitle: 'Payments, Drawings & Expenses',
+                color: ErpColors.error,
+              ),
+            ),
+
+            // Closing Balance
+            SizedBox(
+              width: cardWidth,
+              child: _SummaryBox(
+                title: 'Closing Balance',
+                value: statement.closingBalance.formatPkr(),
+                subtitle: 'Reconciled Ledger Total',
+                color: statement.closingBalance.isNegative
+                    ? ErpColors.error
+                    : ErpColors.navy,
+                isHighlight: true,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
   Widget _buildTransactionsView(AccountStatement statement) {
     if (statement.entries.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              LucideIcons.fileSpreadsheet,
-              size: 48,
-              color: ErpColors.slate.withValues(alpha: 0.3),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'No posted money movements found for this account in the selected period.',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: ErpColors.slate,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 40),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                LucideIcons.fileSpreadsheet,
+                size: 48,
+                color: ErpColors.slate.withValues(alpha: 0.3),
               ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Movements appear here automatically when customer receipts, supplier payments, transfers, or expenses are recorded.',
-              style: TextStyle(fontSize: 12, color: ErpColors.muted),
-              textAlign: TextAlign.center,
-            ),
-          ],
+              const SizedBox(height: 12),
+              const Text(
+                'No posted money movements found for this account in the selected period.',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: ErpColors.slate,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Movements appear here automatically when customer receipts, supplier payments, transfers, or expenses are recorded.',
+                style: TextStyle(fontSize: 12, color: ErpColors.muted),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       );
     }
 
     final viewportWidth = MediaQuery.sizeOf(context).width;
+    final isDesktop = viewportWidth >= 900;
+
+    if (!isDesktop) {
+      return Container(
+        key: const ValueKey('account_statement_ledger'),
+        child: Column(
+          children: [
+            for (var index = 0; index < statement.entries.length; index++) ...[
+              if (index > 0) const SizedBox(height: 10),
+              Builder(
+                builder: (context) {
+                  final entry = statement.entries.reversed.elementAt(index);
+                  final hasCounterparty = entry.partyName != null ||
+                      entry.counterAccountLabel != null;
+                  final counterpartyDisplay = entry.partyName != null
+                      ? entry.partyName!
+                      : (entry.counterAccountLabel != null
+                          ? 'Account: ${entry.counterAccountLabel!}'
+                          : '—');
+
+                  final inOutLabel = entry.isMoneyIn
+                      ? '+${entry.debit.formatPkr()}'
+                      : '-${entry.credit.formatPkr()}';
+                  final inOutColor = entry.isMoneyIn
+                      ? ErpColors.success
+                      : ErpColors.charcoal;
+
+                  return ExpandableDataCard(
+                    title: entry.entryMemo,
+                    subtitle: 'Date: ${entry.accountingDate}',
+                    leadingIcon: entry.isMoneyIn
+                        ? LucideIcons.arrowDownLeft
+                        : LucideIcons.arrowUpRight,
+                    primaryAmount: entry.runningBalance.formatPkr(),
+                    primaryAmountColor: entry.runningBalance.isNegative
+                        ? ErpColors.error
+                        : ErpColors.navy,
+                    statusBadge: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: inOutColor.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                          color: inOutColor.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Text(
+                        inOutLabel,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: inOutColor,
+                        ),
+                      ),
+                    ),
+                    summaryItems: [
+                      if (hasCounterparty)
+                        CardSummaryItem(
+                          label: 'Party',
+                          value: counterpartyDisplay,
+                        ),
+                    ],
+                    detailFields: [
+                      CardDetailField(
+                        label: 'Posting Date',
+                        value: entry.accountingDate,
+                      ),
+                      CardDetailField(
+                        label: 'Description',
+                        value: entry.entryMemo,
+                      ),
+                      if (entry.lineMemo != null && entry.lineMemo!.isNotEmpty)
+                        CardDetailField(
+                          label: 'Line Memo',
+                          value: entry.lineMemo!,
+                        ),
+                      CardDetailField(
+                        label: 'Counterparty',
+                        value: counterpartyDisplay,
+                      ),
+                      CardDetailField(
+                        label: 'Money In (+)',
+                        value: entry.isMoneyIn ? entry.debit.formatPkr() : '—',
+                        valueColor: ErpColors.success,
+                      ),
+                      CardDetailField(
+                        label: 'Money Out (-)',
+                        value: entry.isMoneyOut ? entry.credit.formatPkr() : '—',
+                        valueColor: ErpColors.charcoal,
+                      ),
+                      CardDetailField(
+                        label: 'Running Balance',
+                        value: entry.runningBalance.formatPkr(),
+                        valueColor: entry.runningBalance.isNegative
+                            ? ErpColors.error
+                            : ErpColors.navy,
+                        isEmphasized: true,
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
     final pageWidth = viewportWidth > 1400 ? 1400.0 : viewportWidth;
     final tableWidth = pageWidth - 48 > 860 ? pageWidth - 48 : 860.0;
     return Container(
       key: const ValueKey('account_statement_ledger'),
       width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 520),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(ErpRadii.control),

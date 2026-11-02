@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart' hide Deal;
 import '../../../core/database/unit_of_work.dart';
 import '../../../core/identity/identity_providers.dart';
+import '../../../core/supabase_client/providers/supabase_providers.dart';
 import '../models/deal.dart';
 import '../models/deal_aggregate.dart';
 import '../services/deal_service.dart';
@@ -24,6 +25,9 @@ final dealServiceProvider = Provider<DealService>((ref) {
   return DealService(
     database: db,
     uuidService: uuidService,
+    dealerId:
+        ref.watch(supabaseClientProvider).auth.currentUser?.id ??
+        '00000000-0000-0000-0000-000000000001',
     deviceEnrollmentService: deviceEnrollmentService,
     unitOfWork: unitOfWork,
   );

@@ -27,6 +27,7 @@ class DeviceEnrollmentService {
     FlutterSecureStorage? secureStorage,
     SupabaseClient? supabaseClient,
     this.remotePrefixFetcher,
+    this.remotePrefixProvisioner,
     this.defaultPlatform,
   }) : _db = database,
        _storage =
@@ -42,6 +43,12 @@ class DeviceEnrollmentService {
   final FlutterSecureStorage _storage;
   final SupabaseClient? _supabase;
   final Future<Set<String>> Function(String? dealerId)? remotePrefixFetcher;
+  final Future<({String deviceId, String prefix})> Function(
+    String dealerId,
+    String deviceUuid,
+    DevicePlatform platform,
+  )?
+  remotePrefixProvisioner;
   final DevicePlatform? defaultPlatform;
 
   static const String _keyDeviceId = 'installation_device_id';
@@ -97,6 +104,7 @@ class DeviceEnrollmentService {
       return _cachedDevice!;
     }
 
+    final ownerId = dealerId ?? _supabase?.auth.currentUser?.id;
     final platform =
         targetPlatform ?? defaultPlatform ?? DevicePlatform.current();
 
@@ -167,45 +175,43 @@ class DeviceEnrollmentService {
     }
 
     // 3. New Installation: Allocate new unique prefix and register
-    final newDeviceId = uuidService.generateDeviceId();
+    var newDeviceId = uuidService.generateDeviceId();
     final newDeviceUuid = uuidService.generate();
 
     String allocatedPrefix;
     // Attempt remote atomic prefix provisioning (CT-020 / CT-030) if connected to Supabase
-    if (_supabase != null && dealerId != null) {
-      try {
-        final res = await _supabase.rpc(
-          'provision_device_prefix',
-          params: {
-            'p_device_uuid': newDeviceUuid,
-            'p_platform': platform.name.toUpperCase(),
-          },
-        );
-        final remotePrefix = res is Map
-            ? res['device_prefix'] as String?
-            : null;
-        if (remotePrefix != null && remotePrefix.isNotEmpty) {
-          allocatedPrefix = remotePrefix;
-        } else {
-          final existingPrefixes = await _fetchExistingPrefixes(dealerId);
-          allocatedPrefix = allocateNextPrefix(
-            platform: platform,
-            existingPrefixes: existingPrefixes,
-          );
-        }
-      } catch (e) {
-        developer.log(
-          'Remote atomic prefix provisioning failed ($e), falling back to local allocation.',
-          name: 'DeviceEnrollmentService',
-        );
-        final existingPrefixes = await _fetchExistingPrefixes(dealerId);
-        allocatedPrefix = allocateNextPrefix(
-          platform: platform,
-          existingPrefixes: existingPrefixes,
+    if (remotePrefixProvisioner != null && ownerId != null) {
+      final provisioned = await remotePrefixProvisioner!(
+        ownerId,
+        newDeviceUuid,
+        platform,
+      );
+      if (provisioned.prefix.isEmpty || provisioned.deviceId.isEmpty) {
+        throw StateError(
+          'Cloud device provisioning returned no unique prefix.',
         );
       }
+      allocatedPrefix = provisioned.prefix;
+      newDeviceId = DeviceId(provisioned.deviceId);
+    } else if (_supabase != null && ownerId != null) {
+      final res = await _supabase.rpc(
+        'provision_device_prefix',
+        params: {
+          'p_device_uuid': newDeviceUuid,
+          'p_platform': platform.name.toUpperCase(),
+        },
+      );
+      final remotePrefix = res is Map ? res['device_prefix'] as String? : null;
+      final remoteId = res is Map ? res['device_id']?.toString() : null;
+      if (remotePrefix == null || remotePrefix.isEmpty || remoteId == null) {
+        throw StateError(
+          'Cloud device provisioning returned no unique prefix.',
+        );
+      }
+      allocatedPrefix = remotePrefix;
+      newDeviceId = DeviceId(remoteId);
     } else {
-      final existingPrefixes = await _fetchExistingPrefixes(dealerId);
+      final existingPrefixes = await _fetchExistingPrefixes(ownerId);
       allocatedPrefix = allocateNextPrefix(
         platform: platform,
         existingPrefixes: existingPrefixes,
@@ -243,7 +249,7 @@ class DeviceEnrollmentService {
     await _writeStorage(_keyDevicePrefix, newInstallation.devicePrefix);
 
     // Register with remote Supabase if online and dealerId available
-    await _registerRemoteDevice(newInstallation, dealerId);
+    await _registerRemoteDevice(newInstallation, ownerId);
 
     _cachedDevice = newInstallation;
     return newInstallation;

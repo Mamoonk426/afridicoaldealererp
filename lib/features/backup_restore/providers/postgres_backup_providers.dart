@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/supabase_client/providers/supabase_providers.dart';
+import '../../authentication/providers/auth_state_provider.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../models/postgres_backup_models.dart';
 import '../services/isolated_restore_service.dart';
@@ -55,9 +56,10 @@ class PostgresSnapshotsNotifier
   @override
   Future<List<PostgresBackupSnapshot>> build() async {
     final service = ref.watch(postgresBackupServiceProvider);
-    final dealerProfile = ref.watch(dealerProfileProvider).valueOrNull;
     final dealerId =
-        dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
+        ref.watch(appAuthStateProvider).user?.id ??
+        ref.watch(dealerProfileProvider).valueOrNull?.id;
+    if (dealerId == null) return [];
 
     return service.listSnapshots(dealerId: dealerId);
   }
@@ -66,9 +68,10 @@ class PostgresSnapshotsNotifier
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
       final service = ref.read(postgresBackupServiceProvider);
-      final dealerProfile = ref.read(dealerProfileProvider).valueOrNull;
       final dealerId =
-          dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
+          ref.read(appAuthStateProvider).user?.id ??
+          ref.read(dealerProfileProvider).valueOrNull?.id;
+      if (dealerId == null) throw StateError('Sign in to list cloud backups.');
       return service.listSnapshots(dealerId: dealerId);
     });
   }
@@ -77,10 +80,15 @@ class PostgresSnapshotsNotifier
     String retentionTier = 'manual',
   }) async {
     final service = ref.read(postgresBackupServiceProvider);
-    final dealerProfile = ref.read(dealerProfileProvider).valueOrNull;
     final dealerId =
-        dealerProfile?.id ?? '00000000-0000-4000-8000-000000000001';
-    final businessName = dealerProfile?.businessName ?? 'Afridi Coal Traders';
+        ref.read(appAuthStateProvider).user?.id ??
+        ref.read(dealerProfileProvider).valueOrNull?.id;
+    if (dealerId == null) throw StateError('Sign in to create a cloud backup.');
+    final db = ref.read(appDatabaseProvider);
+    final profiles = await db.select(db.dealerProfiles).get();
+    final businessName = profiles.isEmpty
+        ? 'Dealer backup'
+        : profiles.first.businessName;
 
     final package = await service.createSnapshot(
       dealerId: dealerId,

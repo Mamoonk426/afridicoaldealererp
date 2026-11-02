@@ -94,7 +94,12 @@ void main() {
       expect(await db.select(db.journalEntries).get(), isEmpty);
       expect(await db.select(db.journalLines).get(), isEmpty);
       expect(await db.select(db.virtualInventoryLots).get(), isEmpty);
-      expect(await db.select(db.syncOutbox).get(), isEmpty);
+      expect(
+        (await db.select(db.syncOutbox).get())
+            .where((event) => event.eventType == 'MUTABLE_RECORD_CHANGED')
+            .length,
+        2,
+      );
 
       // 2. Confirm purchase posting
       final operationId = uuidService.generateOperationId();
@@ -161,10 +166,12 @@ void main() {
 
       // 9. Verify sync outbox event written atomically
       final outboxRows = await db.select(db.syncOutbox).get();
-      expect(outboxRows.length, equals(1));
-      expect(outboxRows.first.eventType, equals('PURCHASE_CONFIRMED'));
-      expect(outboxRows.first.aggregateType, equals('deal'));
-      expect(outboxRows.first.aggregateId, equals(deal.id.value));
+      final postingRows = outboxRows
+          .where((event) => event.eventType == 'PURCHASE_CONFIRMED')
+          .toList();
+      expect(postingRows.length, equals(1));
+      expect(postingRows.first.aggregateType, equals('deal'));
+      expect(postingRows.first.aggregateId, equals(deal.id.value));
     });
 
     test('acceptance: retry with same operationId never duplicates stock, payable, or journal (idempotency)', () async {
@@ -206,7 +213,10 @@ void main() {
 
       expect(journals.length, equals(1));
       expect(lots.length, equals(1));
-      expect(outbox.length, equals(1));
+      expect(
+        outbox.where((event) => event.eventType == 'PURCHASE_CONFIRMED').length,
+        equals(1),
+      );
 
       // Virtual inventory position unchanged
       final position = await projectionsService.getVirtualInventoryPosition();

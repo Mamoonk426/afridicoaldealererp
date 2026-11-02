@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:afridicoaldealererp/app/shell/app_shell.dart';
+import 'package:afridicoaldealererp/app/shell/erp_workspace_route.dart';
 import 'package:afridicoaldealererp/app/shell/navigation_provider.dart';
 import 'package:afridicoaldealererp/app/shell/widgets/desktop_sidebar.dart';
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
@@ -27,6 +28,7 @@ void main() {
   Widget createTestWidget({
     Size size = const Size(1440, 900),
     AppNavDestination initialDestination = AppNavDestination.dashboard,
+    EdgeInsets padding = EdgeInsets.zero,
   }) {
     return ProviderScope(
       overrides: [
@@ -59,7 +61,7 @@ void main() {
       child: MaterialApp(
         theme: AppTheme.light,
         home: MediaQuery(
-          data: MediaQueryData(size: size),
+          data: MediaQueryData(size: size, padding: padding),
           child: const AppShell(),
         ),
       ),
@@ -67,6 +69,72 @@ void main() {
   }
 
   group('AppShell Desktop (CT-003)', () {
+    testWidgets('phone menu and drawer stay below the status bar', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 28, bottom: 24);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPadding);
+
+      await tester.pumpWidget(
+        createTestWidget(
+          size: const Size(390, 844),
+          padding: const EdgeInsets.only(top: 28, bottom: 24),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final menu = find.byTooltip('Open navigation');
+      expect(tester.getTopLeft(menu).dy, greaterThanOrEqualTo(28));
+
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.byType(DesktopSidebar)).dy,
+        greaterThanOrEqualTo(28),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('phone workspace route respects the status bar inset', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: Size(390, 844),
+                padding: EdgeInsets.only(top: 28, bottom: 24),
+              ),
+              child: ErpWorkspaceRoute(
+                surface: true,
+                child: Scaffold(body: Text('Workspace content')),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final menu = find.byTooltip('Open navigation');
+      expect(tester.getTopLeft(menu).dy, greaterThanOrEqualTo(28));
+
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.byType(DesktopSidebar)).dy,
+        greaterThanOrEqualTo(28),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
       'renders dark sidebar with exactly nine items and Dealer role badge',
       (tester) async {

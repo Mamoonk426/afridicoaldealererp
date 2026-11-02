@@ -8,6 +8,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../app/shell/erp_workspace_route.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../../../core/types/business_date.dart';
+import '../../deals/ui/deal_detail_screen.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../providers/expense_report_providers.dart';
 
@@ -304,32 +305,40 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                 const SizedBox(width: 8),
 
                 // Category Dropdown
-                DropdownButton<ExpenseCategory?>(
-                  value: _selectedCategory,
-                  hint: const Text(
-                    'All Categories',
-                    style: TextStyle(fontSize: 13, color: ErpColors.navy),
-                  ),
-                  underline: const SizedBox.shrink(),
-                  items: [
-                    const DropdownMenuItem<ExpenseCategory?>(
-                      value: null,
-                      child: Text(
-                        'All Categories',
-                        style: TextStyle(fontSize: 13, color: ErpColors.navy),
-                      ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: DropdownButton<ExpenseCategory?>(
+                    value: _selectedCategory,
+                    isExpanded: true,
+                    isDense: true,
+                    hint: const Text(
+                      'All Categories',
+                      style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    ...ExpenseCategory.values.map(
-                      (cat) => DropdownMenuItem<ExpenseCategory?>(
-                        value: cat,
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      const DropdownMenuItem<ExpenseCategory?>(
+                        value: null,
                         child: Text(
-                          cat.displayName,
-                          style: const TextStyle(fontSize: 13),
+                          'All Categories',
+                          style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                    ),
-                  ],
-                  onChanged: (val) => setState(() => _selectedCategory = val),
+                      ...ExpenseCategory.values.map(
+                        (cat) => DropdownMenuItem<ExpenseCategory?>(
+                          value: cat,
+                          child: Text(
+                            cat.displayName,
+                            style: const TextStyle(fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                    onChanged: (val) => setState(() => _selectedCategory = val),
+                  ),
                 ),
               ],
             ),
@@ -616,173 +625,313 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 920),
-                child: DataTable(
-                  headingRowColor: WidgetStateProperty.all(ErpColors.surface),
-                  horizontalMargin: 12,
-                  columnSpacing: 16,
-                  columns: const [
-                    DataColumn(
-                      label: Text(
-                        'Date',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth >= 900) {
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 920),
+                      child: DataTable(
+                        headingRowColor: WidgetStateProperty.all(
+                          ErpColors.surface,
                         ),
+                        horizontalMargin: 12,
+                        columnSpacing: 16,
+                        columns: const [
+                          DataColumn(
+                            label: Text(
+                              'Date',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'Classification',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'Category',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'Deal #',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'Description / Notes',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'Paying Account',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Text(
+                              'Amount (PKR)',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                            numeric: true,
+                          ),
+                        ],
+                        rows: items.map((item) {
+                          final descNotes = [
+                            item.voucherDescription,
+                            item.notes,
+                          ].where((s) => s != null && s.isNotEmpty).join(' • ');
+
+                          return DataRow(
+                            cells: [
+                              DataCell(
+                                Text(
+                                  item.expenseDate.formatIso(),
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                              ),
+                              DataCell(
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: item.isDirect
+                                        ? ErpColors.navy.withValues(alpha: 0.1)
+                                        : ErpColors.slate.withValues(
+                                            alpha: 0.1,
+                                          ),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    item.isDirect
+                                        ? 'Direct (Deal)'
+                                        : 'General (Overhead)',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: item.isDirect
+                                          ? ErpColors.navy
+                                          : ErpColors.slate,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              DataCell(
+                                Text(
+                                  item.categoryDisplayName,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              DataCell(
+                                Text(
+                                  item.dealNumber ?? '—',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: item.dealNumber != null
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
+                                    color: item.dealNumber != null
+                                        ? ErpColors.navy
+                                        : ErpColors.muted,
+                                  ),
+                                ),
+                              ),
+                              DataCell(
+                                Text(
+                                  descNotes.isNotEmpty ? descNotes : '—',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.muted,
+                                  ),
+                                ),
+                              ),
+                              DataCell(
+                                Text(
+                                  item.payingAccountLabel,
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                              ),
+                              DataCell(
+                                Text(
+                                  item.amount.format(),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: ErpColors.charcoal,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        }).toList(),
                       ),
                     ),
-                    DataColumn(
-                      label: Text(
-                        'Classification',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    DataColumn(
-                      label: Text(
-                        'Category',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    DataColumn(
-                      label: Text(
-                        'Deal #',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    DataColumn(
-                      label: Text(
-                        'Description / Notes',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    DataColumn(
-                      label: Text(
-                        'Paying Account',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    DataColumn(
-                      label: Text(
-                        'Amount (PKR)',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                      numeric: true,
-                    ),
-                  ],
-                  rows: items.map((item) {
+                  );
+                }
+
+                return ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final item = items[index];
                     final descNotes = [
                       item.voucherDescription,
                       item.notes,
                     ].where((s) => s != null && s.isNotEmpty).join(' • ');
 
-                    return DataRow(
-                      cells: [
-                        DataCell(
-                          Text(
-                            item.expenseDate.formatIso(),
-                            style: const TextStyle(fontSize: 11),
-                          ),
+                    return ExpandableDataCard(
+                      key: ValueKey('expense_card_${item.lineId}'),
+                      leadingWidget: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: item.isDirect
+                              ? ErpColors.navy.withValues(alpha: 0.1)
+                              : ErpColors.slate.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
                         ),
-                        DataCell(
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: item.isDirect
-                                  ? ErpColors.navy.withValues(alpha: 0.1)
-                                  : ErpColors.slate.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              item.isDirect
-                                  ? 'Direct (Deal)'
-                                  : 'General (Overhead)',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: item.isDirect
-                                    ? ErpColors.navy
-                                    : ErpColors.slate,
-                              ),
-                            ),
-                          ),
+                        child: Icon(
+                          item.isDirect
+                              ? LucideIcons.truck
+                              : LucideIcons.building2,
+                          size: 16,
+                          color: item.isDirect
+                              ? ErpColors.navy
+                              : ErpColors.slate,
                         ),
-                        DataCell(
-                          Text(
-                            item.categoryDisplayName,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
+                      ),
+                      title: item.categoryDisplayName,
+                      subtitle: item.expenseDate.formatIso(),
+                      primaryAmount: item.amount.format(),
+                      statusBadge: CardStatusBadge(
+                        label: item.isDirect
+                            ? 'Direct (Deal)'
+                            : 'General (Overhead)',
+                        color: item.isDirect ? ErpColors.navy : ErpColors.slate,
+                        backgroundColor: item.isDirect
+                            ? ErpColors.navy.withValues(alpha: 0.1)
+                            : ErpColors.slate.withValues(alpha: 0.1),
+                      ),
+                      summaryItems: [
+                        if (item.dealNumber != null)
+                          CardSummaryItem(
+                            label: 'Deal',
+                            value: item.dealNumber!,
                           ),
-                        ),
-                        DataCell(
-                          Text(
-                            item.dealNumber ?? '—',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: item.dealNumber != null
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                              color: item.dealNumber != null
-                                  ? ErpColors.navy
-                                  : ErpColors.muted,
-                            ),
-                          ),
-                        ),
-                        DataCell(
-                          Text(
-                            descNotes.isNotEmpty ? descNotes : '—',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                        ),
-                        DataCell(
-                          Text(
-                            item.payingAccountLabel,
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                        ),
-                        DataCell(
-                          Text(
-                            item.amount.format(),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: ErpColors.charcoal,
-                            ),
-                          ),
+                        CardSummaryItem(
+                          label: 'Account',
+                          value: item.payingAccountLabel,
                         ),
                       ],
+                      detailFields: [
+                        CardDetailField(
+                          label: 'Expense Date',
+                          value: item.expenseDate.formatIso(),
+                        ),
+                        CardDetailField(
+                          label: 'Classification',
+                          value: item.isDirect
+                              ? 'Direct (Deal Landed Cost)'
+                              : 'General (Operating Overhead)',
+                        ),
+                        CardDetailField(
+                          label: 'Category',
+                          value: item.categoryDisplayName,
+                        ),
+                        if (item.dealNumber != null)
+                          CardDetailField(
+                            label: 'Deal Number',
+                            value: item.dealNumber!,
+                          ),
+                        CardDetailField(
+                          label: 'Paying Account',
+                          value: item.payingAccountLabel,
+                        ),
+                        CardDetailField(
+                          label: 'Amount (PKR)',
+                          value: item.amount.format(),
+                        ),
+                        if (descNotes.isNotEmpty)
+                          CardDetailField(
+                            label: 'Description / Notes',
+                            value: descNotes,
+                          ),
+                        if (item.isCapitalizedInventory)
+                          const CardDetailField(
+                            label: 'Accounting Status',
+                            value: 'Capitalized into Virtual Inventory',
+                          )
+                        else if (item.isRecognizedCogs)
+                          const CardDetailField(
+                            label: 'Accounting Status',
+                            value: 'Recognized in COGS',
+                          )
+                        else if (item.isOperatingOverhead)
+                          const CardDetailField(
+                            label: 'Accounting Status',
+                            value: 'Operating Overhead (Current Period)',
+                          ),
+                      ],
+                      actions: [
+                        if (item.dealId != null)
+                          OutlinedButton.icon(
+                            key: ValueKey('view_deal_${item.lineId}'),
+                            icon: const Icon(
+                              LucideIcons.externalLink,
+                              size: 14,
+                            ),
+                            label: Text('View Deal (${item.dealNumber ?? ''})'),
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => ErpWorkspaceRoute(
+                                    child: DealDetailScreen(
+                                      dealId: item.dealId!,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                      ],
                     );
-                  }).toList(),
-                ),
-              ),
+                  },
+                );
+              },
             ),
           ],
         ),

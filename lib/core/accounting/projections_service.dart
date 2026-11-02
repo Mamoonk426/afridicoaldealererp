@@ -154,9 +154,33 @@ class ProjectionsService {
     AccountId accountId,
   ) async {
     final accountIdStr = accountId.value.toLowerCase();
-    final lines = await (_db.select(
-      _db.journalLines,
-    )..where((tbl) => tbl.accountId.equals(accountIdStr))).get();
+
+    final acc =
+        await (_db.select(_db.bankAccounts)..where(
+              (tbl) =>
+                  tbl.id.lower().equals(accountIdStr) |
+                  tbl.id.equals(accountId.value),
+            ))
+            .getSingleOrNull() ??
+        await (_db.select(_db.bankAccounts)..where(
+              (tbl) =>
+                  tbl.isSystemCash.equals(true) |
+                  tbl.accountType.equals('CASH'),
+            ))
+            .getSingleOrNull();
+
+    final resolvedId = acc?.id ?? accountId.value;
+    final resolvedIdLower = resolvedId.toLowerCase();
+
+    final lines =
+        await (_db.select(_db.journalLines)..where(
+              (tbl) =>
+                  tbl.accountId.lower().equals(accountIdStr) |
+                  tbl.accountId.lower().equals(resolvedIdLower) |
+                  tbl.accountId.equals(resolvedId) |
+                  tbl.accountId.equals(accountId.value),
+            ))
+            .get();
 
     var debits = 0;
     var credits = 0;
@@ -174,21 +198,10 @@ class ProjectionsService {
 
   /// Streams the current balance of an owned account.
   Stream<AccountBalanceProjection> watchAccountBalance(AccountId accountId) {
-    final accountIdStr = accountId.value.toLowerCase();
-    return (_db.select(
-      _db.journalLines,
-    )..where((tbl) => tbl.accountId.equals(accountIdStr))).watch().map((lines) {
-      var debits = 0;
-      var credits = 0;
-      for (final line in lines) {
-        debits += line.debitPaisa;
-        credits += line.creditPaisa;
-      }
-      return AccountBalanceProjection(
-        accountId: accountId,
-        currentBalance: PkrAmount.fromPaisa(debits - credits),
-      );
-    });
+    return _db
+        .select(_db.journalLines)
+        .watch()
+        .asyncMap((_) => getAccountBalance(accountId));
   }
 
   /// Computes the authoritative running ledger statement for an owned bank or cash account (CT-058 / Screen 18).
@@ -205,6 +218,23 @@ class ProjectionsService {
   }) async {
     final accountIdStr = accountId.value.toLowerCase();
 
+    final acc =
+        await (_db.select(_db.bankAccounts)..where(
+              (tbl) =>
+                  tbl.id.lower().equals(accountIdStr) |
+                  tbl.id.equals(accountId.value),
+            ))
+            .getSingleOrNull() ??
+        await (_db.select(_db.bankAccounts)..where(
+              (tbl) =>
+                  tbl.isSystemCash.equals(true) |
+                  tbl.accountType.equals('CASH'),
+            ))
+            .getSingleOrNull();
+
+    final resolvedId = acc?.id ?? accountId.value;
+    final resolvedIdLower = resolvedId.toLowerCase();
+
     final query =
         (_db.select(_db.journalLines).join([
             innerJoin(
@@ -212,7 +242,12 @@ class ProjectionsService {
               _db.journalEntries.id.equalsExp(_db.journalLines.entryId),
             ),
           ])
-          ..where(_db.journalLines.accountId.equals(accountIdStr))
+          ..where(
+            _db.journalLines.accountId.lower().equals(accountIdStr) |
+                _db.journalLines.accountId.lower().equals(resolvedIdLower) |
+                _db.journalLines.accountId.equals(resolvedId) |
+                _db.journalLines.accountId.equals(accountId.value),
+          )
           ..orderBy([
             OrderingTerm.asc(_db.journalEntries.accountingDate),
             OrderingTerm.asc(_db.journalEntries.createdAt),
@@ -351,12 +386,16 @@ class ProjectionsService {
     BusinessDate? fromDate,
     BusinessDate? toDate,
   }) {
-    final accountIdStr = accountId.value.toLowerCase();
-    return (_db.select(
-      _db.journalLines,
-    )..where((tbl) => tbl.accountId.equals(accountIdStr))).watch().asyncMap(
-      (_) => getAccountStatement(accountId, fromDate: fromDate, toDate: toDate),
-    );
+    return _db
+        .select(_db.journalLines)
+        .watch()
+        .asyncMap(
+          (_) => getAccountStatement(
+            accountId,
+            fromDate: fromDate,
+            toDate: toDate,
+          ),
+        );
   }
 
   /// Computes the current active virtual coal inventory positions and matched cost basis.

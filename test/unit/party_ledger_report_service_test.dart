@@ -535,43 +535,189 @@ void main() {
       expect(String.fromCharCodes(pdfBytes.take(5)), '%PDF-');
     });
 
-    test('party ledger PDF fits a Letter page with long party details', () async {
-      final original = await service.getDetailedPartyLedger(partyId: customerId);
-      final statement = PartyDetailedLedgerStatement(
-        partyId: original.partyId,
-        partyName:
-            'Fauji Cement Plant and Regional Coal Procurement Department',
-        phone: original.phone,
-        address: List.filled(
-          4,
-          'Main Industrial Estate Road, Rawalpindi, Punjab',
-        ).join(', '),
-        isCustomer: original.isCustomer,
-        isSupplier: original.isSupplier,
-        openingSignedBalance: original.openingSignedBalance,
-        entries: List.generate(
-          35,
-          (index) => original.entries[index % original.entries.length],
-        ),
-        periodDebits: original.periodDebits,
-        periodCredits: original.periodCredits,
-        closingSignedBalance: original.closingSignedBalance,
-      );
-      final profile = DealerProfile(
-        id: 'dealer-1',
-        businessName: 'Afridi Coal and Logistics Trading Company',
-        contactPhone: '0300-9999999',
-        address: 'Peshawar Industrial Estate and Regional Trading Office',
-        createdAt: DateTime(2026, 1, 1),
-        updatedAt: DateTime(2026, 1, 1),
-      );
+    test(
+      'posted trade rows carry their own recorded MT and rate only',
+      () async {
+        const tradeDealId = '33333333-3333-4333-8333-333333333333';
+        const tradeNumber = 'D-DSK-000003';
+        final now = DateTime(2026, 10, 21);
+        await db
+            .into(db.deals)
+            .insert(
+              DealsCompanion.insert(
+                id: tradeDealId,
+                dealerId: 'dealer-1',
+                dealNumber: tradeNumber,
+                devicePrefix: 'DSK',
+                localSequence: 3,
+                status: 'completed',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await db
+            .into(db.purchases)
+            .insert(
+              PurchasesCompanion.insert(
+                id: 'purchase-trade-3',
+                dealId: tradeDealId,
+                supplierPartyId: supplierId.value,
+                purchaseDate: '2026-10-11',
+                purchasedWeightKg: 40000,
+                ratePaisaPerMt: 3000000,
+                totalAmountPaisa: 120000000,
+                status: 'posted',
+                createdAt: now,
+              ),
+            );
+        await db
+            .into(db.sales)
+            .insert(
+              SalesCompanion.insert(
+                id: 'sale-trade-3',
+                dealId: tradeDealId,
+                customerPartyId: customerId.value,
+                saleDate: '2026-10-12',
+                soldWeightKg: 39500,
+                ratePaisaPerMt: 4200000,
+                totalAmountPaisa: 165900000,
+                status: 'finalized',
+                paymentStatus: 'unpaid',
+                createdAt: now,
+              ),
+            );
+        await db
+            .into(db.journalEntries)
+            .insert(
+              JournalEntriesCompanion.insert(
+                id: 'entry-trade-purchase',
+                operationId: 'op-trade-purchase',
+                accountingDate: '2026-10-11',
+                memo: const Value('Purchase confirmation: D-DSK-000003'),
+                createdAt: now,
+              ),
+            );
+        await db
+            .into(db.journalLines)
+            .insert(
+              JournalLinesCompanion.insert(
+                id: 'line-trade-purchase',
+                entryId: 'entry-trade-purchase',
+                partyId: Value(supplierId.value),
+                accountType: 'liability',
+                creditPaisa: const Value(120000000),
+              ),
+            );
+        await db
+            .into(db.journalEntries)
+            .insert(
+              JournalEntriesCompanion.insert(
+                id: 'entry-trade-sale',
+                operationId: 'op-trade-sale',
+                accountingDate: '2026-10-12',
+                memo: const Value('Sale finalization: D-DSK-000003'),
+                createdAt: now,
+              ),
+            );
+        await db
+            .into(db.journalLines)
+            .insert(
+              JournalLinesCompanion.insert(
+                id: 'line-trade-sale',
+                entryId: 'entry-trade-sale',
+                partyId: Value(customerId.value),
+                accountType: 'asset',
+                debitPaisa: const Value(165900000),
+              ),
+            );
 
-      final pdfBytes = await service.generateDetailedPdfReport(
-        statement: statement,
-        profile: profile,
-        pageFormat: PdfPageFormat.letter.landscape,
-      );
-      expect(String.fromCharCodes(pdfBytes.take(5)), '%PDF-');
-    });
+        final journalCountBefore =
+            (await db.select(db.journalEntries).get()).length;
+        final lineCountBefore = (await db.select(db.journalLines).get()).length;
+        final supplierLedger = await service.getDetailedPartyLedger(
+          partyId: supplierId,
+        );
+        final purchase = supplierLedger.entries.singleWhere(
+          (e) => e.operationId == 'op-trade-purchase',
+        );
+        expect(purchase.dealNumber, tradeNumber);
+        expect(purchase.purchasedWeight?.inKg, 40000);
+        expect(purchase.soldWeight, isNull);
+        expect(purchase.ratePerMt?.paisaPerMt, 3000000);
+        final payment = supplierLedger.entries.singleWhere(
+          (e) => e.operationId == 'op-pur-1',
+        );
+        expect(payment.purchasedWeight, isNull);
+        expect(payment.ratePerMt, isNull);
+
+        final customerLedger = await service.getDetailedPartyLedger(
+          partyId: customerId,
+        );
+        final sale = customerLedger.entries.singleWhere(
+          (e) => e.operationId == 'op-trade-sale',
+        );
+        expect(sale.dealNumber, tradeNumber);
+        expect(sale.soldWeight?.inKg, 39500);
+        expect(sale.purchasedWeight, isNull);
+        expect(sale.ratePerMt?.paisaPerMt, 4200000);
+        final receipt = customerLedger.entries.singleWhere(
+          (e) => e.operationId == 'op-rec-1',
+        );
+        expect(receipt.soldWeight, isNull);
+        expect(receipt.ratePerMt, isNull);
+        expect(
+          (await db.select(db.journalEntries).get()).length,
+          journalCountBefore,
+        );
+        expect(
+          (await db.select(db.journalLines).get()).length,
+          lineCountBefore,
+        );
+      },
+    );
+
+    test(
+      'party ledger PDF fits a Letter page with long party details',
+      () async {
+        final original = await service.getDetailedPartyLedger(
+          partyId: customerId,
+        );
+        final statement = PartyDetailedLedgerStatement(
+          partyId: original.partyId,
+          partyName:
+              'Fauji Cement Plant and Regional Coal Procurement Department',
+          phone: original.phone,
+          address: List.filled(
+            4,
+            'Main Industrial Estate Road, Rawalpindi, Punjab',
+          ).join(', '),
+          isCustomer: original.isCustomer,
+          isSupplier: original.isSupplier,
+          openingSignedBalance: original.openingSignedBalance,
+          entries: List.generate(
+            35,
+            (index) => original.entries[index % original.entries.length],
+          ),
+          periodDebits: original.periodDebits,
+          periodCredits: original.periodCredits,
+          closingSignedBalance: original.closingSignedBalance,
+        );
+        final profile = DealerProfile(
+          id: 'dealer-1',
+          businessName: 'Afridi Coal and Logistics Trading Company',
+          contactPhone: '0300-9999999',
+          address: 'Peshawar Industrial Estate and Regional Trading Office',
+          createdAt: DateTime(2026, 1, 1),
+          updatedAt: DateTime(2026, 1, 1),
+        );
+
+        final pdfBytes = await service.generateDetailedPdfReport(
+          statement: statement,
+          profile: profile,
+          pageFormat: PdfPageFormat.letter.landscape,
+        );
+        expect(String.fromCharCodes(pdfBytes.take(5)), '%PDF-');
+      },
+    );
   });
 }

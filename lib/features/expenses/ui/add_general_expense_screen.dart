@@ -1,4 +1,5 @@
 import '../../../core/widgets/erp_components.dart';
+import '../../../core/widgets/erp_motion.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -170,8 +171,9 @@ class _AddGeneralExpenseScreenState
         Navigator.of(context).pop(true);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Successfully posted general expense voucher (${total.formatPkr()}).',
+            content: ErpSuccessIndicator(
+              message:
+                  'Successfully posted general expense voucher (${total.formatPkr()}).',
             ),
             backgroundColor: ErpColors.navy,
           ),

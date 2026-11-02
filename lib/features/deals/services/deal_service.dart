@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../../../core/accounting/journal_draft.dart';
 import '../../../core/database/app_database.dart' hide Deal, Purchase, Sale;
 import '../../../core/database/unit_of_work.dart';
+import '../../../core/sync/services/mutable_record_sync.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/device_enrollment_service.dart';
 import '../../../core/identity/device_installation.dart';
@@ -41,10 +42,12 @@ class DealService {
     this.deviceEnrollmentService,
     UnitOfWork? unitOfWork,
   }) : _db = database,
+       _mutable = MutableRecordSync(database),
        _dealerId = dealerId ?? '00000000-0000-0000-0000-000000000001',
        _unitOfWork = unitOfWork ?? UnitOfWork(db: database);
 
   final AppDatabase _db;
+  final MutableRecordSync _mutable;
   final UuidService uuidService;
   final String _dealerId;
   final DeviceEnrollmentService? deviceEnrollmentService;
@@ -105,20 +108,23 @@ class DealService {
       updatedAt: now,
     );
 
-    await _db
-        .into(_db.deals)
-        .insert(
-          DealsCompanion.insert(
-            id: deal.id.value,
-            dealerId: deal.dealerId,
-            dealNumber: deal.dealNumber,
-            devicePrefix: deal.devicePrefix,
-            localSequence: deal.localSequence,
-            status: deal.status.dbValue,
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
+    await _db.transaction(() async {
+      await _db
+          .into(_db.deals)
+          .insert(
+            DealsCompanion.insert(
+              id: deal.id.value,
+              dealerId: deal.dealerId,
+              dealNumber: deal.dealNumber,
+              devicePrefix: deal.devicePrefix,
+              localSequence: deal.localSequence,
+              status: deal.status.dbValue,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      await _queueDraft(deal.id);
+    });
 
     return deal;
   }
@@ -320,24 +326,29 @@ class DealService {
       createdAt: now,
     );
 
-    await _db
-        .into(_db.purchases)
-        .insert(
-          PurchasesCompanion.insert(
-            id: purchase.id.value,
-            dealId: purchase.dealId.value,
-            supplierPartyId: purchase.supplierPartyId.value,
-            truckId: Value(purchase.truckId?.value),
-            driverId: Value(purchase.driverId?.value),
-            purchaseDate: purchase.purchaseDate.toIsoDate(),
-            purchasedWeightKg: purchase.purchasedWeight.inKg,
-            ratePaisaPerMt: purchase.ratePaisaPerMt,
-            totalAmountPaisa: purchase.totalAmount.paisa,
-            mineName: Value(purchase.mineName),
-            status: purchase.status,
-            createdAt: now,
-          ),
-        );
+    await _db.transaction(() async {
+      await _db
+          .into(_db.purchases)
+          .insert(
+            PurchasesCompanion.insert(
+              id: purchase.id.value,
+              dealId: purchase.dealId.value,
+              supplierPartyId: purchase.supplierPartyId.value,
+              truckId: Value(purchase.truckId?.value),
+              driverId: Value(purchase.driverId?.value),
+              purchaseDate: purchase.purchaseDate.toIsoDate(),
+              purchasedWeightKg: purchase.purchasedWeight.inKg,
+              ratePaisaPerMt: purchase.ratePaisaPerMt,
+              totalAmountPaisa: purchase.totalAmount.paisa,
+              mineName: Value(purchase.mineName),
+              status: purchase.status,
+              createdAt: now,
+            ),
+          );
+      if (isDraft && deal.status == DealStatus.draft) {
+        await _queueDraft(dealId);
+      }
+    });
 
     return purchase;
   }
@@ -434,20 +445,23 @@ class DealService {
     final rate = RatePerMt.fromPaisa(ratePaisaPerMt);
     final totalAmount = rate.calculateTotal(purchasedWeight);
 
-    await (_db.update(
-      _db.purchases,
-    )..where((p) => p.id.equals(existingRow.id))).write(
-      PurchasesCompanion(
-        supplierPartyId: Value(supplierPartyId.value),
-        truckId: Value(truckId?.value),
-        driverId: Value(driverId?.value),
-        purchaseDate: Value(purchaseDate.toIsoDate()),
-        purchasedWeightKg: Value(purchasedWeight.inKg),
-        ratePaisaPerMt: Value(ratePaisaPerMt),
-        totalAmountPaisa: Value(totalAmount.paisa),
-        mineName: Value(mineName?.trim()),
-      ),
-    );
+    await _db.transaction(() async {
+      await (_db.update(
+        _db.purchases,
+      )..where((p) => p.id.equals(existingRow.id))).write(
+        PurchasesCompanion(
+          supplierPartyId: Value(supplierPartyId.value),
+          truckId: Value(truckId?.value),
+          driverId: Value(driverId?.value),
+          purchaseDate: Value(purchaseDate.toIsoDate()),
+          purchasedWeightKg: Value(purchasedWeight.inKg),
+          ratePaisaPerMt: Value(ratePaisaPerMt),
+          totalAmountPaisa: Value(totalAmount.paisa),
+          mineName: Value(mineName?.trim()),
+        ),
+      );
+      await _queueDraft(dealId);
+    });
 
     return DealPurchase(
       id: PurchaseId(existingRow.id),
@@ -516,6 +530,13 @@ class DealService {
       await (_db.delete(
         _db.deals,
       )..where((d) => d.id.equals(dealId.value))).go();
+      await _mutable.queue(
+        dealerId: dealerId,
+        type: 'DRAFT_DEAL',
+        id: dealId.value,
+        record: const {},
+        deleted: true,
+      );
     });
   }
 
@@ -578,18 +599,21 @@ class DealService {
     }
     final total = RatePerMt.fromPaisa(ratePaisaPerMt)
         .calculateTotal(soldWeight);
-    await (_db.update(
-      _db.sales,
-    )..where((s) => s.id.equals(existing.id.value))).write(
-      SalesCompanion(
-        customerPartyId: Value(customerPartyId.value),
-        saleDate: Value(saleDate.toIsoDate()),
-        soldWeightKg: Value(soldWeight.inKg),
-        ratePaisaPerMt: Value(ratePaisaPerMt),
-        totalAmountPaisa: Value(total.paisa),
-        mineNo: Value(mineNo.trim()),
-      ),
-    );
+    await _db.transaction(() async {
+      await (_db.update(
+        _db.sales,
+      )..where((s) => s.id.equals(existing.id.value))).write(
+        SalesCompanion(
+          customerPartyId: Value(customerPartyId.value),
+          saleDate: Value(saleDate.toIsoDate()),
+          soldWeightKg: Value(soldWeight.inKg),
+          ratePaisaPerMt: Value(ratePaisaPerMt),
+          totalAmountPaisa: Value(total.paisa),
+          mineNo: Value(mineNo.trim()),
+        ),
+      );
+      await _queueDraft(dealId);
+    });
     return (await getDealAggregate(dealId))!.sale!;
   }
 
@@ -602,9 +626,12 @@ class DealService {
         message: 'Only an unposted draft sale can be removed.',
       );
     }
-    await (_db.delete(
-      _db.sales,
-    )..where((s) => s.dealId.equals(dealId.value))).go();
+    await _db.transaction(() async {
+      await (_db.delete(
+        _db.sales,
+      )..where((s) => s.dealId.equals(dealId.value))).go();
+      await _queueDraft(dealId);
+    });
   }
 
   /// Converts a valid draft purchase into a committed/posted purchase (CT-033).
@@ -848,23 +875,28 @@ class DealService {
       createdAt: now,
     );
 
-    await _db
-        .into(_db.sales)
-        .insert(
-          SalesCompanion.insert(
-            id: sale.id.value,
-            dealId: sale.dealId.value,
-            customerPartyId: sale.customerPartyId.value,
-            saleDate: sale.saleDate.toIsoDate(),
-            soldWeightKg: sale.soldWeight.inKg,
-            ratePaisaPerMt: sale.ratePaisaPerMt,
-            totalAmountPaisa: sale.totalAmount.paisa,
-            mineNo: Value(sale.mineNo),
-            status: sale.status,
-            paymentStatus: sale.paymentStatus,
-            createdAt: now,
-          ),
-        );
+    await _db.transaction(() async {
+      await _db
+          .into(_db.sales)
+          .insert(
+            SalesCompanion.insert(
+              id: sale.id.value,
+              dealId: sale.dealId.value,
+              customerPartyId: sale.customerPartyId.value,
+              saleDate: sale.saleDate.toIsoDate(),
+              soldWeightKg: sale.soldWeight.inKg,
+              ratePaisaPerMt: sale.ratePaisaPerMt,
+              totalAmountPaisa: sale.totalAmount.paisa,
+              mineNo: Value(sale.mineNo),
+              status: sale.status,
+              paymentStatus: sale.paymentStatus,
+              createdAt: now,
+            ),
+          );
+      if (!isFinalized && deal.status == DealStatus.draft) {
+        await _queueDraft(dealId);
+      }
+    });
 
     return sale;
   }
@@ -1392,6 +1424,32 @@ class DealService {
   }
 
   /// Streams deals, optionally filtered by status, search query, and date range (CT-034).
+  Future<void> _queueDraft(DealId id) async {
+    final deal = await (_db.select(
+      _db.deals,
+    )..where((d) => d.id.equals(id.value))).getSingle();
+    final purchase = await (_db.select(
+      _db.purchases,
+    )..where((p) => p.dealId.equals(id.value))).getSingleOrNull();
+    final sale = await (_db.select(
+      _db.sales,
+    )..where((s) => s.dealId.equals(id.value))).getSingleOrNull();
+    await _mutable.queue(
+      dealerId: dealerId,
+      type: 'DRAFT_DEAL',
+      id: id.value,
+      record: {
+        'deal': deal.toJson(),
+        'purchase': purchase?.toJson(),
+        'sale': sale?.toJson(),
+      },
+    );
+  }
+
+  /// Enqueue the current unposted aggregate after another draft-only service
+  /// changes a child field inside the same local transaction.
+  Future<void> queueDraftSnapshot(DealId id) async => _queueDraft(id);
+
   Stream<List<Deal>> watchDeals({
     DealStatus? filterStatus,
     String? searchQuery,

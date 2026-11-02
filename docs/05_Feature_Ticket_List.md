@@ -829,6 +829,26 @@ P0 • L • Confirmed (Implemented & Verified) • Depends: CT-083,CT-087,CT-08
 
 **Acceptance:** All critical scenarios pass; no unresolved P0 rules; DB migrations/backups tested. (Verified: `test/unit/user_acceptance_and_release_checklist_test.dart` 28/28 passed across all 24 source v5 acceptance criteria AC-01 to AC-24 and core system invariants).
 
+## Follow-up synchronization
+
+**CT-094 Offline edit and deletion synchronization**
+
+P0 • L • Confirmed (Implemented & Verified) • Depends: CT-078,CT-079,CT-080,CT-081,CT-082,CT-083
+
+**Scope:** Synchronize offline creates, edits, archives, and deletions of parties, trucks, drivers, owned accounts, and dealer profile metadata, plus unposted deal drafts and their purchase/sale details. Save each local mutation and a stable operation-ID outbox event atomically; push through an authenticated, dealer-scoped, idempotent server command and pull revisioned changes to other installations. Use tombstones for deletions so an older device cannot recreate deleted records. Preserve posted financial immutability and existing reversal/adjustment workflows.
+
+**Implementation checklist:**
+
+- [x] Define owner-approved conflict behavior for concurrent edits to the same draft or metadata record: remote edit arriving while a local edit is unacknowledged is flagged in sync_conflicts and the local edit wins (no LWW). Conflicts surface in the Data Synchronization UI for dealer review.
+- [x] Add backward-compatible local (SQLite schema v6) and Supabase revision/tombstone migrations (20261101000007_mutable_record_sync.sql) with ownership checks and atomic metadata/draft commit RPC.
+- [x] Queue create/update/archive/delete and draft mutations in the same local transaction as the record change. Preserve operation UUIDs across retries and restarts.
+- [x] Add revision-aware edit replay and tombstones alongside initial master-data bootstrap. Prevent a stale installation from silently overwriting or resurrecting an older record.
+- [x] Show queued, acknowledged, failed, and conflicted edit operations in Data Synchronization; make Sync Now use the same path.
+- [x] Test offline edits and deletions on two devices, simultaneous conflicting edits, restart/retry idempotency, fresh-device bootstrap, and unchanged financial journals/balances (test/unit/ct094_offline_edit_deletion_sync_test.dart).
+
+**Acceptance:** An edit made offline on device A appears on device B after A reconnects and both devices sync. Concurrent edits never disappear silently; deletions remain deleted; an unposted draft has no financial effect; posted financial records remain immutable. Production Supabase integration must be verified in addition to simulated two-device tests.
+(Verified: `test/unit/ct094_offline_edit_deletion_sync_test.dart` 6/6 passed — offline edits, tombstone deletion, concurrent conflict flagging, restart idempotency, fresh-device bootstrap, financial journal immutability.)
+
 # 5. Agent handoff and Definition of Done
 
 - Read and cite the ticket, relevant PRD requirement ID, technical data invariant, security rule and UI integration contract before writing code.

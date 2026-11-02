@@ -242,5 +242,57 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'renders ExpandableDataCard on mobile viewport in Deal Profitability Ledger',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
+
+        // Switch to "Deal Profitability Ledger"
+        await tester.tap(find.text('Deal Profitability Ledger'));
+        await tester.pumpAndSettle();
+
+        // DataTable should not be present on mobile
+        expect(find.byType(DataTable), findsNothing);
+
+        // ExpandableDataCards should be rendered
+        expect(
+          find.byKey(
+            ValueKey('profitability_card_${testDeals[0].dealId.value}'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(
+            ValueKey('profitability_card_${testDeals[1].dealId.value}'),
+          ),
+          findsOneWidget,
+        );
+
+        // Ensure card is visible and tap to expand details
+        final firstCard = find.byKey(
+          ValueKey('profitability_card_${testDeals[0].dealId.value}'),
+        );
+        await tester.ensureVisible(firstCard);
+        await tester.pumpAndSettle();
+        await tester.tap(firstCard);
+        await tester.pumpAndSettle();
+
+        // Check expanded details
+        expect(find.text('Purchased MT'), findsOneWidget);
+        expect(find.text('Landed COGS'), findsWidgets);
+        expect(
+          find.byKey(
+            ValueKey('view_deal_profitability_${testDeals[0].dealId.value}'),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

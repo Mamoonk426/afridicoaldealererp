@@ -82,7 +82,12 @@ void main() {
       expect((await db.select(db.sales).get()).single.status, 'draft');
       expect((await db.select(db.sales).get()).single.soldWeightKg, 8000);
       expect(await db.select(db.journalEntries).get(), isEmpty);
-      expect(await db.select(db.syncOutbox).get(), isEmpty);
+      expect(
+        (await db.select(db.syncOutbox).get()).where(
+          (event) => event.eventType != 'MUTABLE_RECORD_CHANGED',
+        ),
+        isEmpty,
+      );
 
       await db
           .update(db.sales)
@@ -96,7 +101,12 @@ void main() {
         isTrue,
       );
       expect(await db.select(db.journalEntries).get(), isEmpty);
-      expect(await db.select(db.syncOutbox).get(), isEmpty);
+      expect(
+        (await db.select(db.syncOutbox).get()).where(
+          (event) => event.eventType != 'MUTABLE_RECORD_CHANGED',
+        ),
+        isEmpty,
+      );
       await dealService.saveDraftSale(
         dealId: deal.id,
         customerPartyId: customer,
@@ -112,7 +122,12 @@ void main() {
       expect((await db.select(db.sales).get()).length, 1);
       expect((await db.select(db.deliveries).get()).single.shortageKg, 2000);
       expect((await db.select(db.journalEntries).get()).length, 3);
-      expect((await db.select(db.syncOutbox).get()).length, 4);
+      expect(
+        (await db.select(db.syncOutbox).get())
+            .where((event) => event.eventType != 'MUTABLE_RECORD_CHANGED')
+            .length,
+        4,
+      );
       await expectLater(
         flow.confirmPurchaseWithExpensesAndSale(deal.id),
         throwsA(isA<ValidationFailure>()),
@@ -252,7 +267,12 @@ void main() {
     expect((await dealService.getDealAggregate(deal.id))!.deal.isDraft, isTrue);
     expect(await db.select(db.expenseVouchers).get(), isEmpty);
     expect((await db.select(db.journalEntries).get()).length, 1);
-    expect(await db.select(db.syncOutbox).get(), isEmpty);
+    expect(
+      (await db.select(db.syncOutbox).get()).where(
+        (event) => event.eventType != 'MUTABLE_RECORD_CHANGED',
+      ),
+      isEmpty,
+    );
     expect((await flow.getDraftExpenses(deal.id)).length, 2);
 
     await flow.saveDraftExpenses(deal.id, [voucher(100), voucher(200)]);
@@ -261,7 +281,9 @@ void main() {
     expect((await db.select(db.expenseVouchers).get()).length, 2);
     expect((await db.select(db.expenseLines).get()).length, 2);
     expect((await db.select(db.journalEntries).get()).length, 4);
-    final queuedOperations = await db.select(db.syncOutbox).get();
+    final queuedOperations = (await db.select(db.syncOutbox).get())
+        .where((event) => event.eventType != 'MUTABLE_RECORD_CHANGED')
+        .toList();
     expect(queuedOperations.length, 3);
     expect(
       queuedOperations.every((event) => event.status == 'pending'),

@@ -1,10 +1,13 @@
 import 'package:afridicoaldealererp/core/accounting/projections_service.dart';
 import 'package:afridicoaldealererp/core/database/app_database.dart';
+import 'package:afridicoaldealererp/core/identity/identifiers.dart';
+import 'package:afridicoaldealererp/core/identity/uuid_service.dart';
 import 'package:afridicoaldealererp/core/sync/models/cloud_sync_event.dart';
 import 'package:afridicoaldealererp/core/sync/services/cloud_master_data_pull.dart';
 import 'package:afridicoaldealererp/core/sync/services/cloud_pull_client.dart';
 import 'package:afridicoaldealererp/core/sync/services/cloud_pull_service.dart';
 import 'package:afridicoaldealererp/core/sync/services/network_connectivity_service.dart';
+import 'package:afridicoaldealererp/features/deals/services/deal_service.dart';
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,6 +97,108 @@ CloudSyncEvent _event(
 }
 
 void main() {
+  test(
+    'fresh device promotes synced draft rows from posted deal events',
+    () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final now = DateTime.utc(2026, 10, 30);
+      final masters = _Masters(db);
+      await masters.pull(dealerId: dealer);
+      await db
+          .into(db.deals)
+          .insert(
+            DealsCompanion.insert(
+              id: deal,
+              dealerId: dealer,
+              dealNumber: 'D-DSK-000001',
+              devicePrefix: 'DSK',
+              localSequence: 1,
+              status: 'draft',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      await db
+          .into(db.purchases)
+          .insert(
+            PurchasesCompanion.insert(
+              id: purchase,
+              dealId: deal,
+              supplierPartyId: supplier,
+              purchaseDate: '2026-10-30',
+              purchasedWeightKg: 30000,
+              ratePaisaPerMt: 900000,
+              totalAmountPaisa: 27000000,
+              status: 'draft',
+              createdAt: now,
+            ),
+          );
+      await db
+          .into(db.sales)
+          .insert(
+            SalesCompanion.insert(
+              id: sale,
+              dealId: deal,
+              customerPartyId: customer,
+              saleDate: '2026-10-30',
+              soldWeightKg: 29000,
+              ratePaisaPerMt: 1400000,
+              totalAmountPaisa: 40600000,
+              status: 'draft',
+              paymentStatus: 'unpaid',
+              createdAt: now,
+            ),
+          );
+
+      final pull = CloudPullService(
+        db: db,
+        pullClient: _Events([
+          _event(1, 'PURCHASE_CONFIRMED', {
+            'deal_id': deal,
+            'deal_number': 'D-DSK-000001',
+            'purchase_id': purchase,
+            'supplier_party_id': supplier,
+            'purchase_date': '2026-10-30',
+            'purchased_weight_kg': 30000,
+            'rate_paisa_per_mt': 1000000,
+            'total_amount_paisa': 30000000,
+          }),
+          _event(2, 'SALE_FINALIZED', {
+            'deal_id': deal,
+            'deal_number': 'D-DSK-000001',
+            'sale_id': sale,
+            'customer_party_id': customer,
+            'sale_date': '2026-10-30',
+            'sold_weight_kg': 29000,
+            'rate_paisa_per_mt': 1500000,
+            'total_amount_paisa': 43500000,
+            'cogs_amount_paisa': 30000000,
+            'payment_status': 'unpaid',
+          }),
+        ]),
+        projectionsService: ProjectionsService(db),
+        connectivityService: ControllableNetworkConnectivityService(
+          initialOnline: true,
+        ),
+      );
+      final result = await pull.pullAndReplay(dealerId: dealer);
+      expect(result.isSuccess, isTrue, reason: result.errorMessage);
+      final aggregate = await DealService(
+        database: db,
+        dealerId: dealer,
+        uuidService: const UuidService(),
+      ).getDealAggregate(DealId(deal));
+      expect(aggregate!.deal.status.dbValue, 'completed');
+      expect(aggregate.purchase!.status, 'posted');
+      expect(aggregate.purchase!.totalAmount.paisa, 30000000);
+      expect(aggregate.sale!.status, 'finalized');
+      expect(aggregate.sale!.totalAmount.paisa, 43500000);
+      expect(await db.select(db.sales).get(), hasLength(1));
+      expect(await db.select(db.purchases).get(), hasLength(1));
+    },
+  );
+
   test('old expense details are queued once without a new journal', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);

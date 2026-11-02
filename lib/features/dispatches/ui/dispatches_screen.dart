@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
+import '../../../core/widgets/erp_motion.dart';
 import '../../../core/types/weight_mt.dart';
 import '../../deals/ui/deal_detail_screen.dart';
 import '../../deliveries/providers/delivery_providers.dart';
@@ -402,7 +403,10 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                                     const Divider(height: 24),
                                 itemBuilder: (context, index) {
                                   final item = filteredDeliveries[index];
-                                  return _DeliveryListItem(item: item);
+                                  return _DeliveryListItem(
+                                    key: ValueKey(item.id),
+                                    item: item,
+                                  );
                                 },
                               ),
                           ],
@@ -493,401 +497,621 @@ class _WeighmentListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) =>
-                ErpWorkspaceRoute(child: DealDetailScreen(dealId: item.dealId)),
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        child: ErpResponsiveRow(
-          children: [
-            // Deal Number Badge
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: ErpColors.navy.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: ErpColors.navy.withValues(alpha: 0.2),
-                ),
-              ),
-              child: Text(
-                item.dealNumber ?? 'Deal Ref',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: ErpColors.navy,
-                ),
-              ),
-            ),
-            const SizedBox(width: 16),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 600) {
+          final shortageColor = item.hasShortage
+              ? ErpColors.error
+              : ErpColors.success;
+          final shortageBg = item.hasShortage
+              ? ErpColors.error.withValues(alpha: 0.1)
+              : ErpColors.success.withValues(alpha: 0.1);
+          final shortageLabel = item.hasShortage
+              ? 'Shortage: -${item.shortage.format()}'
+              : 'No Transit Shortage';
 
-            // Date & Scale details
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 4,
+          return ExpandableDataCard(
+            key: ValueKey('weighment_card_${item.id.value}'),
+            leadingIcon: LucideIcons.scale,
+            title: item.dealNumber ?? 'Deal Weighment',
+            subtitle: item.weighmentDate.formatIso(),
+            primaryAmount: 'Net: ${item.netWeight.format()}',
+            statusBadge: CardStatusBadge(
+              label: shortageLabel,
+              color: shortageColor,
+              backgroundColor: shortageBg,
+            ),
+            summaryItems: [
+              if (item.slipNumber != null && item.slipNumber!.isNotEmpty)
+                CardSummaryItem(label: 'Slip', value: '#${item.slipNumber}'),
+              if (item.scaleName != null)
+                CardSummaryItem(label: 'Scale', value: item.scaleName!),
+            ],
+            detailFields: [
+              if (item.dealNumber != null)
+                CardDetailField(label: 'Deal Number', value: item.dealNumber!),
+              CardDetailField(
+                label: 'Weighment Date',
+                value: item.weighmentDate.formatIso(),
+              ),
+              if (item.slipNumber != null && item.slipNumber!.isNotEmpty)
+                CardDetailField(label: 'Slip #', value: item.slipNumber!),
+              if (item.scaleName != null)
+                CardDetailField(label: 'Scale Station', value: item.scaleName!),
+              CardDetailField(
+                label: 'Net Weight',
+                value: '${item.netWeight.format()} (${item.netWeight.inKg} kg)',
+                isEmphasized: true,
+              ),
+              if (item.hasGrossAndTare) ...[
+                CardDetailField(
+                  label: 'Gross Weight',
+                  value: item.grossWeight!.format(),
+                ),
+                CardDetailField(
+                  label: 'Tare Weight',
+                  value: item.tareWeight!.format(),
+                ),
+              ],
+              CardDetailField(
+                label: 'Shortage Status',
+                value: shortageLabel,
+                valueColor: shortageColor,
+              ),
+            ],
+            actions: [
+              OutlinedButton.icon(
+                key: ValueKey('view_deal_weighment_${item.id.value}'),
+                icon: const Icon(LucideIcons.externalLink, size: 14),
+                label: const Text('View Deal Details'),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ErpWorkspaceRoute(
+                        child: DealDetailScreen(dealId: item.dealId),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          );
+        }
+
+        return InkWell(
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ErpWorkspaceRoute(
+                  child: DealDetailScreen(dealId: item.dealId),
+                ),
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            child: ErpResponsiveRow(
+              children: [
+                // Deal Number Badge
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ErpColors.navy.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: ErpColors.navy.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Text(
+                    item.dealNumber ?? 'Deal Ref',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: ErpColors.navy,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+
+                // Date & Scale details
+                Expanded(
+                  flex: 3,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          ErpResponsiveRow(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                LucideIcons.calendar,
+                                size: 13,
+                                color: ErpColors.slate,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                item.weighmentDate.formatIso(),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (item.slipNumber != null &&
+                              item.slipNumber!.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: ErpColors.border.withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                'Slip #${item.slipNumber}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: ErpColors.charcoal,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
                       ErpResponsiveRow(
-                        mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(
-                            LucideIcons.calendar,
-                            size: 13,
-                            color: ErpColors.slate,
+                            LucideIcons.mapPin,
+                            size: 12,
+                            color: ErpColors.muted,
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            item.weighmentDate.formatIso(),
+                            item.scaleName ?? 'Unspecified Scale Station',
                             style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
+                              fontSize: 12,
+                              color: ErpColors.muted,
                             ),
                           ),
                         ],
                       ),
-                      if (item.slipNumber != null &&
-                          item.slipNumber!.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: ErpColors.border.withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            'Slip #${item.slipNumber}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: ErpColors.charcoal,
-                            ),
-                          ),
-                        ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  ErpResponsiveRow(
+                ),
+
+                // Weights breakdown (Gross/Tare/Net)
+                Expanded(
+                  flex: 3,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        LucideIcons.mapPin,
-                        size: 12,
-                        color: ErpColors.muted,
-                      ),
-                      const SizedBox(width: 4),
                       Text(
-                        item.scaleName ?? 'Unspecified Scale Station',
+                        'Net: ${item.netWeight.format()} (${item.netWeight.inKg} kg)',
                         style: const TextStyle(
-                          fontSize: 12,
-                          color: ErpColors.muted,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          color: ErpColors.navy,
                         ),
                       ),
+                      const SizedBox(height: 2),
+                      if (item.hasGrossAndTare) ...[
+                        Text(
+                          'Gross: ${item.grossWeight!.format()} | Tare: ${item.tareWeight!.format()}',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: ErpColors.slate,
+                          ),
+                        ),
+                      ] else ...[
+                        const Text(
+                          'Direct net measurement',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: ErpColors.muted,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
-                ],
-              ),
-            ),
+                ),
 
-            // Weights breakdown (Gross/Tare/Net)
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Net: ${item.netWeight.format()} (${item.netWeight.inKg} kg)',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                      color: ErpColors.navy,
+                // Shortage Badge
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: item.hasShortage
+                        ? ErpColors.error.withValues(alpha: 0.1)
+                        : ErpColors.success.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: item.hasShortage
+                          ? ErpColors.error.withValues(alpha: 0.3)
+                          : ErpColors.success.withValues(alpha: 0.3),
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  if (item.hasGrossAndTare) ...[
-                    Text(
-                      'Gross: ${item.grossWeight!.format()} | Tare: ${item.tareWeight!.format()}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: ErpColors.slate,
-                      ),
+                  child: Text(
+                    item.hasShortage
+                        ? 'Shortage: -${item.shortage.format()}'
+                        : 'No Transit Shortage',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: item.hasShortage
+                          ? ErpColors.error
+                          : ErpColors.success,
                     ),
-                  ] else ...[
-                    const Text(
-                      'Direct net measurement',
-                      style: TextStyle(fontSize: 11, color: ErpColors.muted),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-
-            // Shortage Badge
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: item.hasShortage
-                    ? ErpColors.error.withValues(alpha: 0.1)
-                    : ErpColors.success.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: item.hasShortage
-                      ? ErpColors.error.withValues(alpha: 0.3)
-                      : ErpColors.success.withValues(alpha: 0.3),
+                  ),
                 ),
-              ),
-              child: Text(
-                item.hasShortage
-                    ? 'Shortage: -${item.shortage.format()}'
-                    : 'No Transit Shortage',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: item.hasShortage ? ErpColors.error : ErpColors.success,
+                const SizedBox(width: 12),
+                const Icon(
+                  LucideIcons.chevronRight,
+                  size: 16,
+                  color: ErpColors.slate,
                 ),
-              ),
+              ],
             ),
-            const SizedBox(width: 12),
-            const Icon(
-              LucideIcons.chevronRight,
-              size: 16,
-              color: ErpColors.slate,
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
 
 /// List item displaying destination delivery confirmation details (CT-062).
 class _DeliveryListItem extends StatelessWidget {
-  const _DeliveryListItem({required this.item});
+  const _DeliveryListItem({super.key, required this.item});
 
   final DeliveryRecord item;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) =>
-                ErpWorkspaceRoute(child: DealDetailScreen(dealId: item.dealId)),
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        child: ErpResponsiveRow(
-          children: [
-            // Deal Number Badge
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: ErpColors.navy.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: ErpColors.navy.withValues(alpha: 0.2),
-                ),
-              ),
-              child: Text(
-                item.dealNumber ?? 'Deal Ref',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: ErpColors.navy,
-                ),
-              ),
-            ),
-            const SizedBox(width: 16),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 600) {
+          final shortageColor = item.hasShortage
+              ? ErpColors.error
+              : ErpColors.success;
+          final shortageBg = item.hasShortage
+              ? ErpColors.error.withValues(alpha: 0.1)
+              : ErpColors.success.withValues(alpha: 0.1);
+          final statusLabel = item.hasShortage
+              ? 'Shortage: -${item.shortage.format()}'
+              : item.status.displayName;
 
-            // Date & Destination details
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 4,
+          return ExpandableDataCard(
+            key: ValueKey('delivery_card_${item.id.value}'),
+            leadingIcon: LucideIcons.truck,
+            title: item.dealNumber ?? 'Deal Delivery',
+            subtitle: item.deliveryDate.formatIso(),
+            primaryAmount: 'Delivered: ${item.deliveredWeight.format()}',
+            statusBadge: CardStatusBadge(
+              label: statusLabel,
+              color: shortageColor,
+              backgroundColor: shortageBg,
+            ),
+            summaryItems: [
+              if (item.receivingSlipNumber != null &&
+                  item.receivingSlipNumber!.isNotEmpty)
+                CardSummaryItem(
+                  label: 'GRN',
+                  value: '#${item.receivingSlipNumber}',
+                ),
+              if (item.destinationLocation != null)
+                CardSummaryItem(
+                  label: 'Destination',
+                  value: item.destinationLocation!,
+                ),
+            ],
+            detailFields: [
+              if (item.dealNumber != null)
+                CardDetailField(label: 'Deal Number', value: item.dealNumber!),
+              CardDetailField(
+                label: 'Delivery Date',
+                value: item.deliveryDate.formatIso(),
+              ),
+              if (item.receivingSlipNumber != null &&
+                  item.receivingSlipNumber!.isNotEmpty)
+                CardDetailField(
+                  label: 'GRN Slip #',
+                  value: item.receivingSlipNumber!,
+                ),
+              if (item.destinationLocation != null)
+                CardDetailField(
+                  label: 'Destination Location',
+                  value: item.destinationLocation!,
+                ),
+              if (item.receiverName != null)
+                CardDetailField(
+                  label: 'Receiver Name',
+                  value: item.receiverName!,
+                ),
+              CardDetailField(
+                label: 'Delivered Weight',
+                value:
+                    '${item.deliveredWeight.format()} (${item.deliveredWeight.inKg} kg)',
+                isEmphasized: true,
+              ),
+              CardDetailField(
+                label: 'Delivery Status',
+                value: item.status.displayName,
+              ),
+              if (item.hasShortage)
+                CardDetailField(
+                  label: 'Transit Shortage',
+                  value: '-${item.shortage.format()}',
+                  valueColor: ErpColors.error,
+                  isEmphasized: true,
+                ),
+            ],
+            actions: [
+              FilledButton.icon(
+                key: ValueKey('pay_freight_delivery_${item.id.value}'),
+                icon: const Icon(LucideIcons.banknote, size: 14),
+                label: const Text('Pay Freight'),
+                onPressed: () {
+                  PayFreightScreen.open(
+                    context,
+                    dealId: item.dealId,
+                    dealNumber: item.dealNumber ?? 'Deal Ref',
+                    deliveredWeight: item.deliveredWeight,
+                  );
+                },
+              ),
+              OutlinedButton.icon(
+                key: ValueKey('view_deal_delivery_${item.id.value}'),
+                icon: const Icon(LucideIcons.externalLink, size: 14),
+                label: const Text('View Deal Details'),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ErpWorkspaceRoute(
+                        child: DealDetailScreen(dealId: item.dealId),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          );
+        }
+
+        return InkWell(
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ErpWorkspaceRoute(
+                  child: DealDetailScreen(dealId: item.dealId),
+                ),
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            child: ErpResponsiveRow(
+              children: [
+                // Deal Number Badge
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ErpColors.navy.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: ErpColors.navy.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Text(
+                    item.dealNumber ?? 'Deal Ref',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: ErpColors.navy,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+
+                // Date & Destination details
+                Expanded(
+                  flex: 3,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          ErpResponsiveRow(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                LucideIcons.calendar,
+                                size: 13,
+                                color: ErpColors.slate,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                item.deliveryDate.formatIso(),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (item.receivingSlipNumber != null &&
+                              item.receivingSlipNumber!.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: ErpColors.border.withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                'GRN #${item.receivingSlipNumber}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: ErpColors.charcoal,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
                       ErpResponsiveRow(
-                        mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(
-                            LucideIcons.calendar,
-                            size: 13,
-                            color: ErpColors.slate,
+                            LucideIcons.mapPin,
+                            size: 12,
+                            color: ErpColors.muted,
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            item.deliveryDate.formatIso(),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
+                          Expanded(
+                            child: Text(
+                              item.destinationLocation ??
+                                  'Destination unassigned',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: ErpColors.muted,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
                       ),
-                      if (item.receivingSlipNumber != null &&
-                          item.receivingSlipNumber!.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: ErpColors.border.withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            'GRN #${item.receivingSlipNumber}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: ErpColors.charcoal,
+                      if (item.receiverName != null) ...[
+                        const SizedBox(height: 2),
+                        ErpResponsiveRow(
+                          children: [
+                            const Icon(
+                              LucideIcons.userCheck,
+                              size: 12,
+                              color: ErpColors.muted,
                             ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  ErpResponsiveRow(
-                    children: [
-                      const Icon(
-                        LucideIcons.mapPin,
-                        size: 12,
-                        color: ErpColors.muted,
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          item.destinationLocation ?? 'Destination unassigned',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: ErpColors.muted,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (item.receiverName != null) ...[
-                    const SizedBox(height: 2),
-                    ErpResponsiveRow(
-                      children: [
-                        const Icon(
-                          LucideIcons.userCheck,
-                          size: 12,
-                          color: ErpColors.muted,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            'Receiver: ${item.receiverName}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: ErpColors.slate,
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                'Receiver: ${item.receiverName}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: ErpColors.slate,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          ],
                         ),
                       ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
+                    ],
+                  ),
+                ),
 
-            // Delivered Weights breakdown
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Delivered: ${item.deliveredWeight.format()} (${item.deliveredWeight.inKg} kg)',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                      color: ErpColors.navy,
+                // Delivered Weights breakdown
+                Expanded(
+                  flex: 3,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Delivered: ${item.deliveredWeight.format()} (${item.deliveredWeight.inKg} kg)',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          color: ErpColors.navy,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Destination confirmation',
+                        style: TextStyle(fontSize: 11, color: ErpColors.muted),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Shortage / Status Badge
+                ErpAnimatedStatusBadge(
+                  status: item.status,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: item.hasShortage
+                          ? ErpColors.error.withValues(alpha: 0.1)
+                          : ErpColors.success.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: item.hasShortage
+                            ? ErpColors.error.withValues(alpha: 0.3)
+                            : ErpColors.success.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Text(
+                      item.hasShortage
+                          ? 'Shortage: -${item.shortage.format()}'
+                          : item.status.displayName,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: item.hasShortage
+                            ? ErpColors.error
+                            : ErpColors.success,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'Destination confirmation',
-                    style: TextStyle(fontSize: 11, color: ErpColors.muted),
+                ),
+                const SizedBox(width: 12),
+                IconButton(
+                  icon: const Icon(
+                    LucideIcons.banknote,
+                    size: 16,
+                    color: ErpColors.navy,
                   ),
-                ],
-              ),
-            ),
-
-            // Shortage / Status Badge
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: item.hasShortage
-                    ? ErpColors.error.withValues(alpha: 0.1)
-                    : ErpColors.success.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: item.hasShortage
-                      ? ErpColors.error.withValues(alpha: 0.3)
-                      : ErpColors.success.withValues(alpha: 0.3),
+                  tooltip: 'Pay Transport Freight',
+                  onPressed: () {
+                    PayFreightScreen.open(
+                      context,
+                      dealId: item.dealId,
+                      dealNumber: item.dealNumber ?? 'Deal Ref',
+                      deliveredWeight: item.deliveredWeight,
+                    );
+                  },
                 ),
-              ),
-              child: Text(
-                item.hasShortage
-                    ? 'Shortage: -${item.shortage.format()}'
-                    : item.status.displayName,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: item.hasShortage ? ErpColors.error : ErpColors.success,
+                const SizedBox(width: 4),
+                const Icon(
+                  LucideIcons.chevronRight,
+                  size: 16,
+                  color: ErpColors.slate,
                 ),
-              ),
+              ],
             ),
-            const SizedBox(width: 12),
-            IconButton(
-              icon: const Icon(
-                LucideIcons.banknote,
-                size: 16,
-                color: ErpColors.navy,
-              ),
-              tooltip: 'Pay Transport Freight',
-              onPressed: () {
-                PayFreightScreen.open(
-                  context,
-                  dealId: item.dealId,
-                  dealNumber: item.dealNumber ?? 'Deal Ref',
-                  deliveredWeight: item.deliveredWeight,
-                );
-              },
-            ),
-            const SizedBox(width: 4),
-            const Icon(
-              LucideIcons.chevronRight,
-              size: 16,
-              color: ErpColors.slate,
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

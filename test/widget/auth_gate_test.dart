@@ -8,6 +8,8 @@ import 'package:afridicoaldealererp/features/authentication/providers/auth_state
 import 'package:afridicoaldealererp/features/authentication/ui/auth_gate.dart';
 import 'package:afridicoaldealererp/features/authentication/ui/login_screen.dart';
 import 'package:afridicoaldealererp/features/authentication/ui/pin_unlock_screen.dart';
+import 'package:afridicoaldealererp/core/sync/providers/fresh_install_recovery_provider.dart';
+import 'package:afridicoaldealererp/core/sync/services/fresh_install_recovery_service.dart';
 
 class TestAuthNotifier extends AppAuthNotifier {
   TestAuthNotifier(this._initialState);
@@ -22,6 +24,12 @@ void main() {
     return ProviderScope(
       overrides: [
         appAuthStateProvider.overrideWith(() => TestAuthNotifier(state)),
+        freshInstallRecoveryProvider.overrideWith(
+          (ref) async => const FreshInstallRecoveryResult(
+            RecoveryDisposition.existingLocalData,
+            0,
+          ),
+        ),
       ],
       child: MaterialApp(theme: AppTheme.light, home: const AuthGate()),
     );

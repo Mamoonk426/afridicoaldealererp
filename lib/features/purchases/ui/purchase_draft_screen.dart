@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
+import '../../../core/widgets/erp_motion.dart';
+import '../../../core/widgets/erp_review_dialog.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/business_date.dart';
@@ -316,35 +318,109 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
         : null;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          finalizeSale
-              ? 'Confirm Purchase & Finalize Sale?'
-              : 'Confirm Purchase Posting?',
-        ),
-        content: Text(
-          '${finalizeSale ? 'Confirming this deal' : 'Confirming this purchase'} will:\n'
-          '• Post a balanced double-entry journal ($total) to general ledger\n'
-          '• Recognize virtual coal inventory lot (Asset)\n'
-          '• Record supplier payable (Liability)\n'
-          '${_draftExpenses.isEmpty ? '' : '• Pay ${_draftExpenses.length} direct expense voucher(s) totaling ${_draftExpensesTotal.formatPkr()} from the selected accounts\n'}'
-          '${finalizeSale ? '• Record ${saleCalculation!.formattedSoldWeight} as delivered and billable weight (${saleCalculation.formattedTotal})\n• Finalize the customer sale and recognize revenue and COGS\n${shortageCost == null ? '' : '• Recognize ${saleCalculation.shortageMt.toStringAsFixed(3)} MT dealer shortage at ${shortageCost.formatPkr()} with no party-balance adjustment\n'}• Complete the deal\n\n' : '• Advance deal status to Pending Sale\n\n'}'
+      animationStyle: ErpMotion.dialogStyle(
+        context,
+        transitionDuration: ErpMotion.dealReview,
+      ),
+      builder: (ctx) => ErpReviewDialog(
+        title: finalizeSale
+            ? 'Confirm Purchase & Finalize Sale?'
+            : 'Confirm Purchase Posting?',
+        subtitle: finalizeSale
+            ? 'Review the purchase, paid expenses, and delivered sale before posting.'
+            : 'Review the purchase and any paid expenses before posting.',
+        confirmLabel: finalizeSale ? 'Confirm & Finalize' : 'Confirm & Post',
+        onCancel: () => Navigator.of(ctx).pop(false),
+        onConfirm: () => Navigator.of(ctx).pop(true),
+        sections: [
+          ErpReviewSection(
+            title: 'Purchase posting',
+            icon: LucideIcons.shoppingCart,
+            children: [
+              ErpReviewRow(
+                label: 'Purchase total',
+                value: total,
+                emphasized: true,
+              ),
+              const ErpReviewBullet(
+                'Post a balanced double-entry journal to general ledger',
+              ),
+              const ErpReviewBullet(
+                'Recognize virtual coal inventory lot (Asset)',
+              ),
+              const ErpReviewBullet('Record supplier payable (Liability)'),
+            ],
+          ),
+          if (_draftExpenses.isNotEmpty)
+            ErpReviewSection(
+              title: 'Direct expenses',
+              icon: LucideIcons.receipt,
+              color: ErpColors.navy,
+              children: [
+                ErpReviewRow(
+                  label: '${_draftExpenses.length} paid voucher(s)',
+                  value: _draftExpensesTotal.formatPkr(),
+                  emphasized: true,
+                ),
+                ErpReviewBullet(
+                  'Pay ${_draftExpenses.length} direct expense voucher(s) totaling ${_draftExpensesTotal.formatPkr()} from the selected accounts',
+                ),
+              ],
+            ),
+          if (finalizeSale)
+            ErpReviewSection(
+              title: 'Sale & delivery',
+              icon: LucideIcons.truck,
+              color: ErpColors.success,
+              children: [
+                ErpReviewRow(
+                  label: 'Delivered / billable weight',
+                  value: saleCalculation!.formattedSoldWeight,
+                ),
+                ErpReviewRow(
+                  label: 'Billable sale total',
+                  value: saleCalculation.formattedTotal,
+                  emphasized: true,
+                  valueColor: ErpColors.success,
+                ),
+                const ErpReviewBullet(
+                  'Finalize the customer sale and recognize revenue and COGS',
+                ),
+                const ErpReviewBullet('Complete the deal'),
+              ],
+            )
+          else
+            const ErpReviewSection(
+              title: 'Next status',
+              icon: LucideIcons.clock,
+              color: ErpColors.amberDark,
+              children: [
+                ErpReviewBullet('Advance deal status to Pending Sale'),
+              ],
+            ),
+          if (shortageCost != null)
+            ErpReviewSection(
+              title: 'Dealer-borne shortage',
+              icon: LucideIcons.triangleAlert,
+              color: ErpColors.error,
+              children: [
+                ErpReviewRow(
+                  label:
+                      '${saleCalculation!.shortageMt.toStringAsFixed(3)} MT shortage',
+                  value: shortageCost.formatPkr(),
+                  emphasized: true,
+                  valueColor: ErpColors.error,
+                ),
+                const ErpReviewBullet(
+                  'Recognize purchase-cost loss with no party-balance adjustment',
+                  color: ErpColors.error,
+                ),
+              ],
+            ),
+        ],
+        footer: const ErpReviewNotice(
           'Posted financial records are permanent and immutable.',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ErpColors.navy,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(finalizeSale ? 'Confirm & Finalize' : 'Confirm & Post'),
-          ),
-        ],
       ),
     );
 

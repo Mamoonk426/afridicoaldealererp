@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/database/app_database.dart' hide DealerProfile;
 import '../../../core/identity/uuid_service.dart';
+import '../../../core/sync/services/mutable_record_sync.dart';
 import '../models/dealer_profile.dart';
 
 /// Service managing dealer business profile and baseline preferences.
@@ -19,9 +20,11 @@ class DealerProfileService {
     required this.uuidService,
     SupabaseClient? supabaseClient,
   }) : _db = database,
+       _mutable = MutableRecordSync(database),
        _supabase = supabaseClient;
 
   final AppDatabase _db;
+  final MutableRecordSync _mutable;
   final UuidService uuidService;
   final SupabaseClient? _supabase;
 
@@ -48,8 +51,6 @@ class DealerProfileService {
         updatedAt: row.updatedAt,
       );
 
-      // Attempt background remote sync if online
-      await _syncWithRemote(profile);
       return profile;
     }
 
@@ -113,22 +114,29 @@ class DealerProfileService {
     );
     updated.validate();
 
-    // Persist to local database
-    await (_db.update(
-      _db.dealerProfiles,
-    )..where((tbl) => tbl.id.equals(current.id))).write(
-      DealerProfilesCompanion(
-        businessName: Value(updated.businessName),
-        contactPhone: Value(updated.contactPhone),
-        address: Value(updated.address),
-        currency: const Value('PKR'),
-        weightUnit: const Value('MT'),
-        updatedAt: Value(now),
-      ),
-    );
-
-    // Sync to remote Supabase if available
-    await _syncWithRemote(updated);
+    await _db.transaction(() async {
+      await (_db.update(
+        _db.dealerProfiles,
+      )..where((tbl) => tbl.id.equals(current.id))).write(
+        DealerProfilesCompanion(
+          businessName: Value(updated.businessName),
+          contactPhone: Value(updated.contactPhone),
+          address: Value(updated.address),
+          currency: const Value('PKR'),
+          weightUnit: const Value('MT'),
+          updatedAt: Value(now),
+        ),
+      );
+      final row = await (_db.select(
+        _db.dealerProfiles,
+      )..where((p) => p.id.equals(current.id))).getSingle();
+      await _mutable.queue(
+        dealerId: current.id,
+        type: 'DEALER_PROFILE',
+        id: current.id,
+        record: row.toJson(),
+      );
+    });
 
     return updated;
   }

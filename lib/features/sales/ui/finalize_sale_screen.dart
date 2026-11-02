@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
+import '../../../core/widgets/erp_motion.dart';
+import '../../../core/widgets/erp_review_dialog.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/business_date.dart';
@@ -216,104 +218,123 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
     // Manual confirmation modal (CT-036 / CT-038)
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Confirm Sale Finalization (${aggregate.deal.dealNumber})'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Please review the delivered weight and sale details. Confirmation posts revenue and COGS, records delivery, and recognizes any dealer-borne shortage.',
-              style: TextStyle(fontSize: 13, color: ErpColors.slate),
-            ),
-            const SizedBox(height: 16),
-            _SummaryConfirmRow(
-              label: 'Deal Reference',
-              value: aggregate.deal.dealNumber,
-            ),
-            _SummaryConfirmRow(
-              label: 'Customer',
-              value: customer?.name ?? _customerId!,
-            ),
-            _SummaryConfirmRow(
-              label: 'Mine No.',
-              value: _mineNoController.text.trim(),
-            ),
-            _SummaryConfirmRow(
-              label: 'Delivered / Billable Weight',
-              value: calcResult.formattedSoldWeight,
-            ),
-            _SummaryConfirmRow(
-              label: 'Sale Rate',
-              value: calcResult.formattedRate,
-            ),
-            _SummaryConfirmRow(
-              label: 'Billable Total',
-              value: calcResult.formattedTotal,
-              isBold: true,
-            ),
-            if (calcResult.weightVarianceKg != null) ...[
-              const SizedBox(height: 8),
-              _SummaryConfirmRow(
-                label: 'Weight Variance',
-                value: calcResult.hasShortage
-                    ? 'Shortage: -${calcResult.shortageMt.toStringAsFixed(3)} MT (-${calcResult.shortageKg} kg)'
-                    : '+${(calcResult.weightVarianceKg! / 1000.0).toStringAsFixed(3)} MT',
-                valueColor: calcResult.hasShortage
-                    ? ErpColors.error
-                    : ErpColors.success,
+      animationStyle: ErpMotion.dialogStyle(
+        context,
+        transitionDuration: ErpMotion.dealReview,
+      ),
+      builder: (ctx) => ErpReviewDialog(
+        title: 'Confirm Sale Finalization (${aggregate.deal.dealNumber})',
+        subtitle: 'Review the delivered weight and sale details. Confirmation posts revenue and COGS, records delivery, and recognizes any dealer-borne shortage.',
+        icon: LucideIcons.truck,
+        accent: ErpColors.success,
+        confirmIcon: LucideIcons.checkCheck,
+        confirmLabel: 'Confirm Finalization',
+        onCancel: () => Navigator.of(ctx).pop(false),
+        onConfirm: () => Navigator.of(ctx).pop(true),
+        sections: [
+          ErpReviewSection(
+            title: 'Customer sale',
+            icon: LucideIcons.receipt,
+            color: ErpColors.navy,
+            children: [
+              ErpReviewRow(
+                label: 'Deal Reference',
+                value: aggregate.deal.dealNumber,
               ),
-              if (calcResult.hasShortage)
-                _SummaryConfirmRow(
-                  label: 'Dealer Shortage Loss',
-                  value: PkrAmount.fromPaisa(
-                    (calcResult.shortageKg *
-                            aggregate.purchase!.ratePaisaPerMt /
-                            1000)
-                        .round(),
-                  ).format(),
-                  valueColor: ErpColors.error,
+              ErpReviewRow(
+                label: 'Customer',
+                value: customer?.name ?? _customerId!,
+              ),
+              ErpReviewRow(
+                label: 'Mine No.',
+                value: _mineNoController.text.trim(),
+              ),
+              ErpReviewRow(label: 'Sale Rate', value: calcResult.formattedRate),
+            ],
+          ),
+          ErpReviewSection(
+            title: 'Delivery & billable amount',
+            icon: LucideIcons.weight,
+            color: ErpColors.success,
+            children: [
+              ErpReviewRow(
+                label: 'Delivered / Billable Weight',
+                value: calcResult.formattedSoldWeight,
+              ),
+              ErpReviewRow(
+                label: 'Billable Total',
+                value: calcResult.formattedTotal,
+                emphasized: true,
+                valueColor: ErpColors.success,
+              ),
+            ],
+          ),
+          if (calcResult.weightVarianceKg != null)
+            ErpReviewSection(
+              title: 'Weight reconciliation',
+              icon: LucideIcons.scale,
+              color: calcResult.hasShortage
+                  ? ErpColors.error
+                  : ErpColors.success,
+              children: [
+                ErpReviewRow(
+                  label: 'Weight Variance',
+                  value: calcResult.hasShortage
+                      ? 'Shortage: -${calcResult.shortageMt.toStringAsFixed(3)} MT (-${calcResult.shortageKg} kg)'
+                      : '+${(calcResult.weightVarianceKg! / 1000.0).toStringAsFixed(3)} MT',
+                  valueColor: calcResult.hasShortage
+                      ? ErpColors.error
+                      : ErpColors.success,
+                ),
+                if (calcResult.hasShortage)
+                  ErpReviewRow(
+                    label: 'Dealer Shortage Loss',
+                    value: PkrAmount.fromPaisa(
+                      (calcResult.shortageKg *
+                              aggregate.purchase!.ratePaisaPerMt /
+                              1000)
+                          .round(),
+                    ).format(),
+                    valueColor: ErpColors.error,
+                    emphasized: true,
+                  ),
+              ],
+            ),
+          ErpReviewSection(
+            title: 'Collection',
+            icon: LucideIcons.wallet,
+            color: _recordImmediateReceipt && immediateAmount != null
+                ? ErpColors.success
+                : ErpColors.amberDark,
+            children: [
+              if (_recordImmediateReceipt && immediateAmount != null) ...[
+                ErpReviewRow(
+                  label: 'Immediate Receipt',
+                  value:
+                      '${immediateAmount.format()} (${isFullPaid ? "Paid in Full" : "Partial Collection"})',
+                  valueColor: isFullPaid
+                      ? ErpColors.success
+                      : ErpColors.amberDark,
+                  emphasized: true,
+                ),
+                ErpReviewRow(
+                  label: 'Receiving Account',
+                  value:
+                      selectedAccount?.label ??
+                      (_selectedAccountId?.value ?? 'Account'),
+                ),
+              ] else
+                const ErpReviewRow(
+                  label: 'Immediate Receipt',
+                  value: 'None (Deal Collection: Unpaid)',
+                  valueColor: ErpColors.slate,
                 ),
             ],
-            const SizedBox(height: 8),
-            if (_recordImmediateReceipt && immediateAmount != null) ...[
-              _SummaryConfirmRow(
-                label: 'Immediate Receipt',
-                value:
-                    '${immediateAmount.format()} (${isFullPaid ? "Paid in Full" : "Partial Collection"})',
-                valueColor: isFullPaid ? ErpColors.success : ErpColors.amber,
-                isBold: true,
-              ),
-              _SummaryConfirmRow(
-                label: 'Receiving Account',
-                value:
-                    selectedAccount?.label ??
-                    (_selectedAccountId?.value ?? 'Account'),
-              ),
-            ] else ...[
-              const _SummaryConfirmRow(
-                label: 'Immediate Receipt',
-                value: 'None (Deal Collection: Unpaid)',
-                valueColor: ErpColors.slate,
-              ),
-            ],
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ErpColors.navy,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            icon: const Icon(LucideIcons.checkCheck, size: 16),
-            label: const Text('Confirm Finalization'),
           ),
         ],
+        footer: const ErpReviewNotice(
+          'Confirm only after checking the delivered weight, sale amount, and collection.',
+        ),
       ),
     );
 
@@ -1065,45 +1086,6 @@ class _ReferenceItem extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _SummaryConfirmRow extends StatelessWidget {
-  const _SummaryConfirmRow({
-    required this.label,
-    required this.value,
-    this.isBold = false,
-    this.valueColor,
-  });
-
-  final String label;
-  final String value;
-  final bool isBold;
-  final Color? valueColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: ErpResponsiveRow(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(fontSize: 13, color: ErpColors.muted),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
-              color:
-                  valueColor ?? (isBold ? ErpColors.charcoal : ErpColors.slate),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -44,6 +44,7 @@ final outboxDispatcherProvider = Provider<OutboxDispatcher>((ref) {
   return SupabaseOutboxDispatcher(
     rpcService: rpcService,
     db: db,
+    client: client,
     references: SupabaseRemoteFinancialReferences(db: db, client: client),
   );
 });

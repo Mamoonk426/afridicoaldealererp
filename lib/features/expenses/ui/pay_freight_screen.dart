@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/widgets/erp_motion.dart';
+
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/accounting/projections_providers.dart';
@@ -225,8 +227,9 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
         Navigator.of(context).pop(voucher);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Transport freight of ${amount.formatPkr()} paid for ${widget.dealNumber}.',
+            content: ErpSuccessIndicator(
+              message:
+                  'Transport freight of ${amount.formatPkr()} paid for ${widget.dealNumber}.',
             ),
             backgroundColor: ErpColors.success,
           ),

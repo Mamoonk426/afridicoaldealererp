@@ -194,5 +194,40 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets(
+      'renders ExpandableDataCard on mobile viewport and expands details',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(createWidget());
+        await tester.pumpAndSettle();
+
+        // DataTable should not be present on mobile
+        expect(find.byType(DataTable), findsNothing);
+
+        // Scroll down until the card is visible in the scrollable view
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('expense_card_el-1')),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+
+        // ExpandableDataCards should be rendered
+        expect(find.byKey(const ValueKey('expense_card_el-1')), findsOneWidget);
+
+        // Initially collapsed: tap card to expand
+        await tester.tap(find.byKey(const ValueKey('expense_card_el-1')));
+        await tester.pumpAndSettle();
+
+        // Expanded details visible
+        expect(find.text('Direct (Deal Landed Cost)'), findsOneWidget);
+        expect(find.text('Recognized in COGS'), findsOneWidget);
+        expect(find.byKey(const ValueKey('view_deal_el-1')), findsOneWidget);
+      },
+    );
   });
 }

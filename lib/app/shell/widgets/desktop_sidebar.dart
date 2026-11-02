@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../features/authentication/ui/pin_unlock_screen.dart';
 import '../../../features/trucks_drivers/ui/trucks_drivers_screen.dart';
 import '../../theme/app_theme.dart';
+import '../../../core/widgets/erp_motion.dart';
 import '../navigation_provider.dart';
 
 class DesktopSidebar extends ConsumerWidget {
@@ -117,77 +118,104 @@ class DesktopSidebar extends ConsumerWidget {
           const SizedBox(height: 12),
           // Nine main destinations plus a direct transport directory shortcut.
           Expanded(
-            child: ListView.builder(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              itemCount: AppNavDestination.values.length + 1,
-              itemBuilder: (context, index) {
-                if (index == 4) return _buildExpandedTransportShortcut(context);
-                final destination =
-                    AppNavDestination.values[index > 4 ? index - 1 : index];
-                final isSelected = destination == active;
+              child: Column(
+                children: List.generate(AppNavDestination.values.length + 1, (
+                  index,
+                ) {
+                  if (index == 4) {
+                    return _buildExpandedTransportShortcut(context);
+                  }
+                  final destination =
+                      AppNavDestination.values[index > 4 ? index - 1 : index];
+                  final isSelected = destination == active;
 
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: InkWell(
-                    onTap: () {
-                      ref.read(navigationProvider.notifier).select(destination);
-                      onDestinationSelected?.call(destination);
-                    },
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      height: 44,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? ErpColors.amber.withValues(alpha: 0.15)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(8),
-                        border: isSelected
-                            ? Border.all(
-                                color: ErpColors.amber.withValues(alpha: 0.3),
-                                width: 1,
-                              )
-                            : null,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            destination.icon,
-                            size: 19,
-                            color: isSelected
-                                ? ErpColors.amber
-                                : const Color(0xff94a3b8),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              destination.label,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: isSelected
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
-                                color: isSelected
-                                    ? Colors.white
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: InkWell(
+                      onTap: () {
+                        ref
+                            .read(navigationProvider.notifier)
+                            .select(destination);
+                        onDestinationSelected?.call(destination);
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: AnimatedContainer(
+                        duration: ErpMotion.duration(
+                          context,
+                          ErpMotion.sidebar,
+                        ),
+                        curve: Curves.easeInOut,
+                        height: 44,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? ErpColors.amber.withValues(alpha: 0.15)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                          border: isSelected
+                              ? Border.all(
+                                  color: ErpColors.amber.withValues(alpha: 0.3),
+                                  width: 1,
+                                )
+                              : null,
+                        ),
+                        child: Row(
+                          children: [
+                            TweenAnimationBuilder<Color?>(
+                              tween: ColorTween(
+                                end: isSelected
+                                    ? ErpColors.amber
                                     : const Color(0xff94a3b8),
                               ),
+                              duration: ErpMotion.duration(
+                                context,
+                                ErpMotion.sidebar,
+                              ),
+                              builder: (context, color, child) => Icon(
+                                destination.icon,
+                                size: 19,
+                                color: color,
+                              ),
                             ),
-                          ),
-                          if (isSelected)
-                            Container(
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                destination.label,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : const Color(0xff94a3b8),
+                                ),
+                              ),
+                            ),
+                            AnimatedContainer(
+                              duration: ErpMotion.duration(
+                                context,
+                                ErpMotion.sidebar,
+                              ),
+                              curve: Curves.easeInOut,
                               width: 6,
                               height: 6,
-                              decoration: const BoxDecoration(
-                                color: ErpColors.amber,
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? ErpColors.amber
+                                    : Colors.transparent,
                                 shape: BoxShape.circle,
                               ),
                             ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                }),
+              ),
             ),
           ),
           // Footer with Quick Lock
@@ -289,7 +317,12 @@ class DesktopSidebar extends ConsumerWidget {
                               .select(destination);
                           onDestinationSelected?.call(destination);
                         },
-                        child: Container(
+                        child: AnimatedContainer(
+                          duration: ErpMotion.duration(
+                            context,
+                            ErpMotion.sidebar,
+                          ),
+                          curve: Curves.easeInOut,
                           height: 44,
                           decoration: BoxDecoration(
                             color: destination == active
@@ -304,12 +337,18 @@ class DesktopSidebar extends ConsumerWidget {
                                   )
                                 : null,
                           ),
-                          child: Icon(
-                            destination.icon,
-                            size: 20,
-                            color: destination == active
-                                ? ErpColors.amber
-                                : const Color(0xff94a3b8),
+                          child: TweenAnimationBuilder<Color?>(
+                            tween: ColorTween(
+                              end: destination == active
+                                  ? ErpColors.amber
+                                  : const Color(0xff94a3b8),
+                            ),
+                            duration: ErpMotion.duration(
+                              context,
+                              ErpMotion.sidebar,
+                            ),
+                            builder: (context, color, child) =>
+                                Icon(destination.icon, size: 20, color: color),
                           ),
                         ),
                       ),
