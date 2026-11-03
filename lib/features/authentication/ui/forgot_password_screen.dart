@@ -210,10 +210,12 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               ),
             ),
             validator: (v) {
-              if (v == null || v.trim().isEmpty)
+              if (v == null || v.trim().isEmpty) {
                 return 'Please enter your email.';
-              if (!Validators.isValidEmail(v.trim()))
+              }
+              if (!Validators.isValidEmail(v.trim())) {
                 return 'Please enter a valid email address.';
+              }
               return null;
             },
             onFieldSubmitted: (_) => _handleSendOtp(),
@@ -317,8 +319,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             ),
             validator: (v) {
               final trimmed = v?.trim() ?? '';
-              if (trimmed.isEmpty)
+              if (trimmed.isEmpty) {
                 return 'Please enter the code from your email.';
+              }
               if (trimmed.length < 6 || trimmed.length > 8) {
                 return 'Code should be 6 to 8 characters.';
               }
@@ -347,8 +350,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             ),
             validator: (v) {
               if (v == null || v.isEmpty) return 'Please enter a new password.';
-              if (v.length < 6)
+              if (v.length < 6) {
                 return 'Password must be at least 6 characters.';
+              }
               return null;
             },
           ),
@@ -376,10 +380,12 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               ),
             ),
             validator: (v) {
-              if (v == null || v.isEmpty)
+              if (v == null || v.isEmpty) {
                 return 'Please confirm your new password.';
-              if (v != _passwordController.text)
+              }
+              if (v != _passwordController.text) {
                 return 'Passwords do not match.';
+              }
               return null;
             },
             onFieldSubmitted: (_) => _handleVerifyAndReset(),
