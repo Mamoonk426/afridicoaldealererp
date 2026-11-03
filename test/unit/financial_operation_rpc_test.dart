@@ -116,5 +116,27 @@ void main() {
         expect(sql, contains("'device_prefix', v_allocated_prefix"));
       },
     );
+
+    test(
+      'Reversal migration 20261103000008 resolves reversal targets across distributed UUID domains',
+      () {
+        final migrationFile = File(
+          'supabase_migrations/migrations/20261103000008_resolve_reversal_journal_fkey.sql',
+        );
+        expect(migrationFile.existsSync(), isTrue);
+
+        final sql = migrationFile.readAsStringSync();
+        expect(sql, contains('v_resolved_reversal_id'));
+        expect(sql, contains('WHERE id = p_reversal_of_entry_id'));
+        expect(sql, contains('WHERE operation_id = p_reversal_of_entry_id::TEXT'));
+        expect(
+          sql,
+          contains(
+            "WHERE operation_id = (p_payload->>'original_operation_id')::TEXT",
+          ),
+        );
+        expect(sql, contains('reversal_of_entry_id,\n            is_reversed,'));
+      },
+    );
   });
 }

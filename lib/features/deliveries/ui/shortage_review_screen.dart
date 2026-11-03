@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_toast.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/business_date.dart';
@@ -82,17 +83,15 @@ class _ShortageReviewScreenState extends ConsumerState<ShortageReviewScreen> {
 
       if (mounted) {
         Navigator.of(context).pop(true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Shortage approved and accounting voucher posted successfully.',
-            ),
-            backgroundColor: ErpColors.success,
-          ),
+        ErpToast.success(
+          context,
+          title: 'Shortage Approved',
+          message: 'Shortage approved and accounting voucher posted successfully.',
         );
       }
     } on AppFailure catch (e) {
       if (mounted) {
+        ErpToast.error(context, title: 'Approval Failed', message: e.message);
         setState(() {
           _isSubmitting = false;
           _errorMessage = e.message;
@@ -100,6 +99,7 @@ class _ShortageReviewScreenState extends ConsumerState<ShortageReviewScreen> {
       }
     } catch (e) {
       if (mounted) {
+        ErpToast.error(context, title: 'Error', message: e.toString());
         setState(() {
           _isSubmitting = false;
           _errorMessage = 'Failed to approve shortage: $e';

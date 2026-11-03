@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../features/trucks_drivers/ui/trucks_drivers_screen.dart';
 import '../theme/app_theme.dart';
 import 'widgets/app_header.dart';
 import 'widgets/desktop_sidebar.dart';
@@ -33,10 +32,6 @@ class _ErpWorkspaceRouteState extends State<ErpWorkspaceRoute> {
                   child: DesktopSidebar(
                     onDestinationSelected: (_) {
                       Navigator.of(context).popUntil((route) => route.isFirst);
-                    },
-                    onTruckDriverDirectorySelected: () {
-                      Navigator.of(context).pop();
-                      TrucksDriversScreen.open(context);
                     },
                   ),
                 ),

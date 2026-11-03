@@ -37,9 +37,30 @@ class AuthenticationService {
     );
   }
 
+  /// Exchanges a PKCE recovery code or URL token for a valid session (CT-017).
+  Future<AuthSessionUrlResponse> exchangeRecoveryCode(
+    String codeOrUrl, {
+    String? email,
+  }) {
+    return _authService.exchangeRecoveryCode(codeOrUrl, email: email);
+  }
+
   /// Updates the user's password in Supabase Auth (CT-017).
   Future<User> updatePassword({required String newPassword}) {
     return _authService.updatePassword(newPassword: newPassword);
+  }
+
+  /// Verifies 6-digit recovery OTP and updates password sequentially (CT-017).
+  Future<User> verifyRecoveryOtpAndUpdatePassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) {
+    return _authService.verifyRecoveryOtpAndUpdatePassword(
+      email: email,
+      token: token,
+      newPassword: newPassword,
+    );
   }
 
   Future<Session?> refreshSession() {

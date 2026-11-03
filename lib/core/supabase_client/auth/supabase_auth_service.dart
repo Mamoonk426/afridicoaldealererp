@@ -58,12 +58,95 @@ class SupabaseAuthService {
     );
   }
 
+  /// Exchanges a PKCE recovery code or URL token for a valid session (CT-017).
+  Future<AuthSessionUrlResponse> exchangeRecoveryCode(
+    String codeOrUrl, {
+    String? email,
+  }) async {
+    final trimmed = codeOrUrl.trim();
+    String code = trimmed;
+    final uri = Uri.tryParse(trimmed);
+    if (uri != null && uri.queryParameters.containsKey('code')) {
+      code = uri.queryParameters['code']!;
+    }
+
+    try {
+      return await _client.auth.exchangeCodeForSession(code);
+    } catch (_) {
+      if (email != null && email.isNotEmpty) {
+        final otpResponse = await _client.auth.verifyOTP(
+          email: email.trim(),
+          token: code,
+          type: OtpType.recovery,
+        );
+        if (otpResponse.session == null) {
+          throw const AuthException('No active session returned after recovery verification');
+        }
+        return AuthSessionUrlResponse(
+          session: otpResponse.session!,
+          redirectType: 'recovery',
+        );
+      }
+      rethrow;
+    }
+  }
+
   /// Updates the current authenticated user's password in Supabase Auth (CT-017).
   Future<User> updatePassword({required String newPassword}) async {
     final response = await _client.auth.updateUser(
       UserAttributes(password: newPassword),
     );
     final user = response.user;
+    if (user == null) {
+      throw const AuthException('Failed to update password on Supabase Auth.');
+    }
+    return user;
+  }
+
+  /// Verifies a recovery OTP or token and updates user's password sequentially (CT-017).
+  Future<User> verifyRecoveryOtpAndUpdatePassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) async {
+    final cleanToken = token.trim();
+    final cleanEmail = email.trim();
+
+    AuthResponse? res;
+    // Try verifyOTP with OtpType.recovery
+    try {
+      res = await _client.auth.verifyOTP(
+        email: cleanEmail,
+        token: cleanToken,
+        type: OtpType.recovery,
+      );
+    } catch (_) {
+      // If recovery type failed, try with OtpType.email as fallback
+      try {
+        res = await _client.auth.verifyOTP(
+          email: cleanEmail,
+          token: cleanToken,
+          type: OtpType.email,
+        );
+      } catch (_) {
+        // Fallback to exchangeCodeForSession if token is a PKCE auth code
+        try {
+          final urlRes = await _client.auth.exchangeCodeForSession(cleanToken);
+          res = AuthResponse(session: urlRes.session, user: urlRes.session.user);
+        } catch (_) {
+          rethrow;
+        }
+      }
+    }
+
+    if (res.session == null) {
+      throw const AuthException('Invalid or expired recovery code.');
+    }
+
+    final updateRes = await _client.auth.updateUser(
+      UserAttributes(password: newPassword.trim()),
+    );
+    final user = updateRes.user;
     if (user == null) {
       throw const AuthException('Failed to update password on Supabase Auth.');
     }

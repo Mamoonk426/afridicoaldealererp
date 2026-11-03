@@ -938,72 +938,47 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
     DealershipLiquidFundsSummary summary,
     List<AccountBalanceSummaryItem> accounts,
   ) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isDesktop = constraints.maxWidth >= 900;
-        final cardWidth = isDesktop
-            ? (constraints.maxWidth - 36) / 4
-            : (constraints.maxWidth - 12) / 2;
+    final cashAccount = accounts.where((a) => a.isCash).firstOrNull;
 
-        final cashAccount = accounts.where((a) => a.isCash).firstOrNull;
-
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _buildKpiCard(
-              title: 'TOTAL LIQUID FUNDS',
-              value: summary.totalLiquidFunds.format(),
+    return ErpMetricGrid(
+      metrics: [
+            ErpMetric(
+              'TOTAL LIQUID FUNDS',
+              summary.totalLiquidFunds.format(),
+              LucideIcons.coins,
+              color: ErpColors.navy,
               subtitle:
                   'All ${summary.activeAccountsCount} active owned accounts',
-              icon: LucideIcons.coins,
-              accentColor: ErpColors.navy,
-              width: cardWidth,
             ),
-            InkWell(
-              onTap: cashAccount == null
-                  ? null
-                  : () {
-                      setState(() {
-                        _selectedAccountId = cashAccount.accountId;
-                      });
-                    },
-              borderRadius: BorderRadius.circular(10),
-              child: _buildKpiCard(
-                title: 'CASH IN HAND',
-                value: summary.totalCashInHand.format(),
-                subtitle: cashAccount != null
-                    ? 'Physical cash in hand • Tap for statement'
-                    : 'Physical cash available in hand',
-                icon: LucideIcons.wallet,
-                accentColor: ErpColors.slate,
-                width: cardWidth,
-              ),
+            ErpMetric(
+              'CASH IN HAND',
+              summary.totalCashInHand.format(),
+              LucideIcons.wallet,
+              color: ErpColors.slate,
+              subtitle: cashAccount != null
+                  ? 'Physical cash in hand'
+                  : 'Physical cash available in hand',
             ),
-            _buildKpiCard(
-              title: 'BANK BALANCES',
-              value: summary.totalBankBalances.format(),
+            ErpMetric(
+              'BANK BALANCES',
+              summary.totalBankBalances.format(),
+              LucideIcons.landmark,
+              color: ErpColors.navy,
               subtitle: 'Commercial bank account balances',
-              icon: LucideIcons.landmark,
-              accentColor: ErpColors.navy,
-              width: cardWidth,
             ),
-            _buildKpiCard(
-              title: 'NET PERIOD CASH FLOW',
-              value: summary.periodNetCashFlow.format(),
-              subtitle: 'External Money In - Money Out',
-              icon: LucideIcons.scale,
-              accentColor: summary.periodNetCashFlow.isPositive
+            ErpMetric(
+              'NET CASH FLOW',
+              summary.periodNetCashFlow.format(),
+              LucideIcons.scale,
+              color: summary.periodNetCashFlow.isPositive
                   ? ErpColors.success
                   : summary.periodNetCashFlow.isNegative
                   ? ErpColors.error
                   : ErpColors.navy,
-              width: cardWidth,
+              subtitle: 'External Money In - Money Out',
             ),
           ],
         );
-      },
-    );
   }
 
   Widget _buildAuditSegregationCard(DealershipLiquidFundsSummary summary) {
@@ -1105,51 +1080,36 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
   }
 
   Widget _buildAccountPeriodKpiCards(DetailedAccountStatementReport report) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isDesktop = constraints.maxWidth >= 900;
-        final cardWidth = isDesktop
-            ? (constraints.maxWidth - 36) / 4
-            : (constraints.maxWidth - 12) / 2;
-
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _buildKpiCard(
-              title: 'OPENING BALANCE',
-              value: report.openingBalance.format(),
-              subtitle: 'Prior to statement period',
-              icon: LucideIcons.history,
-              width: cardWidth,
-            ),
-            _buildKpiCard(
-              title: 'TOTAL MONEY IN (+)',
-              value: report.periodInflows.format(),
-              subtitle: 'Receipts & Transfers In',
-              icon: LucideIcons.arrowDownLeft,
-              accentColor: ErpColors.success,
-              width: cardWidth,
-            ),
-            _buildKpiCard(
-              title: 'TOTAL MONEY OUT (-)',
-              value: report.periodOutflows.format(),
-              subtitle: 'Payments, Expenses, Drawings',
-              icon: LucideIcons.arrowUpRight,
-              accentColor: ErpColors.error,
-              width: cardWidth,
-            ),
-            _buildKpiCard(
-              title: 'CLOSING RECONCILED',
-              value: report.closingBalance.format(),
-              subtitle: 'Reconciles to physical account',
-              icon: LucideIcons.landmark,
-              accentColor: ErpColors.navy,
-              width: cardWidth,
-            ),
-          ],
-        );
-      },
+    return ErpMetricGrid(
+      metrics: [
+        ErpMetric(
+          'OPENING BALANCE',
+          report.openingBalance.format(),
+          LucideIcons.history,
+          subtitle: 'Prior to statement period',
+        ),
+        ErpMetric(
+          'TOTAL MONEY IN (+)',
+          report.periodInflows.format(),
+          LucideIcons.arrowDownLeft,
+          color: ErpColors.success,
+          subtitle: 'Receipts & Transfers In',
+        ),
+        ErpMetric(
+          'TOTAL MONEY OUT (-)',
+          report.periodOutflows.format(),
+          LucideIcons.arrowUpRight,
+          color: ErpColors.error,
+          subtitle: 'Payments, Expenses, Drawings',
+        ),
+        ErpMetric(
+          'CLOSING RECONCILED',
+          report.closingBalance.format(),
+          LucideIcons.landmark,
+          color: ErpColors.navy,
+          subtitle: 'Reconciles to physical account',
+        ),
+      ],
     );
   }
 
@@ -1674,66 +1634,6 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildKpiCard({
-    required String title,
-    required String value,
-    required String subtitle,
-    required IconData icon,
-    Color? accentColor,
-    double? width,
-  }) {
-    final effectiveColor = accentColor ?? ErpColors.navy;
-
-    return Container(
-      width: width,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: ErpColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: ErpColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ErpResponsiveRow(
-            children: [
-              Icon(icon, size: 16, color: effectiveColor),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  textAlign: TextAlign.right,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: ErpColors.muted,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: effectiveColor,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 11, color: ErpColors.muted),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
       ),
     );
   }

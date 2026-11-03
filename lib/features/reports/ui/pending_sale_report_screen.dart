@@ -437,47 +437,36 @@ class _PendingSalesReportScreenState
   }
 
   Widget _buildSummaryCards(PendingSaleReportSummary summary) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cardWidth = (constraints.maxWidth - 36) / 4;
-
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _KpiSummaryCard(
-              title: 'UNSOLD LOADS',
-              value: '${summary.totalPendingDealsCount} Loads',
-              subtitle: 'Virtual Inventory',
-              icon: LucideIcons.layers,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-            _KpiSummaryCard(
-              title: 'UNSOLD COAL WEIGHT',
-              value: '${summary.totalUnsoldWeight.inMt.toStringAsFixed(2)} MT',
-              subtitle: 'Avg Rate: ${summary.averagePurchaseRate.format()}',
-              icon: LucideIcons.scale,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-            _KpiSummaryCard(
-              title: 'TOTAL INVENTORY BASIS',
-              value: summary.totalInventoryCostBasis.format(),
-              subtitle:
-                  'Purchase: ${summary.totalPurchaseCost.format()} + Direct: ${summary.totalDirectExpenses.format()}',
-              icon: LucideIcons.receipt,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-            _KpiSummaryCard(
-              title: 'SUPPLIER PAYABLES',
-              value: summary.totalSupplierRemainingPayable.format(),
-              subtitle:
-                  'Paid: ${summary.totalSupplierPaid.format()} (${summary.paidCount}P / ${summary.unpaidCount}U)',
-              icon: LucideIcons.wallet,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-          ],
-        );
-      },
+    return ErpMetricGrid(
+      metrics: [
+        ErpMetric(
+          'UNSOLD LOADS',
+          '${summary.totalPendingDealsCount} Loads',
+          LucideIcons.layers,
+          subtitle: 'Virtual Inventory',
+        ),
+        ErpMetric(
+          'UNSOLD COAL WEIGHT',
+          '${summary.totalUnsoldWeight.inMt.toStringAsFixed(2)} MT',
+          LucideIcons.scale,
+          subtitle: 'Avg Rate: ${summary.averagePurchaseRate.format()}',
+        ),
+        ErpMetric(
+          'TOTAL INVENTORY BASIS',
+          summary.totalInventoryCostBasis.format(),
+          LucideIcons.receipt,
+          subtitle:
+              'Purchase: ${summary.totalPurchaseCost.format()} + Direct: ${summary.totalDirectExpenses.format()}',
+        ),
+        ErpMetric(
+          'SUPPLIER PAYABLES',
+          summary.totalSupplierRemainingPayable.format(),
+          LucideIcons.wallet,
+          color: ErpColors.error,
+          subtitle:
+              'Paid: ${summary.totalSupplierPaid.format()} (${summary.paidCount}P / ${summary.unpaidCount}U)',
+        ),
+      ],
     );
   }
 
@@ -605,70 +594,6 @@ class _PendingSalesReportScreenState
                 },
               ),
       ],
-    );
-  }
-}
-
-class _KpiSummaryCard extends StatelessWidget {
-  const _KpiSummaryCard({
-    required this.title,
-    required this.value,
-    required this.subtitle,
-    required this.icon,
-    required this.width,
-  });
-
-  final String title;
-  final String value;
-  final String subtitle;
-  final IconData icon;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: ErpColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: ErpColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ErpResponsiveRow(
-            children: [
-              Icon(icon, size: 16, color: ErpColors.navy),
-              const Spacer(),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: ErpColors.muted,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: ErpColors.navy,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 11, color: ErpColors.muted),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
     );
   }
 }

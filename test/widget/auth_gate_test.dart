@@ -6,6 +6,7 @@ import 'package:afridicoaldealererp/app/shell/app_shell.dart';
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/features/authentication/providers/auth_state_provider.dart';
 import 'package:afridicoaldealererp/features/authentication/ui/auth_gate.dart';
+import 'package:afridicoaldealererp/features/authentication/ui/create_new_password_screen.dart';
 import 'package:afridicoaldealererp/features/authentication/ui/login_screen.dart';
 import 'package:afridicoaldealererp/features/authentication/ui/pin_unlock_screen.dart';
 import 'package:afridicoaldealererp/core/sync/providers/fresh_install_recovery_provider.dart';
@@ -113,5 +114,25 @@ void main() {
       expect(find.byType(LoginScreen), findsNothing);
       expect(find.byType(PinUnlockScreen), findsNothing);
     });
+
+    testWidgets(
+      'renders CreateNewPasswordScreen when auth status is passwordRecovery (CT-017)',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(
+          buildTestApp(const AppAuthState(status: AuthStatus.passwordRecovery)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CreateNewPasswordScreen), findsOneWidget);
+        expect(find.text('Create New Password'), findsOneWidget);
+        expect(find.text('Update Password'), findsOneWidget);
+        expect(find.byType(LoginScreen), findsNothing);
+        expect(find.byType(AppShell), findsNothing);
+      },
+    );
   });
 }

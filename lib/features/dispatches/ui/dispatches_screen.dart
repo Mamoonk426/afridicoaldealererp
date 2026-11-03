@@ -89,12 +89,12 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Row
-          ErpResponsiveRow(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
+          // Header
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isCompact = constraints.maxWidth < 768;
+              if (isCompact) {
+                return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -106,22 +106,128 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                       'Manage truck dispatches, weighbridge readings, and delivery confirmations.',
                       style: TextStyle(color: ErpColors.muted, fontSize: 14),
                     ),
+                    const SizedBox(height: 16),
+                    if (constraints.maxWidth < 480)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ElevatedButton.icon(
+                            key: const ValueKey('btn_record_weighment_slip'),
+                            onPressed: () =>
+                                RecordWeighmentScreen.open(context),
+                            icon: const Icon(LucideIcons.plus, size: 16),
+                            label: const Text('Record Weighment Slip'),
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            key: const ValueKey('btn_logistics_report'),
+                            onPressed: () => DispatchReportScreen.show(context),
+                            icon: const Icon(
+                              LucideIcons.fileSpreadsheet,
+                              size: 16,
+                            ),
+                            label: const Text('Logistics Report'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              key: const ValueKey('btn_logistics_report'),
+                              onPressed: () =>
+                                  DispatchReportScreen.show(context),
+                              icon: const Icon(
+                                LucideIcons.fileSpreadsheet,
+                                size: 16,
+                              ),
+                              label: const Text('Logistics Report'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              key: const ValueKey('btn_record_weighment_slip'),
+                              onPressed: () =>
+                                  RecordWeighmentScreen.open(context),
+                              icon: const Icon(LucideIcons.plus, size: 16),
+                              label: const Text('Record Weighment Slip'),
+                              style: ElevatedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
-                ),
-              ),
-              const SizedBox(width: 16),
-              OutlinedButton.icon(
-                onPressed: () => DispatchReportScreen.show(context),
-                icon: const Icon(LucideIcons.fileSpreadsheet, size: 16),
-                label: const Text('Logistics Report'),
-              ),
-              const SizedBox(width: 8),
-              ElevatedButton.icon(
-                onPressed: () => RecordWeighmentScreen.open(context),
-                icon: const Icon(LucideIcons.plus, size: 16),
-                label: const Text('Record Weighment Slip'),
-              ),
-            ],
+                );
+              }
+
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Dispatches & Weighbridge Receipts',
+                          style: Theme.of(context).textTheme.headlineLarge,
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Manage truck dispatches, weighbridge readings, and delivery confirmations.',
+                          style: TextStyle(
+                            color: ErpColors.muted,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  OutlinedButton.icon(
+                    key: const ValueKey('btn_logistics_report'),
+                    onPressed: () => DispatchReportScreen.show(context),
+                    icon: const Icon(LucideIcons.fileSpreadsheet, size: 16),
+                    label: const Text('Logistics Report'),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton.icon(
+                    key: const ValueKey('btn_record_weighment_slip'),
+                    onPressed: () => RecordWeighmentScreen.open(context),
+                    icon: const Icon(LucideIcons.plus, size: 16),
+                    label: const Text('Record Weighment Slip'),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 24),
 
@@ -153,52 +259,40 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // KPI Cards
-                  ErpResponsiveRow(
-                    children: [
-                      Expanded(
-                        child: _KpiCard(
-                          label: 'Weighbridge Slips',
-                          value: '${weighments.length}',
-                          subtitle: 'Verified scale tickets',
-                          icon: LucideIcons.fileText,
-                          iconColor: ErpColors.navy,
-                        ),
+                  ErpMetricGrid(
+                    metrics: [
+                      ErpMetric(
+                        'Weighbridge Slips',
+                        '${weighments.length}',
+                        LucideIcons.fileText,
+                        color: ErpColors.navy,
+                        subtitle: 'Verified scale tickets',
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _KpiCard(
-                          label: 'Destination Deliveries',
-                          value: '${deliveries.length}',
-                          subtitle: 'Dealer confirmed arrivals',
-                          icon: LucideIcons.packageCheck,
-                          iconColor: ErpColors.navy,
-                        ),
+                      ErpMetric(
+                        'Destination Deliveries',
+                        '${deliveries.length}',
+                        LucideIcons.packageCheck,
+                        color: ErpColors.navy,
+                        subtitle: 'Dealer confirmed arrivals',
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _KpiCard(
-                          label: 'Total Verified / Delivered Coal',
-                          value: WeightMt.fromKg(totalNetKg + totalDeliveredKg)
-                              .format(),
-                          subtitle:
-                              '${(totalNetKg + totalDeliveredKg)} kg operational MT',
-                          icon: LucideIcons.weight,
-                          iconColor: ErpColors.success,
-                        ),
+                      ErpMetric(
+                        'Total Coal',
+                        WeightMt.fromKg(totalNetKg + totalDeliveredKg).format(),
+                        LucideIcons.weight,
+                        color: ErpColors.success,
+                        subtitle:
+                            '${(totalNetKg + totalDeliveredKg)} kg operational MT',
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _KpiCard(
-                          label: 'Total Transit Shortage',
-                          value: WeightMt.fromKg(totalShortageKg).format(),
-                          subtitle: totalShortageKg > 0
-                              ? 'Dealer-borne operational loss'
-                              : 'Zero shortage detected',
-                          icon: LucideIcons.trendingDown,
-                          iconColor: totalShortageKg > 0
-                              ? ErpColors.error
-                              : ErpColors.slate,
-                        ),
+                      ErpMetric(
+                        'Transit Shortage',
+                        WeightMt.fromKg(totalShortageKg).format(),
+                        LucideIcons.trendingDown,
+                        color: totalShortageKg > 0
+                            ? ErpColors.error
+                            : ErpColors.slate,
+                        subtitle: totalShortageKg > 0
+                            ? 'Dealer-borne shortage'
+                            : 'Zero shortage detected',
                       ),
                     ],
                   ),
@@ -1112,73 +1206,6 @@ class _DeliveryListItem extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _KpiCard extends StatelessWidget {
-  const _KpiCard({
-    required this.label,
-    required this.value,
-    required this.subtitle,
-    required this.icon,
-    required this.iconColor,
-  });
-
-  final String label;
-  final String value;
-  final String subtitle;
-  final IconData icon;
-  final Color iconColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: ErpColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ErpResponsiveRow(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: ErpColors.slate,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(icon, size: 18, color: iconColor),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: ErpColors.navy,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: const TextStyle(fontSize: 12, color: ErpColors.slate),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

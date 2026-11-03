@@ -18,6 +18,9 @@ enum AuthStatus {
 
   /// Device enrolled with PIN but currently locked
   locked,
+
+  /// Active password recovery flow; must set new password (CT-017)
+  passwordRecovery,
 }
 
 @immutable
@@ -37,6 +40,7 @@ class AppAuthState {
   bool get isAuthenticated => status == AuthStatus.authenticated;
   bool get isLocked => status == AuthStatus.locked;
   bool get isUnauthenticated => status == AuthStatus.unauthenticated;
+  bool get isPasswordRecovery => status == AuthStatus.passwordRecovery;
 
   AppAuthState copyWith({
     AuthStatus? status,
@@ -78,7 +82,13 @@ class AppAuthNotifier extends Notifier<AppAuthState> {
         final newSession = authState.session;
         final newUser = newSession?.user;
 
-        if (authState.event == AuthChangeEvent.signedOut ||
+        if (authState.event == AuthChangeEvent.passwordRecovery) {
+          state = state.copyWith(
+            status: AuthStatus.passwordRecovery,
+            user: newUser,
+            session: newSession,
+          );
+        } else if (authState.event == AuthChangeEvent.signedOut ||
             newSession == null) {
           state = state.copyWith(
             status: state.hasEnrolledPin
@@ -126,6 +136,14 @@ class AppAuthNotifier extends Notifier<AppAuthState> {
 
   void markUnlocked() {
     state = state.copyWith(status: AuthStatus.authenticated);
+  }
+
+  void setPasswordRecovery({User? user, Session? session}) {
+    state = state.copyWith(
+      status: AuthStatus.passwordRecovery,
+      user: user,
+      session: session,
+    );
   }
 
   void lockTerminal() {

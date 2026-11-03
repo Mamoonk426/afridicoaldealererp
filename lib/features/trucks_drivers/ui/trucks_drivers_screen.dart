@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/shell/erp_workflow_screen.dart';
+import '../../../app/shell/navigation_provider.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../providers/truck_driver_providers.dart';
@@ -10,15 +11,13 @@ import '../providers/truck_driver_providers.dart';
 class TrucksDriversScreen extends ConsumerWidget {
   const TrucksDriversScreen({super.key});
 
-  static Future<void> open(BuildContext context) =>
-      ErpWorkflowScreen.open<void>(
-        context,
-        routeName: '/transport/trucks-drivers',
-        builder: (_) => const ErpWorkflowScreen(
-          title: 'Truck & Driver Directory',
-          child: TrucksDriversScreen(),
-        ),
-      );
+  static Future<void> open(BuildContext context) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    container
+        .read(navigationProvider.notifier)
+        .select(AppNavDestination.trucksDrivers);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

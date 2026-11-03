@@ -250,79 +250,50 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
         ? '+${balance.format()}'
         : balance.format();
 
-    return Column(
-      children: [
-        Row(
-          children: [
-            // Debits
-            Expanded(
-              child: _SummaryBox(
-                title: 'Total Debits (+)',
-                value: statement.totalDebits.format(),
-                subtitle: 'Sales & Payments Made',
-                color: ErpColors.navy,
-              ),
-            ),
-            const SizedBox(width: 12),
-
-            // Credits
-            Expanded(
-              child: _SummaryBox(
-                title: 'Total Credits (-)',
-                value: statement.totalCredits.format(),
-                subtitle: 'Purchases & Receipts Collected',
-                color: ErpColors.slate,
-              ),
-            ),
-          ],
+    return ErpMetricGrid(
+      columns: 2,
+      metrics: [
+        ErpMetric(
+          'Total Debits (+)',
+          statement.totalDebits.format(),
+          LucideIcons.plusCircle,
+          color: ErpColors.navy,
+          subtitle: 'Sales & Payments Made',
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            // Closing Unified Balance
-            Expanded(
-              child: _SummaryBox(
-                title: 'Closing Net Balance',
-                value: formattedBalance,
-                subtitle: statusText,
-                color: balanceColor,
-                isHighlight: true,
-              ),
-            ),
-            const SizedBox(width: 12),
-
-            // Total Transactions
-            Expanded(
-              child: _SummaryBox(
-                title: 'Total Transactions',
-                value: '${statement.entryCount} Entries',
-                subtitle: 'Authoritative ledger records',
-                color: ErpColors.navy,
-              ),
-            ),
-          ],
+        ErpMetric(
+          'Total Credits (-)',
+          statement.totalCredits.format(),
+          LucideIcons.minusCircle,
+          color: ErpColors.slate,
+          subtitle: 'Purchases & Receipts Collected',
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _SummaryBox(
-                title: 'Total Ton Sold',
-                value: statement.totalSoldWeight.format(),
-                subtitle: 'Finalized sales to this party',
-                color: ErpColors.success,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _SummaryBox(
-                title: 'Total Ton Purchased',
-                value: statement.totalPurchasedWeight.format(),
-                subtitle: 'Posted purchases from this party',
-                color: ErpColors.navy,
-              ),
-            ),
-          ],
+        ErpMetric(
+          'Closing Net Balance',
+          formattedBalance,
+          LucideIcons.scale,
+          color: balanceColor,
+          subtitle: statusText,
+        ),
+        ErpMetric(
+          'Total Transactions',
+          '${statement.entryCount} Entries',
+          LucideIcons.receipt,
+          color: ErpColors.navy,
+          subtitle: 'Authoritative ledger records',
+        ),
+        ErpMetric(
+          'Total Ton Sold',
+          statement.totalSoldWeight.format(),
+          LucideIcons.trendingUp,
+          color: ErpColors.success,
+          subtitle: 'Finalized sales to this party',
+        ),
+        ErpMetric(
+          'Total Ton Purchased',
+          statement.totalPurchasedWeight.format(),
+          LucideIcons.trendingDown,
+          color: ErpColors.navy,
+          subtitle: 'Posted purchases from this party',
         ),
       ],
     );
@@ -733,69 +704,6 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
           fontWeight: FontWeight.w600,
           color: color,
         ),
-      ),
-    );
-  }
-}
-
-class _SummaryBox extends StatelessWidget {
-  const _SummaryBox({
-    required this.title,
-    required this.value,
-    required this.subtitle,
-    required this.color,
-    this.isHighlight = false,
-  });
-
-  final String title;
-  final String value;
-  final String subtitle;
-  final Color color;
-  final bool isHighlight;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isHighlight
-            ? color.withValues(alpha: 0.05)
-            : ErpColors.surfaceLow,
-        borderRadius: BorderRadius.circular(ErpRadii.control),
-        border: Border.all(
-          color: isHighlight ? color.withValues(alpha: 0.3) : ErpColors.border,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: ErpColors.muted,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: color,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 11, color: ErpColors.slate),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
       ),
     );
   }

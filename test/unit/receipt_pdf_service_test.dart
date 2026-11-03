@@ -13,6 +13,8 @@ import 'package:afridicoaldealererp/features/deals/models/deal_aggregate.dart';
 import 'package:afridicoaldealererp/features/deals/models/deal_purchase.dart';
 import 'package:afridicoaldealererp/features/deals/models/deal_sale.dart';
 import 'package:afridicoaldealererp/features/deals/models/deal_status.dart';
+import 'package:afridicoaldealererp/features/expenses/models/expense_category.dart';
+import 'package:afridicoaldealererp/features/expenses/models/expense_voucher.dart';
 import 'package:afridicoaldealererp/features/parties/models/party.dart';
 import 'package:afridicoaldealererp/features/receipts/models/receipt_variant.dart';
 import 'package:afridicoaldealererp/features/receipts/services/receipt_pdf_service.dart';
@@ -387,6 +389,57 @@ void main() {
         );
 
         expect(utf8.decode(pdfBytes.sublist(0, 5)), '%PDF-');
+      },
+    );
+
+    test(
+      'generates valid Purchase and Combined PDF bytes when directExpenses are included',
+      () async {
+        final aggregate = DealAggregate(
+          deal: baseDeal,
+          purchase: basePurchase,
+          sale: baseSale,
+        );
+
+        final expenses = [
+          ExpenseLine(
+            id: 'exp-1',
+            expenseVoucherId: 'v-1',
+            category: ExpenseCategory.freight,
+            amount: PkrAmount.fromRupees(45000),
+            notes: 'Truck freight charge',
+            dealId: dealId,
+          ),
+          ExpenseLine(
+            id: 'exp-2',
+            expenseVoucherId: 'v-1',
+            category: ExpenseCategory.weighbridge,
+            amount: PkrAmount.fromRupees(1500),
+            notes: 'Scale weighment fee',
+            dealId: dealId,
+          ),
+        ];
+
+        // 1. Purchase Only with direct expenses
+        final purchasePdf = await service.generateReceiptPdf(
+          variant: ReceiptVariant.purchaseOnly,
+          aggregate: aggregate,
+          profile: defaultProfile,
+          directExpenses: expenses,
+        );
+        expect(purchasePdf, isNotEmpty);
+        expect(utf8.decode(purchasePdf.sublist(0, 5)), '%PDF-');
+
+        // 2. Combined with direct expenses and authorized internal view
+        final combinedPdf = await service.generateReceiptPdf(
+          variant: ReceiptVariant.combined,
+          aggregate: aggregate,
+          profile: defaultProfile,
+          isInternalAuthorized: true,
+          directExpenses: expenses,
+        );
+        expect(combinedPdf, isNotEmpty);
+        expect(utf8.decode(combinedPdf.sublist(0, 5)), '%PDF-');
       },
     );
   });

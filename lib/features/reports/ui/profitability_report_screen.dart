@@ -424,131 +424,50 @@ class _ProfitabilityReportScreenState
   }
 
   Widget _buildExecutiveSummaryCards(BusinessProfitAndLossProjection pnl) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= 900) {
-          return Row(
-            children: [
-              Expanded(
-                child: _SummaryBox(
-                  title: 'Realized Revenue',
-                  value: pnl.totalRevenue.formatPkr(),
-                  subtitle: '${pnl.finalizedDealsCount} Finalized Deals',
-                  color: ErpColors.navy,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _SummaryBox(
-                  title: 'Landed COGS',
-                  value: pnl.totalCogs.formatPkr(),
-                  subtitle: 'Coal Cost + Direct Expenses',
-                  color: ErpColors.slate,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _SummaryBox(
-                  title: 'Gross Profit',
-                  value: pnl.grossProfit.formatPkr(),
-                  subtitle:
-                      'Gross Margin: ${pnl.grossMarginPercent.toStringAsFixed(1)}%',
-                  color: pnl.grossProfit.isNegative
-                      ? ErpColors.error
-                      : ErpColors.success,
-                  isHighlight: true,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _SummaryBox(
-                  title: 'Operating Overhead',
-                  value: pnl.generalOperatingExpenses.formatPkr(),
-                  subtitle: 'Rent, Office & Utilities',
-                  color: ErpColors.error,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _SummaryBox(
-                  title: 'Net Operating Profit',
-                  value: pnl.netOperatingProfit.formatPkr(),
-                  subtitle:
-                      'Net Margin: ${pnl.netMarginPercent.toStringAsFixed(1)}%',
-                  color: pnl.netOperatingProfit.isNegative
-                      ? ErpColors.error
-                      : ErpColors.navy,
-                  isHighlight: true,
-                ),
-              ),
-            ],
-          );
-        }
-
-        final cardWidth = constraints.maxWidth < 600
-            ? (constraints.maxWidth - 8) / 2
-            : (constraints.maxWidth - 16) / 3;
-
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            SizedBox(
-              width: cardWidth,
-              child: _SummaryBox(
-                title: 'Realized Revenue',
-                value: pnl.totalRevenue.formatPkr(),
-                subtitle: '${pnl.finalizedDealsCount} Finalized Deals',
-                color: ErpColors.navy,
-              ),
-            ),
-            SizedBox(
-              width: cardWidth,
-              child: _SummaryBox(
-                title: 'Landed COGS',
-                value: pnl.totalCogs.formatPkr(),
-                subtitle: 'Coal Cost + Direct Expenses',
-                color: ErpColors.slate,
-              ),
-            ),
-            SizedBox(
-              width: cardWidth,
-              child: _SummaryBox(
-                title: 'Gross Profit',
-                value: pnl.grossProfit.formatPkr(),
-                subtitle:
-                    'Gross Margin: ${pnl.grossMarginPercent.toStringAsFixed(1)}%',
-                color: pnl.grossProfit.isNegative
-                    ? ErpColors.error
-                    : ErpColors.success,
-                isHighlight: true,
-              ),
-            ),
-            SizedBox(
-              width: cardWidth,
-              child: _SummaryBox(
-                title: 'Operating Overhead',
-                value: pnl.generalOperatingExpenses.formatPkr(),
-                subtitle: 'Rent, Office & Utilities',
-                color: ErpColors.error,
-              ),
-            ),
-            SizedBox(
-              width: cardWidth,
-              child: _SummaryBox(
-                title: 'Net Operating Profit',
-                value: pnl.netOperatingProfit.formatPkr(),
-                subtitle:
-                    'Net Margin: ${pnl.netMarginPercent.toStringAsFixed(1)}%',
-                color: pnl.netOperatingProfit.isNegative
-                    ? ErpColors.error
-                    : ErpColors.navy,
-                isHighlight: true,
-              ),
-            ),
-          ],
-        );
-      },
+    return ErpMetricGrid(
+      metrics: [
+        ErpMetric(
+          'Realized Revenue',
+          pnl.totalRevenue.formatPkr(),
+          LucideIcons.receipt,
+          color: ErpColors.navy,
+          subtitle: '${pnl.finalizedDealsCount} Finalized Deals',
+        ),
+        ErpMetric(
+          'Landed COGS',
+          pnl.totalCogs.formatPkr(),
+          LucideIcons.shoppingCart,
+          color: ErpColors.slate,
+          subtitle: 'Coal Cost + Direct Expenses',
+        ),
+        ErpMetric(
+          'Gross Profit',
+          pnl.grossProfit.formatPkr(),
+          LucideIcons.trendingUp,
+          color: pnl.grossProfit.isNegative
+              ? ErpColors.error
+              : ErpColors.success,
+          subtitle:
+              'Gross Margin: ${pnl.grossMarginPercent.toStringAsFixed(1)}%',
+        ),
+        ErpMetric(
+          'Operating Overhead',
+          pnl.generalOperatingExpenses.formatPkr(),
+          LucideIcons.building,
+          color: ErpColors.error,
+          subtitle: 'Rent, Office & Utilities',
+        ),
+        ErpMetric(
+          'Net Operating Profit',
+          pnl.netOperatingProfit.formatPkr(),
+          LucideIcons.scale,
+          color: pnl.netOperatingProfit.isNegative
+              ? ErpColors.error
+              : ErpColors.navy,
+          subtitle:
+              'Net Margin: ${pnl.netMarginPercent.toStringAsFixed(1)}%',
+        ),
+      ],
     );
   }
 
@@ -1139,66 +1058,6 @@ class _ProfitabilityReportScreenState
           ],
         );
       },
-    );
-  }
-}
-
-class _SummaryBox extends StatelessWidget {
-  const _SummaryBox({
-    required this.title,
-    required this.value,
-    required this.subtitle,
-    required this.color,
-    this.isHighlight = false,
-  });
-
-  final String title;
-  final String value;
-  final String subtitle;
-  final Color color;
-  final bool isHighlight;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: isHighlight ? color.withValues(alpha: 0.08) : Colors.white,
-        borderRadius: BorderRadius.circular(ErpRadii.control),
-        border: Border.all(
-          color: isHighlight ? color.withValues(alpha: 0.4) : ErpColors.border,
-          width: isHighlight ? 1.5 : 1.0,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: ErpColors.slate,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 10, color: ErpColors.muted),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
     );
   }
 }

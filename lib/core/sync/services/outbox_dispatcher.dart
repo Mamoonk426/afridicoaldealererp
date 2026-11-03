@@ -144,7 +144,34 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
         if (je != null) {
           journalMemo = je.memo;
           if (je.reversalOfEntryId != null) {
-            reversalOfEntryId = JournalEntryId(je.reversalOfEntryId!);
+            String resolvedReversalId = je.reversalOfEntryId!;
+            // Look up reversed journal entry in local SQLite to discover its operationId
+            final targetEntry = await (db!.select(db!.journalEntries)
+                  ..where((tbl) => tbl.id.equals(je.reversalOfEntryId!)))
+                .getSingleOrNull();
+
+            final targetOpId = targetEntry?.operationId ??
+                payload['original_operation_id']?.toString();
+
+            if (targetEntry?.operationId != null &&
+                !payload.containsKey('original_operation_id')) {
+              payload['original_operation_id'] = targetEntry!.operationId;
+            }
+
+            final remoteId = await service.resolveJournalEntryId(
+              localEntryId: je.reversalOfEntryId,
+              operationId: targetOpId,
+            );
+
+            if (remoteId != null) {
+              resolvedReversalId = remoteId;
+            } else if (targetOpId != null && targetOpId.isNotEmpty) {
+              return const OutboxDispatchResult.failure(
+                'Original journal entry is not yet synced to cloud',
+                isTransient: true,
+              );
+            }
+            reversalOfEntryId = JournalEntryId(resolvedReversalId);
           }
           final lines = await (db!.select(
             db!.journalLines,

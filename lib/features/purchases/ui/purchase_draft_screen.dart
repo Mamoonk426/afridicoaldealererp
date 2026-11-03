@@ -434,30 +434,24 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
               ? await flow.confirmPurchaseWithExpensesAndSale(targetDealId)
               : await flow.confirmPurchaseWithExpenses(targetDealId);
           if (mounted) {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  finalizeSale
-                      ? 'Purchase and sale finalized for ${aggregate.deal.dealNumber}.'
-                      : _draftExpenses.isEmpty
-                      ? 'Purchase confirmed & posted for ${aggregate.deal.dealNumber}. Virtual inventory recognized.'
-                      : 'Purchase and ${_draftExpenses.length} direct expense voucher(s) posted for ${aggregate.deal.dealNumber}. Virtual inventory recognized.',
-                ),
-                backgroundColor: ErpColors.success,
-              ),
+            ErpToast.success(
+              context,
+              title: finalizeSale ? 'Sale Finalized' : 'Purchase Confirmed',
+              message: finalizeSale
+                  ? 'Purchase and sale finalized for ${aggregate.deal.dealNumber}.'
+                  : _draftExpenses.isEmpty
+                  ? 'Purchase confirmed & posted for ${aggregate.deal.dealNumber}. Virtual inventory recognized.'
+                  : 'Purchase and ${_draftExpenses.length} direct expense voucher(s) posted for ${aggregate.deal.dealNumber}. Virtual inventory recognized.',
             );
             Navigator.of(context).pop();
           }
         }
       } catch (err) {
         if (mounted) {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Failed to confirm deal: $err'),
-              backgroundColor: ErpColors.error,
-            ),
+          ErpToast.error(
+            context,
+            title: 'Action Failed',
+            message: 'Failed to confirm deal: $err',
           );
         }
       } finally {
@@ -497,22 +491,19 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
       try {
         await ref.read(dealServiceProvider).deleteDraftDeal(widget.dealId!);
         if (mounted) {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Draft deal $_dealNumber deleted.'),
-              backgroundColor: ErpColors.slate,
-            ),
+          ErpToast.neutral(
+            context,
+            title: 'Draft Deleted',
+            message: 'Draft deal $_dealNumber deleted.',
           );
           Navigator.of(context).pop();
         }
       } catch (err) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Failed to delete draft: $err'),
-              backgroundColor: ErpColors.error,
-            ),
+          ErpToast.error(
+            context,
+            title: 'Delete Failed',
+            message: 'Failed to delete draft: $err',
           );
         }
       } finally {

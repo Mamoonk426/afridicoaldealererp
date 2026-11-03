@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/widgets/erp_motion.dart';
-
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
@@ -143,22 +141,32 @@ class _TransferFundsScreenState extends ConsumerState<TransferFundsScreen> {
 
       if (mounted) {
         Navigator.of(context).pop(voucher);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: ErpSuccessIndicator(
-              message:
-                  'Successfully transferred ${amount.formatPkr()} between accounts.',
-            ),
-            backgroundColor: ErpColors.success,
-          ),
+        ErpToast.success(
+          context,
+          title: 'Transfer Completed',
+          message: 'Successfully transferred ${amount.formatPkr()} between accounts.',
         );
       }
     } on InsufficientFundsFailure catch (e) {
+      if (mounted) {
+        ErpToast.error(
+          context,
+          title: 'Insufficient Funds',
+          message: e.message,
+        );
+      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;
       });
     } on AppFailure catch (e) {
+      if (mounted) {
+        ErpToast.error(
+          context,
+          title: 'Transfer Failed',
+          message: e.message,
+        );
+      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;

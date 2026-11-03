@@ -54,20 +54,17 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
     try {
       await ref.read(partyServiceProvider).deleteParty(party.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Party "${party.name}" deleted successfully.'),
-          backgroundColor: ErpColors.success,
-        ),
+      ErpToast.success(
+        context,
+        title: 'Party Deleted',
+        message: 'Party "${party.name}" deleted successfully.',
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString()),
-          backgroundColor: ErpColors.error,
-          duration: const Duration(seconds: 4),
-        ),
+      ErpToast.error(
+        context,
+        title: 'Delete Failed',
+        message: e.toString(),
       );
     }
   }

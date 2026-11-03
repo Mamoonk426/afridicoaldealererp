@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_toast.dart';
+import '../providers/auth_state_provider.dart';
 import '../providers/new_password_provider.dart';
 import 'auth_brand_panel.dart';
 import 'auth_window_bar.dart';
@@ -34,10 +36,12 @@ class _CreateNewPasswordScreenState
     final updated = await ref.read(newPasswordProvider.notifier).submit();
     if (!mounted) return;
     if (updated) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Password updated successfully. Please sign in.'),
-        ),
+      await ref.read(appAuthStateProvider.notifier).signOut();
+      if (!mounted) return;
+      ErpToast.success(
+        context,
+        message: 'Password updated successfully. Please sign in.',
+        title: 'Success',
       );
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -47,9 +51,7 @@ class _CreateNewPasswordScreenState
       final error =
           ref.read(newPasswordProvider).errorMessage ??
           'Failed to update password.';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error), backgroundColor: ErpColors.error),
-      );
+      ErpToast.error(context, message: error, title: 'Error');
     }
   }
 

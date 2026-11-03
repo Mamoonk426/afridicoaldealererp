@@ -295,53 +295,44 @@ class _FinancialBreakdownTab extends ConsumerWidget {
           _StateContextBanner(deal: aggregate.deal),
           const SizedBox(height: 16),
           // KPI Metric Summary Cards
-          ErpResponsiveRow(
-            children: [
-              Expanded(
-                child: _KpiCard(
-                  label: directTotal.isPositive
-                      ? 'Total Cost Basis (Landed)'
-                      : 'Purchase Cost Basis',
-                  value: totalCostBasis.format(),
-                  subtitle: directTotal.isPositive
-                      ? 'Purchase: ${breakdown.purchaseCost.format()} + Landed: ${directTotal.format()}'
-                      : '${breakdown.purchasedWeight.format()} @ ${breakdown.purchaseRate.format()}',
-                  icon: LucideIcons.shoppingBag,
-                  iconColor: ErpColors.slate,
-                ),
+          ErpMetricGrid(
+            metrics: [
+              ErpMetric(
+                directTotal.isPositive
+                    ? 'Total Landed Cost'
+                    : 'Purchase Cost Basis',
+                totalCostBasis.format(),
+                LucideIcons.shoppingBag,
+                color: ErpColors.slate,
+                subtitle: directTotal.isPositive
+                    ? 'Purchase: ${breakdown.purchaseCost.format()} + Landed: ${directTotal.format()}'
+                    : '${breakdown.purchasedWeight.format()} @ ${breakdown.purchaseRate.format()}',
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _KpiCard(
-                  label: 'Sales Revenue',
-                  value: breakdown.saleRevenue != null
-                      ? breakdown.saleRevenue!.format()
-                      : 'Pending Finalization',
-                  subtitle:
-                      breakdown.soldWeight != null && breakdown.saleRate != null
-                      ? '${breakdown.soldWeight!.format()} @ ${breakdown.saleRate!.format()}'
-                      : 'Sale not completed',
-                  icon: LucideIcons.badgeDollarSign,
-                  iconColor: ErpColors.navy,
-                ),
+              ErpMetric(
+                'Sales Revenue',
+                breakdown.saleRevenue != null
+                    ? breakdown.saleRevenue!.format()
+                    : 'Pending Finalization',
+                LucideIcons.badgeDollarSign,
+                color: ErpColors.navy,
+                subtitle:
+                    breakdown.soldWeight != null && breakdown.saleRate != null
+                    ? '${breakdown.soldWeight!.format()} @ ${breakdown.saleRate!.format()}'
+                    : 'Sale not completed',
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _KpiCard(
-                  label: 'Gross Profit',
-                  value: adjustedGrossProfit != null
-                      ? adjustedGrossProfit.format()
-                      : 'Pending Sale',
-                  subtitle: adjustedMarginPercent != null
-                      ? 'Margin: ${adjustedMarginPercent.toStringAsFixed(1)}%'
-                      : 'Virtual inventory in stock',
-                  icon: LucideIcons.trendingUp,
-                  iconColor:
-                      adjustedGrossProfit != null &&
-                          adjustedGrossProfit.isNegative
-                      ? ErpColors.error
-                      : ErpColors.success,
-                ),
+              ErpMetric(
+                'Gross Profit',
+                adjustedGrossProfit != null
+                    ? adjustedGrossProfit.format()
+                    : 'Pending Sale',
+                LucideIcons.trendingUp,
+                color: adjustedGrossProfit != null &&
+                        adjustedGrossProfit.isNegative
+                    ? ErpColors.error
+                    : ErpColors.success,
+                subtitle: adjustedMarginPercent != null
+                    ? 'Margin: ${adjustedMarginPercent.toStringAsFixed(1)}%'
+                    : 'Virtual inventory in stock',
               ),
             ],
           ),
@@ -2077,67 +2068,6 @@ class _StateContextBanner extends StatelessWidget {
       );
     }
     return const SizedBox.shrink();
-  }
-}
-
-class _KpiCard extends StatelessWidget {
-  const _KpiCard({
-    required this.label,
-    required this.value,
-    required this.subtitle,
-    required this.icon,
-    required this.iconColor,
-  });
-
-  final String label;
-  final String value;
-  final String subtitle;
-  final IconData icon;
-  final Color iconColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ErpColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ErpResponsiveRow(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: ErpColors.slate,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Icon(icon, size: 18, color: iconColor),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              color: ErpColors.navy,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 12, color: ErpColors.slate),
-          ),
-        ],
-      ),
-    );
   }
 }
 

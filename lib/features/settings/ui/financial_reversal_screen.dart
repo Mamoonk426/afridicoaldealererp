@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_toast.dart';
 import '../../../core/accounting/financial_reversal_providers.dart';
 import '../../../core/accounting/journal_draft.dart';
 import '../../../core/database/app_database.dart';
@@ -155,26 +156,21 @@ class _FinancialReversalScreenState
         final adjustmentNote = result.isClosedPeriodAdjustment
             ? ' (posted in open period ${result.postingDate.formatIso()} per closed-month policy)'
             : '';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Financial ${result.hasReplacement ? 'reversal and reissue' : 'reversal'} posted successfully$adjustmentNote.',
-            ),
-            backgroundColor: ErpColors.success,
-          ),
+        ErpToast.success(
+          context,
+          title: result.hasReplacement ? 'Reversal & Reissue Posted' : 'Reversal Posted',
+          message: 'Financial ${result.hasReplacement ? 'reversal and reissue' : 'reversal'} posted successfully$adjustmentNote.',
         );
       }
     } catch (e) {
       if (mounted) {
+        final errText = e is AppFailure
+            ? e.message
+            : (e is ArgumentError ? e.message.toString() : 'Failed to post financial reversal: $e');
+        ErpToast.error(context, title: 'Reversal Failed', message: errText);
         setState(() {
           _isSubmitting = false;
-          if (e is AppFailure) {
-            _errorMessage = e.message;
-          } else if (e is ArgumentError) {
-            _errorMessage = e.message.toString();
-          } else {
-            _errorMessage = 'Failed to post financial reversal: $e';
-          }
+          _errorMessage = errText;
         });
       }
     }
@@ -602,14 +598,18 @@ class _FinancialReversalScreenState
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          '${isDebit ? 'DR' : 'CR'} • ${line.accountType.toUpperCase()} ${line.memo != null ? '(${line.memo})' : ''}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isDebit ? ErpColors.navy : ErpColors.slate,
+                        Expanded(
+                          child: Text(
+                            '${isDebit ? 'DR' : 'CR'} • ${line.accountType.toUpperCase()} ${line.memo != null ? '(${line.memo})' : ''}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: isDebit ? ErpColors.navy : ErpColors.slate,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           amount.formatPkr(),
                           style: const TextStyle(

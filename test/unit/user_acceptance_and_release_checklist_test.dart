@@ -1428,8 +1428,8 @@ SUPABASE_SERVICE_ROLE_KEY=secret_service_role_key
         );
       });
 
-      test('Shell Navigation Invariant: Exactly nine confirmed primary navigation modules', () {
-        expect(AppNavDestination.values.length, equals(9));
+      test('Shell Navigation Invariant: Confirmed primary navigation modules', () {
+        expect(AppNavDestination.values.length, equals(10));
         expect(
           AppNavDestination.values.map((d) => d.label).toList(),
           equals([
@@ -1437,6 +1437,7 @@ SUPABASE_SERVICE_ROLE_KEY=secret_service_role_key
             'Coal Deals',
             'Pending Sales',
             'Dispatches',
+            'Trucks & Drivers',
             'Parties & Ledgers',
             'Bank & Cash',
             'Expenses',

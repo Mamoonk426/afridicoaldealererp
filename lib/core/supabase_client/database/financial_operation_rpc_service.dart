@@ -149,6 +149,44 @@ class FinancialOperationRpcService {
       throw FinancialRpcException(e.toString());
     }
   }
+
+  /// Resolves the cloud `journal_entries.id` for a given local entry ID or operation ID.
+  /// Because local SQLite journal entry UUIDs may differ from cloud-assigned UUIDs,
+  /// this method bridges the distributed identifier gap using the globally immutable operationId.
+  Future<String?> resolveJournalEntryId({
+    String? localEntryId,
+    String? operationId,
+  }) async {
+    if (localEntryId != null && localEntryId.isNotEmpty) {
+      try {
+        final resById = await _client
+            .from('journal_entries')
+            .select('id')
+            .eq('id', localEntryId)
+            .maybeSingle();
+        if (resById != null && resById['id'] != null) {
+          return resById['id'].toString();
+        }
+      } catch (_) {
+        // Fallback to operationId if lookup by entry id fails (e.g. invalid UUID format or not found)
+      }
+    }
+    if (operationId != null && operationId.isNotEmpty) {
+      try {
+        final resByOp = await _client
+            .from('journal_entries')
+            .select('id')
+            .eq('operation_id', operationId.toLowerCase())
+            .maybeSingle();
+        if (resByOp != null && resByOp['id'] != null) {
+          return resByOp['id'].toString();
+        }
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
 }
 
 /// Provider for FinancialOperationRpcService.

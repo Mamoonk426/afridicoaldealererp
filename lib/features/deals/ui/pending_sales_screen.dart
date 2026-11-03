@@ -110,30 +110,28 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
               final totalWeight = WeightMt.fromKg(totalWeightKg);
               final totalCost = PkrAmount.fromPaisa(totalCostPaisa);
 
-              return Wrap(
-                spacing: 16,
-                runSpacing: 16,
-                children: [
-                  _SummaryKpiCard(
-                    title: 'Pending Deals in Queue',
-                    value: '${deals.length}',
+              return ErpMetricGrid(
+                metrics: [
+                  ErpMetric(
+                    'Pending Deals',
+                    '${deals.length}',
+                    LucideIcons.hourglass,
+                    color: ErpColors.amber,
                     subtitle: 'Awaiting sale finalization',
-                    icon: LucideIcons.hourglass,
-                    accentColor: ErpColors.amber,
                   ),
-                  _SummaryKpiCard(
-                    title: 'Virtual Stock Available',
-                    value: totalWeight.format(),
+                  ErpMetric(
+                    'Virtual Stock',
+                    totalWeight.format(),
+                    LucideIcons.package,
+                    color: ErpColors.navy,
                     subtitle: 'Committed purchased coal',
-                    icon: LucideIcons.package,
-                    accentColor: ErpColors.navy,
                   ),
-                  _SummaryKpiCard(
-                    title: 'Virtual Inventory Cost Basis',
-                    value: totalCost.format(),
+                  ErpMetric(
+                    'Inventory Basis',
+                    totalCost.format(),
+                    LucideIcons.coins,
+                    color: ErpColors.slate,
                     subtitle: 'Actual recorded purchase cost',
-                    icon: LucideIcons.coins,
-                    accentColor: ErpColors.slate,
                   ),
                 ],
               );
@@ -744,71 +742,6 @@ class _InfoItem extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SummaryKpiCard extends StatelessWidget {
-  const _SummaryKpiCard({
-    required this.title,
-    required this.value,
-    required this.subtitle,
-    required this.icon,
-    required this.accentColor,
-  });
-
-  final String title;
-  final String value;
-  final String subtitle;
-  final IconData icon;
-  final Color accentColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 220, maxWidth: 300),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ErpResponsiveRow(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: ErpColors.muted,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(icon, size: 18, color: accentColor),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: ErpColors.charcoal,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: const TextStyle(fontSize: 11, color: ErpColors.muted),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

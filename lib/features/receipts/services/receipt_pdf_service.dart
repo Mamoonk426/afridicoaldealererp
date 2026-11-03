@@ -4,9 +4,11 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../core/errors/app_failure.dart';
+import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/rate_per_mt.dart';
 import '../../deals/models/deal_aggregate.dart';
 import '../../deals/models/deal_financial_breakdown.dart';
+import '../../expenses/models/expense_voucher.dart';
 import '../../parties/models/party.dart';
 import '../../settings/models/dealer_profile.dart';
 import '../../trucks_drivers/models/driver.dart';
@@ -39,6 +41,7 @@ class ReceiptPdfService {
     Party? customer,
     Truck? truck,
     Driver? driver,
+    List<ExpenseLine> directExpenses = const [],
     bool isInternalAuthorized = false,
     PdfPageFormat pageFormat = PdfPageFormat.a4,
   }) async {
@@ -247,7 +250,12 @@ class ReceiptPdfService {
                     ),
                   ),
                   pw.SizedBox(height: 6),
-                  _buildTable(variant, aggregate, breakdown),
+                  _buildTable(
+                    variant,
+                    aggregate,
+                    breakdown,
+                    directExpenses: directExpenses,
+                  ),
                   pw.SizedBox(height: 24),
 
                   // 5. Signature Lines
@@ -458,11 +466,19 @@ class ReceiptPdfService {
   static pw.Widget _buildTable(
     ReceiptVariant variant,
     DealAggregate aggregate,
-    DealFinancialBreakdown breakdown,
-  ) {
+    DealFinancialBreakdown breakdown, {
+    List<ExpenseLine> directExpenses = const [],
+  }) {
+    final directExpensesTotal = directExpenses.fold<PkrAmount>(
+      const PkrAmount.zero(),
+      (sum, e) => sum + e.amount,
+    );
+
     if (variant == ReceiptVariant.purchaseOnly && aggregate.purchase != null) {
       final p = aggregate.purchase!;
       final rate = RatePerMt.fromPaisa(p.ratePaisaPerMt);
+      final totalLandedCost = p.totalAmount + directExpensesTotal;
+
       return pw.Table(
         border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
         columnWidths: const {
@@ -488,10 +504,30 @@ class ReceiptPdfService {
             p.totalAmount.format(),
           ]),
           _footerRow(
-            'Total Purchase Obligation:',
+            'Purchase Obligation:',
             p.totalAmount.format(),
             cols: 5,
           ),
+          if (directExpenses.isNotEmpty) ...[
+            for (final (index, exp) in directExpenses.indexed)
+              _row([
+                '${index + 2}',
+                'Expense: ${exp.category.displayName}${exp.notes != null && exp.notes!.isNotEmpty ? " (${exp.notes})" : ""}',
+                '-',
+                '-',
+                exp.amount.format(),
+              ]),
+            _footerRow(
+              'Direct Landed Expenses Total:',
+              directExpensesTotal.format(),
+              cols: 5,
+            ),
+            _footerRow(
+              'Total Landed Cost Basis:',
+              totalLandedCost.format(),
+              cols: 5,
+            ),
+          ],
         ],
       );
     }
@@ -533,6 +569,15 @@ class ReceiptPdfService {
     }
 
     // Combined Table
+    final totalCostBasis = breakdown.purchaseCost + directExpensesTotal;
+    final adjustedGrossProfit = breakdown.saleRevenue != null
+        ? breakdown.saleRevenue! - totalCostBasis
+        : null;
+    final adjustedMarginPercent = breakdown.saleRevenue != null &&
+            breakdown.saleRevenue!.isPositive
+        ? (adjustedGrossProfit!.paisa / breakdown.saleRevenue!.paisa) * 100.0
+        : null;
+
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
       columnWidths: const {
@@ -567,9 +612,28 @@ class ReceiptPdfService {
             'Attributable',
             '(-${breakdown.weightVarianceKg! < 0 ? -breakdown.weightVarianceKg! : 0} kg)',
           ]),
+        if (directExpenses.isNotEmpty) ...[
+          for (final exp in directExpenses)
+            _row([
+              'Expense: ${exp.category.displayName}${exp.notes != null && exp.notes!.isNotEmpty ? " (${exp.notes})" : ""}',
+              '-',
+              '-',
+              exp.amount.format(),
+            ]),
+          _footerRow(
+            'Total Direct Landed Expenses:',
+            directExpensesTotal.format(),
+            cols: 4,
+          ),
+          _footerRow(
+            'Total Landed Cost Basis:',
+            totalCostBasis.format(),
+            cols: 4,
+          ),
+        ],
         _footerRow(
-          'Deal Gross Margin (${breakdown.grossProfitMarginPercent?.toStringAsFixed(1) ?? "0"}%):',
-          breakdown.grossProfit?.format() ?? '-',
+          'Deal Gross Profit (${adjustedMarginPercent?.toStringAsFixed(1) ?? (breakdown.grossProfitMarginPercent?.toStringAsFixed(1) ?? "0")}%):',
+          adjustedGrossProfit?.format() ?? (breakdown.grossProfit?.format() ?? '-'),
           cols: 4,
         ),
       ],

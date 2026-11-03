@@ -5,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
-import '../../../core/widgets/erp_motion.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
@@ -212,27 +211,32 @@ class _AddDirectExpenseScreenState
 
       if (mounted) {
         Navigator.of(context).pop(voucher);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: ErpSuccessIndicator(
-              message:
-                  'Direct expense of ${_totalAmount.formatPkr()} added to ${widget.dealNumber}.',
-            ),
-            backgroundColor: ErpColors.success,
-          ),
+        ErpToast.success(
+          context,
+          title: 'Expense Posted',
+          message: 'Direct expense of ${_totalAmount.formatPkr()} added to ${widget.dealNumber}.',
         );
       }
     } on InsufficientFundsFailure catch (e) {
+      if (mounted) {
+        ErpToast.error(context, title: 'Insufficient Funds', message: e.message);
+      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;
       });
     } on AppFailure catch (e) {
+      if (mounted) {
+        ErpToast.error(context, title: 'Expense Failed', message: e.message);
+      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;
       });
     } catch (e) {
+      if (mounted) {
+        ErpToast.error(context, title: 'Error', message: e.toString());
+      }
       setState(() {
         _errorMessage = 'Failed to post direct expense: $e';
         _isSubmitting = false;

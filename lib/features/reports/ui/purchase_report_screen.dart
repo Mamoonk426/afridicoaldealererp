@@ -521,50 +521,35 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
   }
 
   Widget _buildKpiSummary(PurchaseReportSummary summary) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 900;
-        final cardWidth = isWide
-            ? (constraints.maxWidth - 48) / 4
-            : (constraints.maxWidth - 12) / 2;
-
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _KpiCard(
-              title: 'TOTAL PURCHASES',
-              value: '${summary.totalPurchasesCount}',
-              subtitle:
-                  '${summary.pendingSaleCount} Pending Sale • ${summary.completedCount} Completed',
-              icon: LucideIcons.shoppingBag,
-              width: cardWidth,
-            ),
-            _KpiCard(
-              title: 'PURCHASED WEIGHT',
-              value: summary.totalPurchasedWeight.format(),
-              subtitle: 'Avg Rate: ${summary.averagePurchaseRate.format()}',
-              icon: LucideIcons.package,
-              width: cardWidth,
-            ),
-            _KpiCard(
-              title: 'PURCHASE COST',
-              value: summary.totalPurchaseCost.format(),
-              subtitle: 'Initial supplier cost',
-              icon: LucideIcons.coins,
-              width: cardWidth,
-            ),
-            _KpiCard(
-              title: 'TOTAL LANDED COST',
-              value: summary.totalLandedCost.format(),
-              subtitle:
-                  '+${summary.totalDirectExpenses.format()} direct landed costs',
-              icon: LucideIcons.truck,
-              width: cardWidth,
-            ),
-          ],
-        );
-      },
+    return ErpMetricGrid(
+      metrics: [
+        ErpMetric(
+          'TOTAL PURCHASES',
+          '${summary.totalPurchasesCount}',
+          LucideIcons.shoppingBag,
+          subtitle:
+              '${summary.pendingSaleCount} Pending Sale • ${summary.completedCount} Completed',
+        ),
+        ErpMetric(
+          'PURCHASED WEIGHT',
+          summary.totalPurchasedWeight.format(),
+          LucideIcons.package,
+          subtitle: 'Avg Rate: ${summary.averagePurchaseRate.format()}',
+        ),
+        ErpMetric(
+          'PURCHASE COST',
+          summary.totalPurchaseCost.format(),
+          LucideIcons.coins,
+          subtitle: 'Initial supplier cost',
+        ),
+        ErpMetric(
+          'TOTAL LANDED COST',
+          summary.totalLandedCost.format(),
+          LucideIcons.truck,
+          subtitle:
+              '+${summary.totalDirectExpenses.format()} direct landed costs',
+        ),
+      ],
     );
   }
 
@@ -595,70 +580,6 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _KpiCard extends StatelessWidget {
-  const _KpiCard({
-    required this.title,
-    required this.value,
-    required this.subtitle,
-    required this.icon,
-    required this.width,
-  });
-
-  final String title;
-  final String value;
-  final String subtitle;
-  final IconData icon;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: ErpColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: ErpColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ErpResponsiveRow(
-            children: [
-              Icon(icon, size: 16, color: ErpColors.navy),
-              const Spacer(),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: ErpColors.muted,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              color: ErpColors.navy,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 11, color: ErpColors.muted),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
       ),
     );
   }

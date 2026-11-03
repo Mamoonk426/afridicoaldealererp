@@ -96,17 +96,22 @@ class _ConfirmDeliveryScreenState extends ConsumerState<ConfirmDeliveryScreen> {
 
       if (mounted) {
         Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Destination delivery confirmed successfully.'),
-            backgroundColor: ErpColors.success,
-          ),
+        ErpToast.success(
+          context,
+          title: 'Delivery Confirmed',
+          message: 'Destination delivery confirmed successfully.',
         );
       }
     } on AppFailure catch (e) {
-      if (mounted) setState(() => _errorMessage = e.message);
+      if (mounted) {
+        ErpToast.error(context, title: 'Confirmation Failed', message: e.message);
+        setState(() => _errorMessage = e.message);
+      }
     } catch (e) {
-      if (mounted) setState(() => _errorMessage = e.toString());
+      if (mounted) {
+        ErpToast.error(context, title: 'Error', message: e.toString());
+        setState(() => _errorMessage = e.toString());
+      }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }

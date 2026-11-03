@@ -19,8 +19,8 @@ void main() {
       expect(active, equals(AppNavDestination.dashboard));
     });
 
-    test('strictly nine confirmed navigation items in order', () {
-      expect(AppNavDestination.values.length, equals(9));
+    test('strictly ten confirmed navigation items in order', () {
+      expect(AppNavDestination.values.length, equals(10));
       expect(AppNavDestination.values[0], equals(AppNavDestination.dashboard));
       expect(AppNavDestination.values[1], equals(AppNavDestination.coalDeals));
       expect(
@@ -28,14 +28,18 @@ void main() {
         equals(AppNavDestination.pendingSales),
       );
       expect(AppNavDestination.values[3], equals(AppNavDestination.dispatches));
-      expect(AppNavDestination.values[4], equals(AppNavDestination.parties));
       expect(
-        AppNavDestination.values[5],
+        AppNavDestination.values[4],
+        equals(AppNavDestination.trucksDrivers),
+      );
+      expect(AppNavDestination.values[5], equals(AppNavDestination.parties));
+      expect(
+        AppNavDestination.values[6],
         equals(AppNavDestination.bankAndCash),
       );
-      expect(AppNavDestination.values[6], equals(AppNavDestination.expenses));
-      expect(AppNavDestination.values[7], equals(AppNavDestination.reports));
-      expect(AppNavDestination.values[8], equals(AppNavDestination.settings));
+      expect(AppNavDestination.values[7], equals(AppNavDestination.expenses));
+      expect(AppNavDestination.values[8], equals(AppNavDestination.reports));
+      expect(AppNavDestination.values[9], equals(AppNavDestination.settings));
     });
 
     test('select updates active destination', () {
@@ -55,7 +59,7 @@ void main() {
 
     test('selectByIndex updates active destination within bounds', () {
       final notifier = container.read(navigationProvider.notifier);
-      notifier.selectByIndex(5);
+      notifier.selectByIndex(6);
       expect(
         container.read(navigationProvider),
         equals(AppNavDestination.bankAndCash),

@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/types/pkr_amount.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../bank_cash/models/owned_account.dart';
 import '../../bank_cash/providers/owned_account_providers.dart';
 import '../../payments/ui/owner_drawing_screen.dart';
@@ -182,97 +183,27 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     required int voucherCount,
     required int accountsCount,
   }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth > 700;
-        final cardWidth = isWide
-            ? (constraints.maxWidth - 32) / 3
-            : constraints.maxWidth;
-
-        return Wrap(
-          spacing: 16,
-          runSpacing: 12,
-          children: [
-            SizedBox(
-              width: cardWidth,
-              child: _buildMetricCard(
-                title: 'Total General Expenses',
-                value: totalExpense.formatPkr(),
-                icon: LucideIcons.receipt,
-                iconColor: ErpColors.error,
-              ),
-            ),
-            SizedBox(
-              width: cardWidth,
-              child: _buildMetricCard(
-                title: 'Overhead Vouchers',
-                value: '$voucherCount',
-                icon: LucideIcons.fileSpreadsheet,
-                iconColor: ErpColors.navy,
-              ),
-            ),
-            SizedBox(
-              width: cardWidth,
-              child: _buildMetricCard(
-                title: 'Available Accounts',
-                value: '$accountsCount',
-                icon: LucideIcons.wallet,
-                iconColor: ErpColors.amberDark,
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildMetricCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color iconColor,
-  }) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: iconColor, size: 20),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: ErpColors.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    value,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: ErpColors.charcoal,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ],
+    return ErpMetricGrid(
+      metrics: [
+        ErpMetric(
+          'Total General Expenses',
+          totalExpense.formatPkr(),
+          LucideIcons.receipt,
+          color: ErpColors.error,
         ),
-      ),
+        ErpMetric(
+          'Overhead Vouchers',
+          '$voucherCount',
+          LucideIcons.fileSpreadsheet,
+          color: ErpColors.navy,
+        ),
+        ErpMetric(
+          'Available Accounts',
+          '$accountsCount',
+          LucideIcons.wallet,
+          color: ErpColors.amberDark,
+        ),
+      ],
     );
   }
 

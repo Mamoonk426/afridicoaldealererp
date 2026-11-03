@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/widgets/erp_motion.dart';
-
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/erp_toast.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
@@ -225,27 +224,32 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
 
       if (mounted) {
         Navigator.of(context).pop(voucher);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: ErpSuccessIndicator(
-              message:
-                  'Transport freight of ${amount.formatPkr()} paid for ${widget.dealNumber}.',
-            ),
-            backgroundColor: ErpColors.success,
-          ),
+        ErpToast.success(
+          context,
+          title: 'Freight Paid',
+          message: 'Transport freight of ${amount.formatPkr()} paid for ${widget.dealNumber}.',
         );
       }
     } on InsufficientFundsFailure catch (e) {
+      if (mounted) {
+        ErpToast.error(context, title: 'Insufficient Funds', message: e.message);
+      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;
       });
     } on AppFailure catch (e) {
+      if (mounted) {
+        ErpToast.error(context, title: 'Payment Failed', message: e.message);
+      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;
       });
     } catch (e) {
+      if (mounted) {
+        ErpToast.error(context, title: 'Error', message: e.toString());
+      }
       setState(() {
         _errorMessage = 'Failed to post freight payment: $e';
         _isSubmitting = false;

@@ -6,8 +6,10 @@ import 'package:printing/printing.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../../../core/identity/identifiers.dart';
+import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/rate_per_mt.dart';
 import '../../deals/providers/deal_providers.dart';
+import '../../expenses/providers/expense_providers.dart';
 import '../../parties/providers/party_providers.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../../trucks_drivers/providers/truck_driver_providers.dart';
@@ -126,6 +128,7 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
     Party? customer,
     Truck? truck,
     Driver? driver,
+    List<ExpenseLine> directExpenses = const [],
   }) async {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -145,6 +148,7 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
         customer: customer,
         truck: truck,
         driver: driver,
+        directExpenses: directExpenses,
         isInternalAuthorized: _isAuthorized,
         pageFormat: format,
       ),
@@ -159,6 +163,7 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
     Party? customer,
     Truck? truck,
     Driver? driver,
+    List<ExpenseLine> directExpenses = const [],
   }) async {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -177,6 +182,7 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
       customer: customer,
       truck: truck,
       driver: driver,
+      directExpenses: directExpenses,
       isInternalAuthorized: _isAuthorized,
     );
     await Printing.sharePdf(
@@ -191,6 +197,10 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
       dealAggregateStreamProvider(widget.dealId),
     );
     final dealerProfileAsync = ref.watch(dealerProfileProvider);
+    final directExpensesAsync = ref.watch(
+      dealDirectExpensesStreamProvider(widget.dealId),
+    );
+    final directExpenses = directExpensesAsync.valueOrNull ?? const <ExpenseLine>[];
     final parties = ref.watch(partiesStreamProvider).valueOrNull ?? [];
     final trucks = ref.watch(trucksStreamProvider).valueOrNull ?? [];
     final drivers = ref.watch(driversStreamProvider).valueOrNull ?? [];
@@ -251,6 +261,7 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
                       customer: customer,
                       truck: truck,
                       driver: driver,
+                      directExpenses: directExpenses,
                     ),
                     icon: const Icon(LucideIcons.share2, size: 16),
                     label: const Text('Export PDF'),
@@ -268,6 +279,7 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
                       customer: customer,
                       truck: truck,
                       driver: driver,
+                      directExpenses: directExpenses,
                     ),
                     icon: const Icon(LucideIcons.printer, size: 16),
                     label: const Text('Print Document'),
@@ -339,6 +351,7 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
                       customer: customer,
                       truck: truck,
                       driver: driver,
+                      directExpenses: directExpenses,
                     ),
                   ],
                 ),
@@ -381,36 +394,39 @@ class _FormatSwitcherBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: ErpColors.border),
       ),
-      child: ErpResponsiveRow(
-        mainAxisSize: MainAxisSize.min,
-        children: ReceiptVariant.values.map((variant) {
-          final isSelected = selectedVariant == variant;
-          final isAvailable = variant.isAvailableFor(aggregate);
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: ReceiptVariant.values.map((variant) {
+            final isSelected = selectedVariant == variant;
+            final isAvailable = variant.isAvailableFor(aggregate);
 
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: ChoiceChip(
-              label: Text(variant.title),
-              selected: isSelected,
-              onSelected: isAvailable ? (_) => onSelect(variant) : null,
-              selectedColor: ErpColors.navy,
-              labelStyle: TextStyle(
-                color: isSelected
-                    ? Colors.white
-                    : (isAvailable ? ErpColors.navy : Colors.grey.shade400),
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                fontSize: 13,
-              ),
-              backgroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-                side: BorderSide(
-                  color: isSelected ? ErpColors.navy : ErpColors.border,
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: ChoiceChip(
+                label: Text(variant.title),
+                selected: isSelected,
+                onSelected: isAvailable ? (_) => onSelect(variant) : null,
+                selectedColor: ErpColors.navy,
+                labelStyle: TextStyle(
+                  color: isSelected
+                      ? Colors.white
+                      : (isAvailable ? ErpColors.navy : Colors.grey.shade400),
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: 13,
+                ),
+                backgroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  side: BorderSide(
+                    color: isSelected ? ErpColors.navy : ErpColors.border,
+                  ),
                 ),
               ),
-            ),
-          );
-        }).toList(),
+            );
+          }).toList(),
+        ),
       ),
     );
   }
@@ -431,6 +447,7 @@ class _ReceiptDocumentCard extends StatelessWidget {
     this.customer,
     this.truck,
     this.driver,
+    this.directExpenses = const [],
   });
 
   final ReceiptVariant variant;
@@ -443,6 +460,7 @@ class _ReceiptDocumentCard extends StatelessWidget {
   final Party? customer;
   final Truck? truck;
   final Driver? driver;
+  final List<ExpenseLine> directExpenses;
 
   @override
   Widget build(BuildContext context) {
@@ -707,8 +725,14 @@ class _ReceiptDocumentCard extends StatelessWidget {
   }
 
   Widget _buildItemizedTable(dynamic purchase, dynamic sale) {
+    final directExpensesTotal = directExpenses.fold<PkrAmount>(
+      const PkrAmount.zero(),
+      (sum, e) => sum + e.amount,
+    );
+
     if (variant == ReceiptVariant.purchaseOnly && purchase != null) {
       final rate = RatePerMt.fromPaisa(purchase.ratePaisaPerMt);
+      final totalLandedCost = purchase.totalAmount + directExpensesTotal;
       return Table(
         border: TableBorder.all(color: Colors.grey.shade300),
         columnWidths: const {
@@ -734,10 +758,30 @@ class _ReceiptDocumentCard extends StatelessWidget {
             purchase.totalAmount.format(),
           ]),
           _tableFooter(
-            'Total Purchase Obligation:',
+            'Purchase Obligation:',
             purchase.totalAmount.format(),
             totalColumns: 5,
           ),
+          if (directExpenses.isNotEmpty) ...[
+            for (final (index, exp) in directExpenses.indexed)
+              _tableRow([
+                '${index + 2}',
+                'Expense: ${exp.category.displayName}${exp.notes != null && exp.notes!.isNotEmpty ? " (${exp.notes})" : ""}',
+                '—',
+                '—',
+                exp.amount.format(),
+              ]),
+            _tableFooter(
+              'Direct Landed Expenses Total:',
+              directExpensesTotal.format(),
+              totalColumns: 5,
+            ),
+            _tableFooter(
+              'Total Landed Cost Basis:',
+              totalLandedCost.format(),
+              totalColumns: 5,
+            ),
+          ],
         ],
       );
     }
@@ -778,6 +822,15 @@ class _ReceiptDocumentCard extends StatelessWidget {
     }
 
     // Combined Table
+    final totalCostBasis = breakdown.purchaseCost + directExpensesTotal;
+    final adjustedGrossProfit = breakdown.saleRevenue != null
+        ? breakdown.saleRevenue! - totalCostBasis
+        : null;
+    final adjustedMarginPercent = breakdown.saleRevenue != null &&
+            breakdown.saleRevenue!.isPositive
+        ? (adjustedGrossProfit!.paisa / breakdown.saleRevenue!.paisa) * 100.0
+        : null;
+
     return Table(
       border: TableBorder.all(color: Colors.grey.shade300),
       columnWidths: const {
@@ -812,9 +865,30 @@ class _ReceiptDocumentCard extends StatelessWidget {
             'Attributable',
             '(-${breakdown.weightVarianceKg! < 0 ? -breakdown.weightVarianceKg! : 0} kg)',
           ]),
+        if (directExpenses.isNotEmpty) ...[
+          for (final exp in directExpenses)
+            _tableRow([
+              'Expense: ${exp.category.displayName}${exp.notes != null && exp.notes!.isNotEmpty ? " (${exp.notes})" : ""}',
+              '—',
+              '—',
+              exp.amount.format(),
+            ]),
+          _tableFooter(
+            'Total Direct Landed Expenses:',
+            directExpensesTotal.format(),
+            totalColumns: 4,
+          ),
+          _tableFooter(
+            'Total Landed Cost Basis:',
+            totalCostBasis.format(),
+            totalColumns: 4,
+          ),
+        ],
         _tableFooter(
-          'Deal Gross Margin (${breakdown.grossProfitMarginPercent?.toStringAsFixed(1) ?? "0"}%):',
-          breakdown.grossProfit?.format() ?? '—',
+          directExpenses.isNotEmpty
+              ? 'Deal Gross Profit (${adjustedMarginPercent?.toStringAsFixed(1) ?? (breakdown.grossProfitMarginPercent?.toStringAsFixed(1) ?? "0")}%):'
+              : 'Deal Gross Margin (${breakdown.grossProfitMarginPercent?.toStringAsFixed(1) ?? "0"}%):',
+          adjustedGrossProfit?.format() ?? (breakdown.grossProfit?.format() ?? '—'),
           totalColumns: 4,
         ),
       ],

@@ -446,47 +446,38 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
   }
 
   Widget _buildSummaryCards(SalesReportSummary summary) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cardWidth = (constraints.maxWidth - 36) / 4;
-
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _KpiSummaryCard(
-              title: 'TOTAL FINALIZED SALES',
-              value: '${summary.totalSalesCount} Deals',
-              subtitle:
-                  '${summary.profitableDealsCount} Profitable | ${summary.lossDealsCount} Loss',
-              icon: LucideIcons.badgeCheck,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-            _KpiSummaryCard(
-              title: 'TOTAL SOLD WEIGHT',
-              value: '${summary.totalSoldWeight.inMt.toStringAsFixed(2)} MT',
-              subtitle: 'Avg Rate: ${summary.averageSellingRate.format()}',
-              icon: LucideIcons.scale,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-            _KpiSummaryCard(
-              title: 'TOTAL REVENUE & COGS',
-              value: summary.totalRevenue.format(),
-              subtitle: 'Landed COGS: ${summary.totalLandedCogs.format()}',
-              icon: LucideIcons.receipt,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-            _KpiSummaryCard(
-              title: 'GROSS PROFIT & MARGIN',
-              value: summary.totalGrossProfit.format(),
-              subtitle:
-                  'Margin: ${summary.overallGrossMarginPercent.toStringAsFixed(1)}% | Recv: ${summary.totalCustomerReceivable.format()}',
-              icon: LucideIcons.trendingUp,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-          ],
-        );
-      },
+    return ErpMetricGrid(
+      metrics: [
+        ErpMetric(
+          'TOTAL FINALIZED SALES',
+          '${summary.totalSalesCount} Deals',
+          LucideIcons.badgeCheck,
+          subtitle:
+              '${summary.profitableDealsCount} Profitable | ${summary.lossDealsCount} Loss',
+        ),
+        ErpMetric(
+          'TOTAL SOLD WEIGHT',
+          '${summary.totalSoldWeight.inMt.toStringAsFixed(2)} MT',
+          LucideIcons.scale,
+          subtitle: 'Avg Rate: ${summary.averageSellingRate.format()}',
+        ),
+        ErpMetric(
+          'TOTAL REVENUE & COGS',
+          summary.totalRevenue.format(),
+          LucideIcons.receipt,
+          subtitle: 'Landed COGS: ${summary.totalLandedCogs.format()}',
+        ),
+        ErpMetric(
+          'GROSS PROFIT & MARGIN',
+          summary.totalGrossProfit.format(),
+          LucideIcons.trendingUp,
+          color: summary.totalGrossProfit.isNegative
+              ? ErpColors.error
+              : ErpColors.success,
+          subtitle:
+              'Margin: ${summary.overallGrossMarginPercent.toStringAsFixed(1)}% | Recv: ${summary.totalCustomerReceivable.format()}',
+        ),
+      ],
     );
   }
 
@@ -609,70 +600,6 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                 },
               ),
       ],
-    );
-  }
-}
-
-class _KpiSummaryCard extends StatelessWidget {
-  const _KpiSummaryCard({
-    required this.title,
-    required this.value,
-    required this.subtitle,
-    required this.icon,
-    required this.width,
-  });
-
-  final String title;
-  final String value;
-  final String subtitle;
-  final IconData icon;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: ErpColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: ErpColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ErpResponsiveRow(
-            children: [
-              Icon(icon, size: 16, color: ErpColors.navy),
-              const Spacer(),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: ErpColors.muted,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: ErpColors.navy,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 11, color: ErpColors.muted),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
     );
   }
 }

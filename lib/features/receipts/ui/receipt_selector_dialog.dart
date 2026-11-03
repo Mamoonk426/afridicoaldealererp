@@ -169,139 +169,143 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
       ),
       content: SizedBox(
         width: 520,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: ReceiptVariant.values.map((variant) {
-            final isAvailable = variant.isAvailableFor(widget.aggregate);
-            final unavailableReason = variant.unavailableReason(
-              widget.aggregate,
-            );
-            final isSelected = _selectedVariant == variant;
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: ReceiptVariant.values.map((variant) {
+              final isAvailable = variant.isAvailableFor(widget.aggregate);
+              final unavailableReason = variant.unavailableReason(
+                widget.aggregate,
+              );
+              final isSelected = _selectedVariant == variant;
 
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: InkWell(
-                onTap: isAvailable
-                    ? () => setState(() => _selectedVariant = variant)
-                    : null,
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: !isAvailable
-                        ? Colors.grey.shade50
-                        : (isSelected ? ErpColors.amberSurface : Colors.white),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: InkWell(
+                  onTap: isAvailable
+                      ? () => setState(() => _selectedVariant = variant)
+                      : null,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
                       color: !isAvailable
-                          ? Colors.grey.shade200
-                          : (isSelected ? ErpColors.amber : ErpColors.border),
-                      width: isSelected ? 1.5 : 1.0,
+                          ? Colors.grey.shade50
+                          : (isSelected ? ErpColors.amberSurface : Colors.white),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: !isAvailable
+                            ? Colors.grey.shade200
+                            : (isSelected ? ErpColors.amber : ErpColors.border),
+                        width: isSelected ? 1.5 : 1.0,
+                      ),
                     ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        margin: const EdgeInsets.only(top: 2),
-                        width: 20,
-                        height: 20,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: !isAvailable
-                                ? Colors.grey.shade300
-                                : (isSelected
-                                      ? ErpColors.navy
-                                      : Colors.grey.shade400),
-                            width: isSelected ? 6 : 1.5,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          margin: const EdgeInsets.only(top: 2),
+                          width: 20,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: !isAvailable
+                                  ? Colors.grey.shade300
+                                  : (isSelected
+                                        ? ErpColors.navy
+                                        : Colors.grey.shade400),
+                              width: isSelected ? 6 : 1.5,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Text(
-                                  variant.title,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
-                                    color: isAvailable
-                                        ? ErpColors.navy
-                                        : ErpColors.slate,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                if (variant.isInternalConfidential)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: ErpColors.amberSurface,
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(
-                                        color: ErpColors.amber,
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      'Internal Authorized',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700,
-                                        color: ErpColors.navy,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              variant.subtitle,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: isAvailable
-                                    ? ErpColors.slate
-                                    : Colors.grey.shade400,
-                              ),
-                            ),
-                            if (!isAvailable && unavailableReason != null) ...[
-                              const SizedBox(height: 6),
-                              Row(
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  Icon(
-                                    LucideIcons.alertCircle,
-                                    size: 13,
-                                    color: Colors.amber.shade800,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Expanded(
-                                    child: Text(
-                                      unavailableReason,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: Colors.amber.shade900,
-                                      ),
+                                  Text(
+                                    variant.title,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
+                                      color: isAvailable
+                                          ? ErpColors.navy
+                                          : ErpColors.slate,
                                     ),
                                   ),
+                                  if (variant.isInternalConfidential)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: ErpColors.amberSurface,
+                                        borderRadius: BorderRadius.circular(4),
+                                        border: Border.all(
+                                          color: ErpColors.amber,
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Internal Authorized',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: ErpColors.navy,
+                                        ),
+                                      ),
+                                    ),
                                 ],
                               ),
+                              const SizedBox(height: 4),
+                              Text(
+                                variant.subtitle,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isAvailable
+                                      ? ErpColors.slate
+                                      : Colors.grey.shade400,
+                                ),
+                              ),
+                              if (!isAvailable && unavailableReason != null) ...[
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      LucideIcons.alertCircle,
+                                      size: 13,
+                                      color: Colors.amber.shade800,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        unavailableReason,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.amber.shade900,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          }).toList(),
+              );
+            }).toList(),
+          ),
         ),
       ),
       actions: [

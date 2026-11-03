@@ -6,6 +6,7 @@ import '../../../app/theme/app_theme.dart';
 import '../providers/check_email_provider.dart';
 import 'auth_brand_panel.dart';
 import 'auth_window_bar.dart';
+import 'create_new_password_screen.dart';
 import 'login_screen.dart';
 
 class CheckEmailScreen extends ConsumerWidget {
@@ -57,10 +58,40 @@ class CheckEmailScreen extends ConsumerWidget {
   }
 }
 
-class _CheckEmailPanel extends StatelessWidget {
-  const _CheckEmailPanel({required this.state, required this.onResend});
+class _CheckEmailPanel extends ConsumerStatefulWidget {
+  const _CheckEmailPanel({
+    required this.state,
+    required this.onResend,
+  });
+
   final CheckEmailState state;
   final VoidCallback onResend;
+
+  @override
+  ConsumerState<_CheckEmailPanel> createState() => _CheckEmailPanelState();
+}
+
+class _CheckEmailPanelState extends ConsumerState<_CheckEmailPanel> {
+  final TextEditingController _codeController = TextEditingController();
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _verifyCode() async {
+    final text = _codeController.text.trim();
+    if (text.isEmpty) return;
+    final success =
+        await ref.read(checkEmailProvider.notifier).verifyRecoveryCode(text);
+    if (!mounted) return;
+    if (success) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const CreateNewPasswordScreen()),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Container(
@@ -69,7 +100,7 @@ class _CheckEmailPanel extends StatelessWidget {
     padding: const EdgeInsets.all(32),
     child: SingleChildScrollView(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 450),
+        constraints: const BoxConstraints(maxWidth: 480),
         child: Card(
           child: Padding(
             padding: const EdgeInsets.all(40),
@@ -154,11 +185,96 @@ class _CheckEmailPanel extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
+                const Divider(height: 36),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Have a code or link?',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                      color: ErpColors.charcoal,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Paste the recovery code or redirect link from your email below to set a new password directly.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: ErpColors.muted,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const ValueKey('recovery_code_field'),
+                  controller: _codeController,
+                  decoration: InputDecoration(
+                    hintText: 'e.g. 69adf744-... or paste full URL',
+                    prefixIcon: const Icon(LucideIcons.keyRound, size: 18),
+                    suffixIcon: _codeController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(LucideIcons.x, size: 16),
+                            onPressed: () {
+                              _codeController.clear();
+                              setState(() {});
+                            },
+                          )
+                        : null,
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: (_) => setState(() {}),
+                  onSubmitted: (_) => _verifyCode(),
+                ),
+                if (widget.state.errorMessage != null) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      widget.state.errorMessage!,
+                      style: const TextStyle(
+                        color: ErpColors.error,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
-                  height: 50,
+                  height: 48,
                   child: ElevatedButton.icon(
+                    key: const ValueKey('verify_recovery_code_btn'),
+                    onPressed: widget.state.isVerifying
+                        ? null
+                        : _verifyCode,
+                    icon: widget.state.isVerifying
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(LucideIcons.arrowRight, size: 18),
+                    label: Text(
+                      widget.state.isVerifying
+                          ? 'Verifying...'
+                          : 'Verify Code & Set Password',
+                    ),
+                  ),
+                ),
+                const Divider(height: 36),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: OutlinedButton.icon(
                     onPressed: () => Navigator.of(context).pushReplacement(
                       MaterialPageRoute(builder: (_) => const LoginScreen()),
                     ),
@@ -168,15 +284,17 @@ class _CheckEmailPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 TextButton.icon(
-                  onPressed: state.isResending ? null : onResend,
-                  icon: state.isResending
+                  onPressed: widget.state.isResending ? null : widget.onResend,
+                  icon: widget.state.isResending
                       ? const SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(LucideIcons.refreshCw, size: 16),
-                  label: Text(state.isResending ? 'Sending...' : 'Resend Link'),
+                  label: Text(
+                    widget.state.isResending ? 'Sending...' : 'Resend Link',
+                  ),
                 ),
               ],
             ),

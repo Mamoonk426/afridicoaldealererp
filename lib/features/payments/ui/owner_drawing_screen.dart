@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/widgets/erp_motion.dart';
-
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/accounting/projections_providers.dart';
@@ -119,22 +117,32 @@ class _OwnerDrawingScreenState extends ConsumerState<OwnerDrawingScreen> {
 
       if (mounted) {
         Navigator.of(context).pop(voucher);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: ErpSuccessIndicator(
-              message:
-                  'Owner drawing of ${amount.formatPkr()} recorded successfully.',
-            ),
-            backgroundColor: ErpColors.success,
-          ),
+        ErpToast.success(
+          context,
+          title: 'Drawing Recorded',
+          message: 'Owner drawing of ${amount.formatPkr()} recorded successfully.',
         );
       }
     } on InsufficientFundsFailure catch (e) {
+      if (mounted) {
+        ErpToast.error(
+          context,
+          title: 'Insufficient Funds',
+          message: e.message,
+        );
+      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;
       });
     } on AppFailure catch (e) {
+      if (mounted) {
+        ErpToast.error(
+          context,
+          title: 'Drawing Failed',
+          message: e.message,
+        );
+      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;

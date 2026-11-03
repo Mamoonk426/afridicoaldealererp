@@ -21,6 +21,11 @@ enum AppNavDestination {
     route: '/dispatches',
     icon: LucideIcons.truck,
   ),
+  trucksDrivers(
+    label: 'Trucks & Drivers',
+    route: '/transport/trucks-drivers',
+    icon: LucideIcons.truck,
+  ),
   parties(
     label: 'Parties & Ledgers',
     route: '/parties',

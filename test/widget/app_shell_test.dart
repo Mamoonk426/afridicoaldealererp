@@ -136,7 +136,7 @@ void main() {
     });
 
     testWidgets(
-      'renders dark sidebar with exactly nine items and Dealer role badge',
+      'renders dark sidebar with confirmed navigation items and Dealer role badge',
       (tester) async {
         tester.view.physicalSize = const Size(1440, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -262,39 +262,49 @@ void main() {
       await tester.pump();
     });
 
-    testWidgets('sidebar shortcut opens transport directory and Back returns', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(() async {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump();
-      });
+    testWidgets(
+      'sidebar item switches to Trucks & Drivers preserving sidebar and collapse button without back navigation',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+        });
 
-      await tester.pumpWidget(createTestWidget());
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('sidebar_trucks_drivers')));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createTestWidget());
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('sidebar_trucks_drivers')));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Truck & Driver Directory'), findsOneWidget);
-      expect(find.text('No trucks configured.'), findsOneWidget);
-      expect(find.byType(DesktopSidebar), findsNothing);
+        // Verify Trucks & Drivers is active and sidebar remains visible
+        expect(
+          find.text('Reusable transport records for purchases and dispatches.'),
+          findsOneWidget,
+        );
+        expect(find.text('No trucks configured.'), findsOneWidget);
+        expect(find.byType(DesktopSidebar), findsOneWidget);
+        expect(find.byType(BackButton), findsNothing);
 
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-      expect(find.byType(DesktopSidebar), findsOneWidget);
-      expect(find.text('Trucks & Drivers'), findsOneWidget);
+        // Verify sidebar collapse button is present and works
+        await tester.tap(find.byTooltip('Collapse navigation'));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Expand navigation'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Collapse navigation'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Trucks & Drivers'));
-      await tester.pumpAndSettle();
-      expect(find.text('Truck & Driver Directory'), findsOneWidget);
-    });
+        await tester.tap(find.byTooltip('Expand navigation'));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Collapse navigation'), findsOneWidget);
 
-    testWidgets('compact drawer shortcut opens transport directory', (
+        // Direct switch to another destination without back navigation
+        await tester.tap(find.byKey(const ValueKey('sidebar_coalDeals')));
+        await tester.pumpAndSettle();
+        expect(find.text('Coal Deals Management'), findsOneWidget);
+        expect(find.byType(BackButton), findsNothing);
+      },
+    );
+
+    testWidgets('compact drawer item switches to transport directory', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -317,10 +327,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('sidebar_trucks_drivers')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Truck & Driver Directory'), findsOneWidget);
-      expect(find.byType(DesktopSidebar), findsNothing);
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
+      expect(
+        find.text('Reusable transport records for purchases and dispatches.'),
+        findsOneWidget,
+      );
+      expect(find.byType(BackButton), findsNothing);
       expect(find.byTooltip('Open navigation'), findsOneWidget);
     });
 

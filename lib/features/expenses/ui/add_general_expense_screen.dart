@@ -1,5 +1,4 @@
 import '../../../core/widgets/erp_components.dart';
-import '../../../core/widgets/erp_motion.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -169,27 +168,32 @@ class _AddGeneralExpenseScreenState
 
       if (mounted) {
         Navigator.of(context).pop(true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: ErpSuccessIndicator(
-              message:
-                  'Successfully posted general expense voucher (${total.formatPkr()}).',
-            ),
-            backgroundColor: ErpColors.navy,
-          ),
+        ErpToast.success(
+          context,
+          title: 'Expense Posted',
+          message: 'Successfully posted general expense voucher (${total.formatPkr()}).',
         );
       }
     } on InsufficientFundsFailure catch (e) {
+      if (mounted) {
+        ErpToast.error(context, title: 'Insufficient Funds', message: e.message);
+      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;
       });
     } on ValidationFailure catch (e) {
+      if (mounted) {
+        ErpToast.warning(context, title: 'Validation Issue', message: e.message);
+      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;
       });
     } catch (e) {
+      if (mounted) {
+        ErpToast.error(context, title: 'Error', message: e.toString());
+      }
       setState(() {
         _errorMessage = 'Failed to post general expense: $e';
         _isSubmitting = false;

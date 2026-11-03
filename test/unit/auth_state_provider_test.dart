@@ -57,7 +57,40 @@ class FakeAuthenticationService implements AuthenticationService {
   }) async {}
 
   @override
+  Future<AuthSessionUrlResponse> exchangeRecoveryCode(
+    String codeOrUrl, {
+    String? email,
+  }) async {
+    const dummyUser = User(
+      id: 'mock-user-id',
+      appMetadata: {},
+      userMetadata: {},
+      aud: 'authenticated',
+      createdAt: '2026-01-01',
+    );
+    final validSession = session ??
+        Session(
+          accessToken: 'mock-token',
+          tokenType: 'bearer',
+          user: dummyUser,
+        );
+    return AuthSessionUrlResponse(
+      session: validSession,
+      redirectType: 'recovery',
+    );
+  }
+
+  @override
   Future<User> updatePassword({required String newPassword}) async {
+    return user!;
+  }
+
+  @override
+  Future<User> verifyRecoveryOtpAndUpdatePassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) async {
     return user!;
   }
 
@@ -282,5 +315,36 @@ void main() {
       expect(state.session, isNull);
       expect(container.read(canAccessProtectedRoutesProvider), isFalse);
     });
+
+    test(
+      'passwordRecovery event transitions state to AuthStatus.passwordRecovery',
+      () async {
+        final fakePin = FakePinStorageService(enrolled: false);
+        final fakeAuth = FakeAuthenticationService();
+
+        final container = ProviderContainer(
+          overrides: [
+            pinStorageServiceProvider.overrideWithValue(fakePin),
+            authenticationServiceProvider.overrideWithValue(fakeAuth),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final notifier = container.read(appAuthStateProvider.notifier);
+        await notifier.initialize();
+
+        final user = _createTestUser();
+        final session = _createTestSession(user: user);
+        fakeAuth.emitAuthChange(AuthChangeEvent.passwordRecovery, session);
+
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+
+        final state = container.read(appAuthStateProvider);
+        expect(state.status, equals(AuthStatus.passwordRecovery));
+        expect(state.isPasswordRecovery, isTrue);
+        expect(state.user?.id, equals('user-dealer-1234'));
+        expect(container.read(canAccessProtectedRoutesProvider), isFalse);
+      },
+    );
   });
 }

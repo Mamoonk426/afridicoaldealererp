@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/shell/app_shell.dart';
 import '../../../app/theme/app_theme.dart';
 import '../providers/auth_state_provider.dart';
+import 'create_new_password_screen.dart';
 import 'login_screen.dart';
 import 'pin_unlock_screen.dart';
 
@@ -12,6 +13,7 @@ import 'pin_unlock_screen.dart';
 /// - [LoginScreen] when unauthenticated and no local PIN is enrolled.
 /// - [PinUnlockScreen] when terminal has an enrolled PIN and is locked.
 /// - [AppShell] when authenticated and unlocked.
+/// - [CreateNewPasswordScreen] when responding to a password recovery email.
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
 
@@ -27,6 +29,7 @@ class AuthGate extends ConsumerWidget {
       AuthStatus.unauthenticated => const LoginScreen(),
       AuthStatus.locked => const PinUnlockScreen(),
       AuthStatus.authenticated => const AppShell(),
+      AuthStatus.passwordRecovery => const CreateNewPasswordScreen(),
     };
   }
 }

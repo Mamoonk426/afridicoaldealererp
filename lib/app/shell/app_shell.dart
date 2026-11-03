@@ -42,6 +42,8 @@ class _AppShellState extends ConsumerState<AppShell> {
         return const PendingSalesScreen();
       case AppNavDestination.dispatches:
         return const DispatchesScreen();
+      case AppNavDestination.trucksDrivers:
+        return const TrucksDriversScreen();
       case AppNavDestination.parties:
         return const PartiesScreen();
       case AppNavDestination.bankAndCash:
@@ -104,10 +106,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                 child: SafeArea(
                   child: DesktopSidebar(
                     onDestinationSelected: (_) => Navigator.of(context).pop(),
-                    onTruckDriverDirectorySelected: () {
-                      _scaffoldKey.currentState?.closeDrawer();
-                      TrucksDriversScreen.open(context);
-                    },
                   ),
                 ),
               ),

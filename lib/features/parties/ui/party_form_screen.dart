@@ -156,18 +156,20 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
 
       if (!mounted) return;
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            widget.party == null
-                ? 'Party created successfully.'
-                : 'Party updated successfully.',
-          ),
-          backgroundColor: ErpColors.success,
-        ),
+      ErpToast.success(
+        context,
+        title: widget.party == null ? 'Party Created' : 'Party Updated',
+        message: widget.party == null
+            ? 'Party created successfully.'
+            : 'Party updated successfully.',
       );
     } catch (e) {
       if (!mounted) return;
+      ErpToast.error(
+        context,
+        title: 'Error',
+        message: e.toString(),
+      );
       setState(() {
         _isSubmitting = false;
         _errorMessage = e.toString();

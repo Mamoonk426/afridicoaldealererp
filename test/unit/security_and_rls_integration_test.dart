@@ -58,7 +58,38 @@ class MockAuthServiceWithExpiredTokens implements AuthenticationService {
   }) async {}
 
   @override
+  Future<AuthSessionUrlResponse> exchangeRecoveryCode(
+    String codeOrUrl, {
+    String? email,
+  }) async {
+    const dummyUser = User(
+      id: 'mock-user-id',
+      appMetadata: {},
+      userMetadata: {},
+      aud: 'authenticated',
+      createdAt: '2026-01-01',
+    );
+    final validSession = session ??
+        Session(
+          accessToken: 'mock-token',
+          tokenType: 'bearer',
+          user: dummyUser,
+        );
+    return AuthSessionUrlResponse(
+      session: validSession,
+      redirectType: 'recovery',
+    );
+  }
+
+  @override
   Future<User> updatePassword({required String newPassword}) async => user!;
+
+  @override
+  Future<User> verifyRecoveryOtpAndUpdatePassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) async => user!;
 }
 
 /// Exhaustive Security and RLS Integration Test Suite (CT-091 / Requirements §2, §4, §6 / CT-018, CT-019).

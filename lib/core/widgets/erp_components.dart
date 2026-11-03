@@ -5,6 +5,7 @@ import '../../app/theme/app_theme.dart';
 import 'erp_motion.dart';
 import 'responsive_data_view.dart';
 
+export 'erp_toast.dart';
 export 'responsive_data_view.dart';
 
 /// Keeps the desktop row, but lets its contents wrap at narrow field-terminal widths.
@@ -178,11 +179,99 @@ class ErpMetric {
     this.value,
     this.icon, {
     this.color = ErpColors.charcoal,
+    this.subtitle,
   });
   final String label;
   final String? value;
   final IconData icon;
   final Color color;
+  final String? subtitle;
+}
+
+class ErpMetricCard extends StatelessWidget {
+  const ErpMetricCard({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.color = ErpColors.charcoal,
+    this.subtitle,
+    this.compact = false,
+  });
+
+  final String label;
+  final String? value;
+  final IconData icon;
+  final Color color;
+  final String? subtitle;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return ErpHoverCard(
+      child: Card(
+        child: Padding(
+          padding: EdgeInsets.all(compact ? 12 : 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: ErpColors.muted,
+                        fontSize: compact ? 10 : 12,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: EdgeInsets.all(compact ? 7 : 10),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.07),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      icon,
+                      color: color,
+                      size: compact ? 16 : 20,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: compact ? 8 : 14),
+              ErpAnimatedValue(
+                value,
+                style: TextStyle(
+                  color: color,
+                  fontSize: compact ? 16 : 24,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              if (subtitle != null && subtitle!.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  subtitle!,
+                  style: TextStyle(
+                    fontSize: compact ? 10 : 11,
+                    color: ErpColors.muted,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class ErpMetricGrid extends StatelessWidget {
@@ -199,12 +288,15 @@ class ErpMetricGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      final isCompact = constraints.maxWidth < 600;
       final isDesktop = constraints.maxWidth >= 900;
       final count = columns ??
-          (isDesktop
-              ? metrics.length.clamp(1, 4)
-              : 2);
-      final spacing = dense ? 10.0 : 16.0;
+          (isCompact
+              ? 2
+              : isDesktop
+                  ? metrics.length.clamp(1, 4)
+                  : 2);
+      final spacing = dense || isCompact ? 12.0 : 16.0;
       final width = (constraints.maxWidth - (count - 1) * spacing) / count;
       return Wrap(
         spacing: spacing,
@@ -215,65 +307,13 @@ class ErpMetricGrid extends StatelessWidget {
               width: width,
               child: ErpEntrance(
                 index: i,
-                child: ErpHoverCard(
-                  child: Card(
-                    child: Padding(
-                      padding: dense
-                          ? const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 12,
-                            )
-                          : const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  metric.label,
-                                  style: TextStyle(
-                                    fontSize: dense ? 12 : 13,
-                                    color: ErpColors.muted,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Container(
-                                padding: EdgeInsets.all(dense ? 6 : 10),
-                                decoration: BoxDecoration(
-                                  color: metric.color == ErpColors.charcoal
-                                      ? ErpColors.surfaceLow
-                                      : metric.color.withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(
-                                    dense ? 8 : 10,
-                                  ),
-                                ),
-                                child: Icon(
-                                  metric.icon,
-                                  color: metric.color,
-                                  size: dense ? 16 : 20,
-                                ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: dense ? 8 : 18),
-                          ErpAnimatedValue(
-                            metric.value,
-                            style: TextStyle(
-                              color: metric.color,
-                              fontSize: dense ? 18 : 26,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                child: ErpMetricCard(
+                  label: metric.label,
+                  value: metric.value,
+                  icon: metric.icon,
+                  color: metric.color,
+                  subtitle: metric.subtitle,
+                  compact: dense || isCompact,
                 ),
               ),
             ),

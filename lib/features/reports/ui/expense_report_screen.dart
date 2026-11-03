@@ -443,52 +443,40 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
   }
 
   Widget _buildSummaryKpiCards(ExpenseReportSummary summary) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cardWidth = (constraints.maxWidth - 36) / 4;
-
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _buildKpiCard(
-              title: 'TOTAL OPERATIONAL EXPENSES',
-              value: summary.totalExpenses.format(),
-              subtitle:
-                  '${summary.totalLineCount} items across ${summary.totalVouchersCount} vouchers',
-              icon: LucideIcons.receipt,
-              accentColor: ErpColors.navy,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-            _buildKpiCard(
-              title: 'DIRECT LANDED COSTS',
-              value: summary.totalDirectExpenses.format(),
-              subtitle:
-                  '${summary.directExpensesRatio.toStringAsFixed(1)}% of total (Freight & Handling)',
-              icon: LucideIcons.truck,
-              accentColor: ErpColors.slate,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-            _buildKpiCard(
-              title: 'GENERAL OVERHEAD',
-              value: summary.totalGeneralExpenses.format(),
-              subtitle:
-                  '${summary.generalExpensesRatio.toStringAsFixed(1)}% of total (Rent, utilities, etc.)',
-              icon: LucideIcons.building,
-              accentColor: ErpColors.navy,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-            _buildKpiCard(
-              title: 'EXCLUDED OWNER DRAWINGS',
-              value: summary.ownerDrawingsExcludedTotal.format(),
-              subtitle: 'Audit: Excluded from operating overhead',
-              icon: LucideIcons.logOut,
-              accentColor: Colors.orange.shade800,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-          ],
-        );
-      },
+    return ErpMetricGrid(
+      metrics: [
+        ErpMetric(
+          'TOTAL OPERATIONAL EXPENSES',
+          summary.totalExpenses.format(),
+          LucideIcons.receipt,
+          color: ErpColors.navy,
+          subtitle:
+              '${summary.totalLineCount} items across ${summary.totalVouchersCount} vouchers',
+        ),
+        ErpMetric(
+          'DIRECT LANDED COSTS',
+          summary.totalDirectExpenses.format(),
+          LucideIcons.truck,
+          color: ErpColors.slate,
+          subtitle:
+              '${summary.directExpensesRatio.toStringAsFixed(1)}% of total (Freight & Handling)',
+        ),
+        ErpMetric(
+          'GENERAL OVERHEAD',
+          summary.totalGeneralExpenses.format(),
+          LucideIcons.building,
+          color: ErpColors.navy,
+          subtitle:
+              '${summary.generalExpensesRatio.toStringAsFixed(1)}% of total (Rent, utilities, etc.)',
+        ),
+        ErpMetric(
+          'EXCLUDED OWNER DRAWINGS',
+          summary.ownerDrawingsExcludedTotal.format(),
+          LucideIcons.logOut,
+          color: Colors.orange.shade800,
+          subtitle: 'Audit: Excluded from operating overhead',
+        ),
+      ],
     );
   }
 
@@ -935,66 +923,6 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildKpiCard({
-    required String title,
-    required String value,
-    required String subtitle,
-    required IconData icon,
-    Color? accentColor,
-    double? width,
-  }) {
-    final effectiveColor = accentColor ?? ErpColors.navy;
-
-    return Container(
-      width: width,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: ErpColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: ErpColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ErpResponsiveRow(
-            children: [
-              Icon(icon, size: 16, color: effectiveColor),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  textAlign: TextAlign.right,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: ErpColors.muted,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: effectiveColor,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 11, color: ErpColors.muted),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
       ),
     );
   }

@@ -540,7 +540,7 @@ class PartyLedgerReportService {
     pdf.addPage(
       pw.MultiPage(
         pageFormat: (pageFormat ?? PdfPageFormat.a4).landscape,
-        margin: const pw.EdgeInsets.all(32),
+        margin: const pw.EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         header: (context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
@@ -663,29 +663,24 @@ class PartyLedgerReportService {
                       color: PdfColors.grey600,
                     ),
                   ),
-                pw.SizedBox(height: 10),
-                pw.Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                pw.SizedBox(height: 8),
+                pw.Row(
                   children: [
-                    pw.SizedBox(
-                      width: 130,
+                    pw.Expanded(
                       child: _buildPdfKpiItem(
                         'OPENING POSITION',
                         statement.openingSignedBalance.format(),
                         'Prior to period',
                       ),
                     ),
-                    pw.SizedBox(
-                      width: 130,
+                    pw.Expanded(
                       child: _buildPdfKpiItem(
                         'NET MOVEMENT',
                         _formatSignedEffect(netMovement),
                         'Period Change',
                       ),
                     ),
-                    pw.SizedBox(
-                      width: 130,
+                    pw.Expanded(
                       child: _buildPdfKpiItem(
                         'CLOSING POSITION',
                         statement.closingSignedBalance.format(),
@@ -696,16 +691,14 @@ class PartyLedgerReportService {
                             : 'Settled',
                       ),
                     ),
-                    pw.SizedBox(
-                      width: 130,
+                    pw.Expanded(
                       child: _buildPdfKpiItem(
                         'TOTAL TON SOLD',
                         statement.totalSoldWeight.format(),
                         'Sale dates in range',
                       ),
                     ),
-                    pw.SizedBox(
-                      width: 130,
+                    pw.Expanded(
                       child: _buildPdfKpiItem(
                         'TOTAL TON PURCHASED',
                         statement.totalPurchasedWeight.format(),
@@ -717,20 +710,34 @@ class PartyLedgerReportService {
               ],
             ),
           ),
-          pw.SizedBox(height: 12),
+          pw.SizedBox(height: 10),
 
           // Transactions Table
           pw.TableHelper.fromTextArray(
             columnWidths: const {
-              0: pw.FlexColumnWidth(1.1),
-              1: pw.FlexColumnWidth(1.5),
-              2: pw.FlexColumnWidth(2.8),
-              3: pw.FlexColumnWidth(1.1),
-              4: pw.FlexColumnWidth(1.1),
-              5: pw.FlexColumnWidth(1.5),
-              6: pw.FlexColumnWidth(1.6),
-              7: pw.FlexColumnWidth(1.7),
+              0: pw.FlexColumnWidth(0.9), // Date
+              1: pw.FlexColumnWidth(1.2), // Deal Reference
+              2: pw.FlexColumnWidth(2.6), // Movement / Memo
+              3: pw.FlexColumnWidth(0.9), // Sold MT
+              4: pw.FlexColumnWidth(1.0), // Purchased MT
+              5: pw.FlexColumnWidth(1.2), // Rate / MT
+              6: pw.FlexColumnWidth(1.3), // Signed Effect
+              7: pw.FlexColumnWidth(1.4), // Running Balance
             },
+            cellAlignments: const {
+              0: pw.Alignment.centerLeft,
+              1: pw.Alignment.centerLeft,
+              2: pw.Alignment.centerLeft,
+              3: pw.Alignment.centerRight,
+              4: pw.Alignment.centerRight,
+              5: pw.Alignment.centerRight,
+              6: pw.Alignment.centerRight,
+              7: pw.Alignment.centerRight,
+            },
+            cellPadding: const pw.EdgeInsets.symmetric(
+              horizontal: 4,
+              vertical: 3.5,
+            ),
             headers: [
               'Date',
               'Deal Reference',
@@ -742,14 +749,14 @@ class PartyLedgerReportService {
               'Running Balance (PKR)',
             ],
             headerStyle: pw.TextStyle(
-              fontSize: 8,
+              fontSize: 7.5,
               fontWeight: pw.FontWeight.bold,
               color: PdfColors.white,
             ),
             headerDecoration: const pw.BoxDecoration(
               color: PdfColor.fromInt(0xff141b2b),
             ),
-            cellStyle: const pw.TextStyle(fontSize: 7.5),
+            cellStyle: const pw.TextStyle(fontSize: 7),
             cellAlignment: pw.Alignment.centerLeft,
             data: [
               // Opening Balance Line

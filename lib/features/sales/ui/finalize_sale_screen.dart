@@ -133,11 +133,10 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
   Future<void> _submitForm(DealAggregate aggregate) async {
     if (!_formKey.currentState!.validate()) return;
     if (_customerId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select a customer before finalizing.'),
-          backgroundColor: ErpColors.error,
-        ),
+      ErpToast.warning(
+        context,
+        title: 'Customer Required',
+        message: 'Please select a customer before finalizing.',
       );
       return;
     }
@@ -147,24 +146,20 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
     OwnedAccount? selectedAccount;
     if (_recordImmediateReceipt) {
       if (_selectedAccountId == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Please select an owned bank/cash account for immediate receipt.',
-            ),
-            backgroundColor: ErpColors.error,
-          ),
+        ErpToast.warning(
+          context,
+          title: 'Account Required',
+          message: 'Please select an owned bank/cash account for immediate receipt.',
         );
         return;
       }
       final amountDouble =
           double.tryParse(_receiptAmountController.text.trim()) ?? 0.0;
       if (amountDouble <= 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please enter a valid positive receipt amount.'),
-            backgroundColor: ErpColors.error,
-          ),
+        ErpToast.warning(
+          context,
+          title: 'Invalid Amount',
+          message: 'Please enter a valid positive receipt amount.',
         );
         return;
       }
@@ -193,13 +188,10 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
     if (confirmedDelivery != null &&
         confirmedDelivery.deliveredWeight != soldWeight) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Delivered weight must match the earlier confirmation: ${confirmedDelivery.deliveredWeight.format()}.',
-            ),
-            backgroundColor: ErpColors.error,
-          ),
+        ErpToast.error(
+          context,
+          title: 'Weight Discrepancy',
+          message: 'Delivered weight must match the earlier confirmation: ${confirmedDelivery.deliveredWeight.format()}.',
         );
       }
       return;
@@ -359,25 +351,19 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
         );
 
         if (mounted) {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Sale finalized and posted for deal ${aggregate.deal.dealNumber}.',
-              ),
-              backgroundColor: ErpColors.success,
-            ),
+          ErpToast.success(
+            context,
+            title: 'Sale Finalized',
+            message: 'Sale finalized and posted for deal ${aggregate.deal.dealNumber}.',
           );
           Navigator.of(context).pop(true);
         }
       } catch (err) {
         if (mounted) {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Failed to finalize sale: $err'),
-              backgroundColor: ErpColors.error,
-            ),
+          ErpToast.error(
+            context,
+            title: 'Finalize Failed',
+            message: 'Failed to finalize sale: $err',
           );
         }
       } finally {

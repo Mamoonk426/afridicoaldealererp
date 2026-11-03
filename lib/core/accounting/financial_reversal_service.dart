@@ -298,6 +298,7 @@ class FinancialReversalService {
       journalEntry: journal,
       payload: {
         'original_entry_id': original.id,
+        'original_operation_id': original.operationId,
         'reason': request.reason.trim(),
         'original_accounting_date': original.accountingDate,
         'posting_date': postingDate.formatIso(),

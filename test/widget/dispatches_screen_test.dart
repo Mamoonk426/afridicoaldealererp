@@ -9,6 +9,7 @@ import 'package:afridicoaldealererp/core/types/weight_mt.dart';
 import 'package:afridicoaldealererp/features/deals/providers/deal_providers.dart';
 import 'package:afridicoaldealererp/features/deliveries/providers/delivery_providers.dart';
 import 'package:afridicoaldealererp/features/dispatches/ui/dispatches_screen.dart';
+import 'package:afridicoaldealererp/features/reports/providers/dispatch_report_providers.dart';
 import 'package:afridicoaldealererp/features/weighbridge/providers/weighbridge_providers.dart';
 import 'package:afridicoaldealererp/features/weighbridge/ui/record_weighment_screen.dart';
 
@@ -83,6 +84,9 @@ void main() {
             (ref) => Stream.value(deliveries),
           ),
           dealsStreamProvider.overrideWith((ref) => Stream.value([testDeal1])),
+          dispatchReportStreamProvider.overrideWith(
+            (ref, filter) => const Stream.empty(),
+          ),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
@@ -122,8 +126,8 @@ void main() {
         // Header and KPI summaries
         expect(find.text('Weighbridge Slips'), findsWidgets);
         expect(find.text('Destination Deliveries'), findsWidgets);
-        expect(find.text('Total Verified / Delivered Coal'), findsOneWidget);
-        expect(find.text('Total Transit Shortage'), findsOneWidget);
+        expect(find.text('Total Coal'), findsOneWidget);
+        expect(find.text('Transit Shortage'), findsOneWidget);
 
         // Weighment 1 details in Tab 0
         expect(find.text('D-DSK-000001'), findsWidgets);
@@ -264,6 +268,38 @@ void main() {
           find.byKey(ValueKey('pay_freight_delivery_${delivery1.id.value}')),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'renders header buttons cleanly on mobile (390x844) without overflow',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          createSubject(
+            weighments: [weighment1],
+            deliveries: [delivery1],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final slipBtn = find.byKey(const ValueKey('btn_record_weighment_slip'));
+        final reportBtn = find.byKey(const ValueKey('btn_logistics_report'));
+
+        expect(slipBtn, findsOneWidget);
+        expect(reportBtn, findsOneWidget);
+
+        // Verify buttons are stacked vertically on phone width (<480)
+        final slipTop = tester.getTopLeft(slipBtn).dy;
+        final reportTop = tester.getTopLeft(reportBtn).dy;
+        expect(reportTop, greaterThan(slipTop));
+
+        // Verify both buttons have comfortable minimum height (>=44)
+        final slipSize = tester.getSize(slipBtn);
+        final reportSize = tester.getSize(reportBtn);
+        expect(slipSize.height, greaterThanOrEqualTo(44.0));
+        expect(reportSize.height, greaterThanOrEqualTo(44.0));
       },
     );
   });

@@ -496,55 +496,38 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
   }
 
   Widget _buildKpiSummary(DispatchWeighmentReportSummary summary) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 900;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _KpiCard(
-              title: 'TOTAL DISPATCHES',
-              value: '${summary.totalDispatches}',
-              subtitle:
-                  '${summary.deliveredCount} Delivered • ${summary.inTransitCount} In Transit',
-              icon: LucideIcons.truck,
-              width: isWide
-                  ? (constraints.maxWidth - 48) / 4
-                  : (constraints.maxWidth - 12) / 2,
-            ),
-            _KpiCard(
-              title: 'LOADING WEIGHT',
-              value: summary.totalLoadingWeight.format(),
-              subtitle: '${summary.totalLoadingWeight.inKg} kg initial load',
-              icon: LucideIcons.package,
-              width: isWide
-                  ? (constraints.maxWidth - 48) / 4
-                  : (constraints.maxWidth - 12) / 2,
-            ),
-            _KpiCard(
-              title: 'DELIVERED WEIGHT',
-              value: summary.totalDeliveredWeight.format(),
-              subtitle: 'Destination verified MT',
-              icon: LucideIcons.checkCheck,
-              width: isWide
-                  ? (constraints.maxWidth - 48) / 4
-                  : (constraints.maxWidth - 12) / 2,
-            ),
-            _KpiCard(
-              title: 'TRANSIT SHORTAGE',
-              value: '-${summary.totalTransitShortage.format()}',
-              subtitle:
-                  '${summary.averageShortagePercentage.toStringAsFixed(2)}% transit variance (${summary.shortageCount} lots)',
-              icon: LucideIcons.trendingDown,
-              isAlert: summary.totalTransitShortage.inKg > 0,
-              width: isWide
-                  ? (constraints.maxWidth - 48) / 4
-                  : (constraints.maxWidth - 12) / 2,
-            ),
-          ],
-        );
-      },
+    return ErpMetricGrid(
+      metrics: [
+        ErpMetric(
+          'TOTAL DISPATCHES',
+          '${summary.totalDispatches}',
+          LucideIcons.truck,
+          subtitle:
+              '${summary.deliveredCount} Delivered • ${summary.inTransitCount} In Transit',
+        ),
+        ErpMetric(
+          'LOADING WEIGHT',
+          summary.totalLoadingWeight.format(),
+          LucideIcons.package,
+          subtitle: '${summary.totalLoadingWeight.inKg} kg initial load',
+        ),
+        ErpMetric(
+          'DELIVERED WEIGHT',
+          summary.totalDeliveredWeight.format(),
+          LucideIcons.checkCheck,
+          subtitle: 'Destination verified MT',
+        ),
+        ErpMetric(
+          'TRANSIT SHORTAGE',
+          '-${summary.totalTransitShortage.format()}',
+          LucideIcons.trendingDown,
+          color: summary.totalTransitShortage.inKg > 0
+              ? ErpColors.error
+              : ErpColors.slate,
+          subtitle:
+              '${summary.averageShortagePercentage.toStringAsFixed(2)}% transit variance (${summary.shortageCount} lots)',
+        ),
+      ],
     );
   }
 
@@ -575,82 +558,6 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _KpiCard extends StatelessWidget {
-  const _KpiCard({
-    required this.title,
-    required this.value,
-    required this.subtitle,
-    required this.icon,
-    required this.width,
-    this.isAlert = false,
-  });
-
-  final String title;
-  final String value;
-  final String subtitle;
-  final IconData icon;
-  final double width;
-  final bool isAlert;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isAlert
-            ? ErpColors.error.withValues(alpha: 0.05)
-            : ErpColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: isAlert
-              ? ErpColors.error.withValues(alpha: 0.3)
-              : ErpColors.border,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ErpResponsiveRow(
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: isAlert ? ErpColors.error : ErpColors.navy,
-              ),
-              const Spacer(),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: ErpColors.muted,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              color: isAlert ? ErpColors.error : ErpColors.navy,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 11, color: ErpColors.muted),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
       ),
     );
   }

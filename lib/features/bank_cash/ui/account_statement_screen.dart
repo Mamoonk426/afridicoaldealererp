@@ -356,68 +356,41 @@ class _AccountStatementScreenState
   }
 
   Widget _buildSummaryCards(AccountStatement statement) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isDesktop = constraints.maxWidth >= 900;
-        final cardWidth = isDesktop
-            ? (constraints.maxWidth - (10 * 3)) / 4
-            : (constraints.maxWidth - 10) / 2;
-
-        return Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            // Opening Balance
-            SizedBox(
-              width: cardWidth,
-              child: _SummaryBox(
-                title: 'Opening Balance',
-                value: statement.openingBalance.formatPkr(),
-                subtitle: _fromDate != null
-                    ? 'Prior to ${_fromDate!.formatIso()}'
-                    : 'At account creation',
-                color: ErpColors.slate,
-              ),
-            ),
-
-            // Total Debits (Money In)
-            SizedBox(
-              width: cardWidth,
-              child: _SummaryBox(
-                title: 'Money In (+)',
-                value: statement.totalDebits.formatPkr(),
-                subtitle: 'Receipts & Transfers In',
-                color: ErpColors.success,
-              ),
-            ),
-
-            // Total Credits (Money Out)
-            SizedBox(
-              width: cardWidth,
-              child: _SummaryBox(
-                title: 'Money Out (-)',
-                value: statement.totalCredits.formatPkr(),
-                subtitle: 'Payments, Drawings & Expenses',
-                color: ErpColors.error,
-              ),
-            ),
-
-            // Closing Balance
-            SizedBox(
-              width: cardWidth,
-              child: _SummaryBox(
-                title: 'Closing Balance',
-                value: statement.closingBalance.formatPkr(),
-                subtitle: 'Reconciled Ledger Total',
-                color: statement.closingBalance.isNegative
-                    ? ErpColors.error
-                    : ErpColors.navy,
-                isHighlight: true,
-              ),
-            ),
-          ],
-        );
-      },
+    return ErpMetricGrid(
+      metrics: [
+        ErpMetric(
+          'Opening Balance',
+          statement.openingBalance.formatPkr(),
+          LucideIcons.history,
+          color: ErpColors.slate,
+          subtitle: _fromDate != null
+              ? 'Prior to ${_fromDate!.formatIso()}'
+              : 'At account creation',
+        ),
+        ErpMetric(
+          'Money In (+)',
+          statement.totalDebits.formatPkr(),
+          LucideIcons.arrowDownLeft,
+          color: ErpColors.success,
+          subtitle: 'Receipts & Transfers In',
+        ),
+        ErpMetric(
+          'Money Out (-)',
+          statement.totalCredits.formatPkr(),
+          LucideIcons.arrowUpRight,
+          color: ErpColors.error,
+          subtitle: 'Payments, Drawings & Expenses',
+        ),
+        ErpMetric(
+          'Closing Balance',
+          statement.closingBalance.formatPkr(),
+          LucideIcons.landmark,
+          color: statement.closingBalance.isNegative
+              ? ErpColors.error
+              : ErpColors.navy,
+          subtitle: 'Reconciled Ledger Total',
+        ),
+      ],
     );
   }
 
@@ -735,66 +708,6 @@ class _AccountStatementScreenState
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SummaryBox extends StatelessWidget {
-  const _SummaryBox({
-    required this.title,
-    required this.value,
-    required this.subtitle,
-    required this.color,
-    this.isHighlight = false,
-  });
-
-  final String title;
-  final String value;
-  final String subtitle;
-  final Color color;
-  final bool isHighlight;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: isHighlight ? color.withValues(alpha: 0.08) : Colors.white,
-        borderRadius: BorderRadius.circular(ErpRadii.control),
-        border: Border.all(
-          color: isHighlight ? color.withValues(alpha: 0.4) : ErpColors.border,
-          width: isHighlight ? 1.5 : 1.0,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: ErpColors.slate,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 10, color: ErpColors.muted),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
       ),
     );
   }

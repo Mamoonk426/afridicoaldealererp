@@ -208,17 +208,19 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
 
       if (mounted) {
         Navigator.of(context).pop(record);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Weighbridge slip recorded: ${record.netWeight.format()} Net MT for deal ${record.dealNumber ?? ""}.',
-            ),
-            backgroundColor: ErpColors.navy,
-          ),
+        ErpToast.success(
+          context,
+          title: 'Slip Recorded',
+          message: 'Weighbridge slip recorded: ${record.netWeight.format()} Net MT for deal ${record.dealNumber ?? ""}.',
         );
       }
     } on AppFailure catch (e) {
       if (mounted) {
+        ErpToast.error(
+          context,
+          title: 'Record Failed',
+          message: e.displayMessage,
+        );
         setState(() {
           _errorMessage = e.displayMessage;
           _isSubmitting = false;
@@ -226,6 +228,11 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
       }
     } catch (e) {
       if (mounted) {
+        ErpToast.error(
+          context,
+          title: 'Error',
+          message: 'Failed to record weighbridge slip: $e',
+        );
         setState(() {
           _errorMessage = 'Failed to record weighbridge slip: $e';
           _isSubmitting = false;

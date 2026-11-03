@@ -217,16 +217,16 @@ class _PartyLedgerReportScreenState
     final service = ref.read(partyLedgerReportServiceProvider);
     final profile = await ref.read(dealerProfileServiceProvider).getProfile();
 
-    // macOS Save as PDF uses the print job's orientation. Keep it aligned with
-    // the landscape ledger pages so Quartz does not clip both sides.
+    final pdfBytes = await service.generateDetailedPdfReport(
+      statement: statement,
+      profile: profile,
+      pageFormat: PdfPageFormat.a4.landscape,
+    );
+
     await Printing.layoutPdf(
       format: PdfPageFormat.a4.landscape,
       dynamicLayout: false,
-      onLayout: (format) => service.generateDetailedPdfReport(
-        statement: statement,
-        profile: profile,
-        pageFormat: format,
-      ),
+      onLayout: (_) async => pdfBytes,
       name:
           'Party_Ledger_${statement.partyName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf',
     );
@@ -646,77 +646,49 @@ class _PartyLedgerReportScreenState
       balanceSubtitle = 'Fully Settled';
     }
 
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _buildKpiCard(
-                title: 'OPENING POSITION',
-                value: statement.openingSignedBalance.format(),
-                subtitle: 'Prior to statement period',
-                icon: LucideIcons.history,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildKpiCard(
-                title: 'TOTAL DEBITS (+)',
-                value: statement.periodDebits.format(),
-                subtitle: 'Sales & Supplier Payments',
-                icon: LucideIcons.plusCircle,
-                accentColor: ErpColors.navy,
-              ),
-            ),
-          ],
+    return ErpMetricGrid(
+      columns: 2,
+      metrics: [
+        ErpMetric(
+          'OPENING POSITION',
+          statement.openingSignedBalance.format(),
+          LucideIcons.history,
+          subtitle: 'Prior to statement period',
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _buildKpiCard(
-                title: 'TOTAL CREDITS (-)',
-                value: statement.periodCredits.format(),
-                subtitle: 'Purchases & Customer Receipts',
-                icon: LucideIcons.minusCircle,
-                accentColor: ErpColors.slate,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildKpiCard(
-                title: 'NET CLOSING POSITION',
-                value: statement.closingSignedBalance.format(),
-                subtitle: balanceSubtitle,
-                icon: LucideIcons.scale,
-                accentColor: balanceColor,
-              ),
-            ),
-          ],
+        ErpMetric(
+          'TOTAL DEBITS (+)',
+          statement.periodDebits.format(),
+          LucideIcons.plusCircle,
+          color: ErpColors.navy,
+          subtitle: 'Sales & Supplier Payments',
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _buildKpiCard(
-                title: 'TOTAL TON SOLD',
-                value: statement.totalSoldWeight.format(),
-                subtitle: 'Sale dates in selected range',
-                icon: LucideIcons.trendingUp,
-                accentColor: ErpColors.success,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildKpiCard(
-                title: 'TOTAL TON PURCHASED',
-                value: statement.totalPurchasedWeight.format(),
-                subtitle: 'Purchase dates in selected range',
-                icon: LucideIcons.trendingDown,
-                accentColor: ErpColors.navy,
-              ),
-            ),
-          ],
+        ErpMetric(
+          'TOTAL CREDITS (-)',
+          statement.periodCredits.format(),
+          LucideIcons.minusCircle,
+          color: ErpColors.slate,
+          subtitle: 'Purchases & Customer Receipts',
+        ),
+        ErpMetric(
+          'NET CLOSING POSITION',
+          statement.closingSignedBalance.format(),
+          LucideIcons.scale,
+          color: balanceColor,
+          subtitle: balanceSubtitle,
+        ),
+        ErpMetric(
+          'TOTAL TON SOLD',
+          statement.totalSoldWeight.format(),
+          LucideIcons.trendingUp,
+          color: ErpColors.success,
+          subtitle: 'Sale dates in selected range',
+        ),
+        ErpMetric(
+          'TOTAL TON PURCHASED',
+          statement.totalPurchasedWeight.format(),
+          LucideIcons.trendingDown,
+          color: ErpColors.navy,
+          subtitle: 'Purchase dates in selected range',
         ),
       ],
     );
@@ -1532,119 +1504,45 @@ class _PartyLedgerReportScreenState
   }
 
   Widget _buildDealershipSummaryCards(DealershipPartyLedgerSummary summary) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cardWidth = (constraints.maxWidth - 36) / 4;
-
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _buildKpiCard(
-              title: 'TOTAL PARTIES',
-              value: '${summary.totalPartiesCount}',
-              subtitle:
-                  '${summary.receivablePartiesCount} Recv | ${summary.payablePartiesCount} Pay | ${summary.settledPartiesCount} Settled',
-              icon: LucideIcons.users,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-            _buildKpiCard(
-              title: 'TOTAL RECEIVABLES',
-              value: summary.totalReceivables.format(),
-              subtitle: 'Owed by customers (+ balances)',
-              icon: LucideIcons.arrowDownLeft,
-              accentColor: ErpColors.success,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-            _buildKpiCard(
-              title: 'TOTAL PAYABLES',
-              value: summary.totalPayables.format(),
-              subtitle: 'Owed to suppliers (- balances)',
-              icon: LucideIcons.arrowUpRight,
-              accentColor: ErpColors.error,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-            _buildKpiCard(
-              title: 'NET DEALERSHIP POSITION',
-              value: summary.netDealershipPosition.format(),
-              subtitle: summary.netDealershipPosition.isPositive
-                  ? 'Net Receivable (+)'
-                  : summary.netDealershipPosition.isNegative
-                  ? 'Net Payable (-)'
-                  : 'Balanced position',
-              icon: LucideIcons.scale,
-              accentColor: summary.netDealershipPosition.isPositive
-                  ? ErpColors.success
-                  : summary.netDealershipPosition.isNegative
-                  ? ErpColors.error
-                  : ErpColors.navy,
-              width: cardWidth.clamp(200.0, 320.0),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildKpiCard({
-    required String title,
-    required String value,
-    required String subtitle,
-    required IconData icon,
-    Color? accentColor,
-    double? width,
-  }) {
-    final effectiveColor = accentColor ?? ErpColors.navy;
-
-    return Container(
-      width: width,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: ErpColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: ErpColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ErpResponsiveRow(
-            children: [
-              Icon(icon, size: 16, color: effectiveColor),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  textAlign: TextAlign.right,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: ErpColors.muted,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: effectiveColor,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 11, color: ErpColors.muted),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
+    return ErpMetricGrid(
+      metrics: [
+        ErpMetric(
+          'TOTAL PARTIES',
+          '${summary.totalPartiesCount}',
+          LucideIcons.users,
+          subtitle:
+              '${summary.receivablePartiesCount} Recv | ${summary.payablePartiesCount} Pay | ${summary.settledPartiesCount} Settled',
+        ),
+        ErpMetric(
+          'TOTAL RECEIVABLES',
+          summary.totalReceivables.format(),
+          LucideIcons.arrowDownLeft,
+          color: ErpColors.success,
+          subtitle: 'Owed by customers (+ balances)',
+        ),
+        ErpMetric(
+          'TOTAL PAYABLES',
+          summary.totalPayables.format(),
+          LucideIcons.arrowUpRight,
+          color: ErpColors.error,
+          subtitle: 'Owed to suppliers (- balances)',
+        ),
+        ErpMetric(
+          'NET DEALERSHIP POSITION',
+          summary.netDealershipPosition.format(),
+          LucideIcons.scale,
+          color: summary.netDealershipPosition.isPositive
+              ? ErpColors.success
+              : summary.netDealershipPosition.isNegative
+              ? ErpColors.error
+              : ErpColors.navy,
+          subtitle: summary.netDealershipPosition.isPositive
+              ? 'Net Receivable (+)'
+              : summary.netDealershipPosition.isNegative
+              ? 'Net Payable (-)'
+              : 'Balanced position',
+        ),
+      ],
     );
   }
 }

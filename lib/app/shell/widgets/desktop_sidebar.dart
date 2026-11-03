@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../features/authentication/ui/pin_unlock_screen.dart';
-import '../../../features/trucks_drivers/ui/trucks_drivers_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../../core/widgets/erp_motion.dart';
 import '../navigation_provider.dart';
@@ -116,22 +115,18 @@ class DesktopSidebar extends ConsumerWidget {
             ),
           const Divider(color: Color(0xff1f2937), height: 1),
           const SizedBox(height: 12),
-          // Nine main destinations plus a direct transport directory shortcut.
+          // Main destinations
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Column(
-                children: List.generate(AppNavDestination.values.length + 1, (
-                  index,
-                ) {
-                  if (index == 4) {
-                    return _buildExpandedTransportShortcut(context);
-                  }
-                  final destination =
-                      AppNavDestination.values[index > 4 ? index - 1 : index];
+                children: AppNavDestination.values.map((destination) {
                   final isSelected = destination == active;
 
                   return Padding(
+                    key: destination == AppNavDestination.trucksDrivers
+                        ? const ValueKey('sidebar_trucks_drivers')
+                        : ValueKey('sidebar_${destination.name}'),
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: InkWell(
                       onTap: () {
@@ -214,7 +209,7 @@ class DesktopSidebar extends ConsumerWidget {
                       ),
                     ),
                   );
-                }),
+                }).toList(),
               ),
             ),
           ),
@@ -299,8 +294,11 @@ class DesktopSidebar extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             children: [
-              for (final destination in AppNavDestination.values) ...[
+              for (final destination in AppNavDestination.values)
                 Padding(
+                  key: destination == AppNavDestination.trucksDrivers
+                      ? const ValueKey('sidebar_trucks_drivers')
+                      : ValueKey('sidebar_${destination.name}'),
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Semantics(
                     label: destination.label,
@@ -355,9 +353,6 @@ class DesktopSidebar extends ConsumerWidget {
                     ),
                   ),
                 ),
-                if (destination == AppNavDestination.dispatches)
-                  _buildCollapsedTransportShortcut(context),
-              ],
             ],
           ),
         ),
@@ -377,63 +372,6 @@ class DesktopSidebar extends ConsumerWidget {
           ),
         ),
       ],
-    ),
-  );
-
-  void _openTransportDirectory(BuildContext context) {
-    final callback = onTruckDriverDirectorySelected;
-    if (callback != null) {
-      callback();
-    } else {
-      TrucksDriversScreen.open(context);
-    }
-  }
-
-  Widget _buildExpandedTransportShortcut(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: InkWell(
-      key: const ValueKey('sidebar_trucks_drivers'),
-      onTap: () => _openTransportDirectory(context),
-      borderRadius: BorderRadius.circular(8),
-      child: const SizedBox(
-        height: 44,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              Icon(LucideIcons.truck, size: 19, color: Color(0xff94a3b8)),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Trucks & Drivers',
-                  style: TextStyle(fontSize: 13, color: Color(0xff94a3b8)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-
-  Widget _buildCollapsedTransportShortcut(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Semantics(
-      label: 'Trucks & Drivers',
-      button: true,
-      child: Tooltip(
-        message: 'Trucks & Drivers',
-        excludeFromSemantics: true,
-        child: InkWell(
-          key: const ValueKey('sidebar_trucks_drivers'),
-          onTap: () => _openTransportDirectory(context),
-          borderRadius: BorderRadius.circular(8),
-          child: const SizedBox(
-            height: 44,
-            child: Icon(LucideIcons.truck, size: 20, color: Color(0xff94a3b8)),
-          ),
-        ),
-      ),
     ),
   );
 }

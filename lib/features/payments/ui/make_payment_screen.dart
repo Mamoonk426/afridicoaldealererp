@@ -5,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
-import '../../../core/widgets/erp_motion.dart';
 import 'payment_impact_preview.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../../core/errors/app_failure.dart';
@@ -115,24 +114,28 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedAccountId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select a paying bank or cash account.'),
-        ),
+      ErpToast.warning(
+        context,
+        title: 'Account Required',
+        message: 'Please select a paying bank or cash account.',
       );
       return;
     }
     if (_selectedPartyId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a payee supplier/party.')),
+      ErpToast.warning(
+        context,
+        title: 'Payee Required',
+        message: 'Please select a payee supplier/party.',
       );
       return;
     }
 
     final amountDouble = double.tryParse(_amountController.text.trim()) ?? 0;
     if (amountDouble <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Amount must be greater than zero.')),
+      ErpToast.warning(
+        context,
+        title: 'Invalid Amount',
+        message: 'Amount must be greater than zero.',
       );
       return;
     }
@@ -155,21 +158,19 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
 
       if (mounted) {
         Navigator.of(context).pop(voucher);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: ErpSuccessIndicator(
-              message:
-                  'Payment voucher posted successfully! Paid ${draft.amount.formatPkr()}.',
-            ),
-            backgroundColor: ErpColors.navy,
-          ),
+        ErpToast.success(
+          context,
+          title: 'Payment Posted',
+          message: 'Payment voucher posted successfully! Paid ${draft.amount.formatPkr()}.',
         );
       }
     } catch (e) {
       if (mounted) {
         final errorMsg = e is AppFailure ? e.displayMessage : e.toString();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorMsg), backgroundColor: ErpColors.error),
+        ErpToast.error(
+          context,
+          title: 'Payment Failed',
+          message: errorMsg,
         );
       }
     }
