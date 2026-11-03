@@ -1,14 +1,12 @@
 import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/validators.dart';
 import 'login_provider.dart';
 
-enum PasswordResetStep {
-  requestCode,
-  verifyCodeAndSetPassword,
-}
+enum PasswordResetStep { requestCode, verifyCodeAndSetPassword }
 
 class CustomPasswordResetState {
   const CustomPasswordResetState({
@@ -37,8 +35,7 @@ class CustomPasswordResetState {
 
   bool get isEmailValid => Validators.isValidEmail(email);
 
-  bool get isOtpValid =>
-      token.trim().length >= 6 && token.trim().length <= 8;
+  bool get isOtpValid => token.trim().length >= 6 && token.trim().length <= 8;
 
   bool get isPasswordValid =>
       newPassword.length >= 6 && newPassword == confirmPassword;
@@ -67,8 +64,9 @@ class CustomPasswordResetState {
       step: step ?? this.step,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      successMessage:
-          clearSuccess ? null : (successMessage ?? this.successMessage),
+      successMessage: clearSuccess
+          ? null
+          : (successMessage ?? this.successMessage),
       cooldownSeconds: cooldownSeconds ?? this.cooldownSeconds,
       isCompleted: isCompleted ?? this.isCompleted,
     );
@@ -149,8 +147,7 @@ class CustomPasswordResetNotifier extends Notifier<CustomPasswordResetState> {
       state = state.copyWith(
         isLoading: false,
         step: PasswordResetStep.verifyCodeAndSetPassword,
-        successMessage:
-            'A recovery code has been sent to ${state.email}.',
+        successMessage: 'A recovery code has been sent to ${state.email}.',
       );
       return true;
     } on AuthException catch (e) {

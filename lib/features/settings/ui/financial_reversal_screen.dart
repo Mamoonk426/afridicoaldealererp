@@ -158,15 +158,20 @@ class _FinancialReversalScreenState
             : '';
         ErpToast.success(
           context,
-          title: result.hasReplacement ? 'Reversal & Reissue Posted' : 'Reversal Posted',
-          message: 'Financial ${result.hasReplacement ? 'reversal and reissue' : 'reversal'} posted successfully$adjustmentNote.',
+          title: result.hasReplacement
+              ? 'Reversal & Reissue Posted'
+              : 'Reversal Posted',
+          message:
+              'Financial ${result.hasReplacement ? 'reversal and reissue' : 'reversal'} posted successfully$adjustmentNote.',
         );
       }
     } catch (e) {
       if (mounted) {
         final errText = e is AppFailure
             ? e.message
-            : (e is ArgumentError ? e.message.toString() : 'Failed to post financial reversal: $e');
+            : (e is ArgumentError
+                  ? e.message.toString()
+                  : 'Failed to post financial reversal: $e');
         ErpToast.error(context, title: 'Reversal Failed', message: errText);
         setState(() {
           _isSubmitting = false;

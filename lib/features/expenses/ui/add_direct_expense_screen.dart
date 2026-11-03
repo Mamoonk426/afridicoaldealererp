@@ -214,12 +214,17 @@ class _AddDirectExpenseScreenState
         ErpToast.success(
           context,
           title: 'Expense Posted',
-          message: 'Direct expense of ${_totalAmount.formatPkr()} added to ${widget.dealNumber}.',
+          message:
+              'Direct expense of ${_totalAmount.formatPkr()} added to ${widget.dealNumber}.',
         );
       }
     } on InsufficientFundsFailure catch (e) {
       if (mounted) {
-        ErpToast.error(context, title: 'Insufficient Funds', message: e.message);
+        ErpToast.error(
+          context,
+          title: 'Insufficient Funds',
+          message: e.message,
+        );
       }
       setState(() {
         _errorMessage = e.message;

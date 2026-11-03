@@ -227,12 +227,17 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
         ErpToast.success(
           context,
           title: 'Freight Paid',
-          message: 'Transport freight of ${amount.formatPkr()} paid for ${widget.dealNumber}.',
+          message:
+              'Transport freight of ${amount.formatPkr()} paid for ${widget.dealNumber}.',
         );
       }
     } on InsufficientFundsFailure catch (e) {
       if (mounted) {
-        ErpToast.error(context, title: 'Insufficient Funds', message: e.message);
+        ErpToast.error(
+          context,
+          title: 'Insufficient Funds',
+          message: e.message,
+        );
       }
       setState(() {
         _errorMessage = e.message;

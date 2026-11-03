@@ -149,7 +149,8 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
         ErpToast.warning(
           context,
           title: 'Account Required',
-          message: 'Please select an owned bank/cash account for immediate receipt.',
+          message:
+              'Please select an owned bank/cash account for immediate receipt.',
         );
         return;
       }
@@ -191,7 +192,8 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
         ErpToast.error(
           context,
           title: 'Weight Discrepancy',
-          message: 'Delivered weight must match the earlier confirmation: ${confirmedDelivery.deliveredWeight.format()}.',
+          message:
+              'Delivered weight must match the earlier confirmation: ${confirmedDelivery.deliveredWeight.format()}.',
         );
       }
       return;
@@ -354,7 +356,8 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
           ErpToast.success(
             context,
             title: 'Sale Finalized',
-            message: 'Sale finalized and posted for deal ${aggregate.deal.dealNumber}.',
+            message:
+                'Sale finalized and posted for deal ${aggregate.deal.dealNumber}.',
           );
           Navigator.of(context).pop(true);
         }

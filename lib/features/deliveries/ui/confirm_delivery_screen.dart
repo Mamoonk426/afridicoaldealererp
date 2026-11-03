@@ -104,7 +104,11 @@ class _ConfirmDeliveryScreenState extends ConsumerState<ConfirmDeliveryScreen> {
       }
     } on AppFailure catch (e) {
       if (mounted) {
-        ErpToast.error(context, title: 'Confirmation Failed', message: e.message);
+        ErpToast.error(
+          context,
+          title: 'Confirmation Failed',
+          message: e.message,
+        );
         setState(() => _errorMessage = e.message);
       }
     } catch (e) {

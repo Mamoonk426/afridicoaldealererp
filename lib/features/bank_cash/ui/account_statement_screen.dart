@@ -219,7 +219,9 @@ class _AccountStatementScreenState
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: isCash ? ErpColors.amberDark : ErpColors.navy,
+                            color: isCash
+                                ? ErpColors.amberDark
+                                : ErpColors.navy,
                           ),
                         ),
                       ),
@@ -230,7 +232,10 @@ class _AccountStatementScreenState
                     isCash
                         ? 'Owned primary physical cash repository'
                         : '${account.bankName ?? 'Bank'} • Acc #${account.accountNumber ?? '—'}${account.iban != null ? ' • IBAN: ${account.iban}' : ''}',
-                    style: const TextStyle(fontSize: 13, color: ErpColors.slate),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: ErpColors.slate,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
@@ -442,13 +447,14 @@ class _AccountStatementScreenState
               Builder(
                 builder: (context) {
                   final entry = statement.entries.reversed.elementAt(index);
-                  final hasCounterparty = entry.partyName != null ||
+                  final hasCounterparty =
+                      entry.partyName != null ||
                       entry.counterAccountLabel != null;
                   final counterpartyDisplay = entry.partyName != null
                       ? entry.partyName!
                       : (entry.counterAccountLabel != null
-                          ? 'Account: ${entry.counterAccountLabel!}'
-                          : '—');
+                            ? 'Account: ${entry.counterAccountLabel!}'
+                            : '—');
 
                   final inOutLabel = entry.isMoneyIn
                       ? '+${entry.debit.formatPkr()}'
@@ -520,7 +526,9 @@ class _AccountStatementScreenState
                       ),
                       CardDetailField(
                         label: 'Money Out (-)',
-                        value: entry.isMoneyOut ? entry.credit.formatPkr() : '—',
+                        value: entry.isMoneyOut
+                            ? entry.credit.formatPkr()
+                            : '—',
                         valueColor: ErpColors.charcoal,
                       ),
                       CardDetailField(

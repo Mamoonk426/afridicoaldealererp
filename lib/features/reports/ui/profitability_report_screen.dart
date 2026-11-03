@@ -464,8 +464,7 @@ class _ProfitabilityReportScreenState
           color: pnl.netOperatingProfit.isNegative
               ? ErpColors.error
               : ErpColors.navy,
-          subtitle:
-              'Net Margin: ${pnl.netMarginPercent.toStringAsFixed(1)}%',
+          subtitle: 'Net Margin: ${pnl.netMarginPercent.toStringAsFixed(1)}%',
         ),
       ],
     );

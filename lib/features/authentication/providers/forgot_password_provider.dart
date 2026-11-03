@@ -47,10 +47,9 @@ class ForgotPasswordNotifier extends Notifier<ForgotPasswordState> {
     state = state.copyWith(isSubmitting: true, clearError: true);
     try {
       final authService = ref.read(authenticationServiceProvider);
-      final redirectUrl = redirectTo ??
-          (kIsWeb
-              ? null
-              : 'io.supabase.afridicoaldealererp://reset-callback/');
+      final redirectUrl =
+          redirectTo ??
+          (kIsWeb ? null : 'io.supabase.afridicoaldealererp://reset-callback/');
       await authService.sendPasswordResetEmail(
         email: state.email,
         redirectTo: redirectUrl,

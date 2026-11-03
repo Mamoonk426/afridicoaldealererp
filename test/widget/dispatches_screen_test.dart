@@ -277,10 +277,7 @@ void main() {
         await tester.binding.setSurfaceSize(const Size(390, 844));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         await tester.pumpWidget(
-          createSubject(
-            weighments: [weighment1],
-            deliveries: [delivery1],
-          ),
+          createSubject(weighments: [weighment1], deliveries: [delivery1]),
         );
         await tester.pumpAndSettle();
 

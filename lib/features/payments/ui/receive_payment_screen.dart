@@ -160,17 +160,14 @@ class _ReceivePaymentScreenState extends ConsumerState<ReceivePaymentScreen> {
         ErpToast.success(
           context,
           title: 'Payment Received',
-          message: 'Payment voucher posted successfully! Received ${draft.amount.formatPkr()}.',
+          message:
+              'Payment voucher posted successfully! Received ${draft.amount.formatPkr()}.',
         );
       }
     } catch (e) {
       if (mounted) {
         final errorMsg = e is AppFailure ? e.displayMessage : e.toString();
-        ErpToast.error(
-          context,
-          title: 'Receipt Failed',
-          message: errorMsg,
-        );
+        ErpToast.error(context, title: 'Receipt Failed', message: errorMsg);
       }
     }
   }

@@ -942,43 +942,42 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
 
     return ErpMetricGrid(
       metrics: [
-            ErpMetric(
-              'TOTAL LIQUID FUNDS',
-              summary.totalLiquidFunds.format(),
-              LucideIcons.coins,
-              color: ErpColors.navy,
-              subtitle:
-                  'All ${summary.activeAccountsCount} active owned accounts',
-            ),
-            ErpMetric(
-              'CASH IN HAND',
-              summary.totalCashInHand.format(),
-              LucideIcons.wallet,
-              color: ErpColors.slate,
-              subtitle: cashAccount != null
-                  ? 'Physical cash in hand'
-                  : 'Physical cash available in hand',
-            ),
-            ErpMetric(
-              'BANK BALANCES',
-              summary.totalBankBalances.format(),
-              LucideIcons.landmark,
-              color: ErpColors.navy,
-              subtitle: 'Commercial bank account balances',
-            ),
-            ErpMetric(
-              'NET CASH FLOW',
-              summary.periodNetCashFlow.format(),
-              LucideIcons.scale,
-              color: summary.periodNetCashFlow.isPositive
-                  ? ErpColors.success
-                  : summary.periodNetCashFlow.isNegative
-                  ? ErpColors.error
-                  : ErpColors.navy,
-              subtitle: 'External Money In - Money Out',
-            ),
-          ],
-        );
+        ErpMetric(
+          'TOTAL LIQUID FUNDS',
+          summary.totalLiquidFunds.format(),
+          LucideIcons.coins,
+          color: ErpColors.navy,
+          subtitle: 'All ${summary.activeAccountsCount} active owned accounts',
+        ),
+        ErpMetric(
+          'CASH IN HAND',
+          summary.totalCashInHand.format(),
+          LucideIcons.wallet,
+          color: ErpColors.slate,
+          subtitle: cashAccount != null
+              ? 'Physical cash in hand'
+              : 'Physical cash available in hand',
+        ),
+        ErpMetric(
+          'BANK BALANCES',
+          summary.totalBankBalances.format(),
+          LucideIcons.landmark,
+          color: ErpColors.navy,
+          subtitle: 'Commercial bank account balances',
+        ),
+        ErpMetric(
+          'NET CASH FLOW',
+          summary.periodNetCashFlow.format(),
+          LucideIcons.scale,
+          color: summary.periodNetCashFlow.isPositive
+              ? ErpColors.success
+              : summary.periodNetCashFlow.isNegative
+              ? ErpColors.error
+              : ErpColors.navy,
+          subtitle: 'External Money In - Money Out',
+        ),
+      ],
+    );
   }
 
   Widget _buildAuditSegregationCard(DealershipLiquidFundsSummary summary) {

@@ -392,55 +392,52 @@ void main() {
       },
     );
 
-    test(
-      'generates valid Purchase and Combined PDF bytes when directExpenses are included',
-      () async {
-        final aggregate = DealAggregate(
-          deal: baseDeal,
-          purchase: basePurchase,
-          sale: baseSale,
-        );
+    test('generates valid Purchase and Combined PDF bytes when directExpenses are included', () async {
+      final aggregate = DealAggregate(
+        deal: baseDeal,
+        purchase: basePurchase,
+        sale: baseSale,
+      );
 
-        final expenses = [
-          ExpenseLine(
-            id: 'exp-1',
-            expenseVoucherId: 'v-1',
-            category: ExpenseCategory.freight,
-            amount: PkrAmount.fromRupees(45000),
-            notes: 'Truck freight charge',
-            dealId: dealId,
-          ),
-          ExpenseLine(
-            id: 'exp-2',
-            expenseVoucherId: 'v-1',
-            category: ExpenseCategory.weighbridge,
-            amount: PkrAmount.fromRupees(1500),
-            notes: 'Scale weighment fee',
-            dealId: dealId,
-          ),
-        ];
+      final expenses = [
+        ExpenseLine(
+          id: 'exp-1',
+          expenseVoucherId: 'v-1',
+          category: ExpenseCategory.freight,
+          amount: PkrAmount.fromRupees(45000),
+          notes: 'Truck freight charge',
+          dealId: dealId,
+        ),
+        ExpenseLine(
+          id: 'exp-2',
+          expenseVoucherId: 'v-1',
+          category: ExpenseCategory.weighbridge,
+          amount: PkrAmount.fromRupees(1500),
+          notes: 'Scale weighment fee',
+          dealId: dealId,
+        ),
+      ];
 
-        // 1. Purchase Only with direct expenses
-        final purchasePdf = await service.generateReceiptPdf(
-          variant: ReceiptVariant.purchaseOnly,
-          aggregate: aggregate,
-          profile: defaultProfile,
-          directExpenses: expenses,
-        );
-        expect(purchasePdf, isNotEmpty);
-        expect(utf8.decode(purchasePdf.sublist(0, 5)), '%PDF-');
+      // 1. Purchase Only with direct expenses
+      final purchasePdf = await service.generateReceiptPdf(
+        variant: ReceiptVariant.purchaseOnly,
+        aggregate: aggregate,
+        profile: defaultProfile,
+        directExpenses: expenses,
+      );
+      expect(purchasePdf, isNotEmpty);
+      expect(utf8.decode(purchasePdf.sublist(0, 5)), '%PDF-');
 
-        // 2. Combined with direct expenses and authorized internal view
-        final combinedPdf = await service.generateReceiptPdf(
-          variant: ReceiptVariant.combined,
-          aggregate: aggregate,
-          profile: defaultProfile,
-          isInternalAuthorized: true,
-          directExpenses: expenses,
-        );
-        expect(combinedPdf, isNotEmpty);
-        expect(utf8.decode(combinedPdf.sublist(0, 5)), '%PDF-');
-      },
-    );
+      // 2. Combined with direct expenses and authorized internal view
+      final combinedPdf = await service.generateReceiptPdf(
+        variant: ReceiptVariant.combined,
+        aggregate: aggregate,
+        profile: defaultProfile,
+        isInternalAuthorized: true,
+        directExpenses: expenses,
+      );
+      expect(combinedPdf, isNotEmpty);
+      expect(utf8.decode(combinedPdf.sublist(0, 5)), '%PDF-');
+    });
   });
 }

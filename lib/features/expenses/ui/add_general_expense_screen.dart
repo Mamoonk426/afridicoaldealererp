@@ -171,12 +171,17 @@ class _AddGeneralExpenseScreenState
         ErpToast.success(
           context,
           title: 'Expense Posted',
-          message: 'Successfully posted general expense voucher (${total.formatPkr()}).',
+          message:
+              'Successfully posted general expense voucher (${total.formatPkr()}).',
         );
       }
     } on InsufficientFundsFailure catch (e) {
       if (mounted) {
-        ErpToast.error(context, title: 'Insufficient Funds', message: e.message);
+        ErpToast.error(
+          context,
+          title: 'Insufficient Funds',
+          message: e.message,
+        );
       }
       setState(() {
         _errorMessage = e.message;
@@ -184,7 +189,11 @@ class _AddGeneralExpenseScreenState
       });
     } on ValidationFailure catch (e) {
       if (mounted) {
-        ErpToast.warning(context, title: 'Validation Issue', message: e.message);
+        ErpToast.warning(
+          context,
+          title: 'Validation Issue',
+          message: e.message,
+        );
       }
       setState(() {
         _errorMessage = e.message;

@@ -58,7 +58,7 @@ class MockRpcService implements FinancialOperationRpcService {
   }
 
   String? Function(String? localEntryId, String? operationId)?
-      resolveJournalIdOverride;
+  resolveJournalIdOverride;
 
   @override
   Future<String?> resolveJournalEntryId({
@@ -144,21 +144,20 @@ class FakeAuthService implements AuthenticationService {
   Future<AuthSessionUrlResponse> exchangeRecoveryCode(
     String codeOrUrl, {
     String? email,
-  }) async =>
-      AuthSessionUrlResponse(
-        session: Session(
-          accessToken: 'mock-access',
-          tokenType: 'bearer',
-          user: const User(
-            id: 'mock-user-id',
-            appMetadata: {},
-            userMetadata: {},
-            aud: 'authenticated',
-            createdAt: '2026-01-01',
-          ),
-        ),
-        redirectType: 'recovery',
-      );
+  }) async => AuthSessionUrlResponse(
+    session: Session(
+      accessToken: 'mock-access',
+      tokenType: 'bearer',
+      user: const User(
+        id: 'mock-user-id',
+        appMetadata: {},
+        userMetadata: {},
+        aud: 'authenticated',
+        createdAt: '2026-01-01',
+      ),
+    ),
+    redirectType: 'recovery',
+  );
 
   @override
   Future<User> updatePassword({required String newPassword}) async {
@@ -320,93 +319,98 @@ void main() {
       expect(mockRpc.calls, 1);
     });
 
-    test(
-      'SupabaseOutboxDispatcher resolves local reversal target to remote journal ID before dispatch',
-      () async {
-        final mockRpc = MockRpcService();
-        final references = FakeRemoteReferences();
-        final dispatcher = SupabaseOutboxDispatcher(
-          rpcService: mockRpc,
-          db: db,
-          references: references,
-        );
+    test('SupabaseOutboxDispatcher resolves local reversal target to remote journal ID before dispatch', () async {
+      final mockRpc = MockRpcService();
+      final references = FakeRemoteReferences();
+      final dispatcher = SupabaseOutboxDispatcher(
+        rpcService: mockRpc,
+        db: db,
+        references: references,
+      );
 
-        const originalOpId = '11111111-1111-4111-8111-111111111111';
-        const localOriginalJeId = '22222222-2222-4222-8222-222222222222';
-        const remoteOriginalJeId = '33333333-3333-4333-8333-333333333333';
-        const reversalOpId = '44444444-4444-4444-8444-444444444444';
-        const localReversalJeId = '55555555-5555-4555-8555-555555555555';
+      const originalOpId = '11111111-1111-4111-8111-111111111111';
+      const localOriginalJeId = '22222222-2222-4222-8222-222222222222';
+      const remoteOriginalJeId = '33333333-3333-4333-8333-333333333333';
+      const reversalOpId = '44444444-4444-4444-8444-444444444444';
+      const localReversalJeId = '55555555-5555-4555-8555-555555555555';
 
-        // 1. Insert original entry into local SQLite with local ID
-        await db.into(db.journalEntries).insert(
-              JournalEntriesCompanion.insert(
-                id: localOriginalJeId,
-                operationId: originalOpId,
-                accountingDate: '2026-11-02',
-                memo: const Value('Original deal purchase'),
-                createdAt: DateTime.now(),
-              ),
-            );
+      // 1. Insert original entry into local SQLite with local ID
+      await db
+          .into(db.journalEntries)
+          .insert(
+            JournalEntriesCompanion.insert(
+              id: localOriginalJeId,
+              operationId: originalOpId,
+              accountingDate: '2026-11-02',
+              memo: const Value('Original deal purchase'),
+              createdAt: DateTime.now(),
+            ),
+          );
 
-        // 2. Insert reversal entry into local SQLite pointing to localOriginalJeId
-        await db.into(db.journalEntries).insert(
-              JournalEntriesCompanion.insert(
-                id: localReversalJeId,
-                operationId: reversalOpId,
-                accountingDate: '2026-11-03',
-                memo: const Value('Reversal of purchase'),
-                reversalOfEntryId: const Value(localOriginalJeId),
-                createdAt: DateTime.now(),
-              ),
-            );
+      // 2. Insert reversal entry into local SQLite pointing to localOriginalJeId
+      await db
+          .into(db.journalEntries)
+          .insert(
+            JournalEntriesCompanion.insert(
+              id: localReversalJeId,
+              operationId: reversalOpId,
+              accountingDate: '2026-11-03',
+              memo: const Value('Reversal of purchase'),
+              reversalOfEntryId: const Value(localOriginalJeId),
+              createdAt: DateTime.now(),
+            ),
+          );
 
-        await db.into(db.journalLines).insert(
-              JournalLinesCompanion.insert(
-                id: '66666666-6666-4666-8666-666666666661',
-                entryId: localReversalJeId,
-                accountType: 'asset',
-                debitPaisa: const Value(100000),
-                creditPaisa: const Value(0),
-              ),
-            );
-        await db.into(db.journalLines).insert(
-              JournalLinesCompanion.insert(
-                id: '66666666-6666-4666-8666-666666666662',
-                entryId: localReversalJeId,
-                accountType: 'liability',
-                debitPaisa: const Value(0),
-                creditPaisa: const Value(100000),
-              ),
-            );
+      await db
+          .into(db.journalLines)
+          .insert(
+            JournalLinesCompanion.insert(
+              id: '66666666-6666-4666-8666-666666666661',
+              entryId: localReversalJeId,
+              accountType: 'asset',
+              debitPaisa: const Value(100000),
+              creditPaisa: const Value(0),
+            ),
+          );
+      await db
+          .into(db.journalLines)
+          .insert(
+            JournalLinesCompanion.insert(
+              id: '66666666-6666-4666-8666-666666666662',
+              entryId: localReversalJeId,
+              accountType: 'liability',
+              debitPaisa: const Value(0),
+              creditPaisa: const Value(100000),
+            ),
+          );
 
-        // 3. Configure mock RPC resolution: localOriginalJeId -> remoteOriginalJeId
-        mockRpc.resolveJournalIdOverride = (local, op) {
-          if (op == originalOpId) return remoteOriginalJeId;
-          return null;
-        };
+      // 3. Configure mock RPC resolution: localOriginalJeId -> remoteOriginalJeId
+      mockRpc.resolveJournalIdOverride = (local, op) {
+        if (op == originalOpId) return remoteOriginalJeId;
+        return null;
+      };
 
-        // 4. Outbox record for reversal
-        final outboxEntry = SyncOutboxData(
-          id: '77777777-7777-4777-8777-777777777777',
-          operationId: reversalOpId,
-          aggregateType: 'journal_entry',
-          aggregateId: localOriginalJeId,
-          eventType: 'FINANCIAL_REVERSAL_POSTED',
-          payloadJson: '{"original_entry_id": "$localOriginalJeId"}',
-          payloadHash: 'hash-rev',
-          dealerId: 'dealer-1',
-          deviceId: 'dev-1',
-          schemaVersion: 1,
-          status: 'pending',
-          retryCount: 0,
-          createdAt: DateTime.now(),
-        );
+      // 4. Outbox record for reversal
+      final outboxEntry = SyncOutboxData(
+        id: '77777777-7777-4777-8777-777777777777',
+        operationId: reversalOpId,
+        aggregateType: 'journal_entry',
+        aggregateId: localOriginalJeId,
+        eventType: 'FINANCIAL_REVERSAL_POSTED',
+        payloadJson: '{"original_entry_id": "$localOriginalJeId"}',
+        payloadHash: 'hash-rev',
+        dealerId: 'dealer-1',
+        deviceId: 'dev-1',
+        schemaVersion: 1,
+        status: 'pending',
+        retryCount: 0,
+        createdAt: DateTime.now(),
+      );
 
-        final result = await dispatcher.dispatch(outboxEntry);
-        expect(result.isSuccess, isTrue);
-        expect(mockRpc.capturedReversalId?.value, equals(remoteOriginalJeId));
-      },
-    );
+      final result = await dispatcher.dispatch(outboxEntry);
+      expect(result.isSuccess, isTrue);
+      expect(mockRpc.capturedReversalId?.value, equals(remoteOriginalJeId));
+    });
 
     test('CloudPullService drains multiple paginated batches (>100 events) and updates watermarks', () async {
       // Page 1: 100 events (cursor 1 to 100)

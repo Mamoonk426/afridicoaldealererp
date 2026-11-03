@@ -47,21 +47,20 @@ class MockAuthServiceForRecovery implements AuthenticationService {
   Future<AuthSessionUrlResponse> exchangeRecoveryCode(
     String codeOrUrl, {
     String? email,
-  }) async =>
-      AuthSessionUrlResponse(
-        session: Session(
-          accessToken: 'mock-access',
-          tokenType: 'bearer',
-          user: const User(
-            id: 'mock-user-id',
-            appMetadata: {},
-            userMetadata: {},
-            aud: 'authenticated',
-            createdAt: '2026-01-01',
-          ),
-        ),
-        redirectType: 'recovery',
-      );
+  }) async => AuthSessionUrlResponse(
+    session: Session(
+      accessToken: 'mock-access',
+      tokenType: 'bearer',
+      user: const User(
+        id: 'mock-user-id',
+        appMetadata: {},
+        userMetadata: {},
+        aud: 'authenticated',
+        createdAt: '2026-01-01',
+      ),
+    ),
+    redirectType: 'recovery',
+  );
   @override
   Future<User> updatePassword({required String newPassword}) async =>
       const User(
@@ -76,8 +75,7 @@ class MockAuthServiceForRecovery implements AuthenticationService {
     required String email,
     required String token,
     required String newPassword,
-  }) async =>
-      updatePassword(newPassword: newPassword);
+  }) async => updatePassword(newPassword: newPassword);
 }
 
 void main() {

@@ -59,10 +59,7 @@ class CheckEmailScreen extends ConsumerWidget {
 }
 
 class _CheckEmailPanel extends ConsumerStatefulWidget {
-  const _CheckEmailPanel({
-    required this.state,
-    required this.onResend,
-  });
+  const _CheckEmailPanel({required this.state, required this.onResend});
 
   final CheckEmailState state;
   final VoidCallback onResend;
@@ -83,8 +80,9 @@ class _CheckEmailPanelState extends ConsumerState<_CheckEmailPanel> {
   Future<void> _verifyCode() async {
     final text = _codeController.text.trim();
     if (text.isEmpty) return;
-    final success =
-        await ref.read(checkEmailProvider.notifier).verifyRecoveryCode(text);
+    final success = await ref
+        .read(checkEmailProvider.notifier)
+        .verifyRecoveryCode(text);
     if (!mounted) return;
     if (success) {
       Navigator.of(context).pushReplacement(
@@ -250,9 +248,7 @@ class _CheckEmailPanelState extends ConsumerState<_CheckEmailPanel> {
                   height: 48,
                   child: ElevatedButton.icon(
                     key: const ValueKey('verify_recovery_code_btn'),
-                    onPressed: widget.state.isVerifying
-                        ? null
-                        : _verifyCode,
+                    onPressed: widget.state.isVerifying ? null : _verifyCode,
                     icon: widget.state.isVerifying
                         ? const SizedBox(
                             width: 16,

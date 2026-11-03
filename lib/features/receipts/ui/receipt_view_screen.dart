@@ -200,7 +200,8 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
     final directExpensesAsync = ref.watch(
       dealDirectExpensesStreamProvider(widget.dealId),
     );
-    final directExpenses = directExpensesAsync.valueOrNull ?? const <ExpenseLine>[];
+    final directExpenses =
+        directExpensesAsync.valueOrNull ?? const <ExpenseLine>[];
     final parties = ref.watch(partiesStreamProvider).valueOrNull ?? [];
     final trucks = ref.watch(trucksStreamProvider).valueOrNull ?? [];
     final drivers = ref.watch(driversStreamProvider).valueOrNull ?? [];
@@ -826,8 +827,8 @@ class _ReceiptDocumentCard extends StatelessWidget {
     final adjustedGrossProfit = breakdown.saleRevenue != null
         ? breakdown.saleRevenue! - totalCostBasis
         : null;
-    final adjustedMarginPercent = breakdown.saleRevenue != null &&
-            breakdown.saleRevenue!.isPositive
+    final adjustedMarginPercent =
+        breakdown.saleRevenue != null && breakdown.saleRevenue!.isPositive
         ? (adjustedGrossProfit!.paisa / breakdown.saleRevenue!.paisa) * 100.0
         : null;
 
@@ -888,7 +889,8 @@ class _ReceiptDocumentCard extends StatelessWidget {
           directExpenses.isNotEmpty
               ? 'Deal Gross Profit (${adjustedMarginPercent?.toStringAsFixed(1) ?? (breakdown.grossProfitMarginPercent?.toStringAsFixed(1) ?? "0")}%):'
               : 'Deal Gross Margin (${breakdown.grossProfitMarginPercent?.toStringAsFixed(1) ?? "0"}%):',
-          adjustedGrossProfit?.format() ?? (breakdown.grossProfit?.format() ?? '—'),
+          adjustedGrossProfit?.format() ??
+              (breakdown.grossProfit?.format() ?? '—'),
           totalColumns: 4,
         ),
       ],

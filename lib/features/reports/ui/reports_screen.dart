@@ -146,10 +146,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       ))
                         SizedBox(
                           width: width,
-                          child: _ReportCard(
-                            link: link,
-                            compact: isCompact,
-                          ),
+                          child: _ReportCard(link: link, compact: isCompact),
                         ),
                     ],
                   );
@@ -185,10 +182,7 @@ class _ReportLink {
 }
 
 class _ReportCard extends StatelessWidget {
-  const _ReportCard({
-    required this.link,
-    this.compact = false,
-  });
+  const _ReportCard({required this.link, this.compact = false});
 
   final _ReportLink link;
   final bool compact;

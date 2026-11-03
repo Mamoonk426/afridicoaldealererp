@@ -161,17 +161,14 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
         ErpToast.success(
           context,
           title: 'Payment Posted',
-          message: 'Payment voucher posted successfully! Paid ${draft.amount.formatPkr()}.',
+          message:
+              'Payment voucher posted successfully! Paid ${draft.amount.formatPkr()}.',
         );
       }
     } catch (e) {
       if (mounted) {
         final errorMsg = e is AppFailure ? e.displayMessage : e.toString();
-        ErpToast.error(
-          context,
-          title: 'Payment Failed',
-          message: errorMsg,
-        );
+        ErpToast.error(context, title: 'Payment Failed', message: errorMsg);
       }
     }
   }

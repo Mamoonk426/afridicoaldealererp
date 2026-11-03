@@ -69,7 +69,8 @@ class MockAuthServiceWithExpiredTokens implements AuthenticationService {
       aud: 'authenticated',
       createdAt: '2026-01-01',
     );
-    final validSession = session ??
+    final validSession =
+        session ??
         Session(
           accessToken: 'mock-token',
           tokenType: 'bearer',

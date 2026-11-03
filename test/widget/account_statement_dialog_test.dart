@@ -237,7 +237,10 @@ void main() {
 
         // Verify full-width action buttons for Transfer and Owner Drawing
         final transferFinder = find.widgetWithText(OutlinedButton, 'Transfer');
-        final drawingFinder = find.widgetWithText(OutlinedButton, 'Owner Drawing');
+        final drawingFinder = find.widgetWithText(
+          OutlinedButton,
+          'Owner Drawing',
+        );
         expect(transferFinder, findsOneWidget);
         expect(drawingFinder, findsOneWidget);
 

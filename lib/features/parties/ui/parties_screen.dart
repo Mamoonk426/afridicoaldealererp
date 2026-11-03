@@ -61,11 +61,7 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ErpToast.error(
-        context,
-        title: 'Delete Failed',
-        message: e.toString(),
-      );
+      ErpToast.error(context, title: 'Delete Failed', message: e.toString());
     }
   }
 

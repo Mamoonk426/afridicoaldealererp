@@ -191,7 +191,9 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
                     decoration: BoxDecoration(
                       color: !isAvailable
                           ? Colors.grey.shade50
-                          : (isSelected ? ErpColors.amberSurface : Colors.white),
+                          : (isSelected
+                                ? ErpColors.amberSurface
+                                : Colors.white),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: !isAvailable
@@ -273,7 +275,8 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
                                       : Colors.grey.shade400,
                                 ),
                               ),
-                              if (!isAvailable && unavailableReason != null) ...[
+                              if (!isAvailable &&
+                                  unavailableReason != null) ...[
                                 const SizedBox(height: 6),
                                 Row(
                                   children: [

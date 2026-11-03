@@ -14,7 +14,8 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   @override
-  ConsumerState<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+  ConsumerState<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
 }
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
@@ -40,22 +41,30 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   Future<void> _handleSendOtp() async {
     if (!(_emailFormKey.currentState?.validate() ?? false)) return;
-    ref.read(customPasswordResetProvider.notifier).setEmail(_emailController.text.trim());
-    final success = await ref.read(customPasswordResetProvider.notifier).sendOtp();
+    ref
+        .read(customPasswordResetProvider.notifier)
+        .setEmail(_emailController.text.trim());
+    final success = await ref
+        .read(customPasswordResetProvider.notifier)
+        .sendOtp();
     if (!mounted) return;
     if (success) {
-      final msg = ref.read(customPasswordResetProvider).successMessage ??
+      final msg =
+          ref.read(customPasswordResetProvider).successMessage ??
           'Recovery code sent!';
       ErpToast.success(context, message: msg, title: 'Code Sent');
     } else {
-      final error = ref.read(customPasswordResetProvider).errorMessage ??
+      final error =
+          ref.read(customPasswordResetProvider).errorMessage ??
           'Failed to send code.';
       ErpToast.error(context, message: error, title: 'Error');
     }
   }
 
   Future<void> _handleResendOtp() async {
-    final success = await ref.read(customPasswordResetProvider.notifier).resendOtp();
+    final success = await ref
+        .read(customPasswordResetProvider.notifier)
+        .resendOtp();
     if (!mounted) return;
     if (success) {
       ErpToast.info(
@@ -64,7 +73,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         title: 'Code Resent',
       );
     } else {
-      final error = ref.read(customPasswordResetProvider).errorMessage ??
+      final error =
+          ref.read(customPasswordResetProvider).errorMessage ??
           'Failed to resend code.';
       ErpToast.error(context, message: error, title: 'Error');
     }
@@ -72,11 +82,19 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   Future<void> _handleVerifyAndReset() async {
     if (!(_verifyFormKey.currentState?.validate() ?? false)) return;
-    ref.read(customPasswordResetProvider.notifier).setToken(_otpController.text.trim());
-    ref.read(customPasswordResetProvider.notifier).setNewPassword(_passwordController.text);
-    ref.read(customPasswordResetProvider.notifier).setConfirmPassword(_confirmPasswordController.text);
+    ref
+        .read(customPasswordResetProvider.notifier)
+        .setToken(_otpController.text.trim());
+    ref
+        .read(customPasswordResetProvider.notifier)
+        .setNewPassword(_passwordController.text);
+    ref
+        .read(customPasswordResetProvider.notifier)
+        .setConfirmPassword(_confirmPasswordController.text);
 
-    final success = await ref.read(customPasswordResetProvider.notifier).verifyAndResetPassword();
+    final success = await ref
+        .read(customPasswordResetProvider.notifier)
+        .verifyAndResetPassword();
     if (!mounted) return;
     if (success) {
       ErpToast.success(
@@ -89,7 +107,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         (route) => false,
       );
     } else {
-      final error = ref.read(customPasswordResetProvider).errorMessage ??
+      final error =
+          ref.read(customPasswordResetProvider).errorMessage ??
           'Verification failed.';
       ErpToast.error(context, message: error, title: 'Error');
     }
@@ -111,13 +130,17 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   final compact = constraints.maxWidth < 980;
                   return Row(
                     children: [
-                      if (!compact) const Expanded(flex: 42, child: AuthBrandPanel()),
+                      if (!compact)
+                        const Expanded(flex: 42, child: AuthBrandPanel()),
                       Expanded(
                         flex: compact ? 1 : 58,
                         child: Container(
                           color: ErpColors.canvas,
                           alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 32,
+                          ),
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 440),
                             child: SingleChildScrollView(
@@ -139,7 +162,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     );
   }
 
-  Widget _buildEmailRequestCard(BuildContext context, CustomPasswordResetState state) {
+  Widget _buildEmailRequestCard(
+    BuildContext context,
+    CustomPasswordResetState state,
+  ) {
     return Form(
       key: _emailFormKey,
       child: Column(
@@ -162,9 +188,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           Text(
             'Forgot Password?',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: ErpColors.charcoal,
-                ),
+              fontWeight: FontWeight.bold,
+              color: ErpColors.charcoal,
+            ),
           ),
           const SizedBox(height: 8),
           const Text(
@@ -179,11 +205,15 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               labelText: 'Email Address',
               hintText: 'e.g. dealer@afridicoal.com',
               prefixIcon: const Icon(LucideIcons.mail, size: 20),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             validator: (v) {
-              if (v == null || v.trim().isEmpty) return 'Please enter your email.';
-              if (!Validators.isValidEmail(v.trim())) return 'Please enter a valid email address.';
+              if (v == null || v.trim().isEmpty)
+                return 'Please enter your email.';
+              if (!Validators.isValidEmail(v.trim()))
+                return 'Please enter a valid email address.';
               return null;
             },
             onFieldSubmitted: (_) => _handleSendOtp(),
@@ -195,13 +225,18 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               backgroundColor: ErpColors.navy,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             child: state.isLoading
                 ? const SizedBox(
                     height: 20,
                     width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
                   )
                 : const Text(
                     'Send Recovery Code',
@@ -221,7 +256,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     );
   }
 
-  Widget _buildOtpAndNewPasswordCard(BuildContext context, CustomPasswordResetState state) {
+  Widget _buildOtpAndNewPasswordCard(
+    BuildContext context,
+    CustomPasswordResetState state,
+  ) {
     return Form(
       key: _verifyFormKey,
       child: Column(
@@ -244,14 +282,18 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           Text(
             'Enter Recovery Code',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: ErpColors.charcoal,
-                ),
+              fontWeight: FontWeight.bold,
+              color: ErpColors.charcoal,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             'We sent a recovery code to ${state.email}. Enter the code and your new password below.',
-            style: const TextStyle(color: ErpColors.muted, fontSize: 14, height: 1.4),
+            style: const TextStyle(
+              color: ErpColors.muted,
+              fontSize: 14,
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: 20),
           // OTP recovery code input
@@ -269,11 +311,14 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               counterText: '',
               hintText: 'Enter code from email',
               labelText: 'Recovery Code',
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             validator: (v) {
               final trimmed = v?.trim() ?? '';
-              if (trimmed.isEmpty) return 'Please enter the code from your email.';
+              if (trimmed.isEmpty)
+                return 'Please enter the code from your email.';
               if (trimmed.length < 6 || trimmed.length > 8) {
                 return 'Code should be 6 to 8 characters.';
               }
@@ -293,13 +338,17 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   _obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye,
                   size: 20,
                 ),
-                onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                onPressed: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
               ),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             validator: (v) {
               if (v == null || v.isEmpty) return 'Please enter a new password.';
-              if (v.length < 6) return 'Password must be at least 6 characters.';
+              if (v.length < 6)
+                return 'Password must be at least 6 characters.';
               return null;
             },
           ),
@@ -313,17 +362,24 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               prefixIcon: const Icon(LucideIcons.lock, size: 20),
               suffixIcon: IconButton(
                 icon: Icon(
-                  _obscureConfirmPassword ? LucideIcons.eyeOff : LucideIcons.eye,
+                  _obscureConfirmPassword
+                      ? LucideIcons.eyeOff
+                      : LucideIcons.eye,
                   size: 20,
                 ),
-                onPressed: () =>
-                    setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                onPressed: () => setState(
+                  () => _obscureConfirmPassword = !_obscureConfirmPassword,
+                ),
               ),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             validator: (v) {
-              if (v == null || v.isEmpty) return 'Please confirm your new password.';
-              if (v != _passwordController.text) return 'Passwords do not match.';
+              if (v == null || v.isEmpty)
+                return 'Please confirm your new password.';
+              if (v != _passwordController.text)
+                return 'Passwords do not match.';
               return null;
             },
             onFieldSubmitted: (_) => _handleVerifyAndReset(),
@@ -335,13 +391,18 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               backgroundColor: ErpColors.navy,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             child: state.isLoading
                 ? const SizedBox(
                     height: 20,
                     width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
                   )
                 : const Text(
                     'Reset Password',

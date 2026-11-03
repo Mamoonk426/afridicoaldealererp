@@ -120,7 +120,8 @@ class _OwnerDrawingScreenState extends ConsumerState<OwnerDrawingScreen> {
         ErpToast.success(
           context,
           title: 'Drawing Recorded',
-          message: 'Owner drawing of ${amount.formatPkr()} recorded successfully.',
+          message:
+              'Owner drawing of ${amount.formatPkr()} recorded successfully.',
         );
       }
     } on InsufficientFundsFailure catch (e) {
@@ -137,11 +138,7 @@ class _OwnerDrawingScreenState extends ConsumerState<OwnerDrawingScreen> {
       });
     } on AppFailure catch (e) {
       if (mounted) {
-        ErpToast.error(
-          context,
-          title: 'Drawing Failed',
-          message: e.message,
-        );
+        ErpToast.error(context, title: 'Drawing Failed', message: e.message);
       }
       setState(() {
         _errorMessage = e.message;

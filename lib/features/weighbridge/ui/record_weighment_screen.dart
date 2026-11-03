@@ -211,7 +211,8 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
         ErpToast.success(
           context,
           title: 'Slip Recorded',
-          message: 'Weighbridge slip recorded: ${record.netWeight.format()} Net MT for deal ${record.dealNumber ?? ""}.',
+          message:
+              'Weighbridge slip recorded: ${record.netWeight.format()} Net MT for deal ${record.dealNumber ?? ""}.',
         );
       }
     } on AppFailure catch (e) {

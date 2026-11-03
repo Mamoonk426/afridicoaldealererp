@@ -144,7 +144,8 @@ class _TransferFundsScreenState extends ConsumerState<TransferFundsScreen> {
         ErpToast.success(
           context,
           title: 'Transfer Completed',
-          message: 'Successfully transferred ${amount.formatPkr()} between accounts.',
+          message:
+              'Successfully transferred ${amount.formatPkr()} between accounts.',
         );
       }
     } on InsufficientFundsFailure catch (e) {
@@ -161,11 +162,7 @@ class _TransferFundsScreenState extends ConsumerState<TransferFundsScreen> {
       });
     } on AppFailure catch (e) {
       if (mounted) {
-        ErpToast.error(
-          context,
-          title: 'Transfer Failed',
-          message: e.message,
-        );
+        ErpToast.error(context, title: 'Transfer Failed', message: e.message);
       }
       setState(() {
         _errorMessage = e.message;

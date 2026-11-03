@@ -1428,24 +1428,27 @@ SUPABASE_SERVICE_ROLE_KEY=secret_service_role_key
         );
       });
 
-      test('Shell Navigation Invariant: Confirmed primary navigation modules', () {
-        expect(AppNavDestination.values.length, equals(10));
-        expect(
-          AppNavDestination.values.map((d) => d.label).toList(),
-          equals([
-            'Dashboard',
-            'Coal Deals',
-            'Pending Sales',
-            'Dispatches',
-            'Trucks & Drivers',
-            'Parties & Ledgers',
-            'Bank & Cash',
-            'Expenses',
-            'Reports',
-            'Settings',
-          ]),
-        );
-      });
+      test(
+        'Shell Navigation Invariant: Confirmed primary navigation modules',
+        () {
+          expect(AppNavDestination.values.length, equals(10));
+          expect(
+            AppNavDestination.values.map((d) => d.label).toList(),
+            equals([
+              'Dashboard',
+              'Coal Deals',
+              'Pending Sales',
+              'Dispatches',
+              'Trucks & Drivers',
+              'Parties & Ledgers',
+              'Bank & Cash',
+              'Expenses',
+              'Reports',
+              'Settings',
+            ]),
+          );
+        },
+      );
 
       test('Unified Ledger Invariant: Signed net party balance = Sale (+) - Purchase (-) - Receipt (-) + Payment (+)', () {
         int signedBalance({

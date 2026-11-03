@@ -86,7 +86,8 @@ class _ShortageReviewScreenState extends ConsumerState<ShortageReviewScreen> {
         ErpToast.success(
           context,
           title: 'Shortage Approved',
-          message: 'Shortage approved and accounting voucher posted successfully.',
+          message:
+              'Shortage approved and accounting voucher posted successfully.',
         );
       }
     } on AppFailure catch (e) {

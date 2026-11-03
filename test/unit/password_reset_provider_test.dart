@@ -181,12 +181,17 @@ void main() {
       final notifier = container.read(checkEmailProvider.notifier);
       final ok = await notifier.verifyRecoveryCode('   ');
       expect(ok, isFalse);
-      expect(container.read(checkEmailProvider).errorMessage, contains('Please enter'));
+      expect(
+        container.read(checkEmailProvider).errorMessage,
+        contains('Please enter'),
+      );
     });
 
     test('exchanges recovery code or URL successfully', () async {
       final notifier = container.read(checkEmailProvider.notifier);
-      final ok = await notifier.verifyRecoveryCode('http://localhost:3000/?code=69adf744-d149-4213-8d66-13e14534e85a');
+      final ok = await notifier.verifyRecoveryCode(
+        'http://localhost:3000/?code=69adf744-d149-4213-8d66-13e14534e85a',
+      );
       expect(ok, isTrue);
       expect(container.read(checkEmailProvider).errorMessage, isNull);
     });

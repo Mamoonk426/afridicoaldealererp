@@ -326,7 +326,8 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                     ? adjustedGrossProfit.format()
                     : 'Pending Sale',
                 LucideIcons.trendingUp,
-                color: adjustedGrossProfit != null &&
+                color:
+                    adjustedGrossProfit != null &&
                         adjustedGrossProfit.isNegative
                     ? ErpColors.error
                     : ErpColors.success,

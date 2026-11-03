@@ -165,11 +165,7 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ErpToast.error(
-        context,
-        title: 'Error',
-        message: e.toString(),
-      );
+      ErpToast.error(context, title: 'Error', message: e.toString());
       setState(() {
         _isSubmitting = false;
         _errorMessage = e.toString();

@@ -237,11 +237,7 @@ class ErpMetricCard extends StatelessWidget {
                       color: color.withValues(alpha: 0.07),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(
-                      icon,
-                      color: color,
-                      size: compact ? 16 : 20,
-                    ),
+                    child: Icon(icon, color: color, size: compact ? 16 : 20),
                   ),
                 ],
               ),
@@ -290,12 +286,13 @@ class ErpMetricGrid extends StatelessWidget {
     builder: (context, constraints) {
       final isCompact = constraints.maxWidth < 600;
       final isDesktop = constraints.maxWidth >= 900;
-      final count = columns ??
+      final count =
+          columns ??
           (isCompact
               ? 2
               : isDesktop
-                  ? metrics.length.clamp(1, 4)
-                  : 2);
+              ? metrics.length.clamp(1, 4)
+              : 2);
       final spacing = dense || isCompact ? 12.0 : 16.0;
       final width = (constraints.maxWidth - (count - 1) * spacing) / count;
       return Wrap(

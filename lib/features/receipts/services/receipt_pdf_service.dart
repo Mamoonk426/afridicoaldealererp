@@ -503,11 +503,7 @@ class ReceiptPdfService {
             rate.format(),
             p.totalAmount.format(),
           ]),
-          _footerRow(
-            'Purchase Obligation:',
-            p.totalAmount.format(),
-            cols: 5,
-          ),
+          _footerRow('Purchase Obligation:', p.totalAmount.format(), cols: 5),
           if (directExpenses.isNotEmpty) ...[
             for (final (index, exp) in directExpenses.indexed)
               _row([
@@ -573,8 +569,8 @@ class ReceiptPdfService {
     final adjustedGrossProfit = breakdown.saleRevenue != null
         ? breakdown.saleRevenue! - totalCostBasis
         : null;
-    final adjustedMarginPercent = breakdown.saleRevenue != null &&
-            breakdown.saleRevenue!.isPositive
+    final adjustedMarginPercent =
+        breakdown.saleRevenue != null && breakdown.saleRevenue!.isPositive
         ? (adjustedGrossProfit!.paisa / breakdown.saleRevenue!.paisa) * 100.0
         : null;
 
@@ -633,7 +629,8 @@ class ReceiptPdfService {
         ],
         _footerRow(
           'Deal Gross Profit (${adjustedMarginPercent?.toStringAsFixed(1) ?? (breakdown.grossProfitMarginPercent?.toStringAsFixed(1) ?? "0")}%):',
-          adjustedGrossProfit?.format() ?? (breakdown.grossProfit?.format() ?? '-'),
+          adjustedGrossProfit?.format() ??
+              (breakdown.grossProfit?.format() ?? '-'),
           cols: 4,
         ),
       ],

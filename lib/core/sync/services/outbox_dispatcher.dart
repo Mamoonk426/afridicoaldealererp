@@ -146,11 +146,13 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
           if (je.reversalOfEntryId != null) {
             String resolvedReversalId = je.reversalOfEntryId!;
             // Look up reversed journal entry in local SQLite to discover its operationId
-            final targetEntry = await (db!.select(db!.journalEntries)
-                  ..where((tbl) => tbl.id.equals(je.reversalOfEntryId!)))
-                .getSingleOrNull();
+            final targetEntry =
+                await (db!.select(db!.journalEntries)
+                      ..where((tbl) => tbl.id.equals(je.reversalOfEntryId!)))
+                    .getSingleOrNull();
 
-            final targetOpId = targetEntry?.operationId ??
+            final targetOpId =
+                targetEntry?.operationId ??
                 payload['original_operation_id']?.toString();
 
             if (targetEntry?.operationId != null &&

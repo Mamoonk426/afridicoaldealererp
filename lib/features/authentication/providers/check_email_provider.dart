@@ -63,10 +63,12 @@ class CheckEmailNotifier extends Notifier<CheckEmailState> {
         trimmed,
         email: email.isNotEmpty ? email : null,
       );
-      ref.read(appAuthStateProvider.notifier).setPasswordRecovery(
-        user: response.session.user,
-        session: response.session,
-      );
+      ref
+          .read(appAuthStateProvider.notifier)
+          .setPasswordRecovery(
+            user: response.session.user,
+            session: response.session,
+          );
       state = state.copyWith(isVerifying: false);
       return true;
     } on AuthException catch (e) {

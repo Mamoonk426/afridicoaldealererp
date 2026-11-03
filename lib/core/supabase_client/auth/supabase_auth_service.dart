@@ -80,7 +80,9 @@ class SupabaseAuthService {
           type: OtpType.recovery,
         );
         if (otpResponse.session == null) {
-          throw const AuthException('No active session returned after recovery verification');
+          throw const AuthException(
+            'No active session returned after recovery verification',
+          );
         }
         return AuthSessionUrlResponse(
           session: otpResponse.session!,
@@ -132,7 +134,10 @@ class SupabaseAuthService {
         // Fallback to exchangeCodeForSession if token is a PKCE auth code
         try {
           final urlRes = await _client.auth.exchangeCodeForSession(cleanToken);
-          res = AuthResponse(session: urlRes.session, user: urlRes.session.user);
+          res = AuthResponse(
+            session: urlRes.session,
+            user: urlRes.session.user,
+          );
         } catch (_) {
           rethrow;
         }

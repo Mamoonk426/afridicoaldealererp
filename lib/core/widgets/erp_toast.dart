@@ -4,13 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../app/theme/app_theme.dart';
 
 /// Semantic types for app-wide centralized notifications and toasts.
-enum ErpToastType {
-  success,
-  error,
-  warning,
-  info,
-  neutral,
-}
+enum ErpToastType { success, error, warning, info, neutral }
 
 /// A clean, modern, floating pill-style toast notification system for the ERP app.
 ///
@@ -281,13 +275,13 @@ class _ToastCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Left Accent Indicator Strip
-            Container(
-              width: 5,
-              color: theme.accentColor,
-            ),
+            Container(width: 5, color: theme.accentColor),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -330,9 +324,13 @@ class _ToastCard extends StatelessWidget {
                           Text(
                             message,
                             style: TextStyle(
-                              color: title != null ? theme.subtitleColor : theme.textColor,
+                              color: title != null
+                                  ? theme.subtitleColor
+                                  : theme.textColor,
                               fontSize: 13.5,
-                              fontWeight: title != null ? FontWeight.w400 : FontWeight.w500,
+                              fontWeight: title != null
+                                  ? FontWeight.w400
+                                  : FontWeight.w500,
                               height: 1.35,
                             ),
                             maxLines: 3,
@@ -348,7 +346,10 @@ class _ToastCard extends StatelessWidget {
                         onPressed: onAction,
                         style: TextButton.styleFrom(
                           foregroundColor: theme.accentColor,
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           visualDensity: VisualDensity.compact,
                           textStyle: const TextStyle(
                             fontWeight: FontWeight.bold,
@@ -384,4 +385,3 @@ class _ToastCard extends StatelessWidget {
     );
   }
 }
-
