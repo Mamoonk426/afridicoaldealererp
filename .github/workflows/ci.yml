@@ -19,6 +19,12 @@ jobs:
       - name: Checkout Codebase
         uses: actions/checkout@v4
 
+      - name: Create .env from secret
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: printf '%s\n' "$ENV_FILE" > .env
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -53,6 +59,12 @@ jobs:
       - name: Checkout Codebase
         uses: actions/checkout@v4
 
+      - name: Create .env from secret
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: printf '%s\n' "$ENV_FILE" > .env
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -85,6 +97,12 @@ jobs:
     steps:
       - name: Checkout Codebase
         uses: actions/checkout@v4
+
+      - name: Create .env from secret
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: printf '%s\n' "$ENV_FILE" > .env
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
