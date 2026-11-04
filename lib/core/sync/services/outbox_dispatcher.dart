@@ -101,14 +101,14 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
           }
           if (payloadUpdated && db != null) {
             try {
-              await (db!.update(db!.syncOutbox)
-                    ..where((tbl) => tbl.id.equals(record.id)))
-                  .write(
-                    SyncOutboxCompanion(
-                      dealerId: Value(currentUid),
-                      payloadJson: Value(jsonEncode(payload)),
-                    ),
-                  );
+              await (db!.update(
+                db!.syncOutbox,
+              )..where((tbl) => tbl.id.equals(record.id))).write(
+                SyncOutboxCompanion(
+                  dealerId: Value(currentUid),
+                  payloadJson: Value(jsonEncode(payload)),
+                ),
+              );
             } catch (_) {}
           }
         }
@@ -140,15 +140,13 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
         );
       } catch (e) {
         final err = e.toString();
-        final isPermanent = err.contains('42501') ||
+        final isPermanent =
+            err.contains('42501') ||
             err.contains('403') ||
             err.contains('mismatch') ||
             err.contains('belongs to another dealer') ||
             err.contains('Unauthorized');
-        return OutboxDispatchResult.failure(
-          err,
-          isTransient: !isPermanent,
-        );
+        return OutboxDispatchResult.failure(err, isTransient: !isPermanent);
       }
     }
     final service = rpcService;

@@ -47,7 +47,8 @@ class DealerProfileService {
             )
           : rows.first;
 
-      final effectiveId = (currentUserId != null && matching.id == defaultProfileId)
+      final effectiveId =
+          (currentUserId != null && matching.id == defaultProfileId)
           ? currentUserId
           : matching.id;
 

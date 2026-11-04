@@ -83,7 +83,8 @@ class FreshInstallRecoveryService {
     if (marker == null) {
       final profiles = await db.select(db.dealerProfiles).get();
       final foreignProfiles = profiles.where(
-        (p) => p.id != dealerId && p.id != '00000000-0000-0000-0000-000000000001',
+        (p) =>
+            p.id != dealerId && p.id != '00000000-0000-0000-0000-000000000001',
       );
       if (foreignProfiles.isNotEmpty) {
         throw StateError('Local data belongs to another dealer.');
@@ -96,10 +97,9 @@ class FreshInstallRecoveryService {
       final hasLocalData =
           remainingProfiles.isNotEmpty ||
           (await db.select(db.deals).get()).isNotEmpty ||
-          (await (db.select(db.syncOutbox)
-                ..where((o) => o.dealerId.equals(dealerId)))
-              .get())
-              .isNotEmpty;
+          (await (db.select(
+            db.syncOutbox,
+          )..where((o) => o.dealerId.equals(dealerId))).get()).isNotEmpty;
       if (hasLocalData) {
         // A validated backup may have restored business rows onto a different
         // installation. It still needs its own server-allocated prefix.
