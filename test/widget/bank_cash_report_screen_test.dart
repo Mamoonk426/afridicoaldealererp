@@ -171,7 +171,7 @@ void main() {
         expect(find.text('TOTAL LIQUID FUNDS'), findsOneWidget);
         expect(find.text('CASH IN HAND'), findsOneWidget);
         expect(find.text('BANK BALANCES'), findsOneWidget);
-        expect(find.text('NET PERIOD CASH FLOW'), findsOneWidget);
+        expect(find.text('NET CASH FLOW'), findsOneWidget);
 
         // Segregation audit card
         expect(

@@ -107,11 +107,11 @@ void main() {
         expect(find.text('Pending Sales Queue'), findsOneWidget);
 
         // KPI Summary cards
-        expect(find.text('Pending Deals in Queue'), findsOneWidget);
+        expect(find.text('Pending Deals'), findsOneWidget);
         expect(find.text('2'), findsOneWidget); // 2 deals
-        expect(find.text('Virtual Stock Available'), findsOneWidget);
+        expect(find.text('Virtual Stock'), findsOneWidget);
         expect(find.text('90.500 MT'), findsOneWidget); // 40.5 + 50.0 = 90.5 MT
-        expect(find.text('Virtual Inventory Cost Basis'), findsOneWidget);
+        expect(find.text('Inventory Basis'), findsOneWidget);
         expect(
           find.text('Rs 2,917,500.00'),
           findsOneWidget,

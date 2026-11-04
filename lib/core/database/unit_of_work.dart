@@ -128,6 +128,18 @@ class UnitOfWork {
       }
 
       // Step C: Commit outbox event with deterministic payload hash (CT-078 / Architecture §7)
+      String? effectiveDealerId = dealerId;
+      if (effectiveDealerId == null || effectiveDealerId.trim().isEmpty) {
+        effectiveDealerId =
+            payload['dealer_id']?.toString() ?? payload['dealerId']?.toString();
+      }
+      if (effectiveDealerId == null || effectiveDealerId.trim().isEmpty) {
+        final profile = await (_db.select(
+          _db.dealerProfiles,
+        )..limit(1)).getSingleOrNull();
+        effectiveDealerId = profile?.id;
+      }
+
       final outboxId = _uuidService.generate();
       final payloadJsonString = jsonEncode(payload);
       final payloadHash = computePayloadHash(payload);
@@ -142,7 +154,7 @@ class UnitOfWork {
               eventType: eventType,
               payloadJson: payloadJsonString,
               payloadHash: Value(payloadHash),
-              dealerId: Value(dealerId),
+              dealerId: Value(effectiveDealerId),
               deviceId: Value(deviceId),
               schemaVersion: Value(schemaVersion),
               status: const Value('pending'),

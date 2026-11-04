@@ -366,7 +366,7 @@ class _AccountRow extends ConsumerWidget {
               OutlinedButton.icon(
                 key: ValueKey('account_statement_btn_${account.id.value}'),
                 icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
-                label: const Text('Account Statement'),
+                label: const Text('Statement'),
                 onPressed: () =>
                     AccountStatementScreen.open(context, account: account),
               ),

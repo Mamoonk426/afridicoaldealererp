@@ -172,7 +172,6 @@ class _FinancialReversalScreenState
             : (e is ArgumentError
                   ? e.message.toString()
                   : 'Failed to post financial reversal: $e');
-        ErpToast.error(context, title: 'Reversal Failed', message: errText);
         setState(() {
           _isSubmitting = false;
           _errorMessage = errText;

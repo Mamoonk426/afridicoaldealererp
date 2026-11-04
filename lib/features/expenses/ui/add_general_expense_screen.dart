@@ -176,33 +176,16 @@ class _AddGeneralExpenseScreenState
         );
       }
     } on InsufficientFundsFailure catch (e) {
-      if (mounted) {
-        ErpToast.error(
-          context,
-          title: 'Insufficient Funds',
-          message: e.message,
-        );
-      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;
       });
     } on ValidationFailure catch (e) {
-      if (mounted) {
-        ErpToast.warning(
-          context,
-          title: 'Validation Issue',
-          message: e.message,
-        );
-      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;
       });
     } catch (e) {
-      if (mounted) {
-        ErpToast.error(context, title: 'Error', message: e.toString());
-      }
       setState(() {
         _errorMessage = 'Failed to post general expense: $e';
         _isSubmitting = false;

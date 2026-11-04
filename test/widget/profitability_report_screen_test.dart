@@ -132,9 +132,17 @@ void main() {
 
         // Verify Income Statement Schedule
         expect(find.text('1. Operating Sales Revenue'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('2. Cost of Goods Sold (Landed Attributable Basis)'),
+          200,
+        );
         expect(
           find.text('2. Cost of Goods Sold (Landed Attributable Basis)'),
           findsOneWidget,
+        );
+        await tester.scrollUntilVisible(
+          find.textContaining('GROSS PROFIT (26.7% Gross Margin)'),
+          200,
         );
         expect(
           find.textContaining('GROSS PROFIT (26.7% Gross Margin)'),

@@ -49,7 +49,7 @@ jobs:
         run: flutter analyze --fatal-infos
 
       - name: Run Complete Test Suite
-        run: flutter test --coverage
+        run: flutter test
 
   build-android:
     name: Build Android Bundle & APK

@@ -722,9 +722,11 @@ class DealService {
       eventType: 'PURCHASE_CONFIRMED',
       accountingDate: purchase.purchaseDate,
       journalEntry: journal,
+      dealerId: dealerId,
       payload: {
         'deal_id': aggregate.deal.id.value,
         'deal_number': aggregate.deal.dealNumber,
+        'dealer_id': dealerId,
         'purchase_id': purchase.id.value,
         'inventory_lot_id': inventoryLotId,
         'supplier_party_id': purchase.supplierPartyId.value,
@@ -1215,9 +1217,11 @@ class DealService {
       eventType: 'SALE_FINALIZED',
       accountingDate: saleDate,
       journalEntry: journal,
+      dealerId: dealerId,
       payload: {
         'deal_id': aggregate.deal.id.value,
         'deal_number': aggregate.deal.dealNumber,
+        'dealer_id': dealerId,
         'sale_id': saleId.value,
         'customer_party_id': customerPartyId.value,
         'sale_date': saleDate.toIsoDate(),

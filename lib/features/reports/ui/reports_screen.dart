@@ -129,7 +129,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
               LayoutBuilder(
                 builder: (context, constraints) {
                   final isCompact = constraints.maxWidth < 600;
-                  final count = isCompact
+                  final count = constraints.maxWidth < 420
+                      ? 1
+                      : isCompact
                       ? 2
                       : constraints.maxWidth >= 1000
                       ? 3
@@ -255,24 +257,28 @@ class _ReportCard extends StatelessWidget {
                 ),
               ),
               SizedBox(height: compact ? 10 : 16),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Open Report',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: compact ? 11 : 12,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Open Report',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: compact ? 11 : 12,
+                        color: ErpColors.navy,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      LucideIcons.arrowUpRight,
+                      size: compact ? 14 : 16,
                       color: ErpColors.navy,
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    LucideIcons.arrowUpRight,
-                    size: compact ? 14 : 16,
-                    color: ErpColors.navy,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),

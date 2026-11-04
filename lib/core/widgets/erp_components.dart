@@ -209,7 +209,22 @@ class ErpMetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ErpHoverCard(
-      child: Card(
+      child: Container(
+        decoration: BoxDecoration(
+          color: ErpColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: ErpColors.borderStrong.withValues(alpha: 0.65),
+            width: 1.0,
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x060f172a),
+              blurRadius: 10,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
         child: Padding(
           padding: EdgeInsets.all(compact ? 12 : 20),
           child: Column(
@@ -236,6 +251,10 @@ class ErpMetricCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.07),
                       borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: color.withValues(alpha: 0.14),
+                        width: 1.0,
+                      ),
                     ),
                     child: Icon(icon, color: color, size: compact ? 16 : 20),
                   ),

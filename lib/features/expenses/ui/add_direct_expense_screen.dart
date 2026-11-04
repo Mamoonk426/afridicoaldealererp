@@ -219,29 +219,16 @@ class _AddDirectExpenseScreenState
         );
       }
     } on InsufficientFundsFailure catch (e) {
-      if (mounted) {
-        ErpToast.error(
-          context,
-          title: 'Insufficient Funds',
-          message: e.message,
-        );
-      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;
       });
     } on AppFailure catch (e) {
-      if (mounted) {
-        ErpToast.error(context, title: 'Expense Failed', message: e.message);
-      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;
       });
     } catch (e) {
-      if (mounted) {
-        ErpToast.error(context, title: 'Error', message: e.toString());
-      }
       setState(() {
         _errorMessage = 'Failed to post direct expense: $e';
         _isSubmitting = false;

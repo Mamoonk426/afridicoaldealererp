@@ -985,8 +985,18 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: ErpColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: ErpColors.border),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: ErpColors.borderStrong.withValues(alpha: 0.65),
+          width: 1.0,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x060f172a),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: ErpResponsiveRow(
         children: [

@@ -128,8 +128,8 @@ void main() {
       const ProviderScope(child: MaterialApp(home: ForgotPasswordScreen())),
     );
 
-    expect(find.text('Forgot Your Password?'), findsOneWidget);
-    expect(find.text('Send Reset Link'), findsOneWidget);
+    expect(find.text('Forgot Password?'), findsOneWidget);
+    expect(find.text('Send Recovery Code'), findsOneWidget);
     expect(find.text('Back to Sign In'), findsOneWidget);
     expect(find.byType(TextFormField), findsOneWidget);
   });

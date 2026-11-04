@@ -125,21 +125,11 @@ class _OwnerDrawingScreenState extends ConsumerState<OwnerDrawingScreen> {
         );
       }
     } on InsufficientFundsFailure catch (e) {
-      if (mounted) {
-        ErpToast.error(
-          context,
-          title: 'Insufficient Funds',
-          message: e.message,
-        );
-      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;
       });
     } on AppFailure catch (e) {
-      if (mounted) {
-        ErpToast.error(context, title: 'Drawing Failed', message: e.message);
-      }
       setState(() {
         _errorMessage = e.message;
         _isSubmitting = false;

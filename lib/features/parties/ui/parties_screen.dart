@@ -765,10 +765,13 @@ class _PartyCard extends ConsumerWidget {
         ),
       ],
       actions: [
-        OutlinedButton.icon(
-          onPressed: () => PartyLedgerScreen.open(context, party: party),
-          icon: const Icon(LucideIcons.bookOpen, size: 14),
-          label: const Text('View Ledger Statement'),
+        Tooltip(
+          message: 'View Ledger Statement',
+          child: OutlinedButton.icon(
+            onPressed: () => PartyLedgerScreen.open(context, party: party),
+            icon: const Icon(LucideIcons.bookOpen, size: 14),
+            label: const Text('View Ledger Statement'),
+          ),
         ),
         IconButton(
           tooltip: 'Edit Party',

@@ -12,6 +12,7 @@ import 'package:afridicoaldealererp/core/sync/providers/sync_providers.dart';
 import 'package:afridicoaldealererp/core/sync/services/network_connectivity_service.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/core/types/weight_mt.dart';
+import 'package:afridicoaldealererp/core/widgets/responsive_data_view.dart';
 import 'package:afridicoaldealererp/features/authentication/ui/pin_unlock_screen.dart';
 import 'package:afridicoaldealererp/features/authentication/providers/session_inactivity_provider.dart';
 import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart';
@@ -272,6 +273,10 @@ void main() {
       expect(find.byType(DesktopSidebar), findsOneWidget);
       tester.state<ScaffoldState>(find.byType(Scaffold).first).closeDrawer();
       await tester.pumpAndSettle();
+      if (find.byType(ExpandableDataCard).evaluate().isNotEmpty) {
+        await tester.tap(find.byType(ExpandableDataCard).first);
+        await tester.pumpAndSettle();
+      }
       await tester.ensureVisible(find.byTooltip('View Ledger Statement'));
       await tester.tap(find.byTooltip('View Ledger Statement'));
       await tester.pumpAndSettle();
@@ -298,6 +303,10 @@ void main() {
           size,
         );
         final before = await financialRows();
+        if (find.byType(ExpandableDataCard).evaluate().isNotEmpty) {
+          await tester.tap(find.byType(ExpandableDataCard).first);
+          await tester.pumpAndSettle();
+        }
         await tester.ensureVisible(find.byTooltip('View Ledger Statement'));
         await tester.tap(find.byTooltip('View Ledger Statement'));
         await tester.pumpAndSettle();
@@ -343,6 +352,10 @@ void main() {
           size,
         );
         final before = await financialRows();
+        if (find.byType(ExpandableDataCard).evaluate().isNotEmpty) {
+          await tester.tap(find.byType(ExpandableDataCard).first);
+          await tester.pumpAndSettle();
+        }
         await tester.ensureVisible(find.text('Statement'));
         await tester.tap(find.text('Statement'));
         await tester.pumpAndSettle();
