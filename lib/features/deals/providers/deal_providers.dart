@@ -22,14 +22,13 @@ final dealServiceProvider = Provider<DealService>((ref) {
   final uuidService = ref.watch(uuidServiceProvider);
   final deviceEnrollmentService = ref.watch(deviceEnrollmentServiceProvider);
   final unitOfWork = ref.watch(unitOfWorkProvider);
+  final supabase = ref.watch(supabaseClientProvider);
   return DealService(
     database: db,
     uuidService: uuidService,
-    dealerId:
-        ref.watch(supabaseClientProvider).auth.currentUser?.id ??
-        '00000000-0000-0000-0000-000000000001',
     deviceEnrollmentService: deviceEnrollmentService,
     unitOfWork: unitOfWork,
+    supabaseClient: supabase,
   );
 });
 

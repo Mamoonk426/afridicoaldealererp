@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/accounting/journal_draft.dart';
 import '../../../core/database/app_database.dart' hide Deal, Purchase, Sale;
@@ -41,10 +42,12 @@ class DealService {
     String? dealerId,
     this.deviceEnrollmentService,
     UnitOfWork? unitOfWork,
+    SupabaseClient? supabaseClient,
   }) : _db = database,
        _mutable = MutableRecordSync(database),
        _dealerId = dealerId ?? '00000000-0000-0000-0000-000000000001',
-       _unitOfWork = unitOfWork ?? UnitOfWork(db: database);
+       _unitOfWork = unitOfWork ?? UnitOfWork(db: database),
+       _supabase = supabaseClient;
 
   final AppDatabase _db;
   final MutableRecordSync _mutable;
@@ -52,8 +55,9 @@ class DealService {
   final String _dealerId;
   final DeviceEnrollmentService? deviceEnrollmentService;
   final UnitOfWork _unitOfWork;
+  final SupabaseClient? _supabase;
 
-  String get dealerId => _dealerId;
+  String get dealerId => _supabase?.auth.currentUser?.id ?? _dealerId;
 
   /// Allocates the next permanent [DealNumber] and creates a new Deal in [DealStatus.draft] state (CT-030).
   ///

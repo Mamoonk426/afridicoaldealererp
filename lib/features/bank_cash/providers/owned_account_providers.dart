@@ -6,16 +6,12 @@ import '../../../core/supabase_client/providers/supabase_providers.dart';
 import '../models/owned_account.dart';
 import '../services/owned_account_service.dart';
 
-const _fallbackDealerId = '00000000-0000-0000-0000-000000000001';
-
 final ownedAccountServiceProvider = Provider<OwnedAccountService>((ref) {
-  final userId =
-      ref.watch(supabaseClientProvider).auth.currentUser?.id ??
-      _fallbackDealerId;
+  final supabase = ref.watch(supabaseClientProvider);
   return OwnedAccountService(
     database: ref.watch(appDatabaseProvider),
     uuidService: ref.watch(uuidServiceProvider),
-    dealerId: userId,
+    supabaseClient: supabase,
   );
 });
 

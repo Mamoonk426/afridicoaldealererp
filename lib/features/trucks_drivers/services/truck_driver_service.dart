@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/database/app_database.dart' as db;
 import '../../../core/errors/app_failure.dart';
@@ -12,14 +13,20 @@ class TruckDriverService {
   TruckDriverService({
     required db.AppDatabase database,
     required this.uuidService,
-    this.dealerId = '00000000-0000-0000-0000-000000000001',
+    String? dealerId,
+    SupabaseClient? supabaseClient,
   }) : _db = database,
-       _mutable = MutableRecordSync(database);
+       _mutable = MutableRecordSync(database),
+       _dealerId = dealerId ?? '00000000-0000-0000-0000-000000000001',
+       _supabase = supabaseClient;
 
   final db.AppDatabase _db;
-  final String dealerId;
+  final String _dealerId;
+  final SupabaseClient? _supabase;
   final MutableRecordSync _mutable;
   final UuidService uuidService;
+
+  String get dealerId => _supabase?.auth.currentUser?.id ?? _dealerId;
 
   Stream<List<Truck>> watchTrucks({bool includeArchived = false}) {
     final query = _db.select(_db.trucks)

@@ -12,12 +12,11 @@ export '../models/truck.dart';
 export '../services/truck_driver_service.dart';
 
 final truckDriverServiceProvider = Provider<TruckDriverService>((ref) {
+  final supabase = ref.watch(supabaseClientProvider);
   return TruckDriverService(
     database: ref.watch(appDatabaseProvider),
     uuidService: ref.watch(uuidServiceProvider),
-    dealerId:
-        ref.watch(supabaseClientProvider).auth.currentUser?.id ??
-        '00000000-0000-0000-0000-000000000001',
+    supabaseClient: supabase,
   );
 });
 

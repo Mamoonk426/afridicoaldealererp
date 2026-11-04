@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/database/app_database.dart' as db;
 import '../../../core/errors/app_failure.dart';
@@ -11,14 +12,20 @@ class OwnedAccountService {
   OwnedAccountService({
     required db.AppDatabase database,
     required this.uuidService,
-    required this.dealerId,
+    String? dealerId,
+    SupabaseClient? supabaseClient,
   }) : _db = database,
-       _mutable = MutableRecordSync(database);
+       _mutable = MutableRecordSync(database),
+       _dealerId = dealerId ?? '00000000-0000-0000-0000-000000000001',
+       _supabase = supabaseClient;
 
   final db.AppDatabase _db;
   final MutableRecordSync _mutable;
   final UuidService uuidService;
-  final String dealerId;
+  final String _dealerId;
+  final SupabaseClient? _supabase;
+
+  String get dealerId => _supabase?.auth.currentUser?.id ?? _dealerId;
 
   Stream<List<OwnedAccount>> watchAccounts({bool includeArchived = false}) {
     final query = _db.select(_db.bankAccounts)

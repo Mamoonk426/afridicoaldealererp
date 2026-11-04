@@ -36,19 +36,30 @@ class DealerProfileService {
 
   /// Fetches the active dealer profile or creates the baseline profile if none exists.
   Future<DealerProfile> getProfile() async {
+    final currentUserId = _supabase?.auth.currentUser?.id;
     final rows = await _db.select(_db.dealerProfiles).get();
 
     if (rows.isNotEmpty) {
-      final row = rows.first;
+      final matching = currentUserId != null
+          ? rows.firstWhere(
+              (r) => r.id == currentUserId,
+              orElse: () => rows.first,
+            )
+          : rows.first;
+
+      final effectiveId = (currentUserId != null && matching.id == defaultProfileId)
+          ? currentUserId
+          : matching.id;
+
       final profile = DealerProfile(
-        id: row.id,
-        businessName: row.businessName,
-        contactPhone: row.contactPhone,
-        address: row.address,
-        currency: row.currency,
-        weightUnit: row.weightUnit,
-        createdAt: row.createdAt,
-        updatedAt: row.updatedAt,
+        id: effectiveId,
+        businessName: matching.businessName,
+        contactPhone: matching.contactPhone,
+        address: matching.address,
+        currency: matching.currency,
+        weightUnit: matching.weightUnit,
+        createdAt: matching.createdAt,
+        updatedAt: matching.updatedAt,
       );
 
       return profile;
@@ -56,7 +67,7 @@ class DealerProfileService {
 
     // Initialize baseline profile
     final now = DateTime.now();
-    final newId = _supabase?.auth.currentUser?.id ?? defaultProfileId;
+    final newId = currentUserId ?? defaultProfileId;
 
     final initialProfile = DealerProfile(
       id: newId,

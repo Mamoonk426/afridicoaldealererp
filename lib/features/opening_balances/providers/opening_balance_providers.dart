@@ -17,14 +17,14 @@ final openingBalanceServiceProvider = Provider<OpeningBalanceService>((ref) {
   final uuid = ref.watch(uuidServiceProvider);
   final uow = ref.watch(unitOfWorkProvider);
   final period = ref.watch(periodManagementServiceProvider);
-  final userId = ref.watch(supabaseClientProvider).auth.currentUser?.id;
+  final supabase = ref.watch(supabaseClientProvider);
 
   return OpeningBalanceService(
     db: db,
     unitOfWork: uow,
     uuidService: uuid,
     periodService: period,
-    dealerId: userId,
+    dealerId: supabase.auth.currentUser?.id,
   );
 });
 

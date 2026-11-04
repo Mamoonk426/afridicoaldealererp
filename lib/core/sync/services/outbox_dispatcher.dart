@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -78,6 +79,40 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
       }
       try {
         final payload = jsonDecode(record.payloadJson) as Map<String, dynamic>;
+        final currentUid = supabase.auth.currentUser?.id;
+
+        // Auto-heal fallback placeholder dealerId in payload if the user is authenticated
+        final recordMap = payload['record'] is Map
+            ? Map<String, dynamic>.from(payload['record'] as Map)
+            : null;
+        if (currentUid != null && recordMap != null) {
+          bool payloadUpdated = false;
+          if (recordMap['dealerId'] == '00000000-0000-0000-0000-000000000001') {
+            recordMap['dealerId'] = currentUid;
+            payload['record'] = recordMap;
+            payloadUpdated = true;
+          }
+          if (payload['entity_type'] == 'DEALER_PROFILE' &&
+              payload['entity_id'] == '00000000-0000-0000-0000-000000000001') {
+            payload['entity_id'] = currentUid;
+            recordMap['id'] = currentUid;
+            payload['record'] = recordMap;
+            payloadUpdated = true;
+          }
+          if (payloadUpdated && db != null) {
+            try {
+              await (db!.update(db!.syncOutbox)
+                    ..where((tbl) => tbl.id.equals(record.id)))
+                  .write(
+                    SyncOutboxCompanion(
+                      dealerId: Value(currentUid),
+                      payloadJson: Value(jsonEncode(payload)),
+                    ),
+                  );
+            } catch (_) {}
+          }
+        }
+
         final response = await supabase.rpc(
           'commit_mutable_record',
           params: {
@@ -104,7 +139,16 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
           isConflict: status == 'conflict',
         );
       } catch (e) {
-        return OutboxDispatchResult.failure(e.toString());
+        final err = e.toString();
+        final isPermanent = err.contains('42501') ||
+            err.contains('403') ||
+            err.contains('mismatch') ||
+            err.contains('belongs to another dealer') ||
+            err.contains('Unauthorized');
+        return OutboxDispatchResult.failure(
+          err,
+          isTransient: !isPermanent,
+        );
       }
     }
     final service = rpcService;
