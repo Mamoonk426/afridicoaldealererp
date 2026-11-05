@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/sync/providers/sync_providers.dart';
 import '../../core/sync/providers/fresh_install_recovery_provider.dart';
@@ -17,9 +18,13 @@ import '../../features/settings/ui/settings_screen.dart';
 import '../../features/trucks_drivers/ui/trucks_drivers_screen.dart';
 import '../../features/sync/ui/fresh_install_recovery_screen.dart';
 import '../theme/app_theme.dart';
+import 'models/mobile_tab.dart';
 import 'navigation_provider.dart';
 import 'widgets/app_header.dart';
 import 'widgets/desktop_sidebar.dart';
+import 'widgets/mobile_bottom_navigation.dart';
+import 'widgets/mobile_more_screen.dart';
+import 'widgets/mobile_tab_sub_bar.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
@@ -31,6 +36,7 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _sidebarCollapsed = false;
+  bool _isMoreMenuOpen = false;
 
   Widget _buildBody(AppNavDestination destination) {
     switch (destination) {
@@ -54,6 +60,135 @@ class _AppShellState extends ConsumerState<AppShell> {
         return const ReportsScreen();
       case AppNavDestination.settings:
         return const SettingsScreen();
+    }
+  }
+
+  Widget _buildMobileBody(AppNavDestination active) {
+    if (_isMoreMenuOpen) {
+      return const MobileMoreScreen();
+    }
+
+    if (active == AppNavDestination.coalDeals ||
+        active == AppNavDestination.pendingSales) {
+      return Column(
+        children: [
+          MobileTabSubBar(
+            items: const [
+              MobileSubTabItem(
+                destination: AppNavDestination.coalDeals,
+                label: 'Coal Deals',
+                icon: LucideIcons.handshake,
+              ),
+              MobileSubTabItem(
+                destination: AppNavDestination.pendingSales,
+                label: 'Pending Sales',
+                icon: LucideIcons.clock,
+              ),
+            ],
+            activeDestination: active,
+            onSelected: (dest) =>
+                ref.read(navigationProvider.notifier).select(dest),
+          ),
+          Expanded(child: _buildBody(active)),
+        ],
+      );
+    }
+
+    if (active == AppNavDestination.dispatches ||
+        active == AppNavDestination.trucksDrivers) {
+      return Column(
+        children: [
+          MobileTabSubBar(
+            items: const [
+              MobileSubTabItem(
+                destination: AppNavDestination.dispatches,
+                label: 'Dispatches',
+                icon: LucideIcons.truck,
+              ),
+              MobileSubTabItem(
+                destination: AppNavDestination.trucksDrivers,
+                label: 'Trucks & Drivers',
+                icon: LucideIcons.users,
+              ),
+            ],
+            activeDestination: active,
+            onSelected: (dest) =>
+                ref.read(navigationProvider.notifier).select(dest),
+          ),
+          Expanded(child: _buildBody(active)),
+        ],
+      );
+    }
+
+    if (active == AppNavDestination.parties ||
+        active == AppNavDestination.bankAndCash ||
+        active == AppNavDestination.expenses) {
+      return Column(
+        children: [
+          MobileTabSubBar(
+            items: const [
+              MobileSubTabItem(
+                destination: AppNavDestination.parties,
+                label: 'Parties & Ledgers',
+                icon: LucideIcons.users,
+              ),
+              MobileSubTabItem(
+                destination: AppNavDestination.bankAndCash,
+                label: 'Bank & Cash',
+                icon: LucideIcons.landmark,
+              ),
+              MobileSubTabItem(
+                destination: AppNavDestination.expenses,
+                label: 'Expenses',
+                icon: LucideIcons.receipt,
+              ),
+            ],
+            activeDestination: active,
+            onSelected: (dest) =>
+                ref.read(navigationProvider.notifier).select(dest),
+          ),
+          Expanded(child: _buildBody(active)),
+        ],
+      );
+    }
+
+    return _buildBody(active);
+  }
+
+  void _onMobileTabSelected(MobileTab tab) {
+    switch (tab) {
+      case MobileTab.home:
+        setState(() => _isMoreMenuOpen = false);
+        ref.read(navigationProvider.notifier).select(AppNavDestination.dashboard);
+        break;
+      case MobileTab.deals:
+        setState(() => _isMoreMenuOpen = false);
+        final current = ref.read(navigationProvider);
+        if (current != AppNavDestination.coalDeals &&
+            current != AppNavDestination.pendingSales) {
+          ref.read(navigationProvider.notifier).select(AppNavDestination.coalDeals);
+        }
+        break;
+      case MobileTab.dispatch:
+        setState(() => _isMoreMenuOpen = false);
+        final current = ref.read(navigationProvider);
+        if (current != AppNavDestination.dispatches &&
+            current != AppNavDestination.trucksDrivers) {
+          ref.read(navigationProvider.notifier).select(AppNavDestination.dispatches);
+        }
+        break;
+      case MobileTab.finance:
+        setState(() => _isMoreMenuOpen = false);
+        final current = ref.read(navigationProvider);
+        if (current != AppNavDestination.parties &&
+            current != AppNavDestination.bankAndCash &&
+            current != AppNavDestination.expenses) {
+          ref.read(navigationProvider.notifier).select(AppNavDestination.parties);
+        }
+        break;
+      case MobileTab.more:
+        setState(() => _isMoreMenuOpen = true);
+        break;
     }
   }
 
@@ -83,33 +218,63 @@ class _AppShellState extends ConsumerState<AppShell> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isCompact = constraints.maxWidth < 980;
+          final isMobile = constraints.maxWidth < 600 ||
+              MediaQuery.sizeOf(context).shortestSide < 600;
 
           if (isCompact) {
-            return Scaffold(
-              key: _scaffoldKey,
-              backgroundColor: ErpColors.canvas,
-              appBar: PreferredSize(
-                preferredSize: Size.fromHeight(
-                  60 + MediaQuery.paddingOf(context).top,
+            return PopScope(
+              canPop: !isMobile ||
+                  (!_isMoreMenuOpen &&
+                      active == AppNavDestination.dashboard),
+              onPopInvokedWithResult: (didPop, _) {
+                if (didPop) return;
+                if (_isMoreMenuOpen) {
+                  setState(() => _isMoreMenuOpen = false);
+                } else if (active != AppNavDestination.dashboard) {
+                  ref
+                      .read(navigationProvider.notifier)
+                      .select(AppNavDestination.dashboard);
+                }
+              },
+              child: Scaffold(
+                key: _scaffoldKey,
+                backgroundColor: ErpColors.canvas,
+                appBar: PreferredSize(
+                  preferredSize: Size.fromHeight(
+                    60 + MediaQuery.paddingOf(context).top,
+                  ),
+                  child: SafeArea(
+                    bottom: false,
+                    child: AppHeader(
+                      isCompact: true,
+                      onMenuPressed: () =>
+                          _scaffoldKey.currentState?.openDrawer(),
+                    ),
+                  ),
                 ),
-                child: SafeArea(
+                drawer: Drawer(
+                  backgroundColor: ErpColors.charcoal,
+                  child: SafeArea(
+                    child: DesktopSidebar(
+                      onDestinationSelected: (_) =>
+                          Navigator.of(context).pop(),
+                    ),
+                  ),
+                ),
+                body: SafeArea(
                   bottom: false,
-                  child: AppHeader(
-                    isCompact: true,
-                    onMenuPressed: () =>
-                        _scaffoldKey.currentState?.openDrawer(),
-                  ),
+                  child: isMobile
+                      ? _buildMobileBody(active)
+                      : _buildBody(active),
                 ),
+                bottomNavigationBar: isMobile
+                    ? MobileBottomNavigation(
+                        currentDestination: active,
+                        onTabSelected: _onMobileTabSelected,
+                        isMoreMenuOpen: _isMoreMenuOpen,
+                      )
+                    : null,
               ),
-              drawer: Drawer(
-                backgroundColor: ErpColors.charcoal,
-                child: SafeArea(
-                  child: DesktopSidebar(
-                    onDestinationSelected: (_) => Navigator.of(context).pop(),
-                  ),
-                ),
-              ),
-              body: SafeArea(child: _buildBody(active)),
             );
           }
 

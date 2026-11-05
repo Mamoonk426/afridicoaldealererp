@@ -20,11 +20,18 @@ import '../../payments/ui/make_payment_screen.dart';
 import '../../expenses/ui/add_general_expense_screen.dart';
 import '../../deals/ui/deal_detail_screen.dart';
 import 'dashboard_trading_charts.dart';
+import 'mobile_dashboard_view.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isMobile = MediaQuery.sizeOf(context).width < 600 ||
+        MediaQuery.sizeOf(context).shortestSide < 600;
+
+    if (isMobile) {
+      return const MobileDashboardView();
+    }
     final purchases = ref
         .watch(purchaseReportStreamProvider(const PurchaseReportFilter()))
         .valueOrNull;
