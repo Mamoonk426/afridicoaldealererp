@@ -38,7 +38,10 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
           if (onBackPressed != null) ...[
             IconButton(
               onPressed: onBackPressed,
-              icon: const Icon(LucideIcons.arrowLeft, color: ErpColors.charcoal),
+              icon: const Icon(
+                LucideIcons.arrowLeft,
+                color: ErpColors.charcoal,
+              ),
               tooltip: 'Back',
             ),
             const SizedBox(width: 4),
