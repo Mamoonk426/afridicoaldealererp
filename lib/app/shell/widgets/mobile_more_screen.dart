@@ -6,9 +6,11 @@ import '../../../features/authentication/ui/pin_unlock_screen.dart';
 import '../../../features/backup_restore/ui/backup_restore_screen.dart';
 import '../../../features/reports/ui/profitability_report_screen.dart';
 import '../../../features/reports/ui/purchase_report_screen.dart';
+import '../../../features/reports/ui/reports_screen.dart';
 import '../../../features/reports/ui/sales_report_screen.dart';
 import '../../../features/settings/providers/settings_providers.dart';
 import '../../../features/settings/ui/edit_business_profile_screen.dart';
+import '../../../features/settings/ui/settings_screen.dart';
 import '../../../features/sync/ui/data_synchronization_screen.dart';
 import '../../theme/app_theme.dart';
 import '../erp_workspace_route.dart';
@@ -129,9 +131,17 @@ class MobileMoreScreen extends ConsumerWidget {
               iconColor: ErpColors.info,
               title: 'Reports Center',
               subtitle: 'Comprehensive financial, audit, and trading reports',
-              onTap: () => ref
-                  .read(navigationProvider.notifier)
-                  .select(AppNavDestination.reports),
+              onTap: () {
+                ref
+                    .read(navigationProvider.notifier)
+                    .select(AppNavDestination.reports);
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ErpWorkspaceRoute(child: const ReportsScreen()),
+                  ),
+                );
+              },
             ),
             const Divider(height: 1, indent: 56),
             _menuTile(
@@ -185,9 +195,17 @@ class MobileMoreScreen extends ConsumerWidget {
               iconColor: ErpColors.slate,
               title: 'Dealership Settings',
               subtitle: 'Configuration, security PIN, and device prefix',
-              onTap: () => ref
-                  .read(navigationProvider.notifier)
-                  .select(AppNavDestination.settings),
+              onTap: () {
+                ref
+                    .read(navigationProvider.notifier)
+                    .select(AppNavDestination.settings);
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ErpWorkspaceRoute(child: const SettingsScreen()),
+                  ),
+                );
+              },
             ),
             if (profile != null) ...[
               const Divider(height: 1, indent: 56),

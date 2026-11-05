@@ -8,10 +8,16 @@ import '../../theme/app_theme.dart';
 import '../navigation_provider.dart';
 
 class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
-  const AppHeader({super.key, required this.isCompact, this.onMenuPressed});
+  const AppHeader({
+    super.key,
+    required this.isCompact,
+    this.onMenuPressed,
+    this.onBackPressed,
+  });
 
   final bool isCompact;
   final VoidCallback? onMenuPressed;
+  final VoidCallback? onBackPressed;
 
   @override
   Size get preferredSize => const Size.fromHeight(60);
@@ -29,7 +35,14 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
       padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 20),
       child: Row(
         children: [
-          if (onMenuPressed != null) ...[
+          if (onBackPressed != null) ...[
+            IconButton(
+              onPressed: onBackPressed,
+              icon: const Icon(LucideIcons.arrowLeft, color: ErpColors.charcoal),
+              tooltip: 'Back',
+            ),
+            const SizedBox(width: 4),
+          ] else if (onMenuPressed != null) ...[
             IconButton(
               onPressed: onMenuPressed,
               icon: const Icon(LucideIcons.menu, color: ErpColors.charcoal),

@@ -268,7 +268,10 @@ class _AppShellState extends ConsumerState<AppShell> {
                   backgroundColor: ErpColors.charcoal,
                   child: SafeArea(
                     child: DesktopSidebar(
-                      onDestinationSelected: (_) => Navigator.of(context).pop(),
+                      onDestinationSelected: (_) {
+                        setState(() => _isMoreMenuOpen = false);
+                        Navigator.of(context).pop();
+                      },
                     ),
                   ),
                 ),

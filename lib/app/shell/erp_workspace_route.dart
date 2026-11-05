@@ -53,12 +53,18 @@ class _ErpWorkspaceRouteState extends State<ErpWorkspaceRoute> {
                 child: Column(
                   children: [
                     Builder(
-                      builder: (context) => AppHeader(
-                        isCompact: compact,
-                        onMenuPressed: widget.surface && compact
-                            ? () => Scaffold.of(context).openDrawer()
-                            : null,
-                      ),
+                      builder: (context) {
+                        final canPop = Navigator.of(context).canPop();
+                        return AppHeader(
+                          isCompact: compact,
+                          onBackPressed: !widget.surface && canPop
+                              ? () => Navigator.of(context).pop()
+                              : null,
+                          onMenuPressed: widget.surface && compact
+                              ? () => Scaffold.of(context).openDrawer()
+                              : null,
+                        );
+                      },
                     ),
                     Expanded(child: widget.child),
                   ],

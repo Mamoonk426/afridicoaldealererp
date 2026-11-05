@@ -24,7 +24,9 @@ import 'package:afridicoaldealererp/features/reports/providers/dispatch_report_p
 import 'package:afridicoaldealererp/features/reports/providers/party_ledger_report_providers.dart';
 import 'package:afridicoaldealererp/features/reports/providers/purchase_report_providers.dart';
 import 'package:afridicoaldealererp/features/reports/providers/sales_report_providers.dart';
+import 'package:afridicoaldealererp/features/reports/ui/reports_screen.dart';
 import 'package:afridicoaldealererp/features/settings/providers/settings_providers.dart';
+import 'package:afridicoaldealererp/features/settings/ui/settings_screen.dart';
 import 'package:afridicoaldealererp/features/weighbridge/providers/weighbridge_providers.dart';
 
 class FakeDealerProfileNotifier extends DealerProfileNotifier {
@@ -247,6 +249,60 @@ void main() {
 
       // PinUnlockScreen is pushed
       expect(find.byType(PinUnlockScreen), findsOneWidget);
+    });
+
+    testWidgets('tapping Reports Center in More opens ReportsScreen', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createTestApp());
+      await tester.pumpAndSettle();
+
+      // Open More hub
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+
+      // Tap Reports Center
+      await tester.tap(find.text('Reports Center'));
+      await tester.pumpAndSettle();
+
+      // ReportsScreen is opened
+      expect(find.byType(ReportsScreen), findsOneWidget);
+
+      // Back navigation returns to More hub
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MobileMoreScreen), findsOneWidget);
+    });
+
+    testWidgets('tapping Dealership Settings in More opens SettingsScreen', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createTestApp());
+      await tester.pumpAndSettle();
+
+      // Open More hub
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+
+      // Tap Dealership Settings
+      await tester.tap(find.text('Dealership Settings'));
+      await tester.pumpAndSettle();
+
+      // SettingsScreen is opened
+      expect(find.byType(SettingsScreen), findsOneWidget);
+
+      // Back navigation returns to More hub
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MobileMoreScreen), findsOneWidget);
     });
 
     testWidgets(
