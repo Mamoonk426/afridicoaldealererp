@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../../app/theme/app_theme.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/rate_per_mt.dart';
@@ -74,7 +75,7 @@ class ReceiptPdfService {
     }
 
     final branding = pw.MemoryImage(
-      (await rootBundle.load('assets/icons/Sunset Coal Loading Site.png'))
+      (await rootBundle.load(ErpAssets.companyLogo))
           .buffer
           .asUint8List(),
     );

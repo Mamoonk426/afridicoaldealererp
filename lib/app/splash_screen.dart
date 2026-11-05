@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'theme/app_theme.dart';
 import '../features/authentication/ui/auth_gate.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -61,7 +62,7 @@ class _SplashScreenState extends State<SplashScreen>
                         maxHeight: 430,
                       ),
                       child: Image.asset(
-                        'assets/icons/Sunset Coal Loading Site.png',
+                        ErpAssets.companyLogo,
                         fit: BoxFit.contain,
                       ),
                     ),

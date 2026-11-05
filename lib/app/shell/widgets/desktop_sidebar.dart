@@ -48,7 +48,7 @@ class DesktopSidebar extends ConsumerWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(18),
                     child: Image.asset(
-                      'assets/icons/Sunset Coal Loading Site.png',
+                      ErpAssets.companyLogo,
                       fit: BoxFit.cover,
                     ),
                   ),
@@ -281,7 +281,7 @@ class DesktopSidebar extends ConsumerWidget {
               padding: const EdgeInsets.all(4),
               constraints: const BoxConstraints.tightFor(width: 64, height: 64),
               icon: Image.asset(
-                'assets/icons/Sunset Coal Loading Site.png',
+                ErpAssets.companyLogo,
                 width: 56,
                 height: 56,
                 fit: BoxFit.contain,

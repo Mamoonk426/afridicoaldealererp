@@ -16,16 +16,28 @@ class AuthBrandPanel extends StatelessWidget {
         Row(
           children: [
             Container(
-              width: 48,
-              height: 48,
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
-                color: ErpColors.navySoft,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: ErpColors.amber.withValues(alpha: 0.35),
+                  width: 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.25),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
-              child: const Icon(
-                LucideIcons.triangle,
-                color: ErpColors.amber,
-                size: 29,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12.5),
+                child: Image.asset(
+                  ErpAssets.companyLogo,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
             const SizedBox(width: 12),

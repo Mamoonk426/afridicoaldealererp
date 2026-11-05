@@ -38,6 +38,10 @@ abstract final class ErpRadii {
   static const dialog = 16.0;
 }
 
+abstract final class ErpAssets {
+  static const companyLogo = 'assets/icons/Sunset Coal Loading Site.png';
+}
+
 abstract final class AppTheme {
   static ThemeData get light {
     final scheme =

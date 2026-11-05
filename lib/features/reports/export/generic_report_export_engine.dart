@@ -1,9 +1,9 @@
-import 'dart:typed_data';
-
 import 'package:excel_plus/excel_plus.dart';
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../../app/theme/app_theme.dart';
 import 'report_export_models.dart';
 
 /// Generic PDF, XLSX, and CSV Report Export Engine (CT-076).
@@ -18,6 +18,14 @@ class GenericReportExportEngine {
 
   /// Generates high-fidelity PDF bytes for the given [ReportExportDocument].
   Future<Uint8List> generatePdf(ReportExportDocument doc) async {
+    pw.MemoryImage? logoImage;
+    try {
+      final logoData = await rootBundle.load(ErpAssets.companyLogo);
+      logoImage = pw.MemoryImage(logoData.buffer.asUint8List());
+    } catch (_) {
+      logoImage = null;
+    }
+
     final pdf = pw.Document(
       title: '${doc.metadata.title} - ${doc.metadata.profile.businessName}',
       author: doc.metadata.profile.businessName.isNotEmpty
@@ -48,33 +56,50 @@ class GenericReportExportEngine {
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Column(
+                pw.Row(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text(
-                      businessName,
-                      style: pw.TextStyle(
-                        fontSize: 16,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColors.blueGrey900,
+                    if (logoImage != null) ...[
+                      pw.Container(
+                        width: 34,
+                        height: 34,
+                        margin: const pw.EdgeInsets.only(right: 8),
+                        child: pw.ClipRRect(
+                          horizontalRadius: 6,
+                          verticalRadius: 6,
+                          child: pw.Image(logoImage, fit: pw.BoxFit.cover),
+                        ),
                       ),
+                    ],
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text(
+                          businessName,
+                          style: pw.TextStyle(
+                            fontSize: 16,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColors.blueGrey900,
+                          ),
+                        ),
+                        if (address.isNotEmpty)
+                          pw.Text(
+                            address,
+                            style: const pw.TextStyle(
+                              fontSize: 9,
+                              color: PdfColors.grey700,
+                            ),
+                          ),
+                        if (phone.isNotEmpty)
+                          pw.Text(
+                            phone,
+                            style: const pw.TextStyle(
+                              fontSize: 9,
+                              color: PdfColors.grey700,
+                            ),
+                          ),
+                      ],
                     ),
-                    if (address.isNotEmpty)
-                      pw.Text(
-                        address,
-                        style: const pw.TextStyle(
-                          fontSize: 9,
-                          color: PdfColors.grey700,
-                        ),
-                      ),
-                    if (phone.isNotEmpty)
-                      pw.Text(
-                        phone,
-                        style: const pw.TextStyle(
-                          fontSize: 9,
-                          color: PdfColors.grey700,
-                        ),
-                      ),
                   ],
                 ),
                 pw.Column(

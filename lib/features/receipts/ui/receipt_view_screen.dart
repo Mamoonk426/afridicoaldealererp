@@ -530,7 +530,7 @@ class _ReceiptDocumentCard extends StatelessWidget {
             children: [
               // Business Identity
               Image.asset(
-                'assets/icons/Sunset Coal Loading Site.png',
+                ErpAssets.companyLogo,
                 width: 64,
                 height: 64,
                 fit: BoxFit.contain,

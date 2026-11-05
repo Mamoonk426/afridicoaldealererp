@@ -539,10 +539,20 @@ class SettingsScreen extends ConsumerWidget {
         const SizedBox(height: 16),
         ErpResponsiveTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(
-            LucideIcons.building,
-            color: ErpColors.slate,
-            size: 24,
+          leading: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: ErpColors.border),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(9),
+              child: Image.asset(
+                ErpAssets.companyLogo,
+                fit: BoxFit.cover,
+              ),
+            ),
           ),
           title: Text(
             profile.businessName,

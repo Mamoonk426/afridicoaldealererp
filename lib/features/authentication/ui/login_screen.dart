@@ -554,10 +554,9 @@ class _MobileBrandHeader extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       Container(
-        width: 48,
-        height: 48,
+        width: 54,
+        height: 54,
         decoration: BoxDecoration(
-          color: ErpColors.navy,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: ErpColors.amber.withValues(alpha: 0.35),
@@ -565,14 +564,18 @@ class _MobileBrandHeader extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: ErpColors.navy.withValues(alpha: 0.12),
+              color: ErpColors.navy.withValues(alpha: 0.15),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
           ],
         ),
-        child: const Center(
-          child: Icon(LucideIcons.triangle, color: ErpColors.amber, size: 24),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12.5),
+          child: Image.asset(
+            ErpAssets.companyLogo,
+            fit: BoxFit.cover,
+          ),
         ),
       ),
       const SizedBox(height: 10),

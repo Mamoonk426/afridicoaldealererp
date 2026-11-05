@@ -37,6 +37,24 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
             ),
             const SizedBox(width: 4),
           ],
+          if (isCompact) ...[
+            Container(
+              width: 30,
+              height: 30,
+              margin: const EdgeInsets.only(right: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: ErpColors.border),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(7),
+                child: Image.asset(
+                  ErpAssets.companyLogo,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ],
           Flexible(
             fit: isCompact ? FlexFit.tight : FlexFit.loose,
             child: Text(

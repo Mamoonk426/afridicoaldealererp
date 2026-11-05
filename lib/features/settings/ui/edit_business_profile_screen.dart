@@ -115,15 +115,18 @@ class _EditBusinessProfileScreenState
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    width: 38,
+                    height: 38,
                     decoration: BoxDecoration(
-                      color: ErpColors.surfaceLow,
                       borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: ErpColors.border),
                     ),
-                    child: const Icon(
-                      LucideIcons.building,
-                      color: ErpColors.amber,
-                      size: 20,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(7),
+                      child: Image.asset(
+                        ErpAssets.companyLogo,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
