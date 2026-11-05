@@ -112,12 +112,13 @@ class _ShortageReviewScreenState extends ConsumerState<ShortageReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final dealAsync = ref.watch(dealAggregateProvider(widget.dealId));
+    final screenWidth = MediaQuery.sizeOf(context).width;
 
     return ErpWorkflowScreen(
       title: 'Delivery shortage review',
       child: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: EdgeInsets.all(screenWidth < 360 ? 14.0 : 24.0),
           child: dealAsync.when(
             loading: () => const SizedBox(
               height: 200,
@@ -304,7 +305,10 @@ class _ShortageReviewScreenState extends ConsumerState<ShortageReviewScreen> {
                     const SizedBox(height: 16),
 
                     // Accounting Effective Date Picker
-                    Row(
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      runSpacing: 6,
                       children: [
                         const Text(
                           'Voucher Date:',
@@ -313,7 +317,6 @@ class _ShortageReviewScreenState extends ConsumerState<ShortageReviewScreen> {
                             fontSize: 13,
                           ),
                         ),
-                        const SizedBox(width: 12),
                         OutlinedButton.icon(
                           icon: const Icon(LucideIcons.calendar, size: 16),
                           label: Text(_reviewDate.formatIso()),
@@ -362,37 +365,91 @@ class _ShortageReviewScreenState extends ConsumerState<ShortageReviewScreen> {
                     const SizedBox(height: 20),
 
                     // Action buttons
-                    Wrap(
-                      alignment: WrapAlignment.end,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        OutlinedButton(
-                          onPressed: _isSubmitting
-                              ? null
-                              : () => Navigator.of(context).pop(false),
-                          child: const Text('Cancel'),
-                        ),
-                        ElevatedButton.icon(
-                          icon: _isSubmitting
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
+                    LayoutBuilder(
+                      builder: (context, actionConstraints) {
+                        final isCompact = actionConstraints.maxWidth < 420;
+                        if (isCompact) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ElevatedButton.icon(
+                                icon: _isSubmitting
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Icon(
+                                        LucideIcons.checkCheck,
+                                        size: 18,
+                                      ),
+                                label: const FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'Approve & Post Shortage Voucher',
                                   ),
-                                )
-                              : const Icon(LucideIcons.checkCheck, size: 18),
-                          label: const Text('Approve & Post Shortage Voucher'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: ErpColors.navy,
-                            foregroundColor: Colors.white,
-                          ),
-                          onPressed: _isSubmitting ? null : _approve,
-                        ),
-                      ],
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: ErpColors.navy,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 14,
+                                    horizontal: 16,
+                                  ),
+                                ),
+                                onPressed: _isSubmitting ? null : _approve,
+                              ),
+                              const SizedBox(height: 8),
+                              OutlinedButton(
+                                onPressed: _isSubmitting
+                                    ? null
+                                    : () => Navigator.of(context).pop(false),
+                                child: const Text('Cancel'),
+                              ),
+                            ],
+                          );
+                        }
+                        return Wrap(
+                          alignment: WrapAlignment.end,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 12,
+                          runSpacing: 8,
+                          children: [
+                            OutlinedButton(
+                              onPressed: _isSubmitting
+                                  ? null
+                                  : () => Navigator.of(context).pop(false),
+                              child: const Text('Cancel'),
+                            ),
+                            ElevatedButton.icon(
+                              icon: _isSubmitting
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      LucideIcons.checkCheck,
+                                      size: 18,
+                                    ),
+                              label: const Text(
+                                'Approve & Post Shortage Voucher',
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: ErpColors.navy,
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: _isSubmitting ? null : _approve,
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -420,20 +477,19 @@ class _MetricRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      runSpacing: 2,
       children: [
-        Expanded(
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              color: isBold ? ErpColors.navy : ErpColors.muted,
-              fontWeight: isBold ? FontWeight.w600 : FontWeight.normal,
-            ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            color: isBold ? ErpColors.navy : ErpColors.muted,
+            fontWeight: isBold ? FontWeight.w600 : FontWeight.normal,
           ),
         ),
-        const SizedBox(width: 8),
         Text(
           value,
           style: TextStyle(

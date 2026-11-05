@@ -155,9 +155,8 @@ class MobileMoreScreen extends ConsumerWidget {
               subtitle: 'Inward coal volume, rates, and supplier summary',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => ErpWorkspaceRoute(
-                    child: const PurchaseReportScreen(),
-                  ),
+                  builder: (_) =>
+                      ErpWorkspaceRoute(child: const PurchaseReportScreen()),
                 ),
               ),
             ),
@@ -169,9 +168,8 @@ class MobileMoreScreen extends ConsumerWidget {
               subtitle: 'Customer billing, dispatch weight, and revenue',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => ErpWorkspaceRoute(
-                    child: const SalesReportScreen(),
-                  ),
+                  builder: (_) =>
+                      ErpWorkspaceRoute(child: const SalesReportScreen()),
                 ),
               ),
             ),
@@ -198,8 +196,7 @@ class MobileMoreScreen extends ConsumerWidget {
                 iconColor: ErpColors.amberDark,
                 title: 'Business Profile',
                 subtitle: 'Dealership name, yard address, and contact phone',
-                onTap: () =>
-                    EditBusinessProfileScreen.open(context, profile),
+                onTap: () => EditBusinessProfileScreen.open(context, profile),
               ),
             ],
             const Divider(height: 1, indent: 56),
@@ -210,9 +207,8 @@ class MobileMoreScreen extends ConsumerWidget {
               subtitle: 'Create snapshots and restore encrypted backups',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => ErpWorkspaceRoute(
-                    child: const BackupRestoreScreen(),
-                  ),
+                  builder: (_) =>
+                      ErpWorkspaceRoute(child: const BackupRestoreScreen()),
                 ),
               ),
             ),

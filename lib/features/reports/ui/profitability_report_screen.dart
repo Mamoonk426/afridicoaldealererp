@@ -167,7 +167,8 @@ class _ProfitabilityReportScreenState
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isDesktop = constraints.maxWidth >= 900;
+        final isDesktop =
+            constraints.maxWidth >= 900 && constraints.maxHeight >= 820;
 
         Widget buildMainContent(bool desktop) =>
             _viewMode == _ReportViewMode.incomeStatement
@@ -650,17 +651,17 @@ class _ProfitabilityReportScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 2,
             children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: fontSize,
-                    fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
-                    color: color ?? ErpColors.charcoal,
-                  ),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: fontSize,
+                  fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+                  color: color ?? ErpColors.charcoal,
                 ),
               ),
               Text(

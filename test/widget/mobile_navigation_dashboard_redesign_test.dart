@@ -145,84 +145,85 @@ void main() {
       expect(find.text('QUICK ACTIONS'), findsOneWidget);
     });
 
-    testWidgets('switching tabs switches screens and displays sub-navigation pill bars', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'switching tabs switches screens and displays sub-navigation pill bars',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createTestApp());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createTestApp());
+        await tester.pumpAndSettle();
 
-      // 1. Tap Deals tab -> switches to Coal Deals with sub-navigation
-      await tester.tap(find.text('Deals'));
-      await tester.pumpAndSettle();
+        // 1. Tap Deals tab -> switches to Coal Deals with sub-navigation
+        await tester.tap(find.text('Deals'));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(MobileTabSubBar), findsOneWidget);
-      expect(find.text('Coal Deals'), findsWidgets);
-      expect(
-        find.descendant(
-          of: find.byType(MobileTabSubBar),
-          matching: find.text('Pending Sales'),
-        ),
-        findsOneWidget,
-      );
+        expect(find.byType(MobileTabSubBar), findsOneWidget);
+        expect(find.text('Coal Deals'), findsWidgets);
+        expect(
+          find.descendant(
+            of: find.byType(MobileTabSubBar),
+            matching: find.text('Pending Sales'),
+          ),
+          findsOneWidget,
+        );
 
-      // Tap sub-tab 'Pending Sales'
-      await tester.tap(
-        find.descendant(
-          of: find.byType(MobileTabSubBar),
-          matching: find.text('Pending Sales'),
-        ),
-      );
-      await tester.pumpAndSettle();
+        // Tap sub-tab 'Pending Sales'
+        await tester.tap(
+          find.descendant(
+            of: find.byType(MobileTabSubBar),
+            matching: find.text('Pending Sales'),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // 2. Tap Dispatch tab -> switches to Dispatches with sub-navigation
-      await tester.tap(find.text('Dispatch'));
-      await tester.pumpAndSettle();
+        // 2. Tap Dispatch tab -> switches to Dispatches with sub-navigation
+        await tester.tap(find.text('Dispatch'));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(MobileTabSubBar), findsOneWidget);
-      expect(find.text('Dispatches'), findsWidgets);
-      expect(
-        find.descendant(
-          of: find.byType(MobileTabSubBar),
-          matching: find.text('Trucks & Drivers'),
-        ),
-        findsOneWidget,
-      );
+        expect(find.byType(MobileTabSubBar), findsOneWidget);
+        expect(find.text('Dispatches'), findsWidgets);
+        expect(
+          find.descendant(
+            of: find.byType(MobileTabSubBar),
+            matching: find.text('Trucks & Drivers'),
+          ),
+          findsOneWidget,
+        );
 
-      // 3. Tap Finance tab -> switches to Parties & Ledgers with sub-navigation
-      await tester.tap(find.text('Finance'));
-      await tester.pumpAndSettle();
+        // 3. Tap Finance tab -> switches to Parties & Ledgers with sub-navigation
+        await tester.tap(find.text('Finance'));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(MobileTabSubBar), findsOneWidget);
-      expect(find.text('Parties & Ledgers'), findsWidgets);
-      expect(
-        find.descendant(
-          of: find.byType(MobileTabSubBar),
-          matching: find.text('Bank & Cash'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(MobileTabSubBar),
-          matching: find.text('Expenses'),
-        ),
-        findsOneWidget,
-      );
+        expect(find.byType(MobileTabSubBar), findsOneWidget);
+        expect(find.text('Parties & Ledgers'), findsWidgets);
+        expect(
+          find.descendant(
+            of: find.byType(MobileTabSubBar),
+            matching: find.text('Bank & Cash'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(MobileTabSubBar),
+            matching: find.text('Expenses'),
+          ),
+          findsOneWidget,
+        );
 
-      // 4. Tap More tab -> opens MobileMoreScreen
-      await tester.tap(find.text('More'));
-      await tester.pumpAndSettle();
+        // 4. Tap More tab -> opens MobileMoreScreen
+        await tester.tap(find.text('More'));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(MobileMoreScreen), findsOneWidget);
-      expect(find.text('REPORTS & ANALYTICS'), findsOneWidget);
-      expect(find.text('MANAGEMENT & SYSTEM'), findsOneWidget);
-      expect(find.text('TERMINAL SECURITY'), findsOneWidget);
-      expect(find.text('Lock Terminal'), findsOneWidget);
-    });
+        expect(find.byType(MobileMoreScreen), findsOneWidget);
+        expect(find.text('REPORTS & ANALYTICS'), findsOneWidget);
+        expect(find.text('MANAGEMENT & SYSTEM'), findsOneWidget);
+        expect(find.text('TERMINAL SECURITY'), findsOneWidget);
+        expect(find.text('Lock Terminal'), findsOneWidget);
+      },
+    );
 
     testWidgets('tapping Lock Terminal in More opens PinUnlockScreen', (
       tester,
@@ -248,23 +249,22 @@ void main() {
       expect(find.byType(PinUnlockScreen), findsOneWidget);
     });
 
-    testWidgets('preserves DesktopSidebar and hides MobileBottomNavigation at >=980px', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'preserves DesktopSidebar and hides MobileBottomNavigation at >=980px',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(
-        createTestApp(size: const Size(1440, 900)),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createTestApp(size: const Size(1440, 900)));
+        await tester.pumpAndSettle();
 
-      // Desktop layout
-      expect(find.byType(DesktopSidebar), findsOneWidget);
-      expect(find.byType(MobileBottomNavigation), findsNothing);
-      expect(find.byType(MobileDashboardView), findsNothing);
-    });
+        // Desktop layout
+        expect(find.byType(DesktopSidebar), findsOneWidget);
+        expect(find.byType(MobileBottomNavigation), findsNothing);
+        expect(find.byType(MobileDashboardView), findsNothing);
+      },
+    );
 
     testWidgets('mobile date filter preset picker works cleanly', (
       tester,
@@ -295,41 +295,42 @@ void main() {
       expect(find.text('This Month'), findsOneWidget);
     });
 
-    testWidgets('system back returns to Home from another tab or closes More hub', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'system back returns to Home from another tab or closes More hub',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(createTestApp());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createTestApp());
+        await tester.pumpAndSettle();
 
-      // 1. Open More
-      await tester.tap(find.text('More'));
-      await tester.pumpAndSettle();
-      expect(find.byType(MobileMoreScreen), findsOneWidget);
+        // 1. Open More
+        await tester.tap(find.text('More'));
+        await tester.pumpAndSettle();
+        expect(find.byType(MobileMoreScreen), findsOneWidget);
 
-      // Trigger back navigation
-      final dynamic widgetsAppState = tester.state(find.byType(WidgetsApp));
-      await widgetsAppState.didPopRoute();
-      await tester.pumpAndSettle();
+        // Trigger back navigation
+        final dynamic widgetsAppState = tester.state(find.byType(WidgetsApp));
+        await widgetsAppState.didPopRoute();
+        await tester.pumpAndSettle();
 
-      // More screen closes, returning to Home (Dashboard)
-      expect(find.byType(MobileMoreScreen), findsNothing);
-      expect(find.byType(MobileDashboardView), findsOneWidget);
+        // More screen closes, returning to Home (Dashboard)
+        expect(find.byType(MobileMoreScreen), findsNothing);
+        expect(find.byType(MobileDashboardView), findsOneWidget);
 
-      // 2. Switch to Deals
-      await tester.tap(find.text('Deals'));
-      await tester.pumpAndSettle();
-      expect(find.byType(MobileTabSubBar), findsOneWidget);
+        // 2. Switch to Deals
+        await tester.tap(find.text('Deals'));
+        await tester.pumpAndSettle();
+        expect(find.byType(MobileTabSubBar), findsOneWidget);
 
-      // Trigger back navigation
-      await widgetsAppState.didPopRoute();
-      await tester.pumpAndSettle();
+        // Trigger back navigation
+        await widgetsAppState.didPopRoute();
+        await tester.pumpAndSettle();
 
-      // Returns to Home (Dashboard)
-      expect(find.byType(MobileDashboardView), findsOneWidget);
-    });
+        // Returns to Home (Dashboard)
+        expect(find.byType(MobileDashboardView), findsOneWidget);
+      },
+    );
   });
 }

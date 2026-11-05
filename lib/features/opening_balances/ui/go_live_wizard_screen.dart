@@ -264,6 +264,13 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
     }
   }
 
+  Widget _wrapStepContent(Widget content, {required bool isScrollableParent}) {
+    if (isScrollableParent) {
+      return content;
+    }
+    return SingleChildScrollView(child: content);
+  }
+
   @override
   Widget build(BuildContext context) {
     final accountsAsync = ref.watch(ownedAccountsStreamProvider);
@@ -271,117 +278,166 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
 
     return ErpWorkflowScreen(
       title: 'Opening balances',
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: ErpColors.navy.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    LucideIcons.flag,
-                    color: ErpColors.navy,
-                    size: 22,
-                  ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxHeight < 480;
+          final hPadding = constraints.maxWidth < 360
+              ? 12.0
+              : (isCompact ? 16.0 : 24.0);
+          final vPadding = constraints.maxHeight < 500
+              ? 10.0
+              : (isCompact ? 14.0 : 24.0);
+
+          Widget contentForStep(bool isScrollableParent) => accountsAsync.when(
+            data: (accounts) => partiesAsync.when(
+              data: (parties) => _buildCurrentStep(
+                accounts,
+                parties,
+                isScrollableParent: isScrollableParent,
+              ),
+              loading: () => const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: CircularProgressIndicator(),
                 ),
-                const SizedBox(width: 14),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Go-Live Opening-Balance Wizard',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: ErpColors.charcoal,
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'One-time migration setup: establish cutoff date, starting balances, and virtual inventory.',
-                        style: TextStyle(fontSize: 12, color: ErpColors.muted),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
+              error: (e, _) => Text('Error loading parties: $e'),
             ),
-            const SizedBox(height: 16),
+            loading: () => const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: CircularProgressIndicator(),
+              ),
+            ),
+            error: (e, _) => Text('Error loading accounts: $e'),
+          );
 
-            // Step indicator tabs
-            _buildStepIndicator(),
-            const SizedBox(height: 16),
+          final footerWidget = accountsAsync.maybeWhen(
+            data: (accounts) => partiesAsync.maybeWhen(
+              data: (parties) => _buildFooterActions(accounts, parties),
+              orElse: () => const SizedBox.shrink(),
+            ),
+            orElse: () => const SizedBox.shrink(),
+          );
 
-            if (_errorMessage != null) ...[
+          final headerWidget = Row(
+            children: [
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: ErpColors.error.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(ErpRadii.control),
-                  border: Border.all(
-                    color: ErpColors.error.withValues(alpha: 0.3),
-                  ),
+                  color: ErpColors.navy.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
                 ),
-                child: Row(
+                child: const Icon(
+                  LucideIcons.flag,
+                  color: ErpColors.navy,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
-                      LucideIcons.alertCircle,
-                      color: ErpColors.error,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        _errorMessage!,
-                        style: const TextStyle(
-                          color: ErpColors.error,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
+                    Text(
+                      'Go-Live Opening-Balance Wizard',
+                      style: TextStyle(
+                        fontSize: constraints.maxWidth < 360 ? 16 : 18,
+                        fontWeight: FontWeight.w700,
+                        color: ErpColors.charcoal,
                       ),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'One-time migration setup: establish cutoff date, starting balances, and virtual inventory.',
+                      style: TextStyle(fontSize: 11, color: ErpColors.muted),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
             ],
+          );
 
-            // Step Content
-            Expanded(
-              child: accountsAsync.when(
-                data: (accounts) => partiesAsync.when(
-                  data: (parties) => _buildCurrentStep(accounts, parties),
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => Text('Error loading parties: $e'),
-                ),
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => Text('Error loading accounts: $e'),
+          final errorBanner = _errorMessage != null
+              ? Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: ErpColors.error.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(ErpRadii.control),
+                    border: Border.all(
+                      color: ErpColors.error.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        LucideIcons.alertCircle,
+                        color: ErpColors.error,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(
+                            color: ErpColors.error,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : null;
+
+          if (isCompact) {
+            return SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: hPadding,
+                vertical: vPadding,
               ),
-            ),
-
-            const SizedBox(height: 16),
-            const Divider(),
-            const SizedBox(height: 12),
-
-            // Navigation Buttons Footer
-            accountsAsync.maybeWhen(
-              data: (accounts) => partiesAsync.maybeWhen(
-                data: (parties) => _buildFooterActions(accounts, parties),
-                orElse: () => const SizedBox.shrink(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  headerWidget,
+                  const SizedBox(height: 12),
+                  _buildStepIndicator(),
+                  const SizedBox(height: 12),
+                  ?errorBanner,
+                  contentForStep(true),
+                  const SizedBox(height: 16),
+                  const Divider(),
+                  const SizedBox(height: 10),
+                  footerWidget,
+                ],
               ),
-              orElse: () => const SizedBox.shrink(),
+            );
+          }
+
+          return Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: hPadding,
+              vertical: vPadding,
             ),
-          ],
-        ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                headerWidget,
+                const SizedBox(height: 16),
+                _buildStepIndicator(),
+                const SizedBox(height: 16),
+                ?errorBanner,
+                Expanded(child: contentForStep(false)),
+                const SizedBox(height: 16),
+                const Divider(),
+                const SizedBox(height: 12),
+                footerWidget,
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -449,26 +505,40 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
     );
   }
 
-  Widget _buildCurrentStep(List<OwnedAccount> accounts, List<Party> parties) {
+  Widget _buildCurrentStep(
+    List<OwnedAccount> accounts,
+    List<Party> parties, {
+    bool isScrollableParent = false,
+  }) {
     switch (_currentStep) {
       case 0:
-        return _buildStep1Date();
+        return _buildStep1Date(isScrollableParent: isScrollableParent);
       case 1:
-        return _buildStep2Accounts(accounts);
+        return _buildStep2Accounts(
+          accounts,
+          isScrollableParent: isScrollableParent,
+        );
       case 2:
-        return _buildStep3Parties(parties);
+        return _buildStep3Parties(
+          parties,
+          isScrollableParent: isScrollableParent,
+        );
       case 3:
-        return _buildStep4Inventory();
+        return _buildStep4Inventory(isScrollableParent: isScrollableParent);
       case 4:
-        return _buildStep5Review(accounts, parties);
+        return _buildStep5Review(
+          accounts,
+          parties,
+          isScrollableParent: isScrollableParent,
+        );
       default:
         return const SizedBox.shrink();
     }
   }
 
-  Widget _buildStep1Date() {
-    return SingleChildScrollView(
-      child: Column(
+  Widget _buildStep1Date({bool isScrollableParent = false}) {
+    return _wrapStepContent(
+      Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
@@ -504,25 +574,31 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
                     color: ErpColors.navy,
                   ),
                   const SizedBox(width: 14),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Go-Live Cutoff Date',
-                        style: TextStyle(fontSize: 12, color: ErpColors.muted),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _goLiveDate.formatHuman(),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: ErpColors.charcoal,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Go-Live Cutoff Date',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: ErpColors.muted,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          _goLiveDate.formatHuman(),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: ErpColors.charcoal,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   const Icon(
                     LucideIcons.chevronRight,
                     size: 18,
@@ -534,10 +610,14 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
           ),
         ],
       ),
+      isScrollableParent: isScrollableParent,
     );
   }
 
-  Widget _buildStep2Accounts(List<OwnedAccount> accounts) {
+  Widget _buildStep2Accounts(
+    List<OwnedAccount> accounts, {
+    bool isScrollableParent = false,
+  }) {
     for (final acc in accounts) {
       _accountControllers.putIfAbsent(
         acc.id.value,
@@ -545,8 +625,8 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
       );
     }
 
-    return SingleChildScrollView(
-      child: Column(
+    return _wrapStepContent(
+      Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(
@@ -605,70 +685,143 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
                     borderRadius: BorderRadius.circular(ErpRadii.control),
                     border: Border.all(color: ErpColors.border),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        acc.type == OwnedAccountType.cash
-                            ? LucideIcons.wallet
-                            : LucideIcons.landmark,
-                        color: ErpColors.navy,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
+                  child: LayoutBuilder(
+                    builder: (context, cardConstraints) {
+                      final isCardCompact = cardConstraints.maxWidth < 360;
+                      if (isCardCompact) {
+                        return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              acc.label,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
+                            Row(
+                              children: [
+                                Icon(
+                                  acc.type == OwnedAccountType.cash
+                                      ? LucideIcons.wallet
+                                      : LucideIcons.landmark,
+                                  color: ErpColors.navy,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        acc.label,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      Text(
+                                        acc.type == OwnedAccountType.cash
+                                            ? 'Cash Register'
+                                            : (acc.bankName ?? 'Bank'),
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: ErpColors.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              acc.type == OwnedAccountType.cash
-                                  ? 'Cash Register'
-                                  : (acc.bankName ?? 'Bank'),
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: ErpColors.muted,
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: controller,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'^\d+\.?\d{0,2}'),
+                                ),
+                              ],
+                              onChanged: (_) => setState(() {}),
+                              decoration: const InputDecoration(
+                                hintText: '0',
+                                prefixText: 'Rs ',
+                                isDense: true,
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                      SizedBox(
-                        width: 180,
-                        child: TextFormField(
-                          controller: controller,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Icon(
+                            acc.type == OwnedAccountType.cash
+                                ? LucideIcons.wallet
+                                : LucideIcons.landmark,
+                            color: ErpColors.navy,
+                            size: 20,
                           ),
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'^\d+\.?\d{0,2}'),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  acc.label,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                Text(
+                                  acc.type == OwnedAccountType.cash
+                                      ? 'Cash Register'
+                                      : (acc.bankName ?? 'Bank'),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.muted,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                          onChanged: (_) => setState(() {}),
-                          decoration: const InputDecoration(
-                            hintText: '0',
-                            prefixText: 'Rs ',
-                            isDense: true,
                           ),
-                        ),
-                      ),
-                    ],
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 160,
+                            child: TextFormField(
+                              controller: controller,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'^\d+\.?\d{0,2}'),
+                                ),
+                              ],
+                              onChanged: (_) => setState(() {}),
+                              decoration: const InputDecoration(
+                                hintText: '0',
+                                prefixText: 'Rs ',
+                                isDense: true,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 );
               },
             ),
         ],
       ),
+      isScrollableParent: isScrollableParent,
     );
   }
 
-  Widget _buildStep3Parties(List<Party> parties) {
+  Widget _buildStep3Parties(
+    List<Party> parties, {
+    bool isScrollableParent = false,
+  }) {
     for (final p in parties) {
       _partyControllers.putIfAbsent(p.id.value, () => TextEditingController());
       _partyIsReceivable.putIfAbsent(p.id.value, () => p.isCustomer);
@@ -677,8 +830,8 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
     final totalRec = _computeTotalReceivables(parties);
     final totalPay = _computeTotalPayables(parties);
 
-    return SingleChildScrollView(
-      child: Column(
+    return _wrapStepContent(
+      Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(
@@ -751,104 +904,214 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
                     borderRadius: BorderRadius.circular(ErpRadii.control),
                     border: Border.all(color: ErpColors.border),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        party.isCustomer
-                            ? LucideIcons.userCheck
-                            : LucideIcons.truck,
-                        color: isReceivable
-                            ? ErpColors.success
-                            : ErpColors.error,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
+                  child: LayoutBuilder(
+                    builder: (context, cardConstraints) {
+                      final isCardCompact = cardConstraints.maxWidth < 460;
+                      if (isCardCompact) {
+                        return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              party.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
+                            Row(
+                              children: [
+                                Icon(
+                                  party.isCustomer
+                                      ? LucideIcons.userCheck
+                                      : LucideIcons.truck,
+                                  color: isReceivable
+                                      ? ErpColors.success
+                                      : ErpColors.error,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        party.name,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      Text(
+                                        party.isCustomer && party.isSupplier
+                                            ? 'Customer & Supplier'
+                                            : party.isCustomer
+                                            ? 'Customer'
+                                            : 'Supplier',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: ErpColors.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              party.isCustomer && party.isSupplier
-                                  ? 'Customer & Supplier'
-                                  : party.isCustomer
-                                  ? 'Customer'
-                                  : 'Supplier',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: ErpColors.muted,
-                              ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                SegmentedButton<bool>(
+                                  segments: const [
+                                    ButtonSegment(
+                                      value: true,
+                                      label: Text(
+                                        '+ Rec',
+                                        style: TextStyle(fontSize: 11),
+                                      ),
+                                    ),
+                                    ButtonSegment(
+                                      value: false,
+                                      label: Text(
+                                        '- Pay',
+                                        style: TextStyle(fontSize: 11),
+                                      ),
+                                    ),
+                                  ],
+                                  selected: {isReceivable},
+                                  onSelectionChanged: (set) {
+                                    setState(() {
+                                      _partyIsReceivable[party.id.value] =
+                                          set.first;
+                                    });
+                                  },
+                                ),
+                                SizedBox(
+                                  width: cardConstraints.maxWidth < 320
+                                      ? double.infinity
+                                      : 150,
+                                  child: TextFormField(
+                                    controller: controller,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.allow(
+                                        RegExp(r'^\d+\.?\d{0,2}'),
+                                      ),
+                                    ],
+                                    onChanged: (_) => setState(() {}),
+                                    decoration: const InputDecoration(
+                                      hintText: '0',
+                                      prefixText: 'Rs ',
+                                      isDense: true,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
-                        ),
-                      ),
-                      // Receivable vs Payable toggle
-                      SegmentedButton<bool>(
-                        segments: const [
-                          ButtonSegment(
-                            value: true,
-                            label: Text(
-                              '+ Rec',
-                              style: TextStyle(fontSize: 11),
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Icon(
+                            party.isCustomer
+                                ? LucideIcons.userCheck
+                                : LucideIcons.truck,
+                            color: isReceivable
+                                ? ErpColors.success
+                                : ErpColors.error,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  party.name,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                Text(
+                                  party.isCustomer && party.isSupplier
+                                      ? 'Customer & Supplier'
+                                      : party.isCustomer
+                                      ? 'Customer'
+                                      : 'Supplier',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: ErpColors.muted,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          ButtonSegment(
-                            value: false,
-                            label: Text(
-                              '- Pay',
-                              style: TextStyle(fontSize: 11),
+                          const SizedBox(width: 8),
+                          SegmentedButton<bool>(
+                            segments: const [
+                              ButtonSegment(
+                                value: true,
+                                label: Text(
+                                  '+ Rec',
+                                  style: TextStyle(fontSize: 11),
+                                ),
+                              ),
+                              ButtonSegment(
+                                value: false,
+                                label: Text(
+                                  '- Pay',
+                                  style: TextStyle(fontSize: 11),
+                                ),
+                              ),
+                            ],
+                            selected: {isReceivable},
+                            onSelectionChanged: (set) {
+                              setState(() {
+                                _partyIsReceivable[party.id.value] = set.first;
+                              });
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 140,
+                            child: TextFormField(
+                              controller: controller,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'^\d+\.?\d{0,2}'),
+                                ),
+                              ],
+                              onChanged: (_) => setState(() {}),
+                              decoration: const InputDecoration(
+                                hintText: '0',
+                                prefixText: 'Rs ',
+                                isDense: true,
+                              ),
                             ),
                           ),
                         ],
-                        selected: {isReceivable},
-                        onSelectionChanged: (set) {
-                          setState(() {
-                            _partyIsReceivable[party.id.value] = set.first;
-                          });
-                        },
-                      ),
-                      const SizedBox(width: 12),
-                      SizedBox(
-                        width: 150,
-                        child: TextFormField(
-                          controller: controller,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'^\d+\.?\d{0,2}'),
-                            ),
-                          ],
-                          onChanged: (_) => setState(() {}),
-                          decoration: const InputDecoration(
-                            hintText: '0',
-                            prefixText: 'Rs ',
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
                 );
               },
             ),
         ],
       ),
+      isScrollableParent: isScrollableParent,
     );
   }
 
-  Widget _buildStep4Inventory() {
+  Widget _buildStep4Inventory({bool isScrollableParent = false}) {
     final totalValuation = _computeTotalInventoryValuation();
 
-    return SingleChildScrollView(
-      child: Column(
+    return _wrapStepContent(
+      Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(
@@ -924,82 +1187,87 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
                     borderRadius: BorderRadius.circular(ErpRadii.control),
                     border: Border.all(color: ErpColors.border),
                   ),
-                  child: Column(
-                    children: [
-                      Row(
+                  child: LayoutBuilder(
+                    builder: (context, lotConstraints) {
+                      final isLotCompact = lotConstraints.maxWidth < 450;
+                      return Column(
                         children: [
-                          Text(
-                            'Lot #${index + 1}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextFormField(
-                              controller: lot.dealNumberController,
-                              decoration: const InputDecoration(
-                                labelText: 'Deal Number',
-                                isDense: true,
+                          Row(
+                            children: [
+                              Text(
+                                'Lot #${index + 1}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextFormField(
-                              controller: lot.mineNameController,
-                              decoration: const InputDecoration(
-                                labelText: 'Mine / Source',
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(
-                              LucideIcons.trash2,
-                              size: 16,
-                              color: ErpColors.error,
-                            ),
-                            onPressed: () => _removeInventoryLot(index),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: lot.weightController,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: TextFormField(
+                                  controller: lot.dealNumberController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Deal Number',
+                                    isDense: true,
                                   ),
-                              decoration: const InputDecoration(
-                                labelText: 'Weight (MT)',
-                                suffixText: 'MT',
-                                isDense: true,
+                                ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextFormField(
-                              controller: lot.rateController,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextFormField(
+                                  controller: lot.mineNameController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Mine / Source',
+                                    isDense: true,
                                   ),
-                              decoration: const InputDecoration(
-                                labelText: 'Rate / MT',
-                                prefixText: 'Rs ',
-                                isDense: true,
+                                ),
                               ),
-                            ),
+                              IconButton(
+                                icon: const Icon(
+                                  LucideIcons.trash2,
+                                  size: 16,
+                                  color: ErpColors.error,
+                                ),
+                                onPressed: () => _removeInventoryLot(index),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: InputDecorator(
+                          const SizedBox(height: 8),
+                          if (isLotCompact) ...[
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: lot.weightController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Weight (MT)',
+                                      suffixText: 'MT',
+                                      isDense: true,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: lot.rateController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Rate / MT',
+                                      prefixText: 'Rs ',
+                                      isDense: true,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            InputDecorator(
                               decoration: const InputDecoration(
                                 labelText: 'Cost Basis Valuation',
                                 isDense: true,
@@ -1012,20 +1280,74 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
                                 ),
                               ),
                             ),
-                          ),
+                          ] else
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: lot.weightController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Weight (MT)',
+                                      suffixText: 'MT',
+                                      isDense: true,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: lot.rateController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Rate / MT',
+                                      prefixText: 'Rs ',
+                                      isDense: true,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: InputDecorator(
+                                    decoration: const InputDecoration(
+                                      labelText: 'Cost Basis Valuation',
+                                      isDense: true,
+                                    ),
+                                    child: Text(
+                                      lot.costBasis.formatPkr(),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: ErpColors.navy,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                         ],
-                      ),
-                    ],
+                      );
+                    },
                   ),
                 );
               },
             ),
         ],
       ),
+      isScrollableParent: isScrollableParent,
     );
   }
 
-  Widget _buildStep5Review(List<OwnedAccount> accounts, List<Party> parties) {
+  Widget _buildStep5Review(
+    List<OwnedAccount> accounts,
+    List<Party> parties, {
+    bool isScrollableParent = false,
+  }) {
     final totalAccounts = _computeTotalAccountFunds();
     final totalReceivables = _computeTotalReceivables(parties);
     final totalPayables = _computeTotalPayables(parties);
@@ -1039,8 +1361,8 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
       totalAssets.paisa - totalLiabilities.paisa,
     );
 
-    return SingleChildScrollView(
-      child: Column(
+    return _wrapStepContent(
+      Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
@@ -1142,6 +1464,7 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
           ),
         ],
       ),
+      isScrollableParent: isScrollableParent,
     );
   }
 
@@ -1154,16 +1477,18 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
-              color: ErpColors.charcoal,
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+                color: ErpColors.charcoal,
+              ),
             ),
           ),
+          const SizedBox(width: 8),
           Text(
             value,
             style: TextStyle(

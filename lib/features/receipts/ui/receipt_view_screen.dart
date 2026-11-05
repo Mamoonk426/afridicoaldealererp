@@ -206,6 +206,9 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
     final trucks = ref.watch(trucksStreamProvider).valueOrNull ?? [];
     final drivers = ref.watch(driversStreamProvider).valueOrNull ?? [];
 
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isCompactScreen = screenWidth < 600;
+
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
@@ -214,7 +217,11 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
         title: aggregateAsync.when(
           data: (agg) => Text(
             '${_currentVariant.title} — ${agg?.deal.dealNumber ?? ""}',
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              fontSize: isCompactScreen ? 14.5 : 17,
+              fontWeight: FontWeight.w700,
+            ),
+            overflow: TextOverflow.ellipsis,
           ),
           loading: () => const Text('Loading Document...'),
           error: (_, _) => const Text('Document View'),
@@ -247,6 +254,49 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
                 (d) => d?.id.value == agg.purchase?.driverId?.value,
                 orElse: () => null,
               );
+
+              if (isCompactScreen) {
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Export PDF',
+                      icon: const Icon(
+                        LucideIcons.share2,
+                        size: 19,
+                        color: ErpColors.navy,
+                      ),
+                      onPressed: () => _handleSharePdf(
+                        aggregate: agg,
+                        profile: profile,
+                        supplier: supplier,
+                        customer: customer,
+                        truck: truck,
+                        driver: driver,
+                        directExpenses: directExpenses,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Print Document',
+                      icon: const Icon(
+                        LucideIcons.printer,
+                        size: 19,
+                        color: ErpColors.navy,
+                      ),
+                      onPressed: () => _handlePrintPdf(
+                        aggregate: agg,
+                        profile: profile,
+                        supplier: supplier,
+                        customer: customer,
+                        truck: truck,
+                        driver: driver,
+                        directExpenses: directExpenses,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                );
+              }
 
               return ErpResponsiveRow(
                 children: [

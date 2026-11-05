@@ -26,7 +26,8 @@ class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isMobile = MediaQuery.sizeOf(context).width < 600 ||
+    final isMobile =
+        MediaQuery.sizeOf(context).width < 600 ||
         MediaQuery.sizeOf(context).shortestSide < 600;
 
     if (isMobile) {

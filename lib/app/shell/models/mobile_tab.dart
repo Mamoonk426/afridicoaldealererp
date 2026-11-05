@@ -13,10 +13,7 @@ enum MobileTab {
   deals(
     label: 'Deals',
     icon: LucideIcons.handshake,
-    destinations: [
-      AppNavDestination.coalDeals,
-      AppNavDestination.pendingSales,
-    ],
+    destinations: [AppNavDestination.coalDeals, AppNavDestination.pendingSales],
   ),
   dispatch(
     label: 'Dispatch',
@@ -38,10 +35,7 @@ enum MobileTab {
   more(
     label: 'More',
     icon: LucideIcons.layoutGrid,
-    destinations: [
-      AppNavDestination.reports,
-      AppNavDestination.settings,
-    ],
+    destinations: [AppNavDestination.reports, AppNavDestination.settings],
   );
 
   const MobileTab({

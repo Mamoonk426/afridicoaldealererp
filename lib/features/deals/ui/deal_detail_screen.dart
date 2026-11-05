@@ -68,6 +68,9 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
     final trucks = ref.watch(trucksStreamProvider).valueOrNull ?? [];
     final drivers = ref.watch(driversStreamProvider).valueOrNull ?? [];
 
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isCompactScreen = screenWidth < 600;
+
     return Scaffold(
       backgroundColor: ErpColors.canvas,
       appBar: AppBar(
@@ -77,10 +80,11 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
           data: (agg) => agg != null
               ? Text(
                   'Deal: ${agg.deal.dealNumber}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    fontSize: 18,
+                    fontSize: isCompactScreen ? 15 : 18,
                   ),
+                  overflow: TextOverflow.ellipsis,
                 )
               : const Text('Deal Details'),
           loading: () => const Text('Loading Deal...'),
@@ -90,6 +94,59 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
           aggregateAsync.maybeWhen(
             data: (agg) {
               if (agg == null) return const SizedBox.shrink();
+              if (isCompactScreen) {
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (agg.deal.isDraft)
+                      IconButton(
+                        tooltip: 'Edit Draft',
+                        icon: const Icon(
+                          LucideIcons.pencil,
+                          size: 19,
+                          color: ErpColors.navy,
+                        ),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ErpWorkspaceRoute(
+                              child: PurchaseDraftScreen(dealId: agg.deal.id),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (agg.deal.isPendingSale)
+                      IconButton(
+                        tooltip: 'Finalize Sale',
+                        icon: const Icon(
+                          LucideIcons.checkCheck,
+                          size: 19,
+                          color: ErpColors.navy,
+                        ),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ErpWorkspaceRoute(
+                              child: FinalizeSaleScreen(dealId: agg.deal.id),
+                            ),
+                          ),
+                        ),
+                      ),
+                    IconButton(
+                      tooltip: 'Print Receipts',
+                      icon: const Icon(
+                        LucideIcons.printer,
+                        size: 19,
+                        color: ErpColors.navy,
+                      ),
+                      onPressed: () => showDialog(
+                        context: context,
+                        builder: (_) => ReceiptSelectorDialog(aggregate: agg),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                );
+              }
+
               return ErpResponsiveRow(
                 children: [
                   if (agg.deal.isDraft)

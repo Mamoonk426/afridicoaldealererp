@@ -804,6 +804,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
 
         return DropdownButtonFormField<String>(
           initialValue: _customerId,
+          isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'Customer *',
             helperText: 'Select a party different from this deal’s supplier.',
@@ -813,7 +814,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                 (p) => DropdownMenuItem(
                   value: p.id.value,
                   enabled: p.id.value.toLowerCase() != supplierId.toLowerCase(),
-                  child: Text(p.name),
+                  child: Text(p.name, overflow: TextOverflow.ellipsis),
                 ),
               )
               .toList(),

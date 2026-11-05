@@ -282,39 +282,46 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                     final hasSelectedValue =
                         _selectedAccountId == null ||
                         accounts.any((a) => a.accountId == _selectedAccountId);
-                    return DropdownButton<AccountId?>(
-                      value: hasSelectedValue ? _selectedAccountId : null,
-                      hint: const Text(
-                        'All Accounts (Consolidated Summary)',
-                        style: TextStyle(fontSize: 13, color: ErpColors.navy),
-                      ),
-                      underline: const SizedBox.shrink(),
-                      items: [
-                        const DropdownMenuItem<AccountId?>(
-                          value: null,
-                          child: Text(
-                            'All Accounts (Consolidated Summary)',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: ErpColors.navy,
-                            ),
-                          ),
+                    return ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 320),
+                      child: DropdownButton<AccountId?>(
+                        value: hasSelectedValue ? _selectedAccountId : null,
+                        isExpanded: true,
+                        hint: const Text(
+                          'All Accounts (Consolidated)',
+                          style: TextStyle(fontSize: 13, color: ErpColors.navy),
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        ...accounts.map(
-                          (acc) => DropdownMenuItem<AccountId?>(
-                            value: acc.accountId,
+                        underline: const SizedBox.shrink(),
+                        items: [
+                          const DropdownMenuItem<AccountId?>(
+                            value: null,
                             child: Text(
-                              '${acc.accountLabel} (${acc.accountType})',
-                              style: const TextStyle(fontSize: 13),
+                              'All Accounts (Consolidated)',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: ErpColors.navy,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                        ),
-                      ],
-                      onChanged: (val) {
-                        setState(() {
-                          _selectedAccountId = val;
-                        });
-                      },
+                          ...accounts.map(
+                            (acc) => DropdownMenuItem<AccountId?>(
+                              value: acc.accountId,
+                              child: Text(
+                                '${acc.accountLabel} (${acc.accountType})',
+                                style: const TextStyle(fontSize: 13),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                        onChanged: (val) {
+                          setState(() {
+                            _selectedAccountId = val;
+                          });
+                        },
+                      ),
                     );
                   },
                 ),

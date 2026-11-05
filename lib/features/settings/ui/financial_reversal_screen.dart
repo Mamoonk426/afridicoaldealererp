@@ -197,30 +197,20 @@ class _FinancialReversalScreenState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Header
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                runSpacing: 8,
+              const Row(
                 children: [
-                  const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.rotateCcw,
-                        color: ErpColors.navy,
-                        size: 24,
+                  Icon(LucideIcons.rotateCcw, color: ErpColors.navy, size: 24),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Financial Reversal / Reissue',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: ErpColors.charcoal,
                       ),
-                      SizedBox(width: 8),
-                      Text(
-                        'Financial Reversal / Reissue',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: ErpColors.charcoal,
-                        ),
-                      ),
-                    ],
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ),

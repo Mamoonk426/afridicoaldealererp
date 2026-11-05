@@ -548,10 +548,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(9),
-              child: Image.asset(
-                ErpAssets.companyLogo,
-                fit: BoxFit.cover,
-              ),
+              child: Image.asset(ErpAssets.companyLogo, fit: BoxFit.cover),
             ),
           ),
           title: Text(

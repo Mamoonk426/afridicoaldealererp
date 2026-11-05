@@ -75,9 +75,7 @@ class ReceiptPdfService {
     }
 
     final branding = pw.MemoryImage(
-      (await rootBundle.load(ErpAssets.companyLogo))
-          .buffer
-          .asUint8List(),
+      (await rootBundle.load(ErpAssets.companyLogo)).buffer.asUint8List(),
     );
     final doc = pw.Document(
       title: '${aggregate.deal.dealNumber} - ${variant.title}',

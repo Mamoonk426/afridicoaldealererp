@@ -130,12 +130,15 @@ class _EditBusinessProfileScreenState
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Text(
-                    'Edit Business Profile',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: ErpColors.charcoal,
+                  const Expanded(
+                    child: Text(
+                      'Edit Business Profile',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: ErpColors.charcoal,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -215,8 +218,11 @@ class _EditBusinessProfileScreenState
                 ),
               ),
               const SizedBox(height: 24),
-              ErpResponsiveRow(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
                 children: [
                   TextButton(
                     onPressed: _isSaving
@@ -224,7 +230,6 @@ class _EditBusinessProfileScreenState
                         : () => Navigator.of(context).pop(),
                     child: const Text('Cancel'),
                   ),
-                  const SizedBox(width: 12),
                   ElevatedButton(
                     onPressed: _isSaving ? null : _save,
                     child: Text(_isSaving ? 'Saving...' : 'Save Changes'),

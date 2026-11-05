@@ -260,12 +260,15 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
       varianceKg = computedNet.inKg - purchaseWeight.inKg;
     }
 
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isCompact = screenWidth < 420;
+
     return ErpWorkflowScreen(
       title: 'Record weighment',
       child: Container(
         width: 600,
         constraints: const BoxConstraints(maxHeight: 760),
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(isCompact ? 16 : 24),
         child: Form(
           key: _formKey,
           child: Column(
@@ -386,6 +389,7 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
 
                           return DropdownButtonFormField<DealId>(
                             initialValue: _selectedDealId,
+                            isExpanded: true,
                             decoration: const InputDecoration(
                               labelText: 'Select Coal Deal *',
                               prefixIcon: Icon(LucideIcons.handshake, size: 18),
@@ -395,6 +399,7 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
                                 value: deal.id,
                                 child: Text(
                                   '${deal.dealNumber} (${deal.status.displayName})',
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               );
                             }).toList(),
@@ -418,47 +423,92 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
                       const SizedBox(height: 14),
 
                       // 2. Weighment Date & Slip Number
-                      Row(
-                        children: [
-                          Expanded(
-                            child: InkWell(
-                              onTap: _selectDate,
-                              borderRadius: BorderRadius.circular(
-                                ErpRadii.control,
-                              ),
-                              child: InputDecorator(
-                                decoration: const InputDecoration(
-                                  labelText: 'Weighment Date *',
-                                  prefixIcon: Icon(
-                                    LucideIcons.calendar,
-                                    size: 18,
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final stack = constraints.maxWidth < 360;
+                          if (stack) {
+                            return Column(
+                              children: [
+                                InkWell(
+                                  onTap: _selectDate,
+                                  borderRadius: BorderRadius.circular(
+                                    ErpRadii.control,
+                                  ),
+                                  child: InputDecorator(
+                                    decoration: const InputDecoration(
+                                      labelText: 'Weighment Date *',
+                                      prefixIcon: Icon(
+                                        LucideIcons.calendar,
+                                        size: 18,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _weighmentDate.formatIso(),
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                child: Text(
-                                  _weighmentDate.formatIso(),
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
+                                const SizedBox(height: 12),
+                                TextFormField(
+                                  controller: _slipNumberController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Weighbridge Slip # (Optional)',
+                                    hintText: 'e.g. WB-49210',
+                                    prefixIcon: Icon(
+                                      LucideIcons.fileText,
+                                      size: 18,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(
+                                child: InkWell(
+                                  onTap: _selectDate,
+                                  borderRadius: BorderRadius.circular(
+                                    ErpRadii.control,
+                                  ),
+                                  child: InputDecorator(
+                                    decoration: const InputDecoration(
+                                      labelText: 'Weighment Date *',
+                                      prefixIcon: Icon(
+                                        LucideIcons.calendar,
+                                        size: 18,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _weighmentDate.formatIso(),
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _slipNumberController,
-                              decoration: const InputDecoration(
-                                labelText: 'Weighbridge Slip # (Optional)',
-                                hintText: 'e.g. WB-49210',
-                                prefixIcon: Icon(
-                                  LucideIcons.fileText,
-                                  size: 18,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: TextFormField(
+                                  controller: _slipNumberController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Weighbridge Slip # (Optional)',
+                                    hintText: 'e.g. WB-49210',
+                                    prefixIcon: Icon(
+                                      LucideIcons.fileText,
+                                      size: 18,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
-                        ],
+                            ],
+                          );
+                        },
                       ),
                       const SizedBox(height: 14),
 
@@ -523,43 +573,90 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
 
                       // 5. Weight Entry Inputs
                       if (_useGrossTare) ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextFormField(
-                                controller: _grossController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final stack = constraints.maxWidth < 360;
+                            if (stack) {
+                              return Column(
+                                children: [
+                                  TextFormField(
+                                    controller: _grossController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Gross Truck Weight (MT) *',
+                                      hintText: 'e.g. 42.500',
+                                      suffixText: 'MT',
+                                      prefixIcon: Icon(
+                                        LucideIcons.truck,
+                                        size: 18,
+                                      ),
                                     ),
-                                decoration: const InputDecoration(
-                                  labelText: 'Gross Truck Weight (MT) *',
-                                  hintText: 'e.g. 42.500',
-                                  suffixText: 'MT',
-                                  prefixIcon: Icon(LucideIcons.truck, size: 18),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: TextFormField(
-                                controller: _tareController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: _tareController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Empty Tare Weight (MT) *',
+                                      hintText: 'e.g. 14.100',
+                                      suffixText: 'MT',
+                                      prefixIcon: Icon(
+                                        LucideIcons.arrowDown,
+                                        size: 18,
+                                      ),
                                     ),
-                                decoration: const InputDecoration(
-                                  labelText: 'Empty Tare Weight (MT) *',
-                                  hintText: 'e.g. 14.100',
-                                  suffixText: 'MT',
-                                  prefixIcon: Icon(
-                                    LucideIcons.arrowDown,
-                                    size: 18,
+                                  ),
+                                ],
+                              );
+                            }
+                            return Row(
+                              children: [
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: _grossController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Gross Truck Weight (MT) *',
+                                      hintText: 'e.g. 42.500',
+                                      suffixText: 'MT',
+                                      prefixIcon: Icon(
+                                        LucideIcons.truck,
+                                        size: 18,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          ],
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: _tareController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Empty Tare Weight (MT) *',
+                                      hintText: 'e.g. 14.100',
+                                      suffixText: 'MT',
+                                      prefixIcon: Icon(
+                                        LucideIcons.arrowDown,
+                                        size: 18,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ] else ...[
                         TextFormField(
@@ -587,8 +684,10 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
                         ),
                         child: Column(
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              runSpacing: 4,
                               children: [
                                 const Text(
                                   'Weighbridge Net Weight:',
@@ -598,29 +697,27 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    computedNet != null
-                                        ? '${computedNet.format()} (${computedNet.inKg} kg)'
-                                        : '— MT',
-                                    textAlign: TextAlign.right,
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w800,
-                                      color: computedNet != null
-                                          ? ErpColors.navy
-                                          : ErpColors.muted,
-                                    ),
+                                Text(
+                                  computedNet != null
+                                      ? '${computedNet.format()} (${computedNet.inKg} kg)'
+                                      : '— MT',
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    color: computedNet != null
+                                        ? ErpColors.navy
+                                        : ErpColors.muted,
                                   ),
                                 ),
                               ],
                             ),
                             if (purchaseWeight != null) ...[
                               const Divider(height: 18),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                              Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                runSpacing: 4,
                                 children: [
                                   const Text(
                                     'Purchase Loading Weight:',
@@ -629,25 +726,23 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
                                       color: ErpColors.slate,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      '${purchaseWeight.format()} (${purchaseWeight.inKg} kg)',
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: ErpColors.charcoal,
-                                      ),
+                                  Text(
+                                    '${purchaseWeight.format()} (${purchaseWeight.inKg} kg)',
+                                    textAlign: TextAlign.right,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: ErpColors.charcoal,
                                     ),
                                   ),
                                 ],
                               ),
                               if (varianceKg != null) ...[
                                 const SizedBox(height: 6),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                                Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  runSpacing: 4,
                                   children: [
                                     const Text(
                                       'Transit Weight Variance:',
@@ -656,24 +751,21 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
                                         color: ErpColors.slate,
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
-                                    Flexible(
-                                      child: Text(
-                                        varianceKg < 0
-                                            ? 'Shortage: ${(varianceKg / 1000.0).toStringAsFixed(3)} MT ($varianceKg kg)'
+                                    Text(
+                                      varianceKg < 0
+                                          ? 'Shortage: ${(varianceKg / 1000.0).toStringAsFixed(3)} MT ($varianceKg kg)'
+                                          : (varianceKg == 0
+                                                ? 'Exact Match (0 kg)'
+                                                : 'Surplus: +${(varianceKg / 1000.0).toStringAsFixed(3)} MT (+$varianceKg kg)'),
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                        color: varianceKg < 0
+                                            ? ErpColors.error
                                             : (varianceKg == 0
-                                                  ? 'Exact Match (0 kg)'
-                                                  : 'Surplus: +${(varianceKg / 1000.0).toStringAsFixed(3)} MT (+$varianceKg kg)'),
-                                        textAlign: TextAlign.right,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w800,
-                                          color: varianceKg < 0
-                                              ? ErpColors.error
-                                              : (varianceKg == 0
-                                                    ? ErpColors.charcoal
-                                                    : ErpColors.success),
-                                        ),
+                                                  ? ErpColors.charcoal
+                                                  : ErpColors.success),
                                       ),
                                     ),
                                   ],

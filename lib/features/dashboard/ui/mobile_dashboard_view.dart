@@ -169,12 +169,24 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
       toDate: dates.toDate,
     );
 
-    final purchases = ref.watch(purchaseReportStreamProvider(purchaseFilter)).valueOrNull;
+    final purchases = ref
+        .watch(purchaseReportStreamProvider(purchaseFilter))
+        .valueOrNull;
     final sales = ref.watch(salesReportStreamProvider(salesFilter)).valueOrNull;
-    final parties = ref.watch(allPartiesSummaryStreamProvider(const PartyLedgerReportFilter())).valueOrNull;
-    final funds = ref.watch(dealershipLiquidFundsStreamProvider(const BankCashReportFilter())).valueOrNull;
-    final pnl = ref.watch(businessProfitAndLossStreamProvider(pnlFilter)).valueOrNull;
-    final dispatch = ref.watch(dispatchReportStreamProvider(const DispatchReportFilter())).valueOrNull;
+    final parties = ref
+        .watch(allPartiesSummaryStreamProvider(const PartyLedgerReportFilter()))
+        .valueOrNull;
+    final funds = ref
+        .watch(
+          dealershipLiquidFundsStreamProvider(const BankCashReportFilter()),
+        )
+        .valueOrNull;
+    final pnl = ref
+        .watch(businessProfitAndLossStreamProvider(pnlFilter))
+        .valueOrNull;
+    final dispatch = ref
+        .watch(dispatchReportStreamProvider(const DispatchReportFilter()))
+        .valueOrNull;
     final inventory = ref.watch(virtualInventoryProvider).valueOrNull;
 
     final pendingCount = purchases?.items
@@ -235,10 +247,10 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
               Text(
                 'Dashboard',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.4,
-                      color: ErpColors.charcoal,
-                    ),
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                  color: ErpColors.charcoal,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -448,8 +460,10 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
               ),
               if (hasData)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: isNegative
                         ? ErpColors.error.withValues(alpha: 0.2)
@@ -539,7 +553,16 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
     dynamic parties,
     dynamic funds,
   ) {
-    final List<({Color bgColor, IconData icon, Color iconColor, String label, String value})> kpis = [
+    final List<
+      ({
+        Color bgColor,
+        IconData icon,
+        Color iconColor,
+        String label,
+        String value,
+      })
+    >
+    kpis = [
       (
         label: 'TOTAL SALES',
         value: (sales?.summary.totalRevenue.formatPkr() ?? '—') as String,
@@ -549,7 +572,8 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
       ),
       (
         label: 'TOTAL PURCHASES',
-        value: (purchases?.summary.totalPurchaseCost.formatPkr() ?? '—') as String,
+        value:
+            (purchases?.summary.totalPurchaseCost.formatPkr() ?? '—') as String,
         icon: LucideIcons.shoppingCart,
         iconColor: ErpColors.charcoal,
         bgColor: const Color(0xfff1f5f9),
@@ -684,7 +708,8 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
       Color iconColor,
       String label,
       String value,
-    }) item,
+    })
+    item,
   ) {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -775,8 +800,8 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
       if (i >= 0) salesSeries[i] += item.revenue.inRupees;
     }
 
-    final hasAnyData = purchaseSeries.any((v) => v > 0) ||
-        salesSeries.any((v) => v > 0);
+    final hasAnyData =
+        purchaseSeries.any((v) => v > 0) || salesSeries.any((v) => v > 0);
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -1187,21 +1212,26 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                         horizontal: 14,
                         vertical: 12,
                       ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
+                      child: LayoutBuilder(
+                        builder: (context, itemConstraints) {
+                          final isCompact = itemConstraints.maxWidth < 380;
+
+                          if (isCompact) {
+                            return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
                                   children: [
-                                    Text(
-                                      deal.dealNumber,
-                                      style: const TextStyle(
-                                        fontFamily: 'Inter',
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: ErpColors.charcoal,
+                                    Expanded(
+                                      child: Text(
+                                        deal.dealNumber,
+                                        style: const TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: ErpColors.charcoal,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                     const SizedBox(width: 8),
@@ -1212,10 +1242,12 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: deal.isPendingSale
-                                            ? ErpColors.amber
-                                                .withValues(alpha: 0.15)
-                                            : ErpColors.success
-                                                .withValues(alpha: 0.15),
+                                            ? ErpColors.amber.withValues(
+                                                alpha: 0.15,
+                                              )
+                                            : ErpColors.success.withValues(
+                                                alpha: 0.15,
+                                              ),
                                         borderRadius: BorderRadius.circular(4),
                                       ),
                                       child: Text(
@@ -1233,7 +1265,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 3),
+                                const SizedBox(height: 4),
                                 Text(
                                   'Supplier: ${deal.supplierName} • ${deal.loadingWeight.format()}',
                                   style: const TextStyle(
@@ -1244,32 +1276,128 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      deal.purchaseCost.formatPkr(),
+                                      style: const TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: ErpColors.charcoal,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(
+                                      LucideIcons.chevronRight,
+                                      size: 14,
+                                      color: ErpColors.muted,
+                                    ),
+                                  ],
+                                ),
                               ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                            );
+                          }
+
+                          return Row(
                             children: [
-                              Text(
-                                deal.purchaseCost.formatPkr(),
-                                style: const TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: ErpColors.charcoal,
-                                  fontFeatures: [FontFeature.tabularFigures()],
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            deal.dealNumber,
+                                            style: const TextStyle(
+                                              fontFamily: 'Inter',
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: ErpColors.charcoal,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 1.5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: deal.isPendingSale
+                                                ? ErpColors.amber.withValues(
+                                                    alpha: 0.15,
+                                                  )
+                                                : ErpColors.success.withValues(
+                                                    alpha: 0.15,
+                                                  ),
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            deal.isPendingSale
+                                                ? 'Sale Pending'
+                                                : 'Completed',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                              color: deal.isPendingSale
+                                                  ? ErpColors.amberDark
+                                                  : ErpColors.success,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      'Supplier: ${deal.supplierName} • ${deal.loadingWeight.format()}',
+                                      style: const TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 12,
+                                        color: ErpColors.muted,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              const Icon(
-                                LucideIcons.chevronRight,
-                                size: 14,
-                                color: ErpColors.muted,
+                              const SizedBox(width: 8),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    deal.purchaseCost.formatPkr(),
+                                    style: const TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: ErpColors.charcoal,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  const Icon(
+                                    LucideIcons.chevronRight,
+                                    size: 14,
+                                    color: ErpColors.muted,
+                                  ),
+                                ],
                               ),
                             ],
-                          ),
-                        ],
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -1318,8 +1446,18 @@ class _MobileChartPainter extends CustomPainter {
     final step = plot.width / (count - 1 > 0 ? count - 1 : 1);
 
     const monthNames = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
 
     // Draw Month labels

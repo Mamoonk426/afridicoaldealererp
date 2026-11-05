@@ -159,14 +159,18 @@ class _AppShellState extends ConsumerState<AppShell> {
     switch (tab) {
       case MobileTab.home:
         setState(() => _isMoreMenuOpen = false);
-        ref.read(navigationProvider.notifier).select(AppNavDestination.dashboard);
+        ref
+            .read(navigationProvider.notifier)
+            .select(AppNavDestination.dashboard);
         break;
       case MobileTab.deals:
         setState(() => _isMoreMenuOpen = false);
         final current = ref.read(navigationProvider);
         if (current != AppNavDestination.coalDeals &&
             current != AppNavDestination.pendingSales) {
-          ref.read(navigationProvider.notifier).select(AppNavDestination.coalDeals);
+          ref
+              .read(navigationProvider.notifier)
+              .select(AppNavDestination.coalDeals);
         }
         break;
       case MobileTab.dispatch:
@@ -174,7 +178,9 @@ class _AppShellState extends ConsumerState<AppShell> {
         final current = ref.read(navigationProvider);
         if (current != AppNavDestination.dispatches &&
             current != AppNavDestination.trucksDrivers) {
-          ref.read(navigationProvider.notifier).select(AppNavDestination.dispatches);
+          ref
+              .read(navigationProvider.notifier)
+              .select(AppNavDestination.dispatches);
         }
         break;
       case MobileTab.finance:
@@ -183,7 +189,9 @@ class _AppShellState extends ConsumerState<AppShell> {
         if (current != AppNavDestination.parties &&
             current != AppNavDestination.bankAndCash &&
             current != AppNavDestination.expenses) {
-          ref.read(navigationProvider.notifier).select(AppNavDestination.parties);
+          ref
+              .read(navigationProvider.notifier)
+              .select(AppNavDestination.parties);
         }
         break;
       case MobileTab.more:
@@ -218,14 +226,15 @@ class _AppShellState extends ConsumerState<AppShell> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isCompact = constraints.maxWidth < 980;
-          final isMobile = constraints.maxWidth < 600 ||
+          final isMobile =
+              constraints.maxWidth < 600 ||
               MediaQuery.sizeOf(context).shortestSide < 600;
 
           if (isCompact) {
             return PopScope(
-              canPop: !isMobile ||
-                  (!_isMoreMenuOpen &&
-                      active == AppNavDestination.dashboard),
+              canPop:
+                  !isMobile ||
+                  (!_isMoreMenuOpen && active == AppNavDestination.dashboard),
               onPopInvokedWithResult: (didPop, _) {
                 if (didPop) return;
                 if (_isMoreMenuOpen) {
@@ -256,8 +265,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   backgroundColor: ErpColors.charcoal,
                   child: SafeArea(
                     child: DesktopSidebar(
-                      onDestinationSelected: (_) =>
-                          Navigator.of(context).pop(),
+                      onDestinationSelected: (_) => Navigator.of(context).pop(),
                     ),
                   ),
                 ),

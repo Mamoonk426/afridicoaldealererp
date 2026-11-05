@@ -48,10 +48,7 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(7),
-                child: Image.asset(
-                  ErpAssets.companyLogo,
-                  fit: BoxFit.cover,
-                ),
+                child: Image.asset(ErpAssets.companyLogo, fit: BoxFit.cover),
               ),
             ),
           ],

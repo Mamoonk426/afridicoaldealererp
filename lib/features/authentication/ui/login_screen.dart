@@ -111,12 +111,13 @@ class _LoginPanel extends ConsumerWidget {
       builder: (context, constraints) {
         final screenWidth = MediaQuery.sizeOf(context).width;
         final isMobile = constraints.maxWidth < 600 || screenWidth < 600;
+        final isUltraCompact = constraints.maxWidth < 360 || screenWidth < 360;
 
         return Container(
           color: ErpColors.canvas,
           alignment: Alignment.center,
           padding: EdgeInsets.symmetric(
-            horizontal: isMobile ? 16 : 32,
+            horizontal: isUltraCompact ? 12 : (isMobile ? 16 : 32),
             vertical: isMobile ? 16 : 32,
           ),
           child: SingleChildScrollView(
@@ -141,7 +142,7 @@ class _LoginPanel extends ConsumerWidget {
                     ),
                     child: Padding(
                       padding: EdgeInsets.symmetric(
-                        horizontal: isMobile ? 20 : 44,
+                        horizontal: isUltraCompact ? 14 : (isMobile ? 20 : 44),
                         vertical: isMobile ? 24 : 40,
                       ),
                       child: Form(
@@ -306,62 +307,60 @@ class _LoginPanel extends ConsumerWidget {
                                   : null,
                             ),
                             SizedBox(height: isMobile ? 12 : 14),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              runSpacing: 4,
                               children: [
-                                Flexible(
-                                  child: InkWell(
-                                    onTap: () => ref
-                                        .read(loginFormProvider.notifier)
-                                        .setRememberDevice(
-                                          !form.rememberDevice,
+                                InkWell(
+                                  onTap: () => ref
+                                      .read(loginFormProvider.notifier)
+                                      .setRememberDevice(!form.rememberDevice),
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 4,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: Checkbox(
+                                            value: form.rememberDevice,
+                                            activeColor: ErpColors.amber,
+                                            materialTapTargetSize:
+                                                MaterialTapTargetSize
+                                                    .shrinkWrap,
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
+                                            ),
+                                            onChanged: (value) => ref
+                                                .read(
+                                                  loginFormProvider.notifier,
+                                                )
+                                                .setRememberDevice(
+                                                  value ?? false,
+                                                ),
+                                          ),
                                         ),
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 4,
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          SizedBox(
-                                            width: 22,
-                                            height: 22,
-                                            child: Checkbox(
-                                              value: form.rememberDevice,
-                                              activeColor: ErpColors.amber,
-                                              materialTapTargetSize:
-                                                  MaterialTapTargetSize
-                                                      .shrinkWrap,
-                                              visualDensity:
-                                                  VisualDensity.compact,
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(4),
-                                              ),
-                                              onChanged: (value) => ref
-                                                  .read(
-                                                    loginFormProvider.notifier,
-                                                  )
-                                                  .setRememberDevice(
-                                                    value ?? false,
-                                                  ),
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          child: Text(
+                                            'Remember this device',
+                                            style: TextStyle(
+                                              color: ErpColors.slate,
+                                              fontSize: isMobile ? 13 : 14,
+                                              fontWeight: FontWeight.w500,
                                             ),
+                                            overflow: TextOverflow.ellipsis,
                                           ),
-                                          const SizedBox(width: 8),
-                                          Flexible(
-                                            child: Text(
-                                              'Remember this device',
-                                              style: TextStyle(
-                                                color: ErpColors.slate,
-                                                fontSize: isMobile ? 13 : 14,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -572,10 +571,7 @@ class _MobileBrandHeader extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12.5),
-          child: Image.asset(
-            ErpAssets.companyLogo,
-            fit: BoxFit.cover,
-          ),
+          child: Image.asset(ErpAssets.companyLogo, fit: BoxFit.cover),
         ),
       ),
       const SizedBox(height: 10),
