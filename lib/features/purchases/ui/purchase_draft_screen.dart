@@ -547,54 +547,93 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
             ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(ErpSpacing.page),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 800),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Purchase details',
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Drafts are editable and post no payable, inventory, cash, journal, or sync event.',
-                        style: TextStyle(color: ErpColors.muted),
-                      ),
-                      const SizedBox(height: 24),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isMobile = constraints.maxWidth < 600;
+          final pagePad = isMobile ? 12.0 : ErpSpacing.page;
+          final cardPad = isMobile ? 16.0 : 28.0;
 
-                      // Supplier Dropdown (Mandatory)
-                      _dropdown<Party>(
-                        label: 'Supplier *',
-                        value: _partyId,
-                        async: parties,
-                        isRequired: true,
-                        items: (list) => list
-                            .where((p) => p.isSupplier)
-                            .map(
-                              (p) => DropdownMenuItem(
-                                value: p.id.value,
-                                child: Text(p.name),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (value) => setState(() => _partyId = value),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Truck (Optional) & Driver (Optional)
-                      ErpResponsiveRow(
+          return SingleChildScrollView(
+            padding: EdgeInsets.all(pagePad),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 800),
+                child: Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(cardPad),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: _dropdown<Truck>(
+                          // SECTION A: Purchase Details
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: ErpColors.surfaceLow,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Icon(
+                                  LucideIcons.packagePlus,
+                                  size: 18,
+                                  color: ErpColors.navy,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Purchase details',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .headlineSmall
+                                          ?.copyWith(
+                                            fontSize: isMobile ? 18 : 22,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    const Text(
+                                      'Drafts are editable and post no payable, inventory, cash, journal, or sync event.',
+                                      style: TextStyle(
+                                        color: ErpColors.muted,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+
+                          // Supplier Dropdown (Mandatory)
+                          _dropdown<Party>(
+                            label: 'Supplier *',
+                            value: _partyId,
+                            async: parties,
+                            isRequired: true,
+                            items: (list) => list
+                                .where((p) => p.isSupplier)
+                                .map(
+                                  (p) => DropdownMenuItem(
+                                    value: p.id.value,
+                                    child: Text(p.name),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) =>
+                                setState(() => _partyId = value),
+                          ),
+                          const SizedBox(height: 14),
+
+                          // Truck (Optional) & Driver (Optional)
+                          if (isMobile) ...[
+                            _dropdown<Truck>(
                               label: 'Truck (Optional)',
                               value: _truckId,
                               async: trucks,
@@ -614,10 +653,8 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                               onChanged: (value) =>
                                   setState(() => _truckId = value),
                             ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: _dropdown<Driver>(
+                            const SizedBox(height: 14),
+                            _dropdown<Driver>(
                               label: 'Driver (Optional)',
                               value: _driverId,
                               async: drivers,
@@ -637,29 +674,78 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                               onChanged: (value) =>
                                   setState(() => _driverId = value),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
+                          ] else ...[
+                            ErpResponsiveRow(
+                              children: [
+                                Expanded(
+                                  child: _dropdown<Truck>(
+                                    label: 'Truck (Optional)',
+                                    value: _truckId,
+                                    async: trucks,
+                                    isRequired: false,
+                                    items: (list) => [
+                                      const DropdownMenuItem(
+                                        value: null,
+                                        child: Text('None / Unassigned'),
+                                      ),
+                                      ...list.map(
+                                        (t) => DropdownMenuItem(
+                                          value: t.id.value,
+                                          child: Text(t.plateNumber),
+                                        ),
+                                      ),
+                                    ],
+                                    onChanged: (value) =>
+                                        setState(() => _truckId = value),
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: _dropdown<Driver>(
+                                    label: 'Driver (Optional)',
+                                    value: _driverId,
+                                    async: drivers,
+                                    isRequired: false,
+                                    items: (list) => [
+                                      const DropdownMenuItem(
+                                        value: null,
+                                        child: Text('None / Unassigned'),
+                                      ),
+                                      ...list.map(
+                                        (d) => DropdownMenuItem(
+                                          value: d.id.value,
+                                          child: Text(d.name),
+                                        ),
+                                      ),
+                                    ],
+                                    onChanged: (value) =>
+                                        setState(() => _driverId = value),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          const SizedBox(height: 14),
 
-                      // Purchase Date
-                      InkWell(
-                        onTap: _pickDate,
-                        child: InputDecorator(
-                          decoration: const InputDecoration(
-                            labelText: 'Purchase date *',
-                            suffixIcon: Icon(LucideIcons.calendar, size: 18),
+                          // Purchase Date
+                          InkWell(
+                            onTap: _pickDate,
+                            child: InputDecorator(
+                              decoration: const InputDecoration(
+                                labelText: 'Purchase date *',
+                                suffixIcon: Icon(
+                                  LucideIcons.calendar,
+                                  size: 18,
+                                ),
+                              ),
+                              child: Text(_formatDate(_purchaseDate)),
+                            ),
                           ),
-                          child: Text(_formatDate(_purchaseDate)),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
+                          const SizedBox(height: 14),
 
-                      // Weight (MT) and Rate (PKR/MT)
-                      ErpResponsiveRow(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
+                          // Weight (MT) and Rate (PKR/MT)
+                          if (isMobile) ...[
+                            TextFormField(
                               controller: _weightController,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
@@ -671,10 +757,8 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                               ),
                               validator: _validateWeight,
                             ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: TextFormField(
+                            const SizedBox(height: 14),
+                            TextFormField(
                               controller: _rateController,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
@@ -686,114 +770,162 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                               ),
                               validator: _validateRate,
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Estimated Total Display Card
-                      if (_estimatedTotal != null)
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: ErpColors.surfaceLow,
-                            borderRadius: BorderRadius.circular(
-                              ErpRadii.control,
+                          ] else ...[
+                            ErpResponsiveRow(
+                              children: [
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: _weightController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Purchased weight (MT) *',
+                                      hintText: 'e.g. 40.50',
+                                    ),
+                                    validator: _validateWeight,
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: _rateController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Purchase rate (PKR/MT) *',
+                                      hintText: 'e.g. 35000',
+                                    ),
+                                    validator: _validateRate,
+                                  ),
+                                ),
+                              ],
                             ),
-                            border: Border.all(color: ErpColors.borderStrong),
-                          ),
-                          child: ErpResponsiveRow(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'Estimated Purchase Total:',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: ErpColors.slate,
-                                ),
-                              ),
-                              Text(
-                                _estimatedTotal!.formatPkr(),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 16,
-                                  color: ErpColors.navy,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: 16),
+                          ],
+                          const SizedBox(height: 14),
 
-                      // Mine / Source
-                      TextFormField(
-                        controller: _mineController,
-                        decoration: const InputDecoration(
-                          labelText: 'Mine / source (optional)',
-                          hintText: 'e.g. Duki Pit 4',
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Add customer sale details'),
-                        subtitle: const Text(
-                          'Save with the draft, or finalize directly after confirming the purchase.',
-                        ),
-                        value: _includeSale,
-                        onChanged: _saving
-                            ? null
-                            : (value) => setState(() => _includeSale = value),
-                      ),
-                      if (_includeSale) ...[
-                        const SizedBox(height: 12),
-                        _dropdown<Party>(
-                          label: 'Customer *',
-                          value: _customerId,
-                          async: parties,
-                          isRequired: true,
-                          items: (list) => list
-                              .where((party) => party.isCustomer)
-                              .map(
-                                (party) => DropdownMenuItem(
-                                  value: party.id.value,
-                                  enabled:
-                                      party.id.value.toLowerCase() !=
-                                      _partyId?.toLowerCase(),
-                                  child: Text(party.name),
+                          // Estimated Total Display Card
+                          if (_estimatedTotal != null)
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: ErpColors.surfaceLow,
+                                borderRadius: BorderRadius.circular(
+                                  ErpRadii.control,
                                 ),
-                              )
-                              .toList(),
-                          onChanged: (value) =>
-                              setState(() => _customerId = value),
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _saleMineController,
-                          decoration: const InputDecoration(
-                            labelText: 'Sale Mine No. *',
+                                border: Border.all(
+                                  color: ErpColors.borderStrong,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'Estimated Purchase Total:',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: ErpColors.slate,
+                                    ),
+                                  ),
+                                  Text(
+                                    _estimatedTotal!.formatPkr(),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 16,
+                                      color: ErpColors.navy,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          const SizedBox(height: 14),
+
+                          // Mine / Source
+                          TextFormField(
+                            controller: _mineController,
+                            decoration: const InputDecoration(
+                              labelText: 'Mine / source (optional)',
+                              hintText: 'e.g. Duki Pit 4',
+                            ),
                           ),
-                          validator: (value) {
-                            if (!_includeSale) return null;
-                            try {
-                              ref
-                                  .read(saleCalculationServiceProvider)
-                                  .validateMineNo(value);
-                              return null;
-                            } on ValidationFailure catch (error) {
-                              return error.message;
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        ErpResponsiveRow(
-                          children: [
-                            Expanded(
-                              child: TextFormField(
+                          const SizedBox(height: 20),
+
+                          // SECTION B: Customer Sale Details (Conditional)
+                          const Divider(color: ErpColors.border),
+                          const SizedBox(height: 10),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text(
+                              'Add customer sale details',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
+                            ),
+                            subtitle: const Text(
+                              'Save with the draft, or finalize directly after confirming the purchase.',
+                              style: TextStyle(
+                                color: ErpColors.muted,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                            value: _includeSale,
+                            onChanged: _saving
+                                ? null
+                                : (value) =>
+                                      setState(() => _includeSale = value),
+                          ),
+                          if (_includeSale) ...[
+                            const SizedBox(height: 12),
+                            _dropdown<Party>(
+                              label: 'Customer *',
+                              value: _customerId,
+                              async: parties,
+                              isRequired: true,
+                              items: (list) => list
+                                  .where((party) => party.isCustomer)
+                                  .map(
+                                    (party) => DropdownMenuItem(
+                                      value: party.id.value,
+                                      enabled:
+                                          party.id.value.toLowerCase() !=
+                                          _partyId?.toLowerCase(),
+                                      child: Text(party.name),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (value) =>
+                                  setState(() => _customerId = value),
+                            ),
+                            const SizedBox(height: 14),
+                            TextFormField(
+                              controller: _saleMineController,
+                              decoration: const InputDecoration(
+                                labelText: 'Sale Mine No. *',
+                              ),
+                              validator: (value) {
+                                if (!_includeSale) return null;
+                                try {
+                                  ref
+                                      .read(saleCalculationServiceProvider)
+                                      .validateMineNo(value);
+                                  return null;
+                                } on ValidationFailure catch (error) {
+                                  return error.message;
+                                }
+                              },
+                            ),
+                            const SizedBox(height: 14),
+                            if (isMobile) ...[
+                              TextFormField(
                                 controller: _soldWeightController,
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
@@ -814,10 +946,8 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                                   }
                                 },
                               ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: TextFormField(
+                              const SizedBox(height: 14),
+                              TextFormField(
                                 controller: _saleRateController,
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
@@ -838,204 +968,316 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                                   }
                                 },
                               ),
+                            ] else ...[
+                              ErpResponsiveRow(
+                                children: [
+                                  Expanded(
+                                    child: TextFormField(
+                                      controller: _soldWeightController,
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
+                                      decoration: const InputDecoration(
+                                        labelText: 'Delivered weight (MT) *',
+                                      ),
+                                      validator: (value) {
+                                        if (!_includeSale) return null;
+                                        try {
+                                          ref
+                                              .read(
+                                                saleCalculationServiceProvider,
+                                              )
+                                              .validateSoldWeight(value);
+                                          return null;
+                                        } on ValidationFailure catch (error) {
+                                          return error.message;
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: TextFormField(
+                                      controller: _saleRateController,
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
+                                      decoration: const InputDecoration(
+                                        labelText: 'Sale rate (PKR/MT) *',
+                                      ),
+                                      validator: (value) {
+                                        if (!_includeSale) return null;
+                                        try {
+                                          ref
+                                              .read(
+                                                saleCalculationServiceProvider,
+                                              )
+                                              .validateSaleRate(value);
+                                          return null;
+                                        } on ValidationFailure catch (error) {
+                                          return error.message;
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            const SizedBox(height: 14),
+                            InkWell(
+                              onTap: () async {
+                                final date = await showDatePicker(
+                                  context: context,
+                                  initialDate: _saleDate,
+                                  firstDate: DateTime(2020),
+                                  lastDate: DateTime(2100),
+                                );
+                                if (date != null) {
+                                  setState(() => _saleDate = date);
+                                }
+                              },
+                              child: InputDecorator(
+                                decoration: const InputDecoration(
+                                  labelText: 'Sale / delivery date *',
+                                  suffixIcon: Icon(
+                                    LucideIcons.calendar,
+                                    size: 18,
+                                  ),
+                                ),
+                                child: Text(_formatDate(_saleDate)),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Enter actual delivered weight and sale rate explicitly. This weight sets the billable sale quantity and records delivery when finalized.',
+                              style: TextStyle(
+                                color: ErpColors.muted,
+                                fontSize: 12,
+                              ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 16),
-                        InkWell(
-                          onTap: () async {
-                            final date = await showDatePicker(
-                              context: context,
-                              initialDate: _saleDate,
-                              firstDate: DateTime(2020),
-                              lastDate: DateTime(2100),
-                            );
-                            if (date != null) setState(() => _saleDate = date);
-                          },
-                          child: InputDecorator(
-                            decoration: const InputDecoration(
-                              labelText: 'Sale / delivery date *',
-                              suffixIcon: Icon(LucideIcons.calendar, size: 18),
-                            ),
-                            child: Text(_formatDate(_saleDate)),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Enter actual delivered weight and sale rate explicitly. This weight sets the billable sale quantity and records delivery when finalized.',
-                          style: TextStyle(
-                            color: ErpColors.muted,
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                      ],
-                      ErpResponsiveRow(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Purchase expenses',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  'Optional paid freight and landed costs. Drafts save these details without moving money.',
-                                  style: TextStyle(
-                                    color: ErpColors.muted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: _saving || !_expensesLoaded
-                                ? null
-                                : _addExpense,
-                            icon: const Icon(LucideIcons.plus, size: 16),
-                            label: const Text('Add Expense'),
-                          ),
-                        ],
-                      ),
-                      if (_expenseLoadError != null)
-                        TextButton.icon(
-                          onPressed: () => _loadDraftExpenses(widget.dealId!),
-                          icon: const Icon(LucideIcons.refreshCw, size: 16),
-                          label: const Text('Retry loading draft expenses'),
-                        ),
-                      for (var i = 0; i < _draftExpenses.length; i++)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            _draftExpenses[i].lines
-                                .map((line) => line.category.displayName)
-                                .join(', '),
-                          ),
-                          subtitle: Text(
-                            '${accounts.valueOrNull?.where((account) => account.id == _draftExpenses[i].accountId).firstOrNull?.label ?? 'Selected account'} • ${_draftExpenses[i].expenseDate.formatIso()}',
-                          ),
-                          trailing: Wrap(
-                            crossAxisAlignment: WrapCrossAlignment.center,
+                          const SizedBox(height: 20),
+
+                          // SECTION C: Purchase Expenses
+                          const Divider(color: ErpColors.border),
+                          const SizedBox(height: 12),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(_draftExpenses[i].totalAmount.formatPkr()),
-                              IconButton(
-                                tooltip: 'Remove expense',
-                                onPressed: _saving
-                                    ? null
-                                    : () => setState(
-                                        () => _draftExpenses.removeAt(i),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Purchase expenses',
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                        color: ErpColors.charcoal,
                                       ),
-                                icon: const Icon(LucideIcons.x, size: 18),
+                                    ),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      'Optional paid freight and landed costs. Drafts save these details without moving money.',
+                                      style: TextStyle(
+                                        color: ErpColors.muted,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton.icon(
+                                onPressed: _saving || !_expensesLoaded
+                                    ? null
+                                    : _addExpense,
+                                icon: const Icon(LucideIcons.plus, size: 16),
+                                label: const Text('Add Expense'),
                               ),
                             ],
                           ),
-                        ),
-                      if (_draftExpenses.isNotEmpty)
-                        Text(
-                          'Direct expenses to pay on confirmation: ${_draftExpensesTotal.formatPkr()}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      const SizedBox(height: 28),
-
-                      // Actions
-                      SizedBox(
-                        width: double.infinity,
-                        child: Wrap(
-                          spacing: 12,
-                          runSpacing: 12,
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (isEdit)
-                              TextButton.icon(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: ErpColors.error,
-                                ),
-                                onPressed: _saving ? null : _confirmDelete,
-                                icon: const Icon(LucideIcons.trash2, size: 16),
-                                label: const Text('Delete Draft'),
-                              )
-                            else
-                              const SizedBox.shrink(),
-                            Wrap(
-                              spacing: 12,
-                              runSpacing: 8,
-                              alignment: WrapAlignment.end,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                OutlinedButton(
-                                  onPressed: _saving
-                                      ? null
-                                      : () => Navigator.of(context).pop(),
-                                  child: const Text('Cancel'),
-                                ),
-                                OutlinedButton(
-                                  onPressed: _saving || !_expensesLoaded
-                                      ? null
-                                      : _saveDraft,
-                                  child: Text(
-                                    _saving
-                                        ? 'Saving...'
-                                        : (isEdit
-                                              ? 'Update Draft'
-                                              : 'Save Draft'),
-                                  ),
-                                ),
-                                ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: ErpColors.navy,
-                                    foregroundColor: Colors.white,
-                                  ),
-                                  onPressed: _saving || !_expensesLoaded
-                                      ? null
-                                      : _confirmAndPostPurchase,
-                                  icon: const Icon(
-                                    LucideIcons.checkCheck,
-                                    size: 16,
-                                  ),
-                                  label: Text(
-                                    _saving
-                                        ? 'Processing...'
-                                        : 'Confirm & Post',
-                                  ),
-                                ),
-                                if (_includeSale)
-                                  ElevatedButton.icon(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: ErpColors.success,
-                                      foregroundColor: Colors.white,
-                                    ),
-                                    onPressed: _saving || !_expensesLoaded
-                                        ? null
-                                        : () => _confirmAndPostPurchase(
-                                            finalizeSale: true,
-                                          ),
-                                    icon: const Icon(
-                                      LucideIcons.checkCheck,
-                                      size: 16,
-                                    ),
-                                    label: const Text(
-                                      'Confirm Purchase & Finalize Sale',
-                                    ),
-                                  ),
-                              ],
+                          if (_expenseLoadError != null) ...[
+                            const SizedBox(height: 8),
+                            TextButton.icon(
+                              onPressed: () =>
+                                  _loadDraftExpenses(widget.dealId!),
+                              icon: const Icon(LucideIcons.refreshCw, size: 16),
+                              label: const Text('Retry loading draft expenses'),
                             ),
                           ],
-                        ),
+                          const SizedBox(height: 8),
+                          for (var i = 0; i < _draftExpenses.length; i++)
+                            Container(
+                              margin: const EdgeInsets.symmetric(vertical: 4),
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: ErpColors.surfaceLow,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: ErpColors.border),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _draftExpenses[i].lines
+                                              .map(
+                                                (line) =>
+                                                    line.category.displayName,
+                                              )
+                                              .join(', '),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${accounts.valueOrNull?.where((account) => account.id == _draftExpenses[i].accountId).firstOrNull?.label ?? 'Selected account'} • ${_draftExpenses[i].expenseDate.formatIso()}',
+                                          style: const TextStyle(
+                                            color: ErpColors.muted,
+                                            fontSize: 11.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _draftExpenses[i].totalAmount.formatPkr(),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: ErpColors.navy,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Remove expense',
+                                    onPressed: _saving
+                                        ? null
+                                        : () => setState(
+                                            () => _draftExpenses.removeAt(i),
+                                          ),
+                                    icon: const Icon(LucideIcons.x, size: 16),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (_draftExpenses.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              'Direct expenses to pay on confirmation: ${_draftExpensesTotal.formatPkr()}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: ErpColors.navy,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 24),
+
+                          // Actions
+                          SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (isEdit)
+                                  TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: ErpColors.error,
+                                    ),
+                                    onPressed: _saving ? null : _confirmDelete,
+                                    icon: const Icon(
+                                      LucideIcons.trash2,
+                                      size: 16,
+                                    ),
+                                    label: const Text('Delete Draft'),
+                                  )
+                                else
+                                  const SizedBox.shrink(),
+                                Wrap(
+                                  spacing: 12,
+                                  runSpacing: 8,
+                                  alignment: WrapAlignment.end,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    OutlinedButton(
+                                      onPressed: _saving
+                                          ? null
+                                          : () => Navigator.of(context).pop(),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    OutlinedButton(
+                                      onPressed: _saving || !_expensesLoaded
+                                          ? null
+                                          : _saveDraft,
+                                      child: Text(
+                                        _saving
+                                            ? 'Saving...'
+                                            : (isEdit
+                                                  ? 'Update Draft'
+                                                  : 'Save Draft'),
+                                      ),
+                                    ),
+                                    ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: ErpColors.navy,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      onPressed: _saving || !_expensesLoaded
+                                          ? null
+                                          : _confirmAndPostPurchase,
+                                      icon: const Icon(
+                                        LucideIcons.checkCheck,
+                                        size: 16,
+                                      ),
+                                      label: Text(
+                                        _saving
+                                            ? 'Processing...'
+                                            : 'Confirm & Post',
+                                      ),
+                                    ),
+                                    if (_includeSale)
+                                      ElevatedButton.icon(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: ErpColors.success,
+                                          foregroundColor: Colors.white,
+                                        ),
+                                        onPressed: _saving || !_expensesLoaded
+                                            ? null
+                                            : () => _confirmAndPostPurchase(
+                                                finalizeSale: true,
+                                              ),
+                                        icon: const Icon(
+                                          LucideIcons.checkCheck,
+                                          size: 16,
+                                        ),
+                                        label: const Text(
+                                          'Confirm Purchase & Finalize Sale',
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -1060,19 +1302,41 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
         ),
         child: const SizedBox.shrink(),
       ),
-      data: (list) => DropdownButtonFormField<String>(
-        initialValue: value,
-        isExpanded: true,
-        decoration: InputDecoration(labelText: label),
-        items: items(list),
-        onChanged: onChanged,
-        validator: (selected) {
-          if (isRequired && (selected == null || selected.isEmpty)) {
-            return 'Select $label'.toLowerCase();
+      data: (list) {
+        final menuItems = items(list);
+        final erpItems = menuItems.map((item) {
+          String text = '';
+          if (item.child is Text) {
+            text = (item.child as Text).data ?? '';
           }
-          return null;
-        },
-      ),
+          return ErpSelectItem<String>(
+            value: item.value ?? '',
+            label: text.isNotEmpty ? text : (item.value ?? 'None'),
+            enabled: item.enabled,
+          );
+        }).toList();
+
+        return ErpSelectFormField<String>(
+          initialValue: value,
+          label: label,
+          isRequired: isRequired,
+          showFloatingLabel: true,
+          items: erpItems,
+          onChanged: (selected) {
+            if (selected == null || selected.isEmpty) {
+              onChanged(null);
+            } else {
+              onChanged(selected);
+            }
+          },
+          validator: (selected) {
+            if (isRequired && (selected == null || selected.isEmpty)) {
+              return 'Select $label'.toLowerCase();
+            }
+            return null;
+          },
+        );
+      },
     );
   }
 

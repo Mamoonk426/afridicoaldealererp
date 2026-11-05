@@ -146,119 +146,99 @@ class _ConfirmDeliveryScreenState extends ConsumerState<ConfirmDeliveryScreen> {
 
     return ErpWorkflowScreen(
       title: 'Confirm delivery',
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isMobile = constraints.maxWidth < 600;
+          return SingleChildScrollView(
+            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    LucideIcons.truck,
-                    size: 24,
-                    color: ErpColors.navy,
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'Confirm Destination Delivery',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
+                  // Header
+                  Row(
+                    children: [
+                      const Icon(
+                        LucideIcons.truck,
+                        size: 24,
+                        color: ErpColors.navy,
                       ),
-                    ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'Confirm Destination Delivery',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
+                  const SizedBox(height: 12),
 
-              // Deal Context Reference Card
-              dealAsync.when(
-                data: (aggregate) {
-                  if (aggregate == null) return const SizedBox.shrink();
-                  final purchase = aggregate.purchase;
-                  return Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: ErpColors.surfaceLow,
-                      borderRadius: BorderRadius.circular(ErpRadii.control),
-                      border: Border.all(color: ErpColors.border),
-                    ),
-                    child: LayoutBuilder(
-                      builder: (context, refConstraints) {
-                        final stack = refConstraints.maxWidth < 380;
-                        if (stack) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                alignment: WrapAlignment.spaceBetween,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                runSpacing: 4,
-                                children: [
-                                  Text(
-                                    'Deal ${aggregate.deal.dealNumber}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: ErpColors.navy.withValues(
-                                        alpha: 0.1,
-                                      ),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: const Text(
-                                      'Confirmation Req.',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: ErpColors.navy,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                purchase != null
-                                    ? 'Loading: ${purchase.purchasedWeight.format()} (${purchase.purchasedWeight.inKg} kg)'
-                                    : 'No purchase loading weight',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: ErpColors.slate,
-                                ),
-                              ),
-                            ],
-                          );
-                        }
-                        return Row(
-                          children: [
-                            Expanded(
-                              child: Column(
+                  // Deal Context Reference Card
+                  dealAsync.when(
+                    data: (aggregate) {
+                      if (aggregate == null) return const SizedBox.shrink();
+                      final purchase = aggregate.purchase;
+                      return Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: ErpColors.surfaceLow,
+                          borderRadius: BorderRadius.circular(ErpRadii.control),
+                          border: Border.all(color: ErpColors.border),
+                        ),
+                        child: LayoutBuilder(
+                          builder: (context, refConstraints) {
+                            final stack = refConstraints.maxWidth < 380;
+                            if (stack) {
+                              return Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    'Deal ${aggregate.deal.dealNumber}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                    ),
+                                  Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    runSpacing: 4,
+                                    children: [
+                                      Text(
+                                        'Deal ${aggregate.deal.dealNumber}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: ErpColors.navy.withValues(
+                                            alpha: 0.1,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'Confirmation Req.',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: ErpColors.navy,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: 4),
                                   Text(
                                     purchase != null
-                                        ? 'Loading Weight: ${purchase.purchasedWeight.format()} (${purchase.purchasedWeight.inKg} kg)'
+                                        ? 'Loading: ${purchase.purchasedWeight.format()} (${purchase.purchasedWeight.inKg} kg)'
                                         : 'No purchase loading weight',
                                     style: const TextStyle(
                                       fontSize: 12,
@@ -266,201 +246,191 @@ class _ConfirmDeliveryScreenState extends ConsumerState<ConfirmDeliveryScreen> {
                                     ),
                                   ),
                                 ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: ErpColors.navy.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: const Text(
-                                'Manual Confirmation',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: ErpColors.navy,
+                              );
+                            }
+                            return Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Deal ${aggregate.deal.dealNumber}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        purchase != null
+                                            ? 'Loading Weight: ${purchase.purchasedWeight.format()} (${purchase.purchasedWeight.inKg} kg)'
+                                            : 'No purchase loading weight',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: ErpColors.slate,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: ErpColors.navy.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    'Manual Confirmation',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: ErpColors.navy,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      );
+                    },
+                    loading: () => const LinearProgressIndicator(),
+                    error: (_, _) => const SizedBox.shrink(),
+                  ),
+                  const SizedBox(height: 16),
+
+                  if (_errorMessage != null)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 16),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: ErpColors.error.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(ErpRadii.control),
+                        border: Border.all(color: ErpColors.error),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            LucideIcons.alertTriangle,
+                            size: 18,
+                            color: ErpColors.error,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _errorMessage!,
+                              style: const TextStyle(
+                                color: ErpColors.error,
+                                fontSize: 12,
                               ),
                             ),
-                          ],
-                        );
-                      },
-                    ),
-                  );
-                },
-                loading: () => const LinearProgressIndicator(),
-                error: (_, _) => const SizedBox.shrink(),
-              ),
-              const SizedBox(height: 16),
-
-              if (_errorMessage != null)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 16),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: ErpColors.error.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(ErpRadii.control),
-                    border: Border.all(color: ErpColors.error),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        LucideIcons.alertTriangle,
-                        size: 18,
-                        color: ErpColors.error,
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _errorMessage!,
-                          style: const TextStyle(
-                            color: ErpColors.error,
-                            fontSize: 12,
+                    ),
+
+                  // Delivered Weight Input
+                  TextFormField(
+                    controller: _weightController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Confirmed Delivered Weight (MT) *',
+                      hintText: 'e.g. 39.850',
+                      suffixText: 'MT',
+                      prefixIcon: Icon(LucideIcons.scale, size: 18),
+                    ),
+                    autofocus: true,
+                    onChanged: (_) => setState(() {}),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Delivered weight is required.';
+                      }
+                      final parsed = double.tryParse(value.trim());
+                      if (parsed == null || parsed <= 0) {
+                        return 'Enter a valid positive weight in MT.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Live Shortage / Comparison Banner
+                  dealAsync.maybeWhen(
+                    data: (aggregate) {
+                      if (aggregate?.purchase == null) {
+                        return const SizedBox.shrink();
+                      }
+                      final enteredWeight =
+                          double.tryParse(_weightController.text.trim()) ?? 0.0;
+                      if (enteredWeight <= 0) return const SizedBox.shrink();
+
+                      final loadingMt =
+                          aggregate!.purchase!.purchasedWeight.inMt;
+                      final varianceMt = enteredWeight - loadingMt;
+                      final hasShortage = varianceMt < 0;
+
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: hasShortage
+                              ? ErpColors.amber.withValues(alpha: 0.15)
+                              : ErpColors.success.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: hasShortage
+                                ? ErpColors.amberDark
+                                : ErpColors.success,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-
-              // Delivered Weight Input
-              TextFormField(
-                controller: _weightController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(
-                  labelText: 'Confirmed Delivered Weight (MT) *',
-                  hintText: 'e.g. 39.850',
-                  suffixText: 'MT',
-                  prefixIcon: Icon(LucideIcons.scale, size: 18),
-                ),
-                autofocus: true,
-                onChanged: (_) => setState(() {}),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Delivered weight is required.';
-                  }
-                  final parsed = double.tryParse(value.trim());
-                  if (parsed == null || parsed <= 0) {
-                    return 'Enter a valid positive weight in MT.';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-
-              // Live Shortage / Comparison Banner
-              dealAsync.maybeWhen(
-                data: (aggregate) {
-                  if (aggregate?.purchase == null) {
-                    return const SizedBox.shrink();
-                  }
-                  final enteredWeight =
-                      double.tryParse(_weightController.text.trim()) ?? 0.0;
-                  if (enteredWeight <= 0) return const SizedBox.shrink();
-
-                  final loadingMt = aggregate!.purchase!.purchasedWeight.inMt;
-                  final varianceMt = enteredWeight - loadingMt;
-                  final hasShortage = varianceMt < 0;
-
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: hasShortage
-                          ? ErpColors.amber.withValues(alpha: 0.15)
-                          : ErpColors.success.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: hasShortage
-                            ? ErpColors.amberDark
-                            : ErpColors.success,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          hasShortage
-                              ? LucideIcons.alertCircle
-                              : LucideIcons.checkCircle2,
-                          size: 16,
-                          color: hasShortage
-                              ? ErpColors.amberDark
-                              : ErpColors.success,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            hasShortage
-                                ? 'Transit Shortage: ${(-varianceMt).toStringAsFixed(3)} MT (${((-varianceMt) * 1000).round()} kg)'
-                                : 'Full Delivery: +${varianceMt.toStringAsFixed(3)} MT surplus',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                        child: Row(
+                          children: [
+                            Icon(
+                              hasShortage
+                                  ? LucideIcons.alertCircle
+                                  : LucideIcons.checkCircle2,
+                              size: 16,
                               color: hasShortage
                                   ? ErpColors.amberDark
                                   : ErpColors.success,
                             ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-                orElse: () => const SizedBox.shrink(),
-              ),
-              const SizedBox(height: 16),
-
-              // Delivery Date & Status Row
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final stack = constraints.maxWidth < 360;
-                  if (stack) {
-                    return Column(
-                      children: [
-                        InkWell(
-                          onTap: _pickDate,
-                          borderRadius: BorderRadius.circular(ErpRadii.control),
-                          child: InputDecorator(
-                            decoration: const InputDecoration(
-                              labelText: 'Delivery Date *',
-                              prefixIcon: Icon(LucideIcons.calendar, size: 18),
-                            ),
-                            child: Text(_deliveryDate.formatIso()),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        DropdownButtonFormField<DeliveryStatus>(
-                          initialValue: _status,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Delivery Status',
-                            prefixIcon: Icon(LucideIcons.checkSquare, size: 18),
-                          ),
-                          items: DeliveryStatus.values.map((status) {
-                            return DropdownMenuItem(
-                              value: status,
+                            const SizedBox(width: 8),
+                            Expanded(
                               child: Text(
-                                status.displayName,
-                                style: const TextStyle(fontSize: 13),
+                                hasShortage
+                                    ? 'Transit Shortage: ${(-varianceMt).toStringAsFixed(3)} MT (${((-varianceMt) * 1000).round()} kg)'
+                                    : 'Full Delivery: +${varianceMt.toStringAsFixed(3)} MT surplus',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: hasShortage
+                                      ? ErpColors.amberDark
+                                      : ErpColors.success,
+                                ),
                               ),
-                            );
-                          }).toList(),
-                          onChanged: (val) {
-                            if (val != null) setState(() => _status = val);
-                          },
+                            ),
+                          ],
                         ),
-                      ],
-                    );
-                  }
-                  return Row(
+                      );
+                    },
+                    orElse: () => const SizedBox.shrink(),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Delivery Date & Status Row
+                  ErpResponsiveRow(
+                    breakpoint: 400,
                     children: [
                       Expanded(
                         child: InkWell(
@@ -477,20 +447,16 @@ class _ConfirmDeliveryScreenState extends ConsumerState<ConfirmDeliveryScreen> {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: DropdownButtonFormField<DeliveryStatus>(
+                        child: ErpSelectFormField<DeliveryStatus>(
                           initialValue: _status,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Delivery Status',
-                            prefixIcon: Icon(LucideIcons.checkSquare, size: 18),
-                          ),
+                          label: 'Delivery Status',
+                          showFloatingLabel: true,
+                          prefixIcon: LucideIcons.checkSquare,
                           items: DeliveryStatus.values.map((status) {
-                            return DropdownMenuItem(
+                            return ErpSelectItem<DeliveryStatus>(
                               value: status,
-                              child: Text(
-                                status.displayName,
-                                style: const TextStyle(fontSize: 13),
-                              ),
+                              label: status.displayName,
+                              icon: LucideIcons.checkSquare,
                             );
                           }).toList(),
                           onChanged: (val) {
@@ -499,126 +465,131 @@ class _ConfirmDeliveryScreenState extends ConsumerState<ConfirmDeliveryScreen> {
                         ),
                       ),
                     ],
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
+                  ),
+                  const SizedBox(height: 16),
 
-              // Receiver Name & Destination Location Row
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final stack = constraints.maxWidth < 360;
-                  if (stack) {
-                    return Column(
-                      children: [
-                        TextFormField(
-                          controller: _receiverController,
-                          decoration: const InputDecoration(
-                            labelText: 'Receiver Name / Gate Signee',
-                            hintText: 'e.g. Aslam Khan',
-                            prefixIcon: Icon(LucideIcons.userCheck, size: 18),
+                  // Receiver Name & Destination Location Row
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final stack = constraints.maxWidth < 360;
+                      if (stack) {
+                        return Column(
+                          children: [
+                            TextFormField(
+                              controller: _receiverController,
+                              decoration: const InputDecoration(
+                                labelText: 'Receiver Name / Gate Signee',
+                                hintText: 'e.g. Aslam Khan',
+                                prefixIcon: Icon(
+                                  LucideIcons.userCheck,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: _locationController,
+                              decoration: const InputDecoration(
+                                labelText: 'Destination / Unloading Point',
+                                hintText: 'e.g. Fauji Factory Gate 2',
+                                prefixIcon: Icon(LucideIcons.mapPin, size: 18),
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: _receiverController,
+                              decoration: const InputDecoration(
+                                labelText: 'Receiver Name / Gate Signee',
+                                hintText: 'e.g. Aslam Khan',
+                                prefixIcon: Icon(
+                                  LucideIcons.userCheck,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _locationController,
-                          decoration: const InputDecoration(
-                            labelText: 'Destination / Unloading Point',
-                            hintText: 'e.g. Fauji Factory Gate 2',
-                            prefixIcon: Icon(LucideIcons.mapPin, size: 18),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _locationController,
+                              decoration: const InputDecoration(
+                                labelText: 'Destination / Unloading Point',
+                                hintText: 'e.g. Fauji Factory Gate 2',
+                                prefixIcon: Icon(LucideIcons.mapPin, size: 18),
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
-                    );
-                  }
-                  return Row(
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Receiving Slip Number & Notes
+                  TextFormField(
+                    controller: _slipController,
+                    decoration: const InputDecoration(
+                      labelText: 'Receiving Slip # / Customer GRN',
+                      hintText: 'e.g. GRN-88210',
+                      prefixIcon: Icon(LucideIcons.receipt, size: 18),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  TextFormField(
+                    controller: _notesController,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'Operational Notes (Optional)',
+                      hintText: 'Physical condition, moisture, or weighbridge remarks',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Invariant Disclaimer
+                  const Text(
+                    'Confirm the actual delivered quantity and arrival date. Sale-price corrections are recorded separately.',
+                    style: TextStyle(fontSize: 11, color: ErpColors.muted),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Actions
+                  ErpResponsiveRow(
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _receiverController,
-                          decoration: const InputDecoration(
-                            labelText: 'Receiver Name / Gate Signee',
-                            hintText: 'e.g. Aslam Khan',
-                            prefixIcon: Icon(LucideIcons.userCheck, size: 18),
-                          ),
-                        ),
+                      TextButton(
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                        child: const Text('Cancel'),
                       ),
                       const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _locationController,
-                          decoration: const InputDecoration(
-                            labelText: 'Destination / Unloading Point',
-                            hintText: 'e.g. Fauji Factory Gate 2',
-                            prefixIcon: Icon(LucideIcons.mapPin, size: 18),
-                          ),
-                        ),
+                      ElevatedButton.icon(
+                        onPressed: _isSubmitting ? null : _submit,
+                        icon: _isSubmitting
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(LucideIcons.check, size: 16),
+                        label: const Text('Confirm Delivery'),
                       ),
                     ],
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-
-              // Receiving Slip Number & Notes
-              TextFormField(
-                controller: _slipController,
-                decoration: const InputDecoration(
-                  labelText: 'Receiving Slip # / Customer GRN',
-                  hintText: 'e.g. GRN-88210',
-                  prefixIcon: Icon(LucideIcons.receipt, size: 18),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              TextFormField(
-                controller: _notesController,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Operational Notes (Optional)',
-                  hintText:
-                      'Physical condition, moisture, or weighbridge remarks',
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Invariant Disclaimer
-              const Text(
-                'Confirm the actual delivered quantity and arrival date. Sale-price corrections are recorded separately.',
-                style: TextStyle(fontSize: 11, color: ErpColors.muted),
-              ),
-              const SizedBox(height: 20),
-
-              // Actions
-              ErpResponsiveRow(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: _isSubmitting
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 12),
-                  ElevatedButton.icon(
-                    onPressed: _isSubmitting ? null : _submit,
-                    icon: _isSubmitting
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(LucideIcons.check, size: 16),
-                    label: const Text('Confirm Delivery'),
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }

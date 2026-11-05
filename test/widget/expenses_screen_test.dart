@@ -136,6 +136,9 @@ void main() {
   testWidgets(
     'ExpensesScreen renders empty state when zero expense vouchers exist',
     (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
       final fakeService = FakeExpenseService(AppDatabase());
 
       await tester.pumpWidget(
@@ -154,6 +157,9 @@ void main() {
   testWidgets(
     'ExpensesScreen renders summary cards and itemized vouchers list when vouchers exist',
     (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
       final fakeService = FakeExpenseService(AppDatabase());
 
       await tester.pumpWidget(
@@ -175,6 +181,9 @@ void main() {
   testWidgets(
     'AddGeneralExpenseScreen records itemized general expense voucher',
     (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
       final fakeService = FakeExpenseService(AppDatabase());
 
       await tester.pumpWidget(
@@ -228,6 +237,9 @@ void main() {
   testWidgets(
     'AddGeneralExpenseScreen shows error banner when insufficient funds',
     (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
       final fakeService = FakeExpenseService(AppDatabase());
       fakeService.shouldThrowInsufficientFunds = true;
 

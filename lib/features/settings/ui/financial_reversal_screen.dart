@@ -5,7 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
-import '../../../core/widgets/erp_toast.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/financial_reversal_providers.dart';
 import '../../../core/accounting/journal_draft.dart';
 import '../../../core/database/app_database.dart';
@@ -300,24 +300,22 @@ class _FinancialReversalScreenState
                     }
                   }
 
-                  return DropdownButtonFormField<JournalEntry>(
+                  return ErpSelectFormField<JournalEntry>(
                     initialValue: _selectedEntry,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Select Posted Journal Entry to Reverse *',
-                      prefixIcon: Icon(LucideIcons.fileSpreadsheet, size: 18),
-                      border: OutlineInputBorder(),
-                    ),
+                    label: 'Select Posted Journal Entry to Reverse *',
+                    isRequired: true,
+                    showFloatingLabel: true,
+                    prefixIcon: LucideIcons.fileSpreadsheet,
+                    enabled: !_isSubmitting,
                     items: entries.map((e) {
                       final desc = e.memo != null && e.memo!.isNotEmpty
                           ? e.memo!
                           : 'Op: ${e.operationId.substring(0, 8)}...';
-                      return DropdownMenuItem<JournalEntry>(
+                      return ErpSelectItem<JournalEntry>(
                         value: e,
-                        child: Text(
-                          '${e.accountingDate} • $desc',
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        label: '${e.accountingDate} • $desc',
+                        subtitle: 'Entry #${e.id}',
+                        icon: LucideIcons.fileSpreadsheet,
                       );
                     }).toList(),
                     onChanged: _isSubmitting ? null : _onEntrySelected,

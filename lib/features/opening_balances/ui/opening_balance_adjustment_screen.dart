@@ -409,23 +409,23 @@ class _OpeningBalanceAdjustmentScreenState
       children: [
         partiesAsync.when(
           data: (parties) {
-            return DropdownButtonFormField<Party>(
+            return ErpSelectFormField<Party>(
               initialValue: _selectedParty,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Select Customer / Supplier *',
-                prefixIcon: Icon(LucideIcons.user, size: 18),
-                border: OutlineInputBorder(),
-              ),
+              label: 'Select Customer / Supplier *',
+              isRequired: true,
+              showFloatingLabel: true,
+              prefixIcon: LucideIcons.user,
+              enabled: !_isSubmitting,
               items: parties.map((p) {
                 final role = p.isCustomer && p.isSupplier
                     ? 'Both'
                     : p.isCustomer
                     ? 'Customer'
                     : 'Supplier';
-                return DropdownMenuItem<Party>(
+                return ErpSelectItem<Party>(
                   value: p,
-                  child: Text('${p.name} ($role)'),
+                  label: '${p.name} ($role)',
+                  subtitle: p.phone,
                 );
               }).toList(),
               onChanged: _isSubmitting
@@ -560,18 +560,21 @@ class _OpeningBalanceAdjustmentScreenState
       children: [
         accountsAsync.when(
           data: (accounts) {
-            return DropdownButtonFormField<OwnedAccount>(
+            return ErpSelectFormField<OwnedAccount>(
               initialValue: _selectedAccount,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Select Bank or Cash Account *',
-                prefixIcon: Icon(LucideIcons.wallet, size: 18),
-                border: OutlineInputBorder(),
-              ),
+              label: 'Select Bank or Cash Account *',
+              isRequired: true,
+              showFloatingLabel: true,
+              prefixIcon: LucideIcons.wallet,
+              enabled: !_isSubmitting,
               items: accounts.map((acc) {
-                return DropdownMenuItem<OwnedAccount>(
+                final isCash =
+                    acc.type == OwnedAccountType.cash || acc.isSystemCash;
+                return ErpSelectItem<OwnedAccount>(
                   value: acc,
-                  child: Text('${acc.label} (${acc.type.name.toUpperCase()})'),
+                  label: '${acc.label} (${acc.type.name.toUpperCase()})',
+                  subtitle: acc.bankName,
+                  icon: isCash ? LucideIcons.wallet : LucideIcons.building,
                 );
               }).toList(),
               onChanged: _isSubmitting

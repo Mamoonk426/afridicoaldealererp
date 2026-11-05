@@ -95,10 +95,12 @@ class _EditBusinessProfileScreenState
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+
     return ErpWorkflowScreen(
       title: 'Business profile',
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(isMobile ? 14 : 24),
         child: Form(
           key: _formKey,
           child: ErpFormColumns(
@@ -168,6 +170,7 @@ class _EditBusinessProfileScreenState
               const SizedBox(height: 20),
               TextFormField(
                 controller: _nameController,
+                textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(
                   labelText: 'Business Trading Name *',
                   hintText: 'e.g. Afridi Coal Traders',
@@ -182,6 +185,7 @@ class _EditBusinessProfileScreenState
               const SizedBox(height: 16),
               TextFormField(
                 controller: _phoneController,
+                keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
                   labelText: 'Contact Phone Number',
                   hintText: 'e.g. +92 300 1234567',
@@ -190,6 +194,7 @@ class _EditBusinessProfileScreenState
               const SizedBox(height: 16),
               TextFormField(
                 controller: _addressController,
+                keyboardType: TextInputType.streetAddress,
                 maxLines: 2,
                 decoration: const InputDecoration(
                   labelText: 'Business / Yard Address',

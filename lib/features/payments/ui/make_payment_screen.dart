@@ -202,424 +202,423 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
 
     return ErpWorkflowScreen(
       title: 'Make payment',
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: ErpFormColumns(
-            aside: PaymentImpactPreview(
-              receiving: false,
-              amountController: _amountController,
-              partyId: _selectedPartyId,
-              accountId: _selectedAccountId,
-            ),
-            children: [
-              // Header
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: ErpColors.amber.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      LucideIcons.arrowUpRight,
-                      color: ErpColors.amberDark,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Make Payment Voucher',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: ErpColors.charcoal,
-                          ),
-                        ),
-                        Text(
-                          'Record money paid to a business party.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: ErpColors.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              const Divider(),
-              const SizedBox(height: 16),
-
-              // 1. Paying Owned Account
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Flexible(
-                    child: Text(
-                      'Paying Account (Source) *',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: ErpColors.charcoal,
-                      ),
-                    ),
-                  ),
-                  if (availableBal != null)
-                    Flexible(
-                      child: Text(
-                        'Available: ${availableBal.formatPkr()}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: availableBal.isPositive
-                              ? ErpColors.success
-                              : ErpColors.error,
-                        ),
-                        textAlign: TextAlign.end,
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              DropdownButtonFormField<AccountId>(
-                isExpanded: true,
-                initialValue: accounts.any((a) => a.id == _selectedAccountId)
-                    ? _selectedAccountId
-                    : (accounts.isNotEmpty
-                          ? accounts.first.id
-                          : _selectedAccountId),
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(LucideIcons.wallet, size: 18),
-                  border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isMobile = constraints.maxWidth < 600;
+          return SingleChildScrollView(
+            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            child: Form(
+              key: _formKey,
+              child: ErpFormColumns(
+                aside: PaymentImpactPreview(
+                  receiving: false,
+                  amountController: _amountController,
+                  partyId: _selectedPartyId,
+                  accountId: _selectedAccountId,
                 ),
-                items: [
-                  if (_selectedAccountId != null &&
-                      !accounts.any((a) => a.id == _selectedAccountId))
-                    DropdownMenuItem<AccountId>(
-                      value: _selectedAccountId,
-                      child: Text(
-                        'Account (${_selectedAccountId!.value.substring(0, 8)}...)',
-                      ),
-                    ),
-                  ...accounts.map((acc) {
-                    final isCash =
-                        acc.type == OwnedAccountType.cash || acc.isSystemCash;
-                    return DropdownMenuItem<AccountId>(
-                      value: acc.id,
-                      child: Text(
-                        '${acc.label} (${isCash ? "Cash in Hand" : acc.bankName ?? "Bank"})',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    );
-                  }),
-                ],
-                onChanged: (val) => setState(() => _selectedAccountId = val),
-                validator: (val) =>
-                    val == null ? 'Please select paying account' : null,
-              ),
-              const SizedBox(height: 16),
-
-              // 2. Payee Party
-              const Text(
-                'Payee Supplier / Party *',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: ErpColors.charcoal,
-                ),
-              ),
-              const SizedBox(height: 6),
-              DropdownButtonFormField<PartyId>(
-                isExpanded: true,
-                initialValue: parties.any((p) => p.id == _selectedPartyId)
-                    ? _selectedPartyId
-                    : null,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(LucideIcons.user, size: 18),
-                  border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                ),
-                items: [
-                  if (_selectedPartyId != null &&
-                      !parties.any((p) => p.id == _selectedPartyId))
-                    DropdownMenuItem<PartyId>(
-                      value: _selectedPartyId,
-                      child: Text(
-                        'Selected Payee (${_selectedPartyId!.value.substring(0, 8)}...)',
-                      ),
-                    ),
-                  ...parties.map((p) {
-                    return DropdownMenuItem<PartyId>(
-                      value: p.id,
-                      child: Text(p.name, overflow: TextOverflow.ellipsis),
-                    );
-                  }),
-                ],
-                onChanged: (val) => setState(() => _selectedPartyId = val),
-                validator: (val) => val == null ? 'Please select payee' : null,
-              ),
-              const SizedBox(height: 16),
-
-              // 3. Amount & Date Row
-              ErpResponsiveRow(
-                breakpoint: 480,
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    flex: 3,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Amount (PKR) *',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: ErpColors.charcoal,
-                          ),
+                  // Header
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: ErpColors.amber.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _amountController,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: const InputDecoration(
-                            prefixText: 'Rs  ',
-                            border: OutlineInputBorder(),
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                          ),
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) {
-                              return 'Enter amount';
-                            }
-                            final parsed = double.tryParse(val.trim());
-                            if (parsed == null || parsed <= 0) {
-                              return 'Must be > 0';
-                            }
-                            return null;
-                          },
+                        child: const Icon(
+                          LucideIcons.arrowUpRight,
+                          color: ErpColors.amberDark,
+                          size: 22,
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Payment Date *',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: ErpColors.charcoal,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        InkWell(
-                          onTap: isSubmitting ? null : _selectDate,
-                          child: InputDecorator(
-                            decoration: const InputDecoration(
-                              prefixIcon: Icon(LucideIcons.calendar, size: 18),
-                              border: OutlineInputBorder(),
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 10,
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Make Payment Voucher',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: ErpColors.charcoal,
                               ),
                             ),
-                            child: Text(
-                              _paymentDate.toIsoDate(),
-                              style: const TextStyle(fontSize: 13),
+                            Text(
+                              'Record money paid to a business party.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: ErpColors.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  const Divider(),
+                  const SizedBox(height: 16),
+
+                  // 1. Paying Owned Account
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Flexible(
+                        child: Text(
+                          'Paying Account (Source) *',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: ErpColors.charcoal,
+                          ),
+                        ),
+                      ),
+                      if (availableBal != null)
+                        Flexible(
+                          child: Text(
+                            'Available: ${availableBal.formatPkr()}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: availableBal.isPositive
+                                  ? ErpColors.success
+                                  : ErpColors.error,
+                            ),
+                            textAlign: TextAlign.end,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ErpSelectFormField<AccountId>(
+                    label: 'Paying Account',
+                    isRequired: true,
+                    prefixIcon: LucideIcons.wallet,
+                    initialValue:
+                        accounts.any((a) => a.id == _selectedAccountId)
+                        ? _selectedAccountId
+                        : (accounts.isNotEmpty
+                              ? accounts.first.id
+                              : _selectedAccountId),
+                    items: [
+                      if (_selectedAccountId != null &&
+                          !accounts.any((a) => a.id == _selectedAccountId))
+                        ErpSelectItem<AccountId>(
+                          value: _selectedAccountId!,
+                          label:
+                              'Account (${_selectedAccountId!.value.substring(0, 8)}...)',
+                        ),
+                      ...accounts.map((acc) {
+                        final isCash =
+                            acc.type == OwnedAccountType.cash ||
+                            acc.isSystemCash;
+                        return ErpSelectItem<AccountId>(
+                          value: acc.id,
+                          label:
+                              '${acc.label} (${isCash ? "Cash in Hand" : acc.bankName ?? "Bank"})',
+                          subtitle: isCash
+                              ? 'Cash in Hand'
+                              : acc.bankName ?? 'Bank',
+                          icon: isCash
+                              ? LucideIcons.banknote
+                              : LucideIcons.building,
+                        );
+                      }),
+                    ],
+                    onChanged: (val) =>
+                        setState(() => _selectedAccountId = val),
+                    validator: (val) =>
+                        val == null ? 'Please select paying account' : null,
+                  ),
+                  const SizedBox(height: 16),
+
+                  // 2. Payee Party
+                  const Text(
+                    'Payee Supplier / Party *',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: ErpColors.charcoal,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  ErpSelectFormField<PartyId>(
+                    label: 'Payee Party',
+                    isRequired: true,
+                    prefixIcon: LucideIcons.user,
+                    searchable: true,
+                    initialValue: parties.any((p) => p.id == _selectedPartyId)
+                        ? _selectedPartyId
+                        : null,
+                    items: [
+                      if (_selectedPartyId != null &&
+                          !parties.any((p) => p.id == _selectedPartyId))
+                        ErpSelectItem<PartyId>(
+                          value: _selectedPartyId!,
+                          label:
+                              'Selected Payee (${_selectedPartyId!.value.substring(0, 8)}...)',
+                        ),
+                      ...parties.map((p) {
+                        return ErpSelectItem<PartyId>(
+                          value: p.id,
+                          label: p.name,
+                          subtitle:
+                              p.phone ?? (p.isSupplier ? 'Supplier' : 'Party'),
+                          icon: LucideIcons.user,
+                        );
+                      }),
+                    ],
+                    onChanged: (val) => setState(() => _selectedPartyId = val),
+                    validator: (val) =>
+                        val == null ? 'Please select payee' : null,
+                  ),
+                  const SizedBox(height: 16),
+
+                  // 3. Amount & Date Row
+                  ErpResponsiveRow(
+                    breakpoint: 480,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Amount (PKR) *',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: ErpColors.charcoal,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              controller: _amountController,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              decoration: const InputDecoration(
+                                prefixText: 'Rs  ',
+                                border: OutlineInputBorder(),
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                              ),
+                              validator: (val) {
+                                if (val == null || val.trim().isEmpty) {
+                                  return 'Enter amount';
+                                }
+                                final parsed = double.tryParse(val.trim());
+                                if (parsed == null || parsed <= 0) {
+                                  return 'Must be > 0';
+                                }
+                                return null;
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Payment Date *',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: ErpColors.charcoal,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            InkWell(
+                              onTap: isSubmitting ? null : _selectDate,
+                              child: InputDecorator(
+                                decoration: const InputDecoration(
+                                  prefixIcon: Icon(
+                                    LucideIcons.calendar,
+                                    size: 18,
+                                  ),
+                                  border: OutlineInputBorder(),
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 10,
+                                  ),
+                                ),
+                                child: Text(
+                                  _paymentDate.toIsoDate(),
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // 4. Optional Deal Reference
+                  const Text(
+                    'Deal Reference (Optional)',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: ErpColors.charcoal,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  ErpSelectFormField<DealId?>(
+                    label: 'Deal Reference',
+                    prefixIcon: LucideIcons.fileText,
+                    searchable: true,
+                    initialValue: _selectedDealId,
+                    items: [
+                      const ErpSelectItem<DealId?>(
+                        value: null,
+                        label: 'No Deal Reference (General Party Balance Only)',
+                        subtitle:
+                            'Updates party balance only, deal status untouched',
+                      ),
+                      if (_selectedDealId != null &&
+                          !filteredDeals.any((d) => d.id == _selectedDealId))
+                        ErpSelectItem<DealId?>(
+                          value: _selectedDealId,
+                          label:
+                              'Deal (${_selectedDealId!.value.substring(0, 8)}...)',
+                        ),
+                      ...filteredDeals.map((d) {
+                        return ErpSelectItem<DealId?>(
+                          value: d.id,
+                          label: '${d.dealNumber} (${d.status.name})',
+                          subtitle: 'Status: ${d.status.name}',
+                          icon: LucideIcons.fileText,
+                        );
+                      }),
+                    ],
+                    onChanged: (val) => setState(() => _selectedDealId = val),
+                  ),
+                  const SizedBox(height: 6),
+                  // Helper badge explaining FN-04 / FN-07
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _selectedDealId == null
+                          ? Colors.blue.shade50
+                          : Colors.green.shade50,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: _selectedDealId == null
+                            ? Colors.blue.shade200
+                            : Colors.green.shade200,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _selectedDealId == null
+                              ? LucideIcons.info
+                              : LucideIcons.checkCircle,
+                          size: 14,
+                          color: _selectedDealId == null
+                              ? Colors.blue.shade800
+                              : Colors.green.shade800,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _selectedDealId == null
+                                ? 'Unreferenced payment: Updates party balance and account only; no individual deal status is changed.'
+                                : 'Deal-referenced payment: Directly links supplier payment to the selected deal.',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: _selectedDealId == null
+                                  ? Colors.blue.shade900
+                                  : Colors.green.shade900,
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
-              // 4. Optional Deal Reference
-              const Text(
-                'Deal Reference (Optional)',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: ErpColors.charcoal,
-                ),
-              ),
-              const SizedBox(height: 6),
-              DropdownButtonFormField<DealId?>(
-                isExpanded: true,
-                initialValue: _selectedDealId,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(LucideIcons.fileText, size: 18),
-                  border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                ),
-                items: [
-                  const DropdownMenuItem<DealId?>(
-                    value: null,
-                    child: Text(
-                      'No Deal Reference (General Party Balance Only)',
+                  // 5. Notes / Cheque / Online Ref
+                  const Text(
+                    'Remarks / Cheque / Transfer Ref',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: ErpColors.charcoal,
                     ),
                   ),
-                  if (_selectedDealId != null &&
-                      !filteredDeals.any((d) => d.id == _selectedDealId))
-                    DropdownMenuItem<DealId?>(
-                      value: _selectedDealId,
-                      child: Text(
-                        'Deal (${_selectedDealId!.value.substring(0, 8)}...)',
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _notesController,
+                    decoration: const InputDecoration(
+                      hintText:
+                          'e.g. Crossed Cheque #109283 / Habib Metro transfer',
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
                       ),
                     ),
-                  ...filteredDeals.map((d) {
-                    return DropdownMenuItem<DealId?>(
-                      value: d.id,
-                      child: Text(
-                        '${d.dealNumber} (${d.status.name})',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    );
-                  }),
-                ],
-                onChanged: (val) => setState(() => _selectedDealId = val),
-              ),
-              const SizedBox(height: 6),
-              // Helper badge explaining FN-04 / FN-07
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: _selectedDealId == null
-                      ? Colors.blue.shade50
-                      : Colors.green.shade50,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: _selectedDealId == null
-                        ? Colors.blue.shade200
-                        : Colors.green.shade200,
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _selectedDealId == null
-                          ? LucideIcons.info
-                          : LucideIcons.checkCircle,
-                      size: 14,
-                      color: _selectedDealId == null
-                          ? Colors.blue.shade800
-                          : Colors.green.shade800,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _selectedDealId == null
-                            ? 'Unreferenced payment: Updates party balance and account only; no individual deal status is changed.'
-                            : 'Deal-referenced payment: Directly links supplier payment to the selected deal.',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: _selectedDealId == null
-                              ? Colors.blue.shade900
-                              : Colors.green.shade900,
+                  const SizedBox(height: 24),
+
+                  // Action Buttons
+                  ErpResponsiveRow(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: isSubmitting
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                        child: const Text('Cancel'),
+                      ),
+                      const SizedBox(width: 12),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: ErpColors.amber,
+                          foregroundColor: ErpColors.charcoal,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
+                        ),
+                        onPressed: isSubmitting ? null : _submit,
+                        icon: isSubmitting
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(LucideIcons.check, size: 16),
+                        label: Text(
+                          isSubmitting ? 'Posting...' : 'Post Make Voucher',
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // 5. Notes / Cheque / Online Ref
-              const Text(
-                'Remarks / Cheque / Transfer Ref',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: ErpColors.charcoal,
-                ),
-              ),
-              const SizedBox(height: 6),
-              TextFormField(
-                controller: _notesController,
-                decoration: const InputDecoration(
-                  hintText:
-                      'e.g. Crossed Cheque #109283 / Habib Metro transfer',
-                  border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Action Buttons
-              ErpResponsiveRow(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: isSubmitting
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 12),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ErpColors.amber,
-                      foregroundColor: ErpColors.charcoal,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 12,
-                      ),
-                    ),
-                    onPressed: isSubmitting ? null : _submit,
-                    icon: isSubmitting
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(LucideIcons.check, size: 16),
-                    label: Text(
-                      isSubmitting ? 'Posting...' : 'Post Make Voucher',
-                    ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }

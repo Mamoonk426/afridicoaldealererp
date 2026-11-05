@@ -130,16 +130,19 @@ class _AppShellState extends ConsumerState<AppShell> {
               MobileSubTabItem(
                 destination: AppNavDestination.parties,
                 label: 'Parties & Ledgers',
+                shortLabel: 'Parties',
                 icon: LucideIcons.users,
               ),
               MobileSubTabItem(
                 destination: AppNavDestination.bankAndCash,
                 label: 'Bank & Cash',
+                shortLabel: 'Accounts',
                 icon: LucideIcons.landmark,
               ),
               MobileSubTabItem(
                 destination: AppNavDestination.expenses,
                 label: 'Expenses',
+                shortLabel: 'Expenses',
                 icon: LucideIcons.receipt,
               ),
             ],

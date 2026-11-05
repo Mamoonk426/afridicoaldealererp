@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
-import '../../../core/widgets/erp_toast.dart';
+import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
@@ -269,646 +269,663 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
 
     return ErpWorkflowScreen(
       title: 'Record freight payment',
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isMobile = constraints.maxWidth < 600;
+          return Padding(
+            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: ErpColors.navy.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            LucideIcons.truck,
-                            size: 22,
-                            color: ErpColors.navy,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Pay Transport Freight',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              Text(
-                                'Deal ${widget.dealNumber} • Direct Landed Cost',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: ErpColors.muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // Truck & Driver Context Badge
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: ErpColors.surfaceLow,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: ErpColors.border),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      LucideIcons.idCard,
-                      size: 16,
-                      color: ErpColors.slate,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Truck: ${widget.truckPlate ?? "Unassigned"}  •  Driver: ${widget.driverName ?? "Unassigned"}'
-                        '${widget.driverPhone != null ? " (${widget.driverPhone})" : ""}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: ErpColors.charcoal,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Error Banner
-              if (_errorMessage != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: ErpColors.error.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(ErpRadii.control),
-                    border: Border.all(
-                      color: ErpColors.error.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Row(
+                  // Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Icon(
-                        LucideIcons.alertCircle,
-                        color: ErpColors.error,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          _errorMessage!,
-                          style: const TextStyle(
-                            color: ErpColors.error,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-
-              // Body (Scrollable)
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Calculation Mode Toggle
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          const Text(
-                            'Freight Pricing Mode:',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          SegmentedButton<_FreightCalcMode>(
-                            segments: const [
-                              ButtonSegment(
-                                value: _FreightCalcMode.ratePerMt,
-                                label: Text('Rate / MT × Weight'),
-                                icon: Icon(LucideIcons.scale, size: 14),
-                              ),
-                              ButtonSegment(
-                                value: _FreightCalcMode.lumpsum,
-                                label: Text('Lumpsum Amount'),
-                                icon: Icon(LucideIcons.banknote, size: 14),
-                              ),
-                            ],
-                            selected: {_calcMode},
-                            onSelectionChanged: (set) {
-                              setState(() => _calcMode = set.first);
-                            },
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Mode 1: Rate per MT x Weight MT
-                      if (_calcMode == _FreightCalcMode.ratePerMt) ...[
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Row(
                           children: [
-                            Expanded(
-                              flex: 3,
-                              child: TextFormField(
-                                controller: _rateController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                decoration: const InputDecoration(
-                                  labelText: 'Freight Rate (Rs / MT) *',
-                                  hintText: 'e.g. 2500',
-                                  prefixText: 'Rs ',
-                                  prefixIcon: Icon(
-                                    LucideIcons.circleDollarSign,
-                                    size: 18,
-                                  ),
-                                ),
-                                validator: (v) {
-                                  if (_calcMode == _FreightCalcMode.ratePerMt) {
-                                    final raw = double.tryParse(
-                                      v?.replaceAll(',', '') ?? '',
-                                    );
-                                    if (raw == null || raw <= 0) {
-                                      return 'Enter rate/MT';
-                                    }
-                                  }
-                                  return null;
-                                },
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: ErpColors.navy.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                LucideIcons.truck,
+                                size: 22,
+                                color: ErpColors.navy,
                               ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
-                              flex: 4,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Text(
-                                    'Weight Basis:',
+                                    'Pay Transport Freight',
                                     style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Deal ${widget.dealNumber} • Direct Landed Cost',
+                                    style: const TextStyle(
                                       fontSize: 12,
-                                      color: ErpColors.slate,
-                                      fontWeight: FontWeight.w500,
+                                      color: ErpColors.muted,
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 4,
-                                    children: [
-                                      if (widget.deliveredWeight != null)
-                                        ChoiceChip(
-                                          label: Text(
-                                            'Delivered (${widget.deliveredWeight!.format()})',
-                                          ),
-                                          selected:
-                                              !_useCustomWeight &&
-                                              _selectedWeight ==
-                                                  widget.deliveredWeight,
-                                          onSelected: (_) {
-                                            setState(() {
-                                              _useCustomWeight = false;
-                                              _selectedWeight =
-                                                  widget.deliveredWeight;
-                                            });
-                                          },
-                                        ),
-                                      if (widget.loadingWeight != null)
-                                        ChoiceChip(
-                                          label: Text(
-                                            'Loading (${widget.loadingWeight!.format()})',
-                                          ),
-                                          selected:
-                                              !_useCustomWeight &&
-                                              _selectedWeight ==
-                                                  widget.loadingWeight,
-                                          onSelected: (_) {
-                                            setState(() {
-                                              _useCustomWeight = false;
-                                              _selectedWeight =
-                                                  widget.loadingWeight;
-                                            });
-                                          },
-                                        ),
-                                      ChoiceChip(
-                                        label: const Text('Custom MT'),
-                                        selected: _useCustomWeight,
-                                        onSelected: (_) {
-                                          setState(
-                                            () => _useCustomWeight = true,
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                  if (_useCustomWeight) ...[
-                                    const SizedBox(height: 8),
-                                    TextFormField(
-                                      controller: _customWeightController,
-                                      keyboardType:
-                                          const TextInputType.numberWithOptions(
-                                            decimal: true,
-                                          ),
-                                      decoration: const InputDecoration(
-                                        labelText: 'Custom Weight (MT) *',
-                                        suffixText: 'MT',
-                                        isDense: true,
-                                      ),
-                                      validator: (v) {
-                                        if (_useCustomWeight) {
-                                          final raw = double.tryParse(v ?? '');
-                                          if (raw == null || raw <= 0) {
-                                            return 'Enter custom weight';
-                                          }
-                                        }
-                                        return null;
-                                      },
-                                    ),
-                                  ],
                                 ],
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
-                      ],
-
-                      // Mode 2: Lumpsum Amount
-                      if (_calcMode == _FreightCalcMode.lumpsum) ...[
-                        TextFormField(
-                          controller: _lumpsumAmountController,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: const InputDecoration(
-                            labelText: 'Total Freight Amount (Rs) *',
-                            hintText: 'e.g. 65000',
-                            prefixText: 'Rs ',
-                            prefixIcon: Icon(LucideIcons.banknote, size: 18),
-                          ),
-                          onChanged: (_) => setState(() {}),
-                          validator: (v) {
-                            if (_calcMode == _FreightCalcMode.lumpsum) {
-                              final raw = double.tryParse(
-                                v?.replaceAll(',', '') ?? '',
-                              );
-                              if (raw == null || raw <= 0) {
-                                return 'Enter freight amount';
-                              }
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-
-                      // Paying Account Selection
-                      accountsAsync.when(
-                        loading: () => const LinearProgressIndicator(),
-                        error: (e, _) => Text(
-                          'Error loading accounts: $e',
-                          style: const TextStyle(color: ErpColors.error),
-                        ),
-                        data: (accounts) {
-                          final active = accounts
-                              .where((a) => !a.isArchived)
-                              .toList();
-                          return _buildAccountDropdown(active);
-                        },
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Payment Date & Bilty Number
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          if (constraints.maxWidth < 360) {
-                            return Column(
-                              children: [
-                                _buildDateField(),
-                                const SizedBox(height: 12),
-                                TextFormField(
-                                  controller: _biltyController,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Bilty / LR # (Optional)',
-                                    hintText: 'e.g. BL-5542',
-                                    prefixIcon: Icon(
-                                      LucideIcons.fileCheck2,
-                                      size: 18,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            );
-                          }
-                          return Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(child: _buildDateField()),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: TextFormField(
-                                  controller: _biltyController,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Bilty / LR # (Optional)',
-                                    hintText: 'e.g. BL-5542',
-                                    prefixIcon: Icon(
-                                      LucideIcons.fileCheck2,
-                                      size: 18,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Transporter Name & Operational Notes
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          if (constraints.maxWidth < 360) {
-                            return Column(
-                              children: [
-                                TextFormField(
-                                  controller: _transporterController,
-                                  decoration: const InputDecoration(
-                                    labelText:
-                                        'Transporter / Company (Optional)',
-                                    hintText: 'e.g. Bolan Goods Transport',
-                                    prefixIcon: Icon(
-                                      LucideIcons.building,
-                                      size: 18,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                TextFormField(
-                                  controller: _notesController,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Payment Notes (Optional)',
-                                    hintText: 'e.g. Advance diesel paid at pit',
-                                    prefixIcon: Icon(
-                                      LucideIcons.stickyNote,
-                                      size: 18,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            );
-                          }
-                          return Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: TextFormField(
-                                  controller: _transporterController,
-                                  decoration: const InputDecoration(
-                                    labelText:
-                                        'Transporter / Company (Optional)',
-                                    hintText: 'e.g. Bolan Goods Transport',
-                                    prefixIcon: Icon(
-                                      LucideIcons.building,
-                                      size: 18,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: TextFormField(
-                                  controller: _notesController,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Payment Notes (Optional)',
-                                    hintText: 'e.g. Advance diesel paid at pit',
-                                    prefixIcon: Icon(
-                                      LucideIcons.stickyNote,
-                                      size: 18,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Invariant Notice Banner
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.shade50,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: Colors.blue.shade200),
-                        ),
-                        child: const Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              LucideIcons.shieldCheck,
-                              color: ErpColors.navy,
-                              size: 18,
-                            ),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Paid freight reduces the selected bank/cash account. '
-                                'Cost is capitalized into virtual coal inventory if the deal is unsold, or adjusts COGS directly if sold.',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: ErpColors.navy,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
                     ],
                   ),
-                ),
-              ),
+                  const SizedBox(height: 12),
 
-              const SizedBox(height: 16),
-              const Divider(),
-              const SizedBox(height: 12),
-
-              // Footer
-              LayoutBuilder(
-                builder: (context, footerConstraints) {
-                  final isCompact = footerConstraints.maxWidth < 400;
-                  if (isCompact) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                  // Truck & Driver Context Badge
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: ErpColors.surfaceLow,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: ErpColors.border),
+                    ),
+                    child: Row(
                       children: [
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          runSpacing: 4,
-                          children: [
-                            const Text(
-                              'Total Freight to Pay:',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: ErpColors.muted,
-                              ),
-                            ),
-                            Text(
-                              computed != null
-                                  ? computed.formatPkr()
-                                  : 'Rs 0.00',
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: ErpColors.navy,
-                              ),
-                            ),
-                          ],
+                        const Icon(
+                          LucideIcons.idCard,
+                          size: 16,
+                          color: ErpColors.slate,
                         ),
-                        const SizedBox(height: 14),
-                        ElevatedButton.icon(
-                          onPressed: _isSubmitting ? null : _handleSubmit,
-                          icon: _isSubmitting
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(LucideIcons.check, size: 16),
-                          label: Text(
-                            _isSubmitting
-                                ? 'Posting...'
-                                : 'Post Freight Payment',
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: ErpColors.navy,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 12,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Truck: ${widget.truckPlate ?? "Unassigned"}  •  Driver: ${widget.driverName ?? "Unassigned"}'
+                            '${widget.driverPhone != null ? " (${widget.driverPhone})" : ""}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: ErpColors.charcoal,
                             ),
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed: _isSubmitting
-                              ? null
-                              : () => Navigator.of(context).pop(),
-                          child: const Text('Cancel'),
                         ),
                       ],
-                    );
-                  }
-                  return Wrap(
-                    spacing: 16,
-                    runSpacing: 12,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Total Freight to Pay:',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: ErpColors.muted,
-                            ),
-                          ),
-                          Text(
-                            computed != null ? computed.formatPkr() : 'Rs 0.00',
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              color: ErpColors.navy,
-                            ),
-                          ),
-                        ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Error Banner
+                  if (_errorMessage != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: ErpColors.error.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(ErpRadii.control),
+                        border: Border.all(
+                          color: ErpColors.error.withValues(alpha: 0.3),
+                        ),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+                      child: Row(
                         children: [
-                          TextButton(
-                            onPressed: _isSubmitting
-                                ? null
-                                : () => Navigator.of(context).pop(),
-                            child: const Text('Cancel'),
+                          const Icon(
+                            LucideIcons.alertCircle,
+                            color: ErpColors.error,
+                            size: 18,
                           ),
-                          const SizedBox(width: 12),
-                          ElevatedButton.icon(
-                            onPressed: _isSubmitting ? null : _handleSubmit,
-                            icon: _isSubmitting
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Icon(LucideIcons.check, size: 16),
-                            label: Text(
-                              _isSubmitting
-                                  ? 'Posting...'
-                                  : 'Post Freight Payment',
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: ErpColors.navy,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 12,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _errorMessage!,
+                              style: const TextStyle(
+                                color: ErpColors.error,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  );
-                },
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // Body (Scrollable)
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Calculation Mode Toggle
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              const Text(
+                                'Freight Pricing Mode:',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              SegmentedButton<_FreightCalcMode>(
+                                segments: const [
+                                  ButtonSegment(
+                                    value: _FreightCalcMode.ratePerMt,
+                                    label: Text('Rate / MT × Weight'),
+                                    icon: Icon(LucideIcons.scale, size: 14),
+                                  ),
+                                  ButtonSegment(
+                                    value: _FreightCalcMode.lumpsum,
+                                    label: Text('Lumpsum Amount'),
+                                    icon: Icon(LucideIcons.banknote, size: 14),
+                                  ),
+                                ],
+                                selected: {_calcMode},
+                                onSelectionChanged: (set) {
+                                  setState(() => _calcMode = set.first);
+                                },
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Mode 1: Rate per MT x Weight MT
+                          if (_calcMode == _FreightCalcMode.ratePerMt) ...[
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: 3,
+                                  child: TextFormField(
+                                    controller: _rateController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Freight Rate (Rs / MT) *',
+                                      hintText: 'e.g. 2500',
+                                      prefixText: 'Rs ',
+                                      prefixIcon: Icon(
+                                        LucideIcons.circleDollarSign,
+                                        size: 18,
+                                      ),
+                                    ),
+                                    validator: (v) {
+                                      if (_calcMode ==
+                                          _FreightCalcMode.ratePerMt) {
+                                        final raw = double.tryParse(
+                                          v?.replaceAll(',', '') ?? '',
+                                        );
+                                        if (raw == null || raw <= 0) {
+                                          return 'Enter rate/MT';
+                                        }
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  flex: 4,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Weight Basis:',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: ErpColors.slate,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 4,
+                                        children: [
+                                          if (widget.deliveredWeight != null)
+                                            ChoiceChip(
+                                              label: Text(
+                                                'Delivered (${widget.deliveredWeight!.format()})',
+                                              ),
+                                              selected:
+                                                  !_useCustomWeight &&
+                                                  _selectedWeight ==
+                                                      widget.deliveredWeight,
+                                              onSelected: (_) {
+                                                setState(() {
+                                                  _useCustomWeight = false;
+                                                  _selectedWeight =
+                                                      widget.deliveredWeight;
+                                                });
+                                              },
+                                            ),
+                                          if (widget.loadingWeight != null)
+                                            ChoiceChip(
+                                              label: Text(
+                                                'Loading (${widget.loadingWeight!.format()})',
+                                              ),
+                                              selected:
+                                                  !_useCustomWeight &&
+                                                  _selectedWeight ==
+                                                      widget.loadingWeight,
+                                              onSelected: (_) {
+                                                setState(() {
+                                                  _useCustomWeight = false;
+                                                  _selectedWeight =
+                                                      widget.loadingWeight;
+                                                });
+                                              },
+                                            ),
+                                          ChoiceChip(
+                                            label: const Text('Custom MT'),
+                                            selected: _useCustomWeight,
+                                            onSelected: (_) {
+                                              setState(
+                                                () => _useCustomWeight = true,
+                                              );
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                      if (_useCustomWeight) ...[
+                                        const SizedBox(height: 8),
+                                        TextFormField(
+                                          controller: _customWeightController,
+                                          keyboardType:
+                                              const TextInputType.numberWithOptions(
+                                                decimal: true,
+                                              ),
+                                          decoration: const InputDecoration(
+                                            labelText: 'Custom Weight (MT) *',
+                                            suffixText: 'MT',
+                                            isDense: true,
+                                          ),
+                                          validator: (v) {
+                                            if (_useCustomWeight) {
+                                              final raw = double.tryParse(
+                                                v ?? '',
+                                              );
+                                              if (raw == null || raw <= 0) {
+                                                return 'Enter custom weight';
+                                              }
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+
+                          // Mode 2: Lumpsum Amount
+                          if (_calcMode == _FreightCalcMode.lumpsum) ...[
+                            TextFormField(
+                              controller: _lumpsumAmountController,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              decoration: const InputDecoration(
+                                labelText: 'Total Freight Amount (Rs) *',
+                                hintText: 'e.g. 65000',
+                                prefixText: 'Rs ',
+                                prefixIcon: Icon(
+                                  LucideIcons.banknote,
+                                  size: 18,
+                                ),
+                              ),
+                              onChanged: (_) => setState(() {}),
+                              validator: (v) {
+                                if (_calcMode == _FreightCalcMode.lumpsum) {
+                                  final raw = double.tryParse(
+                                    v?.replaceAll(',', '') ?? '',
+                                  );
+                                  if (raw == null || raw <= 0) {
+                                    return 'Enter freight amount';
+                                  }
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+
+                          // Paying Account Selection
+                          accountsAsync.when(
+                            loading: () => const LinearProgressIndicator(),
+                            error: (e, _) => Text(
+                              'Error loading accounts: $e',
+                              style: const TextStyle(color: ErpColors.error),
+                            ),
+                            data: (accounts) {
+                              final active = accounts
+                                  .where((a) => !a.isArchived)
+                                  .toList();
+                              return _buildAccountDropdown(active);
+                            },
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Payment Date & Bilty Number
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              if (constraints.maxWidth < 360) {
+                                return Column(
+                                  children: [
+                                    _buildDateField(),
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      controller: _biltyController,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Bilty / LR # (Optional)',
+                                        hintText: 'e.g. BL-5542',
+                                        prefixIcon: Icon(
+                                          LucideIcons.fileCheck2,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(child: _buildDateField()),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: TextFormField(
+                                      controller: _biltyController,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Bilty / LR # (Optional)',
+                                        hintText: 'e.g. BL-5542',
+                                        prefixIcon: Icon(
+                                          LucideIcons.fileCheck2,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Transporter Name & Operational Notes
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              if (constraints.maxWidth < 360) {
+                                return Column(
+                                  children: [
+                                    TextFormField(
+                                      controller: _transporterController,
+                                      decoration: const InputDecoration(
+                                        labelText:
+                                            'Transporter / Company (Optional)',
+                                        hintText: 'e.g. Bolan Goods Transport',
+                                        prefixIcon: Icon(
+                                          LucideIcons.building,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      controller: _notesController,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Payment Notes (Optional)',
+                                        hintText:
+                                            'e.g. Advance diesel paid at pit',
+                                        prefixIcon: Icon(
+                                          LucideIcons.stickyNote,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: TextFormField(
+                                      controller: _transporterController,
+                                      decoration: const InputDecoration(
+                                        labelText:
+                                            'Transporter / Company (Optional)',
+                                        hintText: 'e.g. Bolan Goods Transport',
+                                        prefixIcon: Icon(
+                                          LucideIcons.building,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: TextFormField(
+                                      controller: _notesController,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Payment Notes (Optional)',
+                                        hintText:
+                                            'e.g. Advance diesel paid at pit',
+                                        prefixIcon: Icon(
+                                          LucideIcons.stickyNote,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Invariant Notice Banner
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.shade50,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: Colors.blue.shade200),
+                            ),
+                            child: const Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  LucideIcons.shieldCheck,
+                                  color: ErpColors.navy,
+                                  size: 18,
+                                ),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Paid freight reduces the selected bank/cash account. '
+                                    'Cost is capitalized into virtual coal inventory if the deal is unsold, or adjusts COGS directly if sold.',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: ErpColors.navy,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+                  const Divider(),
+                  const SizedBox(height: 12),
+
+                  // Footer
+                  LayoutBuilder(
+                    builder: (context, footerConstraints) {
+                      final isCompact = footerConstraints.maxWidth < 400;
+                      if (isCompact) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              runSpacing: 4,
+                              children: [
+                                const Text(
+                                  'Total Freight to Pay:',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: ErpColors.muted,
+                                  ),
+                                ),
+                                Text(
+                                  computed != null
+                                      ? computed.formatPkr()
+                                      : 'Rs 0.00',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    color: ErpColors.navy,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            ElevatedButton.icon(
+                              onPressed: _isSubmitting ? null : _handleSubmit,
+                              icon: _isSubmitting
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(LucideIcons.check, size: 16),
+                              label: Text(
+                                _isSubmitting
+                                    ? 'Posting...'
+                                    : 'Post Freight Payment',
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: ErpColors.navy,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 12,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextButton(
+                              onPressed: _isSubmitting
+                                  ? null
+                                  : () => Navigator.of(context).pop(),
+                              child: const Text('Cancel'),
+                            ),
+                          ],
+                        );
+                      }
+                      return Wrap(
+                        spacing: 16,
+                        runSpacing: 12,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Total Freight to Pay:',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: ErpColors.muted,
+                                ),
+                              ),
+                              Text(
+                                computed != null
+                                    ? computed.formatPkr()
+                                    : 'Rs 0.00',
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: ErpColors.navy,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              TextButton(
+                                onPressed: _isSubmitting
+                                    ? null
+                                    : () => Navigator.of(context).pop(),
+                                child: const Text('Cancel'),
+                              ),
+                              const SizedBox(width: 12),
+                              ElevatedButton.icon(
+                                onPressed: _isSubmitting ? null : _handleSubmit,
+                                icon: _isSubmitting
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Icon(LucideIcons.check, size: 16),
+                                label: Text(
+                                  _isSubmitting
+                                      ? 'Posting...'
+                                      : 'Post Freight Payment',
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: ErpColors.navy,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 12,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -917,23 +934,27 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DropdownButtonFormField<AccountId>(
+        ErpSelectFormField<AccountId>(
           initialValue: _selectedAccountId,
-          isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'Paying Bank or Cash Account *',
-            prefixIcon: Icon(LucideIcons.wallet, size: 18),
-          ),
+          label: 'Paying Bank or Cash Account',
+          isRequired: true,
+          showFloatingLabel: true,
+          prefixIcon: LucideIcons.wallet,
           items: accounts.map((account) {
             final typeLabel = account.type == OwnedAccountType.cash
                 ? 'Cash'
                 : 'Bank';
-            return DropdownMenuItem(
+            return ErpSelectItem<AccountId>(
               value: account.id,
-              child: Text(
-                '${account.label} ($typeLabel)',
-                overflow: TextOverflow.ellipsis,
-              ),
+              label: '${account.label} ($typeLabel)',
+              subtitle:
+                  account.bankName ??
+                  (account.type == OwnedAccountType.cash
+                      ? 'Cash Account'
+                      : 'Bank Account'),
+              icon: account.type == OwnedAccountType.cash
+                  ? LucideIcons.banknote
+                  : LucideIcons.building,
             );
           }).toList(),
           onChanged: (val) {

@@ -387,20 +387,20 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
                             );
                           }
 
-                          return DropdownButtonFormField<DealId>(
+                          return ErpSelectFormField<DealId>(
                             initialValue: _selectedDealId,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Select Coal Deal *',
-                              prefixIcon: Icon(LucideIcons.handshake, size: 18),
-                            ),
+                            label: 'Select Coal Deal',
+                            isRequired: true,
+                            showFloatingLabel: true,
+                            prefixIcon: LucideIcons.handshake,
+                            searchable: true,
                             items: eligibleDeals.map((deal) {
-                              return DropdownMenuItem<DealId>(
+                              return ErpSelectItem<DealId>(
                                 value: deal.id,
-                                child: Text(
-                                  '${deal.dealNumber} (${deal.status.displayName})',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                                label:
+                                    '${deal.dealNumber} (${deal.status.displayName})',
+                                subtitle: 'Deal #${deal.dealNumber}',
+                                icon: LucideIcons.fileText,
                               );
                             }).toList(),
                             onChanged: (val) {

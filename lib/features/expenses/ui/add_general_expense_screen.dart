@@ -436,23 +436,27 @@ class _AddGeneralExpenseScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DropdownButtonFormField<AccountId>(
+        ErpSelectFormField<AccountId>(
           initialValue: _selectedAccountId,
-          isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'Paying Bank / Cash Account *',
-            prefixIcon: Icon(LucideIcons.wallet, size: 18),
-          ),
+          label: 'Paying Bank / Cash Account',
+          isRequired: true,
+          showFloatingLabel: true,
+          prefixIcon: LucideIcons.wallet,
           items: accounts.map((acc) {
             final typeLabel = acc.type == OwnedAccountType.cash
                 ? 'Cash'
                 : 'Bank';
-            return DropdownMenuItem<AccountId>(
+            return ErpSelectItem<AccountId>(
               value: acc.id,
-              child: Text(
-                '${acc.label} ($typeLabel)',
-                overflow: TextOverflow.ellipsis,
-              ),
+              label: '${acc.label} ($typeLabel)',
+              subtitle:
+                  acc.bankName ??
+                  (acc.type == OwnedAccountType.cash
+                      ? 'Cash Account'
+                      : 'Bank Account'),
+              icon: acc.type == OwnedAccountType.cash
+                  ? LucideIcons.banknote
+                  : LucideIcons.building,
             );
           }).toList(),
           onChanged: (val) {
@@ -550,71 +554,77 @@ class _AddGeneralExpenseScreenState
             ],
           ),
           const SizedBox(height: 8),
-          ErpResponsiveRow(
-            breakpoint: 600,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Category
-              Expanded(
-                flex: 3,
-                child: DropdownButtonFormField<ExpenseCategory>(
-                  initialValue: line.category,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Expense Category *',
-                    isDense: true,
-                  ),
-                  items: generalCats.map((cat) {
-                    return DropdownMenuItem(
-                      value: cat,
-                      child: Text(
-                        cat.displayName,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: (cat) {
-                    if (cat != null) {
-                      setState(() {
-                        line.category = cat;
-                      });
-                    }
-                  },
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isMobile = constraints.maxWidth < 600;
+
+              final categoryField = ErpSelectFormField<ExpenseCategory>(
+                initialValue: line.category,
+                label: 'Expense Category',
+                isRequired: true,
+                showFloatingLabel: true,
+                items: generalCats.map((cat) {
+                  return ErpSelectItem<ExpenseCategory>(
+                    value: cat,
+                    label: cat.displayName,
+                    icon: LucideIcons.tag,
+                  );
+                }).toList(),
+                onChanged: (cat) {
+                  if (cat != null) {
+                    setState(() {
+                      line.category = cat;
+                    });
+                  }
+                },
+              );
+
+              final amountField = TextFormField(
+                controller: line.amountController,
+                keyboardType: const TextInputKeypadNumberWithOptions(
+                  decimal: true,
                 ),
-              ),
-              const SizedBox(width: 12),
-              // Amount in PKR
-              Expanded(
-                flex: 2,
-                child: TextFormField(
-                  controller: line.amountController,
-                  keyboardType: const TextInputKeypadNumberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(
-                      RegExp(r'^\d+\.?\d{0,2}'),
-                    ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
+                ],
+                decoration: const InputDecoration(
+                  labelText: 'Amount (PKR) *',
+                  hintText: '0',
+                  isDense: true,
+                  prefixText: 'Rs ',
+                ),
+                validator: (val) {
+                  if (val == null || val.trim().isEmpty) {
+                    return 'Required';
+                  }
+                  final num = double.tryParse(val.trim());
+                  if (num == null || num <= 0) {
+                    return '> 0';
+                  }
+                  return null;
+                },
+              );
+
+              if (isMobile) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    categoryField,
+                    const SizedBox(height: 10),
+                    amountField,
                   ],
-                  decoration: const InputDecoration(
-                    labelText: 'Amount (PKR) *',
-                    hintText: '0',
-                    isDense: true,
-                    prefixText: 'Rs ',
-                  ),
-                  validator: (val) {
-                    if (val == null || val.trim().isEmpty) {
-                      return 'Required';
-                    }
-                    final num = double.tryParse(val.trim());
-                    if (num == null || num <= 0) {
-                      return '> 0';
-                    }
-                    return null;
-                  },
-                ),
-              ),
-            ],
+                );
+              }
+
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 3, child: categoryField),
+                  const SizedBox(width: 12),
+                  Expanded(flex: 2, child: amountField),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 10),
           // Notes for this line

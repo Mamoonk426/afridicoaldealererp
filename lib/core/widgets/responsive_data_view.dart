@@ -374,7 +374,7 @@ class _ExpandableDataCardState extends State<ExpandableDataCard>
                   fontWeight: FontWeight.w700,
                   color: ErpColors.charcoal,
                 ),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
               if (widget.subtitle != null) ...[
@@ -382,7 +382,7 @@ class _ExpandableDataCardState extends State<ExpandableDataCard>
                 Text(
                   widget.subtitle!,
                   style: const TextStyle(fontSize: 12, color: ErpColors.muted),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],

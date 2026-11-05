@@ -54,12 +54,14 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
     final statementAsync = ref.watch(
       partyLedgerStatementStreamProvider(party.id),
     );
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final pagePad = isMobile ? 12.0 : 24.0;
 
     return ErpWorkflowScreen(
       title: 'Party ledger',
       child: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(pagePad),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

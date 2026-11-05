@@ -492,23 +492,27 @@ class _AddDirectExpenseScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DropdownButtonFormField<AccountId>(
+        ErpSelectFormField<AccountId>(
           initialValue: _selectedAccountId,
-          isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'Paying Bank or Cash Account *',
-            prefixIcon: Icon(LucideIcons.wallet, size: 18),
-          ),
+          label: 'Paying Bank or Cash Account',
+          isRequired: true,
+          showFloatingLabel: true,
+          prefixIcon: LucideIcons.wallet,
           items: accounts.map((account) {
             final typeLabel = account.type == OwnedAccountType.cash
                 ? 'Cash'
                 : 'Bank';
-            return DropdownMenuItem(
+            return ErpSelectItem<AccountId>(
               value: account.id,
-              child: Text(
-                '${account.label} ($typeLabel)',
-                overflow: TextOverflow.ellipsis,
-              ),
+              label: '${account.label} ($typeLabel)',
+              subtitle:
+                  account.bankName ??
+                  (account.type == OwnedAccountType.cash
+                      ? 'Cash Account'
+                      : 'Bank Account'),
+              icon: account.type == OwnedAccountType.cash
+                  ? LucideIcons.banknote
+                  : LucideIcons.building,
             );
           }).toList(),
           onChanged: (val) {
@@ -581,104 +585,125 @@ class _AddDirectExpenseScreenState
         .where((c) => c.isDirectLandedCost)
         .toList();
 
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: ErpColors.surfaceLow,
-        borderRadius: BorderRadius.circular(ErpRadii.control),
-        border: Border.all(color: ErpColors.border),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Category selector
-          Expanded(
-            flex: 4,
-            child: DropdownButtonFormField<ExpenseCategory>(
-              initialValue: entry.category,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Category *',
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-              ),
-              items: directCategories.map((cat) {
-                return DropdownMenuItem(
-                  value: cat,
-                  child: Text(
-                    cat.displayName,
-                    style: const TextStyle(fontSize: 13),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                );
-              }).toList(),
-              onChanged: (cat) {
-                if (cat != null) setState(() => entry.category = cat);
-              },
-            ),
-          ),
-          const SizedBox(width: 8),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 600;
 
-          // Amount field
-          Expanded(
-            flex: 3,
-            child: TextFormField(
-              controller: entry.amountController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const InputDecoration(
-                labelText: 'Amount (PKR) *',
-                hintText: 'e.g. 50,000',
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-              ),
-              onChanged: (_) => setState(() {}),
-              validator: (val) {
-                if (val == null || val.trim().isEmpty) return 'Required';
-                final p = double.tryParse(val.trim().replaceAll(',', ''));
-                if (p == null || p <= 0) return '> 0';
-                return null;
-              },
-            ),
-          ),
-          const SizedBox(width: 8),
+        final categorySelector = ErpSelectFormField<ExpenseCategory>(
+          initialValue: entry.category,
+          label: 'Category',
+          isRequired: true,
+          showFloatingLabel: true,
+          items: directCategories.map((cat) {
+            return ErpSelectItem<ExpenseCategory>(
+              value: cat,
+              label: cat.displayName,
+              icon: LucideIcons.tag,
+            );
+          }).toList(),
+          onChanged: (cat) {
+            if (cat != null) setState(() => entry.category = cat);
+          },
+        );
 
-          // Notes field
-          Expanded(
-            flex: 4,
-            child: TextFormField(
-              controller: entry.notesController,
-              decoration: const InputDecoration(
-                labelText: 'Remarks / Slip # (Optional)',
-                hintText: 'e.g. Bilty #8102',
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-              ),
-            ),
+        final amountField = TextFormField(
+          controller: entry.amountController,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'Amount (PKR) *',
+            hintText: 'e.g. 50,000',
+            contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           ),
+          onChanged: (_) => setState(() {}),
+          validator: (val) {
+            if (val == null || val.trim().isEmpty) return 'Required';
+            final p = double.tryParse(val.trim().replaceAll(',', ''));
+            if (p == null || p <= 0) return '> 0';
+            return null;
+          },
+        );
 
-          // Delete button
-          if (_lines.length > 1) ...[
-            const SizedBox(width: 4),
-            IconButton(
-              icon: const Icon(
-                LucideIcons.trash2,
-                size: 16,
-                color: ErpColors.error,
-              ),
-              tooltip: 'Remove Line',
-              onPressed: () => _removeLine(index),
+        final notesField = TextFormField(
+          controller: entry.notesController,
+          decoration: const InputDecoration(
+            labelText: 'Remarks / Slip # (Optional)',
+            hintText: 'e.g. Bilty #8102',
+            contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          ),
+        );
+
+        final deleteButton = _lines.length > 1
+            ? IconButton(
+                icon: const Icon(
+                  LucideIcons.trash2,
+                  size: 16,
+                  color: ErpColors.error,
+                ),
+                tooltip: 'Remove Line',
+                onPressed: () => _removeLine(index),
+              )
+            : null;
+
+        if (isMobile) {
+          return Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: ErpColors.surfaceLow,
+              borderRadius: BorderRadius.circular(ErpRadii.control),
+              border: Border.all(color: ErpColors.border),
             ),
-          ],
-        ],
-      ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Cost Line #${index + 1}',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: ErpColors.slate,
+                      ),
+                    ),
+                    ?deleteButton,
+                  ],
+                ),
+                const SizedBox(height: 8),
+                categorySelector,
+                const SizedBox(height: 10),
+                amountField,
+                const SizedBox(height: 10),
+                notesField,
+              ],
+            ),
+          );
+        }
+
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: ErpColors.surfaceLow,
+            borderRadius: BorderRadius.circular(ErpRadii.control),
+            border: Border.all(color: ErpColors.border),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 4, child: categorySelector),
+              const SizedBox(width: 8),
+              Expanded(flex: 3, child: amountField),
+              const SizedBox(width: 8),
+              Expanded(flex: 4, child: notesField),
+              if (deleteButton != null) ...[
+                const SizedBox(width: 4),
+                deleteButton,
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

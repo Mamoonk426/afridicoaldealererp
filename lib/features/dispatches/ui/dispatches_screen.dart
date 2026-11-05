@@ -83,16 +83,19 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
   Widget build(BuildContext context) {
     final weighmentsAsync = ref.watch(allWeighmentsProvider);
     final deliveriesAsync = ref.watch(allDeliveriesStreamProvider);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isMobile = screenWidth < 600;
+    final pagePad = isMobile ? 12.0 : ErpSpacing.page;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(ErpSpacing.page),
+      padding: EdgeInsets.all(pagePad),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
           LayoutBuilder(
             builder: (context, constraints) {
-              final isCompact = constraints.maxWidth < 768;
+              final isCompact = constraints.maxWidth < 960;
               if (isCompact) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,7 +110,7 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                       style: TextStyle(color: ErpColors.muted, fontSize: 14),
                     ),
                     const SizedBox(height: 16),
-                    if (constraints.maxWidth < 480)
+                    if (constraints.maxWidth < 520)
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -145,41 +148,37 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                         ],
                       )
                     else
-                      Row(
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 10,
                         children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              key: const ValueKey('btn_logistics_report'),
-                              onPressed: () =>
-                                  DispatchReportScreen.show(context),
-                              icon: const Icon(
-                                LucideIcons.fileSpreadsheet,
-                                size: 16,
-                              ),
-                              label: const Text('Logistics Report'),
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size.fromHeight(44),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
-                                ),
+                          OutlinedButton.icon(
+                            key: const ValueKey('btn_logistics_report'),
+                            onPressed: () => DispatchReportScreen.show(context),
+                            icon: const Icon(
+                              LucideIcons.fileSpreadsheet,
+                              size: 16,
+                            ),
+                            label: const Text('Logistics Report'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(160, 44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              key: const ValueKey('btn_record_weighment_slip'),
-                              onPressed: () =>
-                                  RecordWeighmentScreen.open(context),
-                              icon: const Icon(LucideIcons.plus, size: 16),
-                              label: const Text('Record Weighment Slip'),
-                              style: ElevatedButton.styleFrom(
-                                minimumSize: const Size.fromHeight(44),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
-                                ),
+                          ElevatedButton.icon(
+                            key: const ValueKey('btn_record_weighment_slip'),
+                            onPressed: () =>
+                                RecordWeighmentScreen.open(context),
+                            icon: const Icon(LucideIcons.plus, size: 16),
+                            label: const Text('Record Weighment Slip'),
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size(200, 44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
                               ),
                             ),
                           ),
@@ -299,70 +298,92 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                   const SizedBox(height: 20),
 
                   // Search Bar and Segment Switcher
-                  ErpResponsiveRow(
-                    children: [
-                      Expanded(
-                        flex: 3,
-                        child: Card(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                            child: ErpResponsiveRow(
-                              children: [
-                                const Icon(
-                                  LucideIcons.search,
-                                  size: 18,
-                                  color: ErpColors.muted,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: TextField(
-                                    controller: _searchController,
-                                    decoration: const InputDecoration(
-                                      hintText: 'Search by deal #, slip #, scale, or destination location...',
-                                      border: InputBorder.none,
-                                      isDense: true,
-                                    ),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isNarrow = constraints.maxWidth < 920;
+                      final searchCard = Card(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                LucideIcons.search,
+                                size: 18,
+                                color: ErpColors.muted,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: TextField(
+                                  controller: _searchController,
+                                  decoration: const InputDecoration(
+                                    hintText: 'Search deal #, slip #, scale, or location...',
+                                    border: InputBorder.none,
+                                    isDense: true,
                                   ),
                                 ),
-                                if (_searchQuery.isNotEmpty)
-                                  IconButton(
-                                    icon: const Icon(LucideIcons.x, size: 16),
-                                    onPressed: () => _searchController.clear(),
-                                  ),
-                              ],
-                            ),
+                              ),
+                              if (_searchQuery.isNotEmpty)
+                                IconButton(
+                                  icon: const Icon(LucideIcons.x, size: 16),
+                                  onPressed: () => _searchController.clear(),
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                ),
+                            ],
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 16),
-                      SegmentedButton<int>(
-                        segments: [
-                          ButtonSegment<int>(
-                            value: 0,
-                            label: Text(
-                              'Weighbridge Slips (${weighments.length})',
+                      );
+
+                      final segmentButton = SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: SegmentedButton<int>(
+                          segments: [
+                            ButtonSegment<int>(
+                              value: 0,
+                              label: Text(
+                                'Weighbridge Slips (${weighments.length})',
+                              ),
+                              icon: const Icon(LucideIcons.scale, size: 16),
                             ),
-                            icon: const Icon(LucideIcons.scale, size: 16),
-                          ),
-                          ButtonSegment<int>(
-                            value: 1,
-                            label: Text(
-                              'Destination Deliveries (${deliveries.length})',
+                            ButtonSegment<int>(
+                              value: 1,
+                              label: Text(
+                                'Destination Deliveries (${deliveries.length})',
+                              ),
+                              icon: const Icon(LucideIcons.truck, size: 16),
                             ),
-                            icon: const Icon(LucideIcons.truck, size: 16),
-                          ),
+                          ],
+                          selected: {_selectedSegment},
+                          onSelectionChanged: (newSelection) {
+                            setState(() {
+                              _selectedSegment = newSelection.first;
+                            });
+                          },
+                        ),
+                      );
+
+                      if (isNarrow) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            searchCard,
+                            const SizedBox(height: 12),
+                            segmentButton,
+                          ],
+                        );
+                      }
+
+                      return Row(
+                        children: [
+                          Expanded(flex: 3, child: searchCard),
+                          const SizedBox(width: 16),
+                          segmentButton,
                         ],
-                        selected: {_selectedSegment},
-                        onSelectionChanged: (newSelection) {
-                          setState(() {
-                            _selectedSegment = newSelection.first;
-                          });
-                        },
-                      ),
-                    ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 16),
 

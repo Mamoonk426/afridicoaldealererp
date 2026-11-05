@@ -802,19 +802,20 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
             ? parties.where((p) => p.isCustomer).toList()
             : parties;
 
-        return DropdownButtonFormField<String>(
+        return ErpSelectFormField<String>(
           initialValue: _customerId,
-          isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'Customer *',
-            helperText: 'Select a party different from this deal’s supplier.',
-          ),
+          label: 'Customer *',
+          isRequired: true,
+          showFloatingLabel: true,
+          hintText: 'Select a customer',
+          helperText: 'Select a party different from this deal’s supplier.',
           items: customers
               .map(
-                (p) => DropdownMenuItem(
+                (p) => ErpSelectItem(
                   value: p.id.value,
+                  label: p.name,
+                  subtitle: p.phone,
                   enabled: p.id.value.toLowerCase() != supplierId.toLowerCase(),
-                  child: Text(p.name, overflow: TextOverflow.ellipsis),
                 ),
               )
               .toList(),
@@ -895,55 +896,36 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Receiving Account Dropdown
-                  DropdownButtonFormField<AccountId>(
+                  ErpSelectFormField<AccountId>(
                     initialValue:
                         accounts.any((a) => a.id == _selectedAccountId)
                         ? _selectedAccountId
                         : (accounts.isNotEmpty
                               ? accounts.first.id
                               : _selectedAccountId),
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Receiving Bank/Cash Account *',
-                      helperText: 'Owned account receiving customer funds',
-                      prefixIcon: Icon(LucideIcons.landmark, size: 18),
-                    ),
+                    label: 'Receiving Bank/Cash Account *',
+                    isRequired: true,
+                    showFloatingLabel: true,
+                    prefixIcon: LucideIcons.landmark,
                     items: [
                       if (_selectedAccountId != null &&
                           !accounts.any((a) => a.id == _selectedAccountId))
-                        DropdownMenuItem<AccountId>(
-                          value: _selectedAccountId,
-                          child: Text(
-                            'Account (${_selectedAccountId!.value.substring(0, 8)}...)',
-                          ),
+                        ErpSelectItem<AccountId>(
+                          value: _selectedAccountId!,
+                          label:
+                              'Account (${_selectedAccountId!.value.substring(0, 8)}...)',
                         ),
                       ...accounts.map((acc) {
                         final isCash =
                             acc.type == OwnedAccountType.cash ||
                             acc.isSystemCash;
-                        return DropdownMenuItem<AccountId>(
+                        return ErpSelectItem<AccountId>(
                           value: acc.id,
-                          child: ErpResponsiveRow(
-                            children: [
-                              Icon(
-                                isCash
-                                    ? LucideIcons.wallet
-                                    : LucideIcons.building,
-                                size: 14,
-                                color: ErpColors.slate,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  '${acc.label} (${isCash ? "Cash in Hand" : acc.bankName ?? "Bank"})',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                          label:
+                              '${acc.label} (${isCash ? "Cash in Hand" : acc.bankName ?? "Bank"})',
+                          icon: isCash
+                              ? LucideIcons.wallet
+                              : LucideIcons.building,
                         );
                       }),
                     ],

@@ -72,17 +72,29 @@ class TrucksDriversScreen extends ConsumerWidget {
                       Tab(text: 'Drivers'),
                     ],
                   ),
-                  SizedBox(
-                    height: 420,
-                    child: TabBarView(
-                      children: [
-                        _TruckList(onEdit: _editTruck, onDelete: _deleteTruck),
-                        _DriverList(
-                          onEdit: _editDriver,
-                          onDelete: _deleteDriver,
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final screenHeight = MediaQuery.sizeOf(context).height;
+                      final adaptiveHeight = (screenHeight - 220).clamp(
+                        380.0,
+                        750.0,
+                      );
+                      return SizedBox(
+                        height: adaptiveHeight,
+                        child: TabBarView(
+                          children: [
+                            _TruckList(
+                              onEdit: _editTruck,
+                              onDelete: _deleteTruck,
+                            ),
+                            _DriverList(
+                              onEdit: _editDriver,
+                              onDelete: _deleteDriver,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -453,11 +465,6 @@ class _DriverList extends ConsumerWidget {
                                 label: 'Phone',
                                 value: driver.phone!,
                               ),
-                            if (driver.cnic != null && driver.cnic!.isNotEmpty)
-                              CardSummaryItem(
-                                label: 'CNIC',
-                                value: driver.cnic!,
-                              ),
                           ],
                           detailFields: [
                             CardDetailField(
@@ -623,10 +630,11 @@ class _TextEntryScreenState extends State<_TextEntryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
     return ErpWorkflowScreen(
       title: widget.title,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(isMobile ? 16 : 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -635,11 +643,24 @@ class _TextEntryScreenState extends State<_TextEntryScreen> {
               children: [
                 for (var i = 0; i < widget.fields.length; i++)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.only(bottom: 14),
                     child: TextField(
                       controller: _controllers[i],
+                      keyboardType: widget.fields[i].$1 == 'Phone'
+                          ? TextInputType.phone
+                          : widget.fields[i].$1 == 'CNIC'
+                          ? TextInputType.number
+                          : widget.fields[i].$1 == 'Notes'
+                          ? TextInputType.multiline
+                          : TextInputType.text,
+                      maxLines: widget.fields[i].$1 == 'Notes' ? 3 : 1,
                       decoration: InputDecoration(
                         labelText: widget.fields[i].$1,
+                        hintText: widget.fields[i].$1 == 'Phone'
+                            ? 'e.g. 0300 1234567'
+                            : widget.fields[i].$1 == 'CNIC'
+                            ? 'e.g. 54400-1234567-1'
+                            : null,
                       ),
                       autofocus: i == 0,
                     ),
@@ -650,6 +671,8 @@ class _TextEntryScreenState extends State<_TextEntryScreen> {
             Wrap(
               spacing: 12,
               runSpacing: 8,
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),

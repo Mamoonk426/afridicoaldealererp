@@ -7,6 +7,8 @@ import 'responsive_data_view.dart';
 
 export 'erp_toast.dart';
 export 'responsive_data_view.dart';
+export 'responsive_layout.dart';
+export 'erp_selectors.dart';
 
 /// Keeps the desktop row, but lets its contents wrap at narrow field-terminal widths.
 /// Flex children are unwrapped only in the wrapping layout, where horizontal flex
@@ -206,82 +208,98 @@ class ErpMetricCard extends StatelessWidget {
   final String? subtitle;
   final bool compact;
 
+  double _calculateFontSize(String? text, bool isCompact) {
+    if (text == null) return isCompact ? 16 : 24;
+    if (text.length > 15) return isCompact ? 13 : 17;
+    if (text.length > 11) return isCompact ? 14 : 19;
+    return isCompact ? 16 : 24;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ErpHoverCard(
-      child: Container(
-        decoration: BoxDecoration(
-          color: ErpColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: ErpColors.borderStrong.withValues(alpha: 0.65),
-            width: 1.0,
-          ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x060f172a),
-              blurRadius: 10,
-              offset: Offset(0, 2),
+    final effectiveFontSize = _calculateFontSize(value, compact);
+
+    return Semantics(
+      label:
+          '$label: ${value ?? 'None'}${subtitle != null ? ', $subtitle' : ''}',
+      child: ErpHoverCard(
+        child: Container(
+          decoration: BoxDecoration(
+            color: ErpColors.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: ErpColors.borderStrong.withValues(alpha: 0.65),
+              width: 1.0,
             ),
-          ],
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(compact ? 12 : 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        color: ErpColors.muted,
-                        fontSize: compact ? 10 : 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.5,
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x060f172a),
+                blurRadius: 10,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(compact ? 12 : 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          color: ErpColors.muted,
+                          fontSize: compact ? 10 : 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      overflow: TextOverflow.ellipsis,
                     ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: EdgeInsets.all(compact ? 7 : 10),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.07),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: color.withValues(alpha: 0.14),
+                          width: 1.0,
+                        ),
+                      ),
+                      child: Icon(icon, color: color, size: compact ? 16 : 20),
+                    ),
+                  ],
+                ),
+                SizedBox(height: compact ? 8 : 14),
+                ErpAnimatedValue(
+                  value,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: effectiveFontSize,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: EdgeInsets.all(compact ? 7 : 10),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.07),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: color.withValues(alpha: 0.14),
-                        width: 1.0,
-                      ),
+                ),
+                if (subtitle != null && subtitle!.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle!,
+                    style: TextStyle(
+                      fontSize: compact ? 10 : 11,
+                      color: ErpColors.muted,
                     ),
-                    child: Icon(icon, color: color, size: compact ? 16 : 20),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
-              ),
-              SizedBox(height: compact ? 8 : 14),
-              ErpAnimatedValue(
-                value,
-                style: TextStyle(
-                  color: color,
-                  fontSize: compact ? 16 : 24,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              if (subtitle != null && subtitle!.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  subtitle!,
-                  style: TextStyle(
-                    fontSize: compact ? 10 : 11,
-                    color: ErpColors.muted,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -305,6 +323,8 @@ class ErpMetricGrid extends StatelessWidget {
     builder: (context, constraints) {
       final isCompact = constraints.maxWidth < 600;
       final isDesktop = constraints.maxWidth >= 900;
+      final spacing = dense || isCompact ? 12.0 : 16.0;
+
       final count =
           columns ??
           (isCompact
@@ -312,7 +332,6 @@ class ErpMetricGrid extends StatelessWidget {
               : isDesktop
               ? metrics.length.clamp(1, 4)
               : 2);
-      final spacing = dense || isCompact ? 12.0 : 16.0;
       final width = (constraints.maxWidth - (count - 1) * spacing) / count;
       return Wrap(
         spacing: spacing,
@@ -337,6 +356,81 @@ class ErpMetricGrid extends StatelessWidget {
       );
     },
   );
+}
+
+/// Compact, visually balanced empty state replacing oversized blank placeholders.
+class ErpEmptyState extends StatelessWidget {
+  const ErpEmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.action,
+    this.compact = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final Widget? action;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: 20,
+        vertical: compact ? 24 : 32,
+      ),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: ErpColors.surface,
+        borderRadius: BorderRadius.circular(ErpRadii.control),
+        border: Border.all(color: ErpColors.border),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: const BoxDecoration(
+              color: ErpColors.surfaceLow,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: compact ? 26 : 32, color: ErpColors.muted),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: ErpColors.charcoal,
+            ),
+          ),
+          const SizedBox(height: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13,
+                color: ErpColors.muted,
+                height: 1.4,
+              ),
+            ),
+          ),
+          if (action != null) ...[const SizedBox(height: 16), action!],
+        ],
+      ),
+    );
+  }
 }
 
 class ErpSectionGrid extends StatelessWidget {

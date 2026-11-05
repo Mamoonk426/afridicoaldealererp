@@ -55,10 +55,14 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
   @override
   Widget build(BuildContext context) {
     final dealsAsync = ref.watch(dealsStreamProvider);
-    final isCompact = MediaQuery.sizeOf(context).width < 768;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isCompact = screenWidth < 768;
+    final isMobile = screenWidth < 600;
+    final pagePad = isMobile ? 12.0 : ErpSpacing.page;
+    final cardPad = isMobile ? 12.0 : 24.0;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(ErpSpacing.page),
+      padding: EdgeInsets.all(pagePad),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -123,7 +127,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
               ],
             ),
           ],
-          const SizedBox(height: 24),
+          SizedBox(height: isMobile ? 16 : 24),
 
           // Main Deals Card
           ErpMetricGrid(
@@ -161,10 +165,10 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          SizedBox(height: isMobile ? 16 : 24),
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.all(cardPad),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -176,7 +180,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                           .length;
                       return SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
-                        child: ErpResponsiveRow(
+                        child: Row(
                           children: [
                             _FilterTab(
                               label: 'All Deals (${deals.length})',
@@ -228,70 +232,148 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                         ),
                       );
                     },
-                    loading: () => const ErpResponsiveRow(
-                      children: [
-                        _FilterTab(label: 'All Deals', isSelected: true),
-                      ],
+                    loading: () => const SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _FilterTab(label: 'All Deals', isSelected: true),
+                        ],
+                      ),
                     ),
                     error: (_, _) => const SizedBox.shrink(),
                   ),
-                  const SizedBox(height: 20),
+                  SizedBox(height: isMobile ? 14 : 20),
 
                   // Search and Date Filter Bar
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minWidth: 260,
-                          maxWidth: 440,
-                        ),
-                        child: TextField(
-                          controller: _searchController,
-                          decoration: InputDecoration(
-                            hintText: 'Search deal #, supplier, or customer...',
-                            prefixIcon: const Icon(
-                              LucideIcons.search,
-                              size: 18,
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isNarrow = constraints.maxWidth < 600;
+                      if (isNarrow) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextField(
+                              controller: _searchController,
+                              decoration: InputDecoration(
+                                hintText:
+                                    'Search deal #, supplier, or customer...',
+                                prefixIcon: const Icon(
+                                  LucideIcons.search,
+                                  size: 18,
+                                ),
+                                suffixIcon: _searchController.text.isNotEmpty
+                                    ? IconButton(
+                                        icon: const Icon(
+                                          LucideIcons.x,
+                                          size: 16,
+                                        ),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          setState(() {});
+                                        },
+                                      )
+                                    : null,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                isDense: true,
+                              ),
+                              onChanged: (_) => setState(() {}),
                             ),
-                            suffixIcon: _searchController.text.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(LucideIcons.x, size: 16),
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      setState(() {});
-                                    },
-                                  )
-                                : null,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    icon: const Icon(
+                                      LucideIcons.calendar,
+                                      size: 16,
+                                    ),
+                                    label: Text(
+                                      _dateRange == null
+                                          ? 'All Dates'
+                                          : '${_dateRange!.start.day}/${_dateRange!.start.month} - ${_dateRange!.end.day}/${_dateRange!.end.month}/${_dateRange!.end.year}',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    onPressed: _pickDateRange,
+                                  ),
+                                ),
+                                if (_dateRange != null) ...[
+                                  const SizedBox(width: 8),
+                                  TextButton.icon(
+                                    onPressed: () =>
+                                        setState(() => _dateRange = null),
+                                    icon: const Icon(LucideIcons.x, size: 14),
+                                    label: const Text('Reset'),
+                                  ),
+                                ],
+                              ],
                             ),
-                            isDense: true,
+                          ],
+                        );
+                      }
+                      return Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minWidth: 260,
+                              maxWidth: 440,
+                            ),
+                            child: TextField(
+                              controller: _searchController,
+                              decoration: InputDecoration(
+                                hintText:
+                                    'Search deal #, supplier, or customer...',
+                                prefixIcon: const Icon(
+                                  LucideIcons.search,
+                                  size: 18,
+                                ),
+                                suffixIcon: _searchController.text.isNotEmpty
+                                    ? IconButton(
+                                        icon: const Icon(
+                                          LucideIcons.x,
+                                          size: 16,
+                                        ),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          setState(() {});
+                                        },
+                                      )
+                                    : null,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                isDense: true,
+                              ),
+                              onChanged: (_) => setState(() {}),
+                            ),
                           ),
-                          onChanged: (_) => setState(() {}),
-                        ),
-                      ),
-                      OutlinedButton.icon(
-                        icon: const Icon(LucideIcons.calendar, size: 16),
-                        label: Text(
-                          _dateRange == null
-                              ? 'All Dates'
-                              : '${_dateRange!.start.day}/${_dateRange!.start.month} - ${_dateRange!.end.day}/${_dateRange!.end.month}/${_dateRange!.end.year}',
-                        ),
-                        onPressed: _pickDateRange,
-                      ),
-                      if (_dateRange != null)
-                        TextButton.icon(
-                          onPressed: () => setState(() => _dateRange = null),
-                          icon: const Icon(LucideIcons.x, size: 14),
-                          label: const Text('Reset Date'),
-                        ),
-                    ],
+                          OutlinedButton.icon(
+                            icon: const Icon(LucideIcons.calendar, size: 16),
+                            label: Text(
+                              _dateRange == null
+                                  ? 'All Dates'
+                                  : '${_dateRange!.start.day}/${_dateRange!.start.month} - ${_dateRange!.end.day}/${_dateRange!.end.month}/${_dateRange!.end.year}',
+                            ),
+                            onPressed: _pickDateRange,
+                          ),
+                          if (_dateRange != null)
+                            TextButton.icon(
+                              onPressed: () =>
+                                  setState(() => _dateRange = null),
+                              icon: const Icon(LucideIcons.x, size: 14),
+                              label: const Text('Reset Date'),
+                            ),
+                        ],
+                      );
+                    },
                   ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: isMobile ? 16 : 24),
 
                   // Deals List or Empty State
                   dealsAsync.when(
@@ -307,7 +389,10 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                       if (deals.isEmpty) {
                         return Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.symmetric(vertical: 48),
+                          padding: EdgeInsets.symmetric(
+                            vertical: isMobile ? 28 : 48,
+                            horizontal: 16,
+                          ),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: ErpColors.canvas,
@@ -383,7 +468,10 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                       if (filtered.isEmpty) {
                         return Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.symmetric(vertical: 40),
+                          padding: EdgeInsets.symmetric(
+                            vertical: isMobile ? 24 : 40,
+                            horizontal: 16,
+                          ),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: ErpColors.canvas,

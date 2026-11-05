@@ -12,6 +12,7 @@ import 'package:afridicoaldealererp/core/sync/providers/sync_providers.dart';
 import 'package:afridicoaldealererp/core/sync/services/network_connectivity_service.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/core/types/weight_mt.dart';
+import 'package:afridicoaldealererp/core/widgets/erp_selectors.dart';
 import 'package:afridicoaldealererp/core/widgets/responsive_data_view.dart';
 import 'package:afridicoaldealererp/features/authentication/ui/pin_unlock_screen.dart';
 import 'package:afridicoaldealererp/features/authentication/providers/session_inactivity_provider.dart';
@@ -326,10 +327,18 @@ void main() {
         await tester.pumpAndSettle();
         expectPage(tester);
         expect(find.byType(ReceivePaymentScreen), findsOneWidget);
-        final selected = tester.widget<DropdownButtonFormField<PartyId>>(
-          find.byType(DropdownButtonFormField<PartyId>),
-        );
-        expect(selected.initialValue, party.id);
+        final erpSelectFinder = find.byType(ErpSelectFormField<PartyId>);
+        if (erpSelectFinder.evaluate().isNotEmpty) {
+          final selected = tester.widget<ErpSelectFormField<PartyId>>(
+            erpSelectFinder,
+          );
+          expect(selected.initialValue, party.id);
+        } else {
+          final selected = tester.widget<DropdownButtonFormField<PartyId>>(
+            find.byType(DropdownButtonFormField<PartyId>),
+          );
+          expect(selected.initialValue, party.id);
+        }
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
         expect(find.byType(PartyLedgerScreen), findsOneWidget);

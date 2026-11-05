@@ -69,10 +69,14 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
   Widget build(BuildContext context) {
     final partiesAsync = ref.watch(filteredPartiesProvider);
     final activeRole = ref.watch(partyRoleFilterProvider);
-    final isCompact = MediaQuery.sizeOf(context).width < 768;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isCompact = screenWidth < 768;
+    final isMobile = screenWidth < 600;
+    final pagePad = isMobile ? 12.0 : ErpSpacing.page;
+    final cardPad = isMobile ? 12.0 : 24.0;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(ErpSpacing.page),
+      padding: EdgeInsets.all(pagePad),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -293,7 +297,7 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
           // Parties Table / List
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.all(cardPad),
               child: partiesAsync.when(
                 loading: () => const Center(
                   child: Padding(

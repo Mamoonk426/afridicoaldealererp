@@ -9,11 +9,13 @@ class MobileSubTabItem {
     required this.destination,
     required this.label,
     required this.icon,
+    this.shortLabel,
     this.badgeCount,
   });
 
   final AppNavDestination destination;
   final String label;
+  final String? shortLabel;
   final IconData icon;
   final int? badgeCount;
 }
@@ -94,49 +96,64 @@ class _PillButton extends StatelessWidget {
                 ]
               : null,
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              item.icon,
-              size: 15,
-              color: isSelected ? ErpColors.charcoal : ErpColors.muted,
-            ),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                item.label,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final useShort =
+                constraints.maxWidth < 95 && item.shortLabel != null;
+            final displayLabel = useShort ? item.shortLabel! : item.label;
+            final isTight = constraints.maxWidth < 115;
+            final fontSize = isTight ? 11.0 : 12.0;
+
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  item.icon,
+                  size: isTight ? 13 : 15,
                   color: isSelected ? ErpColors.charcoal : ErpColors.muted,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            if (item.badgeCount != null && item.badgeCount! > 0) ...[
-              const SizedBox(width: 5),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? ErpColors.amber
-                      : ErpColors.amber.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${item.badgeCount}',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: ErpColors.charcoal,
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    displayLabel,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: fontSize,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w600,
+                      color: isSelected ? ErpColors.charcoal : ErpColors.muted,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-              ),
-            ],
-          ],
+                if (item.badgeCount != null && item.badgeCount! > 0) ...[
+                  const SizedBox(width: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? ErpColors.amber
+                          : ErpColors.amber.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${item.badgeCount}',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: ErpColors.charcoal,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );

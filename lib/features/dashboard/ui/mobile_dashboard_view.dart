@@ -514,33 +514,61 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
           const SizedBox(height: 12),
           const Divider(color: Color(0xff1e293b), height: 1),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  'Sales: ${sales?.summary.totalRevenue.formatPkr() ?? "—"}',
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11.5,
-                    color: Color(0xffcbd5e1),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isVeryNarrow = constraints.maxWidth < 280;
+              final salesText =
+                  'Sales: ${sales?.summary.totalRevenue.formatPkr() ?? "—"}';
+              final purchasesText =
+                  'Purchases: ${purchases?.summary.totalPurchaseCost.formatPkr() ?? "—"}';
+              if (isVeryNarrow) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      salesText,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11.5,
+                        color: Color(0xffcbd5e1),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      purchasesText,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11.5,
+                        color: Color(0xff94a3b8),
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  Text(
+                    salesText,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11.5,
+                      color: Color(0xffcbd5e1),
+                    ),
                   ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  'Purchases: ${purchases?.summary.totalPurchaseCost.formatPkr() ?? "—"}',
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11.5,
-                    color: Color(0xff94a3b8),
+                  Text(
+                    purchasesText,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11.5,
+                      color: Color(0xff94a3b8),
+                    ),
                   ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -630,71 +658,94 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
               ),
             ],
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: const Color(0xffeff6ff),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        LucideIcons.wallet,
-                        color: ErpColors.info,
-                        size: 19,
-                      ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isNarrow = constraints.maxWidth < 320;
+              final fundValue =
+                  funds?.summary.totalLiquidFunds.formatPkr() ?? '—';
+              final fundValueLength = fundValue.length;
+              final fundFontSize = fundValueLength > 16 ? 14.0 : 16.5;
+
+              final leftSection = Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xffeff6ff),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'BANK & CASH BALANCE',
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: ErpColors.muted,
-                              letterSpacing: 0.5,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            'Liquid Owned Funds',
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 11,
-                              color: ErpColors.slate,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
+                    child: const Icon(
+                      LucideIcons.wallet,
+                      color: ErpColors.info,
+                      size: 19,
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                funds?.summary.totalLiquidFunds.formatPkr() ?? '—',
-                style: const TextStyle(
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'BANK & CASH BALANCE',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: ErpColors.muted,
+                            letterSpacing: 0.5,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Liquid Owned Funds',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            color: ErpColors.slate,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+
+              final valueWidget = Text(
+                fundValue,
+                style: TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 17,
+                  fontSize: fundFontSize,
                   fontWeight: FontWeight.w800,
                   color: ErpColors.charcoal,
-                  fontFeatures: [FontFeature.tabularFigures()],
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
-              ),
-            ],
+              );
+
+              if (isNarrow) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    leftSection,
+                    const SizedBox(height: 10),
+                    valueWidget,
+                  ],
+                );
+              }
+
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(child: leftSection),
+                  const SizedBox(width: 8),
+                  valueWidget,
+                ],
+              );
+            },
           ),
         ),
       ],
@@ -711,8 +762,15 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
     })
     item,
   ) {
+    final valueLength = item.value.length;
+    final fontSize = valueLength > 16
+        ? 13.0
+        : valueLength > 12
+        ? 14.5
+        : 16.5;
+
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: ErpColors.surface,
         borderRadius: BorderRadius.circular(14),
@@ -733,7 +791,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(
+              Expanded(
                 child: Text(
                   item.label,
                   style: const TextStyle(
@@ -743,10 +801,10 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                     color: ErpColors.muted,
                     letterSpacing: 0.4,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
                 ),
               ),
+              const SizedBox(width: 4),
               Container(
                 width: 28,
                 height: 28,
@@ -758,18 +816,17 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             item.value,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 16.5,
+              fontSize: fontSize,
               fontWeight: FontWeight.w800,
               color: ErpColors.charcoal,
-              fontFeatures: [FontFeature.tabularFigures()],
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            maxLines: 2,
           ),
         ],
       ),
@@ -923,44 +980,92 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
           ),
         ),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _operationTile(
-                title: 'Virtual Inventory',
-                value: inventory?.totalWeight.format() ?? '0.000 MT',
-                icon: LucideIcons.package,
-                iconColor: ErpColors.slate,
-                onTap: () => ref
-                    .read(navigationProvider.notifier)
-                    .select(AppNavDestination.dispatches),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _operationTile(
-                title: 'Pending Sales',
-                value: '${pendingCount ?? 0}',
-                icon: LucideIcons.clock,
-                iconColor: ErpColors.amberDark,
-                onTap: () => ref
-                    .read(navigationProvider.notifier)
-                    .select(AppNavDestination.pendingSales),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _operationTile(
-                title: 'Deliveries Done',
-                value: '${dispatch?.summary.deliveredCount ?? 0}',
-                icon: LucideIcons.truck,
-                iconColor: ErpColors.success,
-                onTap: () => ref
-                    .read(navigationProvider.notifier)
-                    .select(AppNavDestination.dispatches),
-              ),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isNarrow = constraints.maxWidth < 330;
+            if (isNarrow) {
+              return Column(
+                children: [
+                  _operationTile(
+                    title: 'Virtual Inventory',
+                    value: inventory?.totalWeight.format() ?? '0.000 MT',
+                    icon: LucideIcons.package,
+                    iconColor: ErpColors.slate,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .select(AppNavDestination.dispatches),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _operationTile(
+                          title: 'Pending Sales',
+                          value: '${pendingCount ?? 0}',
+                          icon: LucideIcons.clock,
+                          iconColor: ErpColors.amberDark,
+                          onTap: () => ref
+                              .read(navigationProvider.notifier)
+                              .select(AppNavDestination.pendingSales),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _operationTile(
+                          title: 'Deliveries Done',
+                          value: '${dispatch?.summary.deliveredCount ?? 0}',
+                          icon: LucideIcons.truck,
+                          iconColor: ErpColors.success,
+                          onTap: () => ref
+                              .read(navigationProvider.notifier)
+                              .select(AppNavDestination.dispatches),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(
+                  child: _operationTile(
+                    title: 'Virtual Inventory',
+                    value: inventory?.totalWeight.format() ?? '0.000 MT',
+                    icon: LucideIcons.package,
+                    iconColor: ErpColors.slate,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .select(AppNavDestination.dispatches),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _operationTile(
+                    title: 'Pending Sales',
+                    value: '${pendingCount ?? 0}',
+                    icon: LucideIcons.clock,
+                    iconColor: ErpColors.amberDark,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .select(AppNavDestination.pendingSales),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _operationTile(
+                    title: 'Deliveries Done',
+                    value: '${dispatch?.summary.deliveredCount ?? 0}',
+                    icon: LucideIcons.truck,
+                    iconColor: ErpColors.success,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .select(AppNavDestination.dispatches),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ],
     );
@@ -1281,18 +1386,22 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      deal.purchaseCost.formatPkr(),
-                                      style: const TextStyle(
-                                        fontFamily: 'Inter',
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: ErpColors.charcoal,
-                                        fontFeatures: [
-                                          FontFeature.tabularFigures(),
-                                        ],
+                                    Expanded(
+                                      child: Text(
+                                        deal.purchaseCost.formatPkr(),
+                                        style: const TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: ErpColors.charcoal,
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
+                                    const SizedBox(width: 8),
                                     const Icon(
                                       LucideIcons.chevronRight,
                                       size: 14,
