@@ -249,103 +249,31 @@ void main() {
     // 2. COMPACT ANDROID / MOBILE RESOLUTIONS
     // =========================================================================
     group('Compact Mobile Layout (Android / 412x915 & 390x844)', () {
-      testWidgets(
-        'adapts to compact mobile layout with hamburger drawer at width < 980',
-        (tester) async {
-          tester.view.physicalSize = const Size(412, 915);
-          tester.view.devicePixelRatio = 1.0;
-          addTearDown(tester.view.resetPhysicalSize);
+      testWidgets('uses bottom navigation without a sidebar on mobile', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-          await tester.pumpWidget(
-            createTestApp(physicalSize: const Size(412, 915)),
-          );
-          await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          createTestApp(physicalSize: const Size(412, 915)),
+        );
+        await tester.pumpAndSettle();
 
-          // 1. Desktop sidebar is NOT in main row layout
-          expect(find.byType(DesktopSidebar), findsNothing);
+        // 1. Desktop sidebar is NOT in main row layout
+        expect(find.byType(DesktopSidebar), findsNothing);
 
-          // 2. AppHeader is in compact mode with hamburger menu icon
-          final menuBtnFinder = find.widgetWithIcon(
-            IconButton,
-            LucideIcons.menu,
-          );
-          expect(menuBtnFinder, findsOneWidget);
+        // 2. Mobile uses the bottom navigation exclusively.
+        final menuBtnFinder = find.widgetWithIcon(IconButton, LucideIcons.menu);
+        expect(menuBtnFinder, findsNothing);
+        expect(find.byType(Drawer), findsNothing);
 
-          // 3. Open drawer by tapping hamburger button
-          await tester.tap(menuBtnFinder);
-          await tester.pumpAndSettle();
-
-          // 4. Drawer contains the full navigation sidebar with all nine items
-          final drawerFinder = find.byType(Drawer);
-          expect(drawerFinder, findsOneWidget);
-          expect(
-            find.descendant(of: drawerFinder, matching: find.text('Dashboard')),
-            findsOneWidget,
-          );
-          expect(
-            find.descendant(
-              of: drawerFinder,
-              matching: find.text('Coal Deals'),
-            ),
-            findsOneWidget,
-          );
-          expect(
-            find.descendant(
-              of: drawerFinder,
-              matching: find.text('Pending Sales'),
-            ),
-            findsOneWidget,
-          );
-          expect(
-            find.descendant(
-              of: drawerFinder,
-              matching: find.text('Dispatches'),
-            ),
-            findsOneWidget,
-          );
-          expect(
-            find.descendant(
-              of: drawerFinder,
-              matching: find.text('Parties & Ledgers'),
-            ),
-            findsOneWidget,
-          );
-          expect(
-            find.descendant(
-              of: drawerFinder,
-              matching: find.text('Bank & Cash'),
-            ),
-            findsOneWidget,
-          );
-          expect(
-            find.descendant(of: drawerFinder, matching: find.text('Expenses')),
-            findsOneWidget,
-          );
-          expect(
-            find.descendant(of: drawerFinder, matching: find.text('Reports')),
-            findsOneWidget,
-          );
-          expect(
-            find.descendant(of: drawerFinder, matching: find.text('Settings')),
-            findsOneWidget,
-          );
-
-          // 5. Selecting Coal Deals closes the drawer and navigates
-          await tester.tap(
-            find.descendant(
-              of: drawerFinder,
-              matching: find.text('Coal Deals'),
-            ),
-          );
-          await tester.pumpAndSettle();
-
-          // Drawer is closed
-          expect(find.byType(Drawer), findsNothing);
-
-          // Body shows Coal Deals Management
-          expect(find.text('Coal Deals Management'), findsOneWidget);
-        },
-      );
+        // 3. Bottom navigation still reaches grouped destinations.
+        await tester.tap(find.text('Deals'));
+        await tester.pumpAndSettle();
+        expect(find.text('Coal Deals Management'), findsOneWidget);
+      });
     });
 
     // =========================================================================

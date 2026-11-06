@@ -120,8 +120,9 @@ void main() {
           reason: 'Screen ${dest.label} threw an exception or overflow',
         );
 
-        // Confirm mobile drawer hamburger icon exists
-        expect(find.byIcon(LucideIcons.menu), findsOneWidget);
+        // Mobile navigation is fully handled by the bottom bar.
+        expect(find.byIcon(LucideIcons.menu), findsNothing);
+        expect(find.byType(Drawer), findsNothing);
 
         // Confirm desktop sidebar is not rendered directly in body
         expect(find.byType(DesktopSidebar), findsNothing);

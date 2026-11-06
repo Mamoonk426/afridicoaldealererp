@@ -259,22 +259,25 @@ class _AppShellState extends ConsumerState<AppShell> {
                     bottom: false,
                     child: AppHeader(
                       isCompact: true,
-                      onMenuPressed: () =>
-                          _scaffoldKey.currentState?.openDrawer(),
+                      onMenuPressed: isMobile
+                          ? null
+                          : () => _scaffoldKey.currentState?.openDrawer(),
                     ),
                   ),
                 ),
-                drawer: Drawer(
-                  backgroundColor: ErpColors.charcoal,
-                  child: SafeArea(
-                    child: DesktopSidebar(
-                      onDestinationSelected: (_) {
-                        setState(() => _isMoreMenuOpen = false);
-                        Navigator.of(context).pop();
-                      },
-                    ),
-                  ),
-                ),
+                drawer: isMobile
+                    ? null
+                    : Drawer(
+                        backgroundColor: ErpColors.charcoal,
+                        child: SafeArea(
+                          child: DesktopSidebar(
+                            onDestinationSelected: (_) {
+                              setState(() => _isMoreMenuOpen = false);
+                              Navigator.of(context).pop();
+                            },
+                          ),
+                        ),
+                      ),
                 body: SafeArea(
                   bottom: false,
                   child: isMobile

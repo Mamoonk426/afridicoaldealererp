@@ -139,6 +139,8 @@ void main() {
 
       // Confirm desktop sidebar is not rendered in mobile body
       expect(find.byType(DesktopSidebar), findsNothing);
+      expect(find.byType(Drawer), findsNothing);
+      expect(find.byTooltip('Open navigation'), findsNothing);
 
       // Confirm MobileDashboardView is rendered on mobile
       expect(find.byType(MobileDashboardView), findsOneWidget);
