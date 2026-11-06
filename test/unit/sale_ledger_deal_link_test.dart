@@ -113,4 +113,109 @@ void main() {
       expect(reversedStatement.entries.single.saleDealId, DealId(dealId));
     },
   );
+
+  test(
+    'posted purchase ledger links only to its supplier deal without an outbox',
+    () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      const supplier = '81111111-1111-4111-8111-111111111111';
+      const otherParty = '82222222-2222-4222-8222-222222222222';
+      const dealId = '83333333-3333-4333-8333-333333333333';
+      const purchaseId = '84444444-4444-4444-8444-444444444444';
+      const operationId = '85555555-5555-4555-8555-555555555555';
+      const journalId = '86666666-6666-4666-8666-666666666666';
+      final now = DateTime.utc(2026, 10, 31);
+
+      for (final id in [supplier, otherParty]) {
+        await db
+            .into(db.parties)
+            .insert(
+              PartiesCompanion.insert(
+                id: id,
+                dealerId: 'dealer-1',
+                name: id == supplier ? 'Supplier' : 'Other party',
+                normalizedName: id == supplier ? 'supplier' : 'other party',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+      }
+      await db
+          .into(db.deals)
+          .insert(
+            DealsCompanion.insert(
+              id: dealId,
+              dealerId: 'dealer-1',
+              dealNumber: 'D-DSK-000002',
+              devicePrefix: 'DSK',
+              localSequence: 2,
+              status: 'pending_sale',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      await db
+          .into(db.purchases)
+          .insert(
+            PurchasesCompanion.insert(
+              id: purchaseId,
+              dealId: dealId,
+              supplierPartyId: supplier,
+              purchaseDate: '2026-10-31',
+              purchasedWeightKg: 30000,
+              ratePaisaPerMt: 1000000,
+              totalAmountPaisa: 30000000,
+              status: 'posted',
+              createdAt: now,
+            ),
+          );
+      await db
+          .into(db.journalEntries)
+          .insert(
+            JournalEntriesCompanion.insert(
+              id: journalId,
+              operationId: operationId,
+              accountingDate: '2026-10-31',
+              memo: const Value('Purchase confirmation: D-DSK-000002'),
+              createdAt: now,
+            ),
+          );
+      await db
+          .into(db.journalLines)
+          .insert(
+            JournalLinesCompanion.insert(
+              id: '87777777-7777-4777-8777-777777777777',
+              entryId: journalId,
+              partyId: const Value(supplier),
+              accountType: 'liability',
+              creditPaisa: const Value(30000000),
+            ),
+          );
+
+      final statement = await ProjectionsService(db)
+          .getPartyLedgerStatement(PartyId(supplier));
+      final entry = statement.entries.single;
+      expect(entry.purchaseDealId, DealId(dealId));
+      expect(entry.purchaseDealNumber, 'D-DSK-000002');
+      expect(entry.linkedDealId, DealId(dealId));
+      expect(entry.isPurchaseMovement, isTrue);
+      expect(await db.select(db.syncOutbox).get(), isEmpty);
+
+      final otherLinks = await postedPurchaseDealsForParty(
+        db,
+        PartyId(otherParty),
+        const ['Purchase confirmation: D-DSK-000002'],
+      );
+      expect(otherLinks, isEmpty);
+      expect(purchaseDealNumberFromMemo('Payment made: D-DSK-000002'), isNull);
+
+      await (db.update(db.purchases)
+            ..where((purchase) => purchase.id.equals(purchaseId)))
+          .write(const PurchasesCompanion(status: Value('reversed')));
+      final reversedStatement = await ProjectionsService(db)
+          .getPartyLedgerStatement(PartyId(supplier));
+      expect(reversedStatement.entries.single.purchaseDealId, DealId(dealId));
+    },
+  );
 }

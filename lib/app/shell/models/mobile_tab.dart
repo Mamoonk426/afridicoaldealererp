@@ -7,7 +7,7 @@ import '../navigation_provider.dart';
 enum MobileTab {
   home(
     label: 'Home',
-    icon: LucideIcons.layoutDashboard,
+    icon: LucideIcons.home,
     destinations: [AppNavDestination.dashboard],
   ),
   deals(

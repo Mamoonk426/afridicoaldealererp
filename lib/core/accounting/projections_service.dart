@@ -86,6 +86,11 @@ class ProjectionsService {
       partyId,
       rows.map((row) => row.readTable(_db.journalEntries).memo),
     );
+    final purchaseDeals = await postedPurchaseDealsForParty(
+      _db,
+      partyId,
+      rows.map((row) => row.readTable(_db.journalEntries).memo),
+    );
 
     final entries = <PartyLedgerEntry>[];
     var runningPaisa = 0;
@@ -99,6 +104,10 @@ class ProjectionsService {
       final saleDealId = saleDealNumber == null
           ? null
           : saleDeals[saleDealNumber];
+      final purchaseDealNumber = purchaseDealNumberFromMemo(entry.memo);
+      final purchaseDealId = purchaseDealNumber == null
+          ? null
+          : purchaseDeals[purchaseDealNumber];
 
       final debitPaisa = line.debitPaisa;
       final creditPaisa = line.creditPaisa;
@@ -121,6 +130,10 @@ class ProjectionsService {
           signedEffect: PkrAmount.fromPaisa(signedEffectPaisa),
           runningSignedBalance: PkrAmount.fromPaisa(runningPaisa),
           createdAt: entry.createdAt,
+          purchaseDealId: purchaseDealId,
+          purchaseDealNumber: purchaseDealId == null
+              ? null
+              : purchaseDealNumber,
           saleDealId: saleDealId,
           saleDealNumber: saleDealId == null ? null : saleDealNumber,
         ),

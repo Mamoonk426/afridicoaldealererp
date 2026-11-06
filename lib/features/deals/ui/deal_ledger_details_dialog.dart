@@ -16,7 +16,7 @@ import '../../trucks_drivers/providers/truck_driver_providers.dart';
 import '../../weighbridge/providers/weighbridge_providers.dart';
 import '../providers/deal_providers.dart';
 
-/// Read-only vertical view of the recorded deal behind a sale ledger movement.
+/// Read-only vertical view of the recorded deal behind a trade ledger movement.
 class DealLedgerDetailsDialog extends ConsumerWidget {
   const DealLedgerDetailsDialog({super.key, required this.dealId});
 

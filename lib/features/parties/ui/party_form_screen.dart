@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -38,17 +36,6 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
   late final TextEditingController _addressController;
   late final TextEditingController _notesController;
 
-  late bool _isSupplier;
-  late bool _isCustomer;
-  late bool _isTransporter;
-  late bool _isMiner;
-
-  bool _isSubmitting = false;
-  String? _errorMessage;
-
-  List<Party> _potentialDuplicates = [];
-  Timer? _debounceTimer;
-
   @override
   void initState() {
     super.initState();
@@ -59,39 +46,26 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
     _addressController = TextEditingController(text: p?.address ?? '');
     _notesController = TextEditingController(text: p?.notes ?? '');
 
-    _isSupplier = p?.isSupplier ?? true;
-    _isCustomer = p?.isCustomer ?? true;
-    _isTransporter = p?.isTransporter ?? false;
-    _isMiner = p?.isMiner ?? false;
+    Future<void>.microtask(() {
+      if (mounted) {
+        ref.read(partyFormControllerProvider.notifier).initialize(p);
+      }
+    });
 
     _nameController.addListener(_onNameChanged);
   }
 
   void _onNameChanged() {
-    _debounceTimer?.cancel();
-    final text = _nameController.text.trim();
-    if (text.length < 2) {
-      if (_potentialDuplicates.isNotEmpty) {
-        setState(() => _potentialDuplicates = []);
-      }
-      return;
-    }
-    _debounceTimer = Timer(const Duration(milliseconds: 250), () async {
-      final service = ref.read(partyServiceProvider);
-      final duplicates = await service.findPotentialDuplicates(
-        name: text,
-        excludePartyId: widget.party?.id,
-      );
-      if (!mounted) return;
-      setState(() {
-        _potentialDuplicates = duplicates;
-      });
-    });
+    ref
+        .read(partyFormControllerProvider.notifier)
+        .searchPotentialDuplicates(
+          _nameController.text,
+          excluding: widget.party,
+        );
   }
 
   @override
   void dispose() {
-    _debounceTimer?.cancel();
     _nameController.removeListener(_onNameChanged);
     _nameController.dispose();
     _phoneController.dispose();
@@ -104,57 +78,18 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    setState(() {
-      _isSubmitting = true;
-      _errorMessage = null;
-    });
-
-    final service = ref.read(partyServiceProvider);
-    try {
-      if (widget.party == null) {
-        await service.createParty(
-          name: _nameController.text.trim(),
-          phone: _phoneController.text.trim().isEmpty
-              ? null
-              : _phoneController.text.trim(),
-          email: _emailController.text.trim().isEmpty
-              ? null
-              : _emailController.text.trim(),
-          address: _addressController.text.trim().isEmpty
-              ? null
-              : _addressController.text.trim(),
-          notes: _notesController.text.trim().isEmpty
-              ? null
-              : _notesController.text.trim(),
-          isSupplier: _isSupplier,
-          isCustomer: _isCustomer,
-          isTransporter: _isTransporter,
-          isMiner: _isMiner,
+    final saved = await ref
+        .read(partyFormControllerProvider.notifier)
+        .submit(
+          existingParty: widget.party,
+          name: _nameController.text,
+          phone: _phoneController.text,
+          email: _emailController.text,
+          address: _addressController.text,
+          notes: _notesController.text,
         );
-      } else {
-        await service.updateParty(
-          id: widget.party!.id,
-          name: _nameController.text.trim(),
-          phone: _phoneController.text.trim().isEmpty
-              ? null
-              : _phoneController.text.trim(),
-          email: _emailController.text.trim().isEmpty
-              ? null
-              : _emailController.text.trim(),
-          address: _addressController.text.trim().isEmpty
-              ? null
-              : _addressController.text.trim(),
-          notes: _notesController.text.trim().isEmpty
-              ? null
-              : _notesController.text.trim(),
-          isSupplier: _isSupplier,
-          isCustomer: _isCustomer,
-          isTransporter: _isTransporter,
-          isMiner: _isMiner,
-        );
-      }
-
-      if (!mounted) return;
+    if (!mounted) return;
+    if (saved) {
       Navigator.of(context).pop();
       ErpToast.success(
         context,
@@ -163,18 +98,17 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
             ? 'Party created successfully.'
             : 'Party updated successfully.',
       );
-    } catch (e) {
-      if (!mounted) return;
-      ErpToast.error(context, title: 'Error', message: e.toString());
-      setState(() {
-        _isSubmitting = false;
-        _errorMessage = e.toString();
-      });
+    } else {
+      final error = ref.read(partyFormControllerProvider).errorMessage;
+      if (error != null) {
+        ErpToast.error(context, title: 'Error', message: error);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final formState = ref.watch(partyFormControllerProvider);
     final isEditing = widget.party != null;
     final isCompact = MediaQuery.sizeOf(context).width < 600;
 
@@ -231,7 +165,7 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
                 'Create one party profile for purchasing, selling, and payment records.',
                 style: TextStyle(color: ErpColors.muted, fontSize: 13),
               ),
-              if (_errorMessage != null) ...[
+              if (formState.errorMessage != null) ...[
                 const SizedBox(height: 16),
                 Container(
                   width: double.infinity,
@@ -244,7 +178,7 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
                     ),
                   ),
                   child: Text(
-                    _errorMessage!,
+                    formState.errorMessage!,
                     style: const TextStyle(
                       color: ErpColors.error,
                       fontSize: 13,
@@ -266,9 +200,9 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
                   return null;
                 },
               ),
-              if (_potentialDuplicates.isNotEmpty) ...[
+              if (formState.potentialDuplicates.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                _buildDuplicateWarningBanner(),
+                _buildDuplicateWarningBanner(formState.potentialDuplicates),
               ],
               const SizedBox(height: 16),
               if (isCompact) ...[
@@ -371,23 +305,31 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
                 children: [
                   FilterChip(
                     label: const Text('Coal Supplier'),
-                    selected: _isSupplier,
-                    onSelected: (val) => setState(() => _isSupplier = val),
+                    selected: formState.isSupplier,
+                    onSelected: ref
+                        .read(partyFormControllerProvider.notifier)
+                        .setSupplier,
                   ),
                   FilterChip(
                     label: const Text('Coal Customer'),
-                    selected: _isCustomer,
-                    onSelected: (val) => setState(() => _isCustomer = val),
+                    selected: formState.isCustomer,
+                    onSelected: ref
+                        .read(partyFormControllerProvider.notifier)
+                        .setCustomer,
                   ),
                   FilterChip(
                     label: const Text('Transporter'),
-                    selected: _isTransporter,
-                    onSelected: (val) => setState(() => _isTransporter = val),
+                    selected: formState.isTransporter,
+                    onSelected: ref
+                        .read(partyFormControllerProvider.notifier)
+                        .setTransporter,
                   ),
                   FilterChip(
                     label: const Text('Mine Operator'),
-                    selected: _isMiner,
-                    onSelected: (val) => setState(() => _isMiner = val),
+                    selected: formState.isMiner,
+                    onSelected: ref
+                        .read(partyFormControllerProvider.notifier)
+                        .setMiner,
                   ),
                 ],
               ),
@@ -398,15 +340,15 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
                 runSpacing: 8,
                 children: [
                   TextButton(
-                    onPressed: _isSubmitting
+                    onPressed: formState.isSubmitting
                         ? null
                         : () => Navigator.of(context).pop(),
                     child: const Text('Cancel'),
                   ),
                   ElevatedButton(
-                    onPressed: _isSubmitting ? null : _submit,
+                    onPressed: formState.isSubmitting ? null : _submit,
                     child: Text(
-                      _isSubmitting
+                      formState.isSubmitting
                           ? 'Saving...'
                           : (isEditing ? 'Save Changes' : 'Create Party'),
                     ),
@@ -420,7 +362,7 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
     );
   }
 
-  Widget _buildDuplicateWarningBanner() {
+  Widget _buildDuplicateWarningBanner(List<Party> potentialDuplicates) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
@@ -442,7 +384,7 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Potential Duplicate Name Detected (${_potentialDuplicates.length} match${_potentialDuplicates.length > 1 ? 'es' : ''})',
+                  'Potential Duplicate Name Detected (${potentialDuplicates.length} match${potentialDuplicates.length > 1 ? 'es' : ''})',
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
@@ -458,7 +400,7 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
             style: TextStyle(fontSize: 12, color: ErpColors.charcoal),
           ),
           const SizedBox(height: 8),
-          ..._potentialDuplicates.map(
+          ...potentialDuplicates.map(
             (p) => Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Row(

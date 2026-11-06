@@ -62,6 +62,8 @@ class PartyLedgerEntry {
     required this.signedEffect,
     required this.runningSignedBalance,
     required this.createdAt,
+    this.purchaseDealId,
+    this.purchaseDealNumber,
     this.saleDealId,
     this.saleDealNumber,
   });
@@ -77,8 +79,15 @@ class PartyLedgerEntry {
   final PkrAmount signedEffect;
   final PkrAmount runningSignedBalance;
   final DateTime createdAt;
+  final DealId? purchaseDealId;
+  final String? purchaseDealNumber;
   final DealId? saleDealId;
   final String? saleDealNumber;
+
+  DealId? get linkedDealId => purchaseDealId ?? saleDealId;
+  String? get linkedDealNumber => purchaseDealNumber ?? saleDealNumber;
+  bool get isPurchaseMovement => purchaseDealId != null;
+  bool get isSaleMovement => saleDealId != null;
 
   bool get isDebit => debit.isPositive;
   bool get isCredit => credit.isPositive;
@@ -92,11 +101,17 @@ class PartyLedgerEntry {
           lineId == other.lineId &&
           entryId == other.entryId &&
           runningSignedBalance == other.runningSignedBalance &&
+          purchaseDealId == other.purchaseDealId &&
           saleDealId == other.saleDealId;
 
   @override
-  int get hashCode =>
-      Object.hash(lineId, entryId, runningSignedBalance, saleDealId);
+  int get hashCode => Object.hash(
+    lineId,
+    entryId,
+    runningSignedBalance,
+    purchaseDealId,
+    saleDealId,
+  );
 
   @override
   String toString() =>

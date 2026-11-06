@@ -51,23 +51,32 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
 
     if (confirm != true || !mounted) return;
 
-    try {
-      await ref.read(partyServiceProvider).deleteParty(party.id);
-      if (!mounted) return;
+    final deleted = await ref
+        .read(partyDeleteControllerProvider.notifier)
+        .delete(party);
+    if (!mounted) return;
+    if (deleted) {
       ErpToast.success(
         context,
         title: 'Party Deleted',
         message: 'Party "${party.name}" deleted successfully.',
       );
-    } catch (e) {
-      if (!mounted) return;
-      ErpToast.error(context, title: 'Delete Failed', message: e.toString());
+    } else {
+      final error = ref.read(partyDeleteControllerProvider).error;
+      if (error != null) {
+        ErpToast.error(
+          context,
+          title: 'Delete Failed',
+          message: error.toString(),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final partiesAsync = ref.watch(filteredPartiesProvider);
+    ref.watch(partyDeleteControllerProvider);
     final activeRole = ref.watch(partyRoleFilterProvider);
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isCompact = screenWidth < 768;

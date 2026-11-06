@@ -349,4 +349,113 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
+
+  testWidgets('purchase ledger entry opens complete recorded deal details', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final supplierId = PartyId('91111111-1111-4111-8111-111111111111');
+    final dealId = DealId('92222222-2222-4222-8222-222222222222');
+    final now = DateTime.utc(2026, 10, 31);
+    final supplier = Party(
+      id: supplierId,
+      dealerId: 'dealer-1',
+      name: 'Bolan Coal Supplier',
+      normalizedName: 'bolan coal supplier',
+      isSupplier: true,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final aggregate = DealAggregate(
+      deal: Deal(
+        id: dealId,
+        dealerId: 'dealer-1',
+        dealNumber: 'D-DSK-000002',
+        devicePrefix: 'DSK',
+        localSequence: 2,
+        status: DealStatus.pendingSale,
+        createdAt: now,
+        updatedAt: now,
+      ),
+      purchase: DealPurchase(
+        id: PurchaseId('93333333-3333-4333-8333-333333333333'),
+        dealId: dealId,
+        supplierPartyId: supplierId,
+        purchaseDate: const BusinessDate(2026, 10, 30),
+        purchasedWeight: const WeightMt.fromKg(32000),
+        ratePaisaPerMt: 1100000,
+        totalAmount: PkrAmount.fromRupees(352000),
+        status: 'posted',
+        mineName: 'Bolan Mine',
+        createdAt: now,
+      ),
+    );
+    final statement = PartyLedgerStatement(
+      partyId: supplierId,
+      totalDebits: const PkrAmount.zero(),
+      totalCredits: PkrAmount.fromRupees(352000),
+      closingSignedBalance: PkrAmount.fromRupees(-352000),
+      entries: [
+        PartyLedgerEntry(
+          lineId: 'purchase-line',
+          entryId: 'purchase-entry',
+          operationId: 'purchase-operation',
+          accountingDate: '2026-10-30',
+          entryMemo: 'Purchase confirmation: D-DSK-000002',
+          debit: const PkrAmount.zero(),
+          credit: PkrAmount.fromRupees(352000),
+          signedEffect: PkrAmount.fromRupees(-352000),
+          runningSignedBalance: PkrAmount.fromRupees(-352000),
+          createdAt: now,
+          purchaseDealId: dealId,
+          purchaseDealNumber: 'D-DSK-000002',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          partyLedgerStatementStreamProvider.overrideWith(
+            (ref, id) => Stream.value(statement),
+          ),
+          dealAggregateStreamProvider.overrideWith(
+            (ref, id) => Stream.value(aggregate),
+          ),
+          partiesStreamProvider.overrideWith((ref) => Stream.value([supplier])),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: PartyLedgerScreen(party: supplier),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Purchase confirmation: D-DSK-000002'));
+    await tester.pumpAndSettle();
+
+    final link = find.byKey(ValueKey('view_purchase_deal_${dealId.value}'));
+    expect(link, findsOneWidget);
+    await tester.ensureVisible(link);
+    await tester.pumpAndSettle();
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DealLedgerDetailsDialog), findsOneWidget);
+    expect(find.text('D-DSK-000002'), findsOneWidget);
+    expect(find.text('Bolan Coal Supplier'), findsWidgets);
+    expect(find.text('Bolan Mine'), findsOneWidget);
+    expect(find.text('Purchased weight'), findsOneWidget);
+    expect(find.text('Purchase rate'), findsOneWidget);
+    expect(find.text('Purchase total'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
 }

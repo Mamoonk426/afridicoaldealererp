@@ -4,7 +4,7 @@ import '../../theme/app_theme.dart';
 import '../models/mobile_tab.dart';
 import '../navigation_provider.dart';
 
-/// Modern, persistent 5-tab bottom navigation bar for mobile screens.
+/// Floating, animated 5-tab bottom navigation bar for mobile screens.
 class MobileBottomNavigation extends StatelessWidget {
   const MobileBottomNavigation({
     super.key,
@@ -23,36 +23,56 @@ class MobileBottomNavigation extends StatelessWidget {
         ? MobileTab.more
         : MobileTab.fromDestination(currentDestination);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: ErpColors.surface,
-        border: const Border(
-          top: BorderSide(color: ErpColors.border, width: 1.0),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0a0f172a),
-            blurRadius: 10,
-            offset: Offset(0, -2),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 60,
-          child: Row(
-            children: [
-              for (final tab in MobileTab.values)
-                Expanded(
-                  child: _TabItem(
-                    tab: tab,
-                    isSelected: activeTab == tab,
-                    onTap: () => onTabSelected(tab),
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      child: SizedBox(
+        key: const ValueKey('mobile-bottom-navigation'),
+        height: 78,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              top: 10,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: ErpColors.surface,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: ErpColors.border.withValues(alpha: 0.9),
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x1f0f172a),
+                      blurRadius: 24,
+                      offset: Offset(0, 8),
+                    ),
+                    BoxShadow(
+                      color: Color(0x0fffffff),
+                      blurRadius: 1,
+                      offset: Offset(0, -1),
+                    ),
+                  ],
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(28),
+                  child: Row(
+                    children: [
+                      for (final tab in MobileTab.values)
+                        Expanded(
+                          child: _TabItem(
+                            tab: tab,
+                            isSelected: activeTab == tab,
+                            onTap: () => onTabSelected(tab),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -72,49 +92,91 @@ class _TabItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = ErpColors.amberDark;
-    final inactiveColor = ErpColors.muted;
+    const animationDuration = Duration(milliseconds: 320);
 
     return Semantics(
       label: '${tab.label} tab',
       selected: isSelected,
       button: true,
-      child: InkWell(
+      child: InkResponse(
         onTap: onTap,
-        splashColor: ErpColors.amber.withValues(alpha: 0.12),
+        radius: 34,
+        containedInkWell: true,
+        borderRadius: BorderRadius.circular(24),
+        splashColor: ErpColors.amber.withValues(alpha: 0.14),
         highlightColor: Colors.transparent,
         child: Center(
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? ErpColors.amber.withValues(alpha: 0.12)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-            ),
+            key: ValueKey('mobile-nav-${tab.name}'),
+            duration: animationDuration,
+            curve: Curves.easeOutBack,
+            transform: Matrix4.translationValues(0, isSelected ? -9 : 0, 0),
+            transformAlignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 2),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  tab.icon,
-                  size: 20,
-                  color: isSelected ? activeColor : inactiveColor,
+                AnimatedContainer(
+                  key: ValueKey('mobile-nav-indicator-${tab.name}'),
+                  duration: animationDuration,
+                  curve: Curves.easeOutCubic,
+                  width: isSelected ? 48 : 38,
+                  height: isSelected ? 48 : 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: isSelected
+                        ? const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xffffc247), ErpColors.amber],
+                          )
+                        : null,
+                    color: isSelected ? null : Colors.transparent,
+                    border: isSelected
+                        ? Border.all(color: const Color(0xffffd980), width: 1.2)
+                        : null,
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: ErpColors.amber.withValues(alpha: 0.34),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ]
+                        : const [],
+                  ),
+                  child: AnimatedScale(
+                    duration: animationDuration,
+                    curve: Curves.easeOutBack,
+                    scale: isSelected ? 1 : 0.9,
+                    child: Icon(
+                      tab.icon,
+                      size: isSelected ? 23 : 21,
+                      color: isSelected ? ErpColors.charcoal : ErpColors.muted,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  tab.label,
+                AnimatedContainer(
+                  duration: animationDuration,
+                  curve: Curves.easeOutCubic,
+                  height: isSelected ? 4 : 1,
+                ),
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 10.5,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? activeColor : inactiveColor,
-                    letterSpacing: 0.1,
+                    fontSize: isSelected ? 10.5 : 10,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                    color: isSelected ? ErpColors.amberDark : ErpColors.muted,
+                    letterSpacing: isSelected ? 0.1 : 0,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  child: Text(
+                    tab.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),

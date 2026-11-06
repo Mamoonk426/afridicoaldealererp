@@ -105,7 +105,7 @@ class MobileMoreScreen extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: const Text(
-                          'Coal Trading ERP • v1.0',
+                          'ACD ERP • v1.0',
                           style: TextStyle(
                             color: ErpColors.amber,
                             fontSize: 10,

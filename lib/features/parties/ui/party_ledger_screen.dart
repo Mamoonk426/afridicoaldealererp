@@ -485,17 +485,21 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                if (entry.saleDealId != null)
+                                if (entry.linkedDealId != null)
                                   InkWell(
                                     key: ValueKey(
-                                      'view_sale_deal_${entry.saleDealId!.value}',
+                                      entry.isPurchaseMovement
+                                          ? 'view_purchase_deal_${entry.linkedDealId!.value}'
+                                          : 'view_sale_deal_${entry.linkedDealId!.value}',
                                     ),
                                     onTap: () => DealLedgerDetailsDialog.open(
                                       context,
-                                      entry.saleDealId!,
+                                      entry.linkedDealId!,
                                     ),
                                     child: Text(
-                                      'View deal ${entry.saleDealNumber}',
+                                      entry.isPurchaseMovement
+                                          ? 'View purchase ${entry.linkedDealNumber}'
+                                          : 'View deal ${entry.linkedDealNumber}',
                                       style: const TextStyle(
                                         fontSize: 12,
                                         color: ErpColors.navy,
@@ -649,15 +653,23 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                 ),
               ],
               actions: [
-                if (entry.saleDealId != null)
+                if (entry.linkedDealId != null)
                   OutlinedButton.icon(
-                    key: ValueKey('view_sale_deal_${entry.saleDealId!.value}'),
+                    key: ValueKey(
+                      entry.isPurchaseMovement
+                          ? 'view_purchase_deal_${entry.linkedDealId!.value}'
+                          : 'view_sale_deal_${entry.linkedDealId!.value}',
+                    ),
                     onPressed: () => DealLedgerDetailsDialog.open(
                       context,
-                      entry.saleDealId!,
+                      entry.linkedDealId!,
                     ),
                     icon: const Icon(LucideIcons.fileText, size: 14),
-                    label: Text('View deal ${entry.saleDealNumber ?? ""}'),
+                    label: Text(
+                      entry.isPurchaseMovement
+                          ? 'View purchase ${entry.linkedDealNumber ?? ""}'
+                          : 'View deal ${entry.linkedDealNumber ?? ""}',
+                    ),
                   ),
               ],
             );
