@@ -262,37 +262,63 @@ void main() {
     },
   );
 
-  for (final width in [390.0, 800.0]) {
-    testWidgets('drawer works only on the surface at $width', (tester) async {
-      container
-          .read(navigationProvider.notifier)
-          .select(AppNavDestination.parties);
-      await mount(tester, const AppShell(), Size(width, 1000));
-      await tester.tap(find.byTooltip('Open navigation'));
+  testWidgets('mobile surface and details do not expose a sidebar drawer', (
+    tester,
+  ) async {
+    container
+        .read(navigationProvider.notifier)
+        .select(AppNavDestination.parties);
+    await mount(tester, const AppShell(), const Size(390, 1000));
+    expect(find.byTooltip('Open navigation'), findsNothing);
+    expect(find.byType(Drawer), findsNothing);
+    expect(find.byType(DesktopSidebar), findsNothing);
+    if (find.byType(ExpandableDataCard).evaluate().isNotEmpty) {
+      await tester.tap(find.byType(ExpandableDataCard).first);
       await tester.pumpAndSettle();
-      expect(find.byType(Drawer), findsOneWidget);
-      expect(find.byType(DesktopSidebar), findsOneWidget);
-      tester.state<ScaffoldState>(find.byType(Scaffold).first).closeDrawer();
+    }
+    await tester.ensureVisible(find.byTooltip('View Ledger Statement'));
+    await tester.tap(find.byTooltip('View Ledger Statement'));
+    await tester.pumpAndSettle();
+    expectPage(tester);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Open navigation'), findsNothing);
+    expect(find.byType(Drawer), findsNothing);
+    expect(find.byType(DesktopSidebar), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.read(sessionInactivityServiceProvider).dispose();
+    await tester.pump();
+  });
+
+  testWidgets('tablet drawer works only on the surface', (tester) async {
+    container
+        .read(navigationProvider.notifier)
+        .select(AppNavDestination.parties);
+    await mount(tester, const AppShell(), const Size(800, 1000));
+    await tester.tap(find.byTooltip('Open navigation'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Drawer), findsOneWidget);
+    expect(find.byType(DesktopSidebar), findsOneWidget);
+    tester.state<ScaffoldState>(find.byType(Scaffold).first).closeDrawer();
+    await tester.pumpAndSettle();
+    if (find.byType(ExpandableDataCard).evaluate().isNotEmpty) {
+      await tester.tap(find.byType(ExpandableDataCard).first);
       await tester.pumpAndSettle();
-      if (find.byType(ExpandableDataCard).evaluate().isNotEmpty) {
-        await tester.tap(find.byType(ExpandableDataCard).first);
-        await tester.pumpAndSettle();
-      }
-      await tester.ensureVisible(find.byTooltip('View Ledger Statement'));
-      await tester.tap(find.byTooltip('View Ledger Statement'));
-      await tester.pumpAndSettle();
-      expectPage(tester);
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Open navigation'), findsOneWidget);
-      await tester.tap(find.byTooltip('Open navigation'));
-      await tester.pumpAndSettle();
-      expect(find.byType(DesktopSidebar), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-      container.read(sessionInactivityServiceProvider).dispose();
-      await tester.pump();
-    });
-  }
+    }
+    await tester.ensureVisible(find.byTooltip('View Ledger Statement'));
+    await tester.tap(find.byTooltip('View Ledger Statement'));
+    await tester.pumpAndSettle();
+    expectPage(tester);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Open navigation'), findsOneWidget);
+    await tester.tap(find.byTooltip('Open navigation'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DesktopSidebar), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.read(sessionInactivityServiceProvider).dispose();
+    await tester.pump();
+  });
 
   for (final size in [const Size(1440, 900), const Size(390, 844)]) {
     testWidgets(

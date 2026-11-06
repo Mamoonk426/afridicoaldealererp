@@ -24,8 +24,11 @@ class _ErpWorkspaceRouteState extends State<ErpWorkspaceRoute> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final compact = constraints.maxWidth < 980;
+      final mobile =
+          constraints.maxWidth < 600 ||
+          MediaQuery.sizeOf(context).shortestSide < 600;
       return Scaffold(
-        drawer: widget.surface && compact
+        drawer: widget.surface && compact && !mobile
             ? Drawer(
                 backgroundColor: ErpColors.charcoal,
                 child: SafeArea(
@@ -60,7 +63,7 @@ class _ErpWorkspaceRouteState extends State<ErpWorkspaceRoute> {
                           onBackPressed: !widget.surface && canPop
                               ? () => Navigator.of(context).pop()
                               : null,
-                          onMenuPressed: widget.surface && compact
+                          onMenuPressed: widget.surface && compact && !mobile
                               ? () => Scaffold.of(context).openDrawer()
                               : null,
                         );

@@ -69,7 +69,7 @@ void main() {
   }
 
   group('AppShell Desktop (CT-003)', () {
-    testWidgets('phone menu and drawer stay below the status bar', (
+    testWidgets('phone header stays below the status bar without a drawer', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -86,15 +86,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final menu = find.byTooltip('Open navigation');
-      expect(tester.getTopLeft(menu).dy, greaterThanOrEqualTo(28));
-
-      await tester.tap(menu);
-      await tester.pumpAndSettle();
-      expect(
-        tester.getTopLeft(find.byType(DesktopSidebar)).dy,
-        greaterThanOrEqualTo(28),
-      );
+      expect(find.byTooltip('Open navigation'), findsNothing);
+      expect(find.byType(Drawer), findsNothing);
+      expect(find.byType(DesktopSidebar), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -123,15 +117,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final menu = find.byTooltip('Open navigation');
-      expect(tester.getTopLeft(menu).dy, greaterThanOrEqualTo(28));
-
-      await tester.tap(menu);
-      await tester.pumpAndSettle();
-      expect(
-        tester.getTopLeft(find.byType(DesktopSidebar)).dy,
-        greaterThanOrEqualTo(28),
-      );
+      expect(find.byTooltip('Open navigation'), findsNothing);
+      expect(find.byType(Drawer), findsNothing);
+      expect(find.byType(DesktopSidebar), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -304,7 +292,7 @@ void main() {
       },
     );
 
-    testWidgets('compact drawer item switches to transport directory', (
+    testWidgets('mobile bottom navigation switches to transport directory', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -322,17 +310,19 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Open navigation'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('sidebar_trucks_drivers')));
-      await tester.pumpAndSettle();
+      expect(find.byTooltip('Open navigation'), findsNothing);
+      expect(find.byType(Drawer), findsNothing);
+      await tester.tap(find.text('Dispatch'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Trucks & Drivers'));
+      await tester.pump(const Duration(milliseconds: 500));
 
       expect(
         find.text('Reusable transport records for purchases and dispatches.'),
         findsOneWidget,
       );
       expect(find.byType(BackButton), findsNothing);
-      expect(find.byTooltip('Open navigation'), findsOneWidget);
+      expect(find.byTooltip('Open navigation'), findsNothing);
     });
 
     testWidgets('renders correctly at 1366x768 desktop resolution', (
