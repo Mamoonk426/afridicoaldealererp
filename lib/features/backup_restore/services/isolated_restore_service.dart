@@ -337,6 +337,7 @@ class IsolatedRestoreService {
               .insert(
                 PurchasesCompanion.insert(
                   id: p['id']?.toString() ?? '',
+                  operationId: drift.Value(p['operationId']?.toString()),
                   dealId: p['dealId']?.toString() ?? '',
                   supplierPartyId: p['supplierPartyId']?.toString() ?? '',
                   truckId: drift.Value(p['truckId']?.toString()),
@@ -363,6 +364,7 @@ class IsolatedRestoreService {
               .insert(
                 SalesCompanion.insert(
                   id: s['id']?.toString() ?? '',
+                  operationId: drift.Value(s['operationId']?.toString()),
                   dealId: s['dealId']?.toString() ?? '',
                   customerPartyId: s['customerPartyId']?.toString() ?? '',
                   saleDate: s['saleDate']?.toString() ?? '',

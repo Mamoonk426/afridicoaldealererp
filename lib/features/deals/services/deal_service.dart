@@ -746,9 +746,14 @@ class DealService {
         final now = DateTime.now();
 
         // 1. Update purchase status to posted
-        await (context.db.update(context.db.purchases)
-              ..where((p) => p.id.equals(purchase.id.value)))
-            .write(const PurchasesCompanion(status: Value('posted')));
+        await (context.db.update(
+          context.db.purchases,
+        )..where((p) => p.id.equals(purchase.id.value))).write(
+          PurchasesCompanion(
+            operationId: Value(effectiveOperationId.value.toLowerCase()),
+            status: const Value('posted'),
+          ),
+        );
 
         // 2. Transition deal status to pending_sale
         await (context.db.update(
@@ -1250,6 +1255,7 @@ class DealService {
               .insert(
                 SalesCompanion.insert(
                   id: saleId.value,
+                  operationId: Value(effectiveOperationId.value.toLowerCase()),
                   dealId: aggregate.deal.id.value,
                   customerPartyId: customerPartyId.value,
                   saleDate: saleDate.toIsoDate(),
@@ -1267,6 +1273,7 @@ class DealService {
             context.db.sales,
           )..where((s) => s.id.equals(saleId.value))).write(
             SalesCompanion(
+              operationId: Value(effectiveOperationId.value.toLowerCase()),
               customerPartyId: Value(customerPartyId.value),
               saleDate: Value(saleDate.toIsoDate()),
               soldWeightKg: Value(soldWeight.inKg),

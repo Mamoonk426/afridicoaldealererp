@@ -447,7 +447,9 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      if (!aggregate.deal.isDraft)
+                      if (!aggregate.deal.isDraft &&
+                          aggregate.deal.status != DealStatus.reversed &&
+                          !aggregate.deal.isReversed)
                         OutlinedButton.icon(
                           icon: const Icon(LucideIcons.plus, size: 14),
                           label: const Text('Add Direct Expense'),
@@ -671,13 +673,19 @@ class _PurchaseSaleTab extends StatelessWidget {
                               ),
                             ),
                             _StatusBadge(
-                              label: purchase?.isDraft == false
+                              label: purchase?.isReversed == true
+                                  ? 'Reversed'
+                                  : purchase?.isDraft == false
                                   ? 'Committed'
                                   : 'Draft',
-                              color: purchase?.isDraft == false
+                              color: purchase?.isReversed == true
+                                  ? ErpColors.error
+                                  : purchase?.isDraft == false
                                   ? ErpColors.success
                                   : ErpColors.slate,
-                              bgColor: purchase?.isDraft == false
+                              bgColor: purchase?.isReversed == true
+                                  ? ErpColors.errorSurface
+                                  : purchase?.isDraft == false
                                   ? ErpColors.successSurface
                                   : ErpColors.surfaceLow,
                             ),
@@ -751,20 +759,27 @@ class _PurchaseSaleTab extends StatelessWidget {
                               ),
                             ),
                             _StatusBadge(
-                              label: sale?.isFinalized == true
+                              label: sale?.isReversed == true
+                                  ? 'Reversed'
+                                  : sale?.isFinalized == true
                                   ? 'Finalized'
                                   : 'Pending Sale',
-                              color: sale?.isFinalized == true
+                              color: sale?.isReversed == true
+                                  ? ErpColors.error
+                                  : sale?.isFinalized == true
                                   ? ErpColors.success
                                   : ErpColors.amber,
-                              bgColor: sale?.isFinalized == true
+                              bgColor: sale?.isReversed == true
+                                  ? ErpColors.errorSurface
+                                  : sale?.isFinalized == true
                                   ? ErpColors.successSurface
                                   : ErpColors.amberSurface,
                             ),
                           ],
                         ),
                         const SizedBox(height: 16),
-                        if (sale != null && sale.isFinalized) ...[
+                        if (sale != null &&
+                            (sale.isFinalized || sale.isReversed)) ...[
                           _DetailRow(
                             label: 'Customer Party',
                             value: customerName ?? 'Not set',
@@ -1004,14 +1019,18 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                               size: 16,
                             ),
                             label: const Text('Make Payment to Supplier'),
-                            onPressed: () {
-                              MakePaymentScreen.open(
-                                context,
-                                preselectedPartyId:
-                                    aggregate.purchase?.supplierPartyId,
-                                preselectedDealId: aggregate.deal.id,
-                              );
-                            },
+                            onPressed:
+                                aggregate.deal.status == DealStatus.reversed ||
+                                    aggregate.deal.isReversed
+                                ? null
+                                : () {
+                                    MakePaymentScreen.open(
+                                      context,
+                                      preselectedPartyId:
+                                          aggregate.purchase?.supplierPartyId,
+                                      preselectedDealId: aggregate.deal.id,
+                                    );
+                                  },
                           ),
                         ),
                       ],
@@ -1093,7 +1112,11 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                               size: 16,
                             ),
                             label: const Text('Receive Customer Payment'),
-                            onPressed: aggregate.sale?.isFinalized != true
+                            onPressed:
+                                aggregate.sale?.isFinalized != true ||
+                                    aggregate.deal.status ==
+                                        DealStatus.reversed ||
+                                    aggregate.deal.isReversed
                                 ? null
                                 : () {
                                     ReceivePaymentScreen.open(
@@ -1260,12 +1283,16 @@ class _OperationsTab extends ConsumerWidget {
                       ),
                       if (delivery == null)
                         ElevatedButton.icon(
-                          onPressed: () {
-                            ConfirmDeliveryScreen.open(
-                              context,
-                              dealId: aggregate.deal.id,
-                            );
-                          },
+                          onPressed:
+                              aggregate.deal.status == DealStatus.reversed ||
+                                  aggregate.deal.isReversed
+                              ? null
+                              : () {
+                                  ConfirmDeliveryScreen.open(
+                                    context,
+                                    dealId: aggregate.deal.id,
+                                  );
+                                },
                           icon: const Icon(LucideIcons.packageCheck, size: 16),
                           label: const Text('Confirm Delivery'),
                         ),
@@ -1457,13 +1484,18 @@ class _OperationsTab extends ConsumerWidget {
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                 ),
-                                onPressed: () {
-                                  ShortageReviewScreen.open(
-                                    context,
-                                    dealId: aggregate.deal.id,
-                                    delivery: delivery,
-                                  );
-                                },
+                                onPressed:
+                                    aggregate.deal.status ==
+                                            DealStatus.reversed ||
+                                        aggregate.deal.isReversed
+                                    ? null
+                                    : () {
+                                        ShortageReviewScreen.open(
+                                          context,
+                                          dealId: aggregate.deal.id,
+                                          delivery: delivery,
+                                        );
+                                      },
                               ),
                             ],
                           ),
@@ -1535,12 +1567,16 @@ class _OperationsTab extends ConsumerWidget {
                         ],
                       ),
                       ElevatedButton.icon(
-                        onPressed: () {
-                          RecordWeighmentScreen.open(
-                            context,
-                            preselectedDealId: aggregate.deal.id,
-                          );
-                        },
+                        onPressed:
+                            aggregate.deal.status == DealStatus.reversed ||
+                                aggregate.deal.isReversed
+                            ? null
+                            : () {
+                                RecordWeighmentScreen.open(
+                                  context,
+                                  preselectedDealId: aggregate.deal.id,
+                                );
+                              },
                         icon: const Icon(LucideIcons.scale, size: 16),
                         label: const Text('Add Scale Slip'),
                       ),
@@ -1741,7 +1777,10 @@ class _OperationsTab extends ConsumerWidget {
                         ],
                       ),
                       ElevatedButton.icon(
-                        onPressed: aggregate.deal.isDraft
+                        onPressed:
+                            aggregate.deal.isDraft ||
+                                aggregate.deal.status == DealStatus.reversed ||
+                                aggregate.deal.isReversed
                             ? null
                             : () {
                                 PayFreightScreen.open(
@@ -2027,14 +2066,16 @@ class _AuditSystemTab extends StatelessWidget {
               const Divider(height: 20),
               _DetailRow(
                 label: 'Reversal State',
-                value: deal.isReversed
+                value: deal.isReversed || deal.status == DealStatus.reversed
                     ? 'Reversed (Immutable Audit Record)'
                     : 'Normal Active Deal',
-                valueColor: deal.isReversed
+                valueColor:
+                    deal.isReversed || deal.status == DealStatus.reversed
                     ? ErpColors.error
                     : ErpColors.success,
               ),
-              if (deal.isReversed && deal.reversalReason != null) ...[
+              if ((deal.isReversed || deal.status == DealStatus.reversed) &&
+                  deal.reversalReason != null) ...[
                 const Divider(height: 20),
                 _DetailRow(
                   label: 'Reversal Reason',
@@ -2059,6 +2100,33 @@ class _StateContextBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (deal.isReversed || deal.status == DealStatus.reversed) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: ErpColors.errorSurface,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: ErpColors.error),
+        ),
+        child: ErpResponsiveRow(
+          children: [
+            const Icon(LucideIcons.rotateCcw, size: 18, color: ErpColors.error),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Reversed Deal: This is an immutable audit record. ${deal.reversalReason == null ? '' : 'Reason: ${deal.reversalReason}'}'
+                    .trim(),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: ErpColors.error,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     if (deal.isDraft) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

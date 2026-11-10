@@ -176,7 +176,10 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                   dealsAsync.when(
                     data: (deals) {
                       final reversedCount = deals
-                          .where((d) => d.isReversed)
+                          .where(
+                            (d) =>
+                                d.isReversed || d.status == DealStatus.reversed,
+                          )
                           .length;
                       return SingleChildScrollView(
                         scrollDirection: Axis.horizontal,

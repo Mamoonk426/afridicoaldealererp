@@ -22,14 +22,29 @@ void main() {
       await db.close();
     });
 
-    test('schema version is 6 and PRAGMA foreign_keys is ON', () async {
-      expect(db.schemaVersion, 6);
+    test('schema version is 7 and PRAGMA foreign_keys is ON', () async {
+      expect(db.schemaVersion, 7);
 
       // Verify PRAGMA foreign_keys is active
       final fkResult = await db
           .customSelect('PRAGMA foreign_keys;')
           .getSingle();
       expect(fkResult.data['foreign_keys'], 1);
+
+      final purchaseColumns = await db
+          .customSelect("SELECT name FROM pragma_table_info('purchases')")
+          .get();
+      final saleColumns = await db
+          .customSelect("SELECT name FROM pragma_table_info('sales')")
+          .get();
+      expect(
+        purchaseColumns.map((row) => row.data['name']),
+        contains('operation_id'),
+      );
+      expect(
+        saleColumns.map((row) => row.data['name']),
+        contains('operation_id'),
+      );
     });
 
     test(
@@ -95,6 +110,126 @@ void main() {
         expect(purchase.id, 'purchase-1');
         expect(purchase.purchasedWeightKg, 20000);
         expect(purchase.stagedExpensesJson, equals(null));
+        await persistentDb.close();
+        tempDir.deleteSync(recursive: true);
+      },
+    );
+
+    test(
+      'v6 upgrade backfills purchase and sale posting operation identities',
+      () async {
+        final tempDir = Directory.systemTemp.createTempSync(
+          'deal_operation_migration',
+        );
+        final dbFile = File('${tempDir.path}/migration.sqlite');
+        final now = DateTime(2026, 11, 10);
+        var persistentDb = AppDatabase.forTesting(NativeDatabase(dbFile));
+
+        for (final party in [
+          ('supplier-7', 'Supplier Seven'),
+          ('customer-7', 'Customer Seven'),
+        ]) {
+          await persistentDb
+              .into(persistentDb.parties)
+              .insert(
+                PartiesCompanion.insert(
+                  id: party.$1,
+                  dealerId: 'dealer-7',
+                  name: party.$2,
+                  normalizedName: party.$2.toLowerCase(),
+                  createdAt: now,
+                  updatedAt: now,
+                ),
+              );
+        }
+        await persistentDb
+            .into(persistentDb.deals)
+            .insert(
+              DealsCompanion.insert(
+                id: 'deal-7',
+                dealerId: 'dealer-7',
+                dealNumber: 'D-TST-000007',
+                devicePrefix: 'TST',
+                localSequence: 7,
+                status: 'completed',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await persistentDb
+            .into(persistentDb.purchases)
+            .insert(
+              PurchasesCompanion.insert(
+                id: 'purchase-7',
+                dealId: 'deal-7',
+                supplierPartyId: 'supplier-7',
+                purchaseDate: '2026-11-09',
+                purchasedWeightKg: 10000,
+                ratePaisaPerMt: 3000000,
+                totalAmountPaisa: 30000000,
+                status: 'posted',
+                createdAt: now,
+              ),
+            );
+        await persistentDb
+            .into(persistentDb.sales)
+            .insert(
+              SalesCompanion.insert(
+                id: 'sale-7',
+                dealId: 'deal-7',
+                customerPartyId: 'customer-7',
+                saleDate: '2026-11-10',
+                soldWeightKg: 10000,
+                ratePaisaPerMt: 4000000,
+                totalAmountPaisa: 40000000,
+                status: 'finalized',
+                paymentStatus: 'unpaid',
+                createdAt: now,
+              ),
+            );
+        await persistentDb
+            .into(persistentDb.journalEntries)
+            .insert(
+              JournalEntriesCompanion.insert(
+                id: '11111111-1111-4111-8111-111111111117',
+                operationId: '21111111-1111-4111-8111-111111111117',
+                accountingDate: '2026-11-09',
+                memo: const Value('Purchase confirmation: D-TST-000007'),
+                createdAt: now,
+              ),
+            );
+        await persistentDb
+            .into(persistentDb.journalEntries)
+            .insert(
+              JournalEntriesCompanion.insert(
+                id: '31111111-1111-4111-8111-111111111117',
+                operationId: '41111111-1111-4111-8111-111111111117',
+                accountingDate: '2026-11-10',
+                memo: const Value('Sale finalization: D-TST-000007'),
+                createdAt: now,
+              ),
+            );
+        await persistentDb.customStatement(
+          'ALTER TABLE purchases DROP COLUMN operation_id',
+        );
+        await persistentDb.customStatement(
+          'ALTER TABLE sales DROP COLUMN operation_id',
+        );
+        await persistentDb.customStatement('PRAGMA user_version = 6');
+        await persistentDb.close();
+
+        persistentDb = AppDatabase.forTesting(NativeDatabase(dbFile));
+        expect(
+          (await persistentDb.select(persistentDb.purchases).getSingle())
+              .operationId,
+          '21111111-1111-4111-8111-111111111117',
+        );
+        expect(
+          (await persistentDb.select(persistentDb.sales).getSingle())
+              .operationId,
+          '41111111-1111-4111-8111-111111111117',
+        );
+
         await persistentDb.close();
         tempDir.deleteSync(recursive: true);
       },

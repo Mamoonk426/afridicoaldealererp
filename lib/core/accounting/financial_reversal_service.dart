@@ -70,6 +70,33 @@ class FinancialReversalResult {
   final bool hasReplacement;
 }
 
+enum ReversalDomainType {
+  purchase,
+  sale,
+  paymentVoucher,
+  expenseVoucher,
+  ownerDrawing,
+  journalOnly,
+}
+
+/// Read-only description of the domain record affected by a journal reversal.
+class FinancialReversalImpact {
+  const FinancialReversalImpact({
+    required this.type,
+    required this.entityId,
+    this.dealId,
+    this.dealNumber,
+  });
+
+  final ReversalDomainType type;
+  final String entityId;
+  final String? dealId;
+  final String? dealNumber;
+
+  bool get affectsDeal =>
+      type == ReversalDomainType.purchase || type == ReversalDomainType.sale;
+}
+
 /// Domain service for executing immutable, append-only financial reversals and reissues (CT-056).
 ///
 /// Invariants (INV-04, FN-05, DT-04):
@@ -175,6 +202,10 @@ class FinancialReversalService {
     return _periodService.isPeriodClosed(date);
   }
 
+  Future<FinancialReversalImpact> getReversalImpact(JournalEntry entry) async {
+    return _resolveDomainTarget(entry.operationId);
+  }
+
   /// Executes an immutable reversal or reversal-and-reissue workflow (CT-056).
   Future<FinancialReversalResult> reverseAndReissue(
     FinancialReversalRequest request, {
@@ -274,6 +305,27 @@ class FinancialReversalService {
     final hasReplacement =
         request.replacement != null && request.replacement!.lines.isNotEmpty;
 
+    final target = await _resolveDomainTarget(original.operationId);
+    if (hasReplacement && target.affectsDeal) {
+      throw const ValidationFailure(
+        message: 'Purchase and sale corrections require corrected deal terms. Use a full cancellation here, then post the corrected deal through its approved workflow.',
+      );
+    }
+    if (target.type == ReversalDomainType.purchase) {
+      final activeSale =
+          await (_db.select(_db.sales)..where(
+                (sale) =>
+                    sale.dealId.equals(target.dealId!) &
+                    sale.status.equals('finalized'),
+              ))
+              .getSingleOrNull();
+      if (activeSale != null) {
+        throw const ValidationFailure(
+          message: 'Reverse the finalized sale before reversing its posted purchase.',
+        );
+      }
+    }
+
     final journal = JournalEntryDraft(
       memo: hasReplacement
           ? 'Reversal/reissue of ${original.id}: ${request.reason.trim()}'
@@ -289,8 +341,12 @@ class FinancialReversalService {
 
     await _unitOfWork.executeCommand<void>(
       operationId: opId,
-      aggregateType: 'journal_entry',
-      aggregateId: original.id,
+      aggregateType: target.affectsDeal ? 'deal' : _aggregateTypeFor(target),
+      aggregateId: target.affectsDeal
+          ? target.dealId!
+          : (target.type == ReversalDomainType.journalOnly
+                ? original.id
+                : target.entityId),
       eventType: hasReplacement
           ? 'FINANCIAL_REVERSAL_REISSUED'
           : 'FINANCIAL_REVERSAL_POSTED',
@@ -304,25 +360,18 @@ class FinancialReversalService {
         'posting_date': postingDate.formatIso(),
         'closed_period_adjustment': originalPeriodClosed,
         'has_replacement': hasReplacement,
+        'domain_target_type': target.type.name,
+        'domain_target_id': target.entityId,
+        if (target.dealId != null) 'deal_id': target.dealId,
+        if (target.dealNumber != null) 'deal_number': target.dealNumber,
       },
       action: (ctx) async {
-        // Domain entity status updates: mark payment vouchers, expense vouchers, drawings if applicable
-        await (_db.update(
-          _db.paymentVouchers,
-        )..where((pv) => pv.operationId.equals(original.operationId))).write(
-          PaymentVouchersCompanion(
-            isReversed: const Value(true),
-            reversalOfId: Value(original.id),
-          ),
+        await _applyDomainReversal(
+          target,
+          reason: request.reason.trim(),
+          originalEntryId: original.id,
+          reversedAt: DateTime.now(),
         );
-
-        await (_db.update(_db.expenseVouchers)
-              ..where((ev) => ev.operationId.equals(original.operationId)))
-            .write(const ExpenseVouchersCompanion(isReversed: Value(true)));
-
-        await (_db.update(_db.ownerDrawings)
-              ..where((od) => od.operationId.equals(original.operationId)))
-            .write(const OwnerDrawingsCompanion(isReversed: Value(true)));
       },
     );
 
@@ -339,6 +388,158 @@ class FinancialReversalService {
       postingDate: postingDate,
       isClosedPeriodAdjustment: originalPeriodClosed,
       hasReplacement: hasReplacement,
+    );
+  }
+
+  Future<FinancialReversalImpact> _resolveDomainTarget(
+    String operationId,
+  ) async {
+    final normalized = operationId.toLowerCase();
+    final purchase = await (_db.select(
+      _db.purchases,
+    )..where((row) => row.operationId.equals(normalized))).getSingleOrNull();
+    if (purchase != null) {
+      final deal = await (_db.select(
+        _db.deals,
+      )..where((row) => row.id.equals(purchase.dealId))).getSingle();
+      return FinancialReversalImpact(
+        type: ReversalDomainType.purchase,
+        entityId: purchase.id,
+        dealId: purchase.dealId,
+        dealNumber: deal.dealNumber,
+      );
+    }
+
+    final sale = await (_db.select(
+      _db.sales,
+    )..where((row) => row.operationId.equals(normalized))).getSingleOrNull();
+    if (sale != null) {
+      final deal = await (_db.select(
+        _db.deals,
+      )..where((row) => row.id.equals(sale.dealId))).getSingle();
+      return FinancialReversalImpact(
+        type: ReversalDomainType.sale,
+        entityId: sale.id,
+        dealId: sale.dealId,
+        dealNumber: deal.dealNumber,
+      );
+    }
+
+    final payment = await (_db.select(
+      _db.paymentVouchers,
+    )..where((row) => row.operationId.equals(normalized))).getSingleOrNull();
+    if (payment != null) {
+      return FinancialReversalImpact(
+        type: ReversalDomainType.paymentVoucher,
+        entityId: payment.id,
+        dealId: payment.dealId,
+      );
+    }
+
+    final expense = await (_db.select(
+      _db.expenseVouchers,
+    )..where((row) => row.operationId.equals(normalized))).getSingleOrNull();
+    if (expense != null) {
+      return FinancialReversalImpact(
+        type: ReversalDomainType.expenseVoucher,
+        entityId: expense.id,
+      );
+    }
+
+    final drawing = await (_db.select(
+      _db.ownerDrawings,
+    )..where((row) => row.operationId.equals(normalized))).getSingleOrNull();
+    if (drawing != null) {
+      return FinancialReversalImpact(
+        type: ReversalDomainType.ownerDrawing,
+        entityId: drawing.id,
+      );
+    }
+
+    return FinancialReversalImpact(
+      type: ReversalDomainType.journalOnly,
+      entityId: operationId,
+    );
+  }
+
+  String _aggregateTypeFor(FinancialReversalImpact target) =>
+      switch (target.type) {
+        ReversalDomainType.paymentVoucher => 'payment_voucher',
+        ReversalDomainType.expenseVoucher => 'expense_voucher',
+        ReversalDomainType.ownerDrawing => 'owner_drawing',
+        _ => 'journal_entry',
+      };
+
+  Future<void> _applyDomainReversal(
+    FinancialReversalImpact target, {
+    required String reason,
+    required String originalEntryId,
+    required DateTime reversedAt,
+  }) async {
+    switch (target.type) {
+      case ReversalDomainType.purchase:
+        await (_db.update(_db.purchases)
+              ..where((row) => row.id.equals(target.entityId)))
+            .write(const PurchasesCompanion(status: Value('reversed')));
+        await (_db.update(
+          _db.virtualInventoryLots,
+        )..where((row) => row.dealId.equals(target.dealId!))).write(
+          const VirtualInventoryLotsCompanion(
+            isReleased: Value(true),
+            releasedAt: Value(null),
+            cogsAmountPaisa: Value(null),
+          ),
+        );
+        await _markDealReversed(target.dealId!, reason, reversedAt);
+      case ReversalDomainType.sale:
+        await (_db.update(_db.sales)
+              ..where((row) => row.id.equals(target.entityId)))
+            .write(const SalesCompanion(status: Value('reversed')));
+        await (_db.update(
+          _db.virtualInventoryLots,
+        )..where((row) => row.dealId.equals(target.dealId!))).write(
+          const VirtualInventoryLotsCompanion(
+            isReleased: Value(false),
+            releasedAt: Value(null),
+            cogsAmountPaisa: Value(null),
+          ),
+        );
+        await _markDealReversed(target.dealId!, reason, reversedAt);
+      case ReversalDomainType.paymentVoucher:
+        await (_db.update(
+          _db.paymentVouchers,
+        )..where((row) => row.id.equals(target.entityId))).write(
+          PaymentVouchersCompanion(
+            isReversed: const Value(true),
+            reversalOfId: Value(originalEntryId),
+          ),
+        );
+      case ReversalDomainType.expenseVoucher:
+        await (_db.update(_db.expenseVouchers)
+              ..where((row) => row.id.equals(target.entityId)))
+            .write(const ExpenseVouchersCompanion(isReversed: Value(true)));
+      case ReversalDomainType.ownerDrawing:
+        await (_db.update(_db.ownerDrawings)
+              ..where((row) => row.id.equals(target.entityId)))
+            .write(const OwnerDrawingsCompanion(isReversed: Value(true)));
+      case ReversalDomainType.journalOnly:
+        break;
+    }
+  }
+
+  Future<void> _markDealReversed(
+    String dealId,
+    String reason,
+    DateTime reversedAt,
+  ) {
+    return (_db.update(_db.deals)..where((row) => row.id.equals(dealId))).write(
+      DealsCompanion(
+        status: const Value('reversed'),
+        isReversed: const Value(true),
+        reversalReason: Value(reason),
+        updatedAt: Value(reversedAt),
+        closedAt: Value(reversedAt),
+      ),
     );
   }
 }

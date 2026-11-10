@@ -25,6 +25,7 @@ class Deals extends Table {
 /// Exactly one recorded purchase per deal.
 class Purchases extends Table {
   TextColumn get id => text()();
+  TextColumn get operationId => text().nullable()();
   TextColumn get dealId => text().references(Deals, #id)();
   TextColumn get supplierPartyId => text().references(Parties, #id)();
   TextColumn get truckId => text().nullable().references(Trucks, #id)();
@@ -45,6 +46,7 @@ class Purchases extends Table {
 /// At most one active finalized sale per deal.
 class Sales extends Table {
   TextColumn get id => text()();
+  TextColumn get operationId => text().nullable()();
   TextColumn get dealId => text().references(Deals, #id)();
   TextColumn get customerPartyId => text().references(Parties, #id)();
   TextColumn get saleDate => text()(); // YYYY-MM-DD

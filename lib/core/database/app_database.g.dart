@@ -4820,6 +4820,17 @@ class $PurchasesTable extends Purchases
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _operationIdMeta = const VerificationMeta(
+    'operationId',
+  );
+  @override
+  late final GeneratedColumn<String> operationId = GeneratedColumn<String>(
+    'operation_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _dealIdMeta = const VerificationMeta('dealId');
   @override
   late final GeneratedColumn<String> dealId = GeneratedColumn<String>(
@@ -4963,6 +4974,7 @@ class $PurchasesTable extends Purchases
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    operationId,
     dealId,
     supplierPartyId,
     truckId,
@@ -4992,6 +5004,15 @@ class $PurchasesTable extends Purchases
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('operation_id')) {
+      context.handle(
+        _operationIdMeta,
+        operationId.isAcceptableOrUnknown(
+          data['operation_id']!,
+          _operationIdMeta,
+        ),
+      );
     }
     if (data.containsKey('deal_id')) {
       context.handle(
@@ -5112,6 +5133,10 @@ class $PurchasesTable extends Purchases
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
+      operationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation_id'],
+      ),
       dealId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}deal_id'],
@@ -5171,6 +5196,7 @@ class $PurchasesTable extends Purchases
 
 class Purchase extends DataClass implements Insertable<Purchase> {
   final String id;
+  final String? operationId;
   final String dealId;
   final String supplierPartyId;
   final String? truckId;
@@ -5185,6 +5211,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
   final DateTime createdAt;
   const Purchase({
     required this.id,
+    this.operationId,
     required this.dealId,
     required this.supplierPartyId,
     this.truckId,
@@ -5202,6 +5229,9 @@ class Purchase extends DataClass implements Insertable<Purchase> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    if (!nullToAbsent || operationId != null) {
+      map['operation_id'] = Variable<String>(operationId);
+    }
     map['deal_id'] = Variable<String>(dealId);
     map['supplier_party_id'] = Variable<String>(supplierPartyId);
     if (!nullToAbsent || truckId != null) {
@@ -5228,6 +5258,9 @@ class Purchase extends DataClass implements Insertable<Purchase> {
   PurchasesCompanion toCompanion(bool nullToAbsent) {
     return PurchasesCompanion(
       id: Value(id),
+      operationId: operationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(operationId),
       dealId: Value(dealId),
       supplierPartyId: Value(supplierPartyId),
       truckId: truckId == null && nullToAbsent
@@ -5258,6 +5291,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Purchase(
       id: serializer.fromJson<String>(json['id']),
+      operationId: serializer.fromJson<String?>(json['operationId']),
       dealId: serializer.fromJson<String>(json['dealId']),
       supplierPartyId: serializer.fromJson<String>(json['supplierPartyId']),
       truckId: serializer.fromJson<String?>(json['truckId']),
@@ -5279,6 +5313,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'operationId': serializer.toJson<String?>(operationId),
       'dealId': serializer.toJson<String>(dealId),
       'supplierPartyId': serializer.toJson<String>(supplierPartyId),
       'truckId': serializer.toJson<String?>(truckId),
@@ -5296,6 +5331,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
 
   Purchase copyWith({
     String? id,
+    Value<String?> operationId = const Value.absent(),
     String? dealId,
     String? supplierPartyId,
     Value<String?> truckId = const Value.absent(),
@@ -5310,6 +5346,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
     DateTime? createdAt,
   }) => Purchase(
     id: id ?? this.id,
+    operationId: operationId.present ? operationId.value : this.operationId,
     dealId: dealId ?? this.dealId,
     supplierPartyId: supplierPartyId ?? this.supplierPartyId,
     truckId: truckId.present ? truckId.value : this.truckId,
@@ -5328,6 +5365,9 @@ class Purchase extends DataClass implements Insertable<Purchase> {
   Purchase copyWithCompanion(PurchasesCompanion data) {
     return Purchase(
       id: data.id.present ? data.id.value : this.id,
+      operationId: data.operationId.present
+          ? data.operationId.value
+          : this.operationId,
       dealId: data.dealId.present ? data.dealId.value : this.dealId,
       supplierPartyId: data.supplierPartyId.present
           ? data.supplierPartyId.value
@@ -5359,6 +5399,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
   String toString() {
     return (StringBuffer('Purchase(')
           ..write('id: $id, ')
+          ..write('operationId: $operationId, ')
           ..write('dealId: $dealId, ')
           ..write('supplierPartyId: $supplierPartyId, ')
           ..write('truckId: $truckId, ')
@@ -5378,6 +5419,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
   @override
   int get hashCode => Object.hash(
     id,
+    operationId,
     dealId,
     supplierPartyId,
     truckId,
@@ -5396,6 +5438,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
       identical(this, other) ||
       (other is Purchase &&
           other.id == this.id &&
+          other.operationId == this.operationId &&
           other.dealId == this.dealId &&
           other.supplierPartyId == this.supplierPartyId &&
           other.truckId == this.truckId &&
@@ -5412,6 +5455,7 @@ class Purchase extends DataClass implements Insertable<Purchase> {
 
 class PurchasesCompanion extends UpdateCompanion<Purchase> {
   final Value<String> id;
+  final Value<String?> operationId;
   final Value<String> dealId;
   final Value<String> supplierPartyId;
   final Value<String?> truckId;
@@ -5427,6 +5471,7 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
   final Value<int> rowid;
   const PurchasesCompanion({
     this.id = const Value.absent(),
+    this.operationId = const Value.absent(),
     this.dealId = const Value.absent(),
     this.supplierPartyId = const Value.absent(),
     this.truckId = const Value.absent(),
@@ -5443,6 +5488,7 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
   });
   PurchasesCompanion.insert({
     required String id,
+    this.operationId = const Value.absent(),
     required String dealId,
     required String supplierPartyId,
     this.truckId = const Value.absent(),
@@ -5467,6 +5513,7 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
        createdAt = Value(createdAt);
   static Insertable<Purchase> custom({
     Expression<String>? id,
+    Expression<String>? operationId,
     Expression<String>? dealId,
     Expression<String>? supplierPartyId,
     Expression<String>? truckId,
@@ -5483,6 +5530,7 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (operationId != null) 'operation_id': operationId,
       if (dealId != null) 'deal_id': dealId,
       if (supplierPartyId != null) 'supplier_party_id': supplierPartyId,
       if (truckId != null) 'truck_id': truckId,
@@ -5502,6 +5550,7 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
 
   PurchasesCompanion copyWith({
     Value<String>? id,
+    Value<String?>? operationId,
     Value<String>? dealId,
     Value<String>? supplierPartyId,
     Value<String?>? truckId,
@@ -5518,6 +5567,7 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
   }) {
     return PurchasesCompanion(
       id: id ?? this.id,
+      operationId: operationId ?? this.operationId,
       dealId: dealId ?? this.dealId,
       supplierPartyId: supplierPartyId ?? this.supplierPartyId,
       truckId: truckId ?? this.truckId,
@@ -5539,6 +5589,9 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (operationId.present) {
+      map['operation_id'] = Variable<String>(operationId.value);
     }
     if (dealId.present) {
       map['deal_id'] = Variable<String>(dealId.value);
@@ -5586,6 +5639,7 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
   String toString() {
     return (StringBuffer('PurchasesCompanion(')
           ..write('id: $id, ')
+          ..write('operationId: $operationId, ')
           ..write('dealId: $dealId, ')
           ..write('supplierPartyId: $supplierPartyId, ')
           ..write('truckId: $truckId, ')
@@ -5617,6 +5671,17 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operationIdMeta = const VerificationMeta(
+    'operationId',
+  );
+  @override
+  late final GeneratedColumn<String> operationId = GeneratedColumn<String>(
+    'operation_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _dealIdMeta = const VerificationMeta('dealId');
   @override
@@ -5731,6 +5796,7 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    operationId,
     dealId,
     customerPartyId,
     saleDate,
@@ -5758,6 +5824,15 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('operation_id')) {
+      context.handle(
+        _operationIdMeta,
+        operationId.isAcceptableOrUnknown(
+          data['operation_id']!,
+          _operationIdMeta,
+        ),
+      );
     }
     if (data.containsKey('deal_id')) {
       context.handle(
@@ -5865,6 +5940,10 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
+      operationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation_id'],
+      ),
       dealId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}deal_id'],
@@ -5916,6 +5995,7 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
 
 class Sale extends DataClass implements Insertable<Sale> {
   final String id;
+  final String? operationId;
   final String dealId;
   final String customerPartyId;
   final String saleDate;
@@ -5928,6 +6008,7 @@ class Sale extends DataClass implements Insertable<Sale> {
   final DateTime createdAt;
   const Sale({
     required this.id,
+    this.operationId,
     required this.dealId,
     required this.customerPartyId,
     required this.saleDate,
@@ -5943,6 +6024,9 @@ class Sale extends DataClass implements Insertable<Sale> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    if (!nullToAbsent || operationId != null) {
+      map['operation_id'] = Variable<String>(operationId);
+    }
     map['deal_id'] = Variable<String>(dealId);
     map['customer_party_id'] = Variable<String>(customerPartyId);
     map['sale_date'] = Variable<String>(saleDate);
@@ -5961,6 +6045,9 @@ class Sale extends DataClass implements Insertable<Sale> {
   SalesCompanion toCompanion(bool nullToAbsent) {
     return SalesCompanion(
       id: Value(id),
+      operationId: operationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(operationId),
       dealId: Value(dealId),
       customerPartyId: Value(customerPartyId),
       saleDate: Value(saleDate),
@@ -5983,6 +6070,7 @@ class Sale extends DataClass implements Insertable<Sale> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Sale(
       id: serializer.fromJson<String>(json['id']),
+      operationId: serializer.fromJson<String?>(json['operationId']),
       dealId: serializer.fromJson<String>(json['dealId']),
       customerPartyId: serializer.fromJson<String>(json['customerPartyId']),
       saleDate: serializer.fromJson<String>(json['saleDate']),
@@ -6000,6 +6088,7 @@ class Sale extends DataClass implements Insertable<Sale> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'operationId': serializer.toJson<String?>(operationId),
       'dealId': serializer.toJson<String>(dealId),
       'customerPartyId': serializer.toJson<String>(customerPartyId),
       'saleDate': serializer.toJson<String>(saleDate),
@@ -6015,6 +6104,7 @@ class Sale extends DataClass implements Insertable<Sale> {
 
   Sale copyWith({
     String? id,
+    Value<String?> operationId = const Value.absent(),
     String? dealId,
     String? customerPartyId,
     String? saleDate,
@@ -6027,6 +6117,7 @@ class Sale extends DataClass implements Insertable<Sale> {
     DateTime? createdAt,
   }) => Sale(
     id: id ?? this.id,
+    operationId: operationId.present ? operationId.value : this.operationId,
     dealId: dealId ?? this.dealId,
     customerPartyId: customerPartyId ?? this.customerPartyId,
     saleDate: saleDate ?? this.saleDate,
@@ -6041,6 +6132,9 @@ class Sale extends DataClass implements Insertable<Sale> {
   Sale copyWithCompanion(SalesCompanion data) {
     return Sale(
       id: data.id.present ? data.id.value : this.id,
+      operationId: data.operationId.present
+          ? data.operationId.value
+          : this.operationId,
       dealId: data.dealId.present ? data.dealId.value : this.dealId,
       customerPartyId: data.customerPartyId.present
           ? data.customerPartyId.value
@@ -6068,6 +6162,7 @@ class Sale extends DataClass implements Insertable<Sale> {
   String toString() {
     return (StringBuffer('Sale(')
           ..write('id: $id, ')
+          ..write('operationId: $operationId, ')
           ..write('dealId: $dealId, ')
           ..write('customerPartyId: $customerPartyId, ')
           ..write('saleDate: $saleDate, ')
@@ -6085,6 +6180,7 @@ class Sale extends DataClass implements Insertable<Sale> {
   @override
   int get hashCode => Object.hash(
     id,
+    operationId,
     dealId,
     customerPartyId,
     saleDate,
@@ -6101,6 +6197,7 @@ class Sale extends DataClass implements Insertable<Sale> {
       identical(this, other) ||
       (other is Sale &&
           other.id == this.id &&
+          other.operationId == this.operationId &&
           other.dealId == this.dealId &&
           other.customerPartyId == this.customerPartyId &&
           other.saleDate == this.saleDate &&
@@ -6115,6 +6212,7 @@ class Sale extends DataClass implements Insertable<Sale> {
 
 class SalesCompanion extends UpdateCompanion<Sale> {
   final Value<String> id;
+  final Value<String?> operationId;
   final Value<String> dealId;
   final Value<String> customerPartyId;
   final Value<String> saleDate;
@@ -6128,6 +6226,7 @@ class SalesCompanion extends UpdateCompanion<Sale> {
   final Value<int> rowid;
   const SalesCompanion({
     this.id = const Value.absent(),
+    this.operationId = const Value.absent(),
     this.dealId = const Value.absent(),
     this.customerPartyId = const Value.absent(),
     this.saleDate = const Value.absent(),
@@ -6142,6 +6241,7 @@ class SalesCompanion extends UpdateCompanion<Sale> {
   });
   SalesCompanion.insert({
     required String id,
+    this.operationId = const Value.absent(),
     required String dealId,
     required String customerPartyId,
     required String saleDate,
@@ -6165,6 +6265,7 @@ class SalesCompanion extends UpdateCompanion<Sale> {
        createdAt = Value(createdAt);
   static Insertable<Sale> custom({
     Expression<String>? id,
+    Expression<String>? operationId,
     Expression<String>? dealId,
     Expression<String>? customerPartyId,
     Expression<String>? saleDate,
@@ -6179,6 +6280,7 @@ class SalesCompanion extends UpdateCompanion<Sale> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (operationId != null) 'operation_id': operationId,
       if (dealId != null) 'deal_id': dealId,
       if (customerPartyId != null) 'customer_party_id': customerPartyId,
       if (saleDate != null) 'sale_date': saleDate,
@@ -6195,6 +6297,7 @@ class SalesCompanion extends UpdateCompanion<Sale> {
 
   SalesCompanion copyWith({
     Value<String>? id,
+    Value<String?>? operationId,
     Value<String>? dealId,
     Value<String>? customerPartyId,
     Value<String>? saleDate,
@@ -6209,6 +6312,7 @@ class SalesCompanion extends UpdateCompanion<Sale> {
   }) {
     return SalesCompanion(
       id: id ?? this.id,
+      operationId: operationId ?? this.operationId,
       dealId: dealId ?? this.dealId,
       customerPartyId: customerPartyId ?? this.customerPartyId,
       saleDate: saleDate ?? this.saleDate,
@@ -6228,6 +6332,9 @@ class SalesCompanion extends UpdateCompanion<Sale> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (operationId.present) {
+      map['operation_id'] = Variable<String>(operationId.value);
     }
     if (dealId.present) {
       map['deal_id'] = Variable<String>(dealId.value);
@@ -6269,6 +6376,7 @@ class SalesCompanion extends UpdateCompanion<Sale> {
   String toString() {
     return (StringBuffer('SalesCompanion(')
           ..write('id: $id, ')
+          ..write('operationId: $operationId, ')
           ..write('dealId: $dealId, ')
           ..write('customerPartyId: $customerPartyId, ')
           ..write('saleDate: $saleDate, ')
@@ -19167,6 +19275,7 @@ typedef $$DealsTableProcessedTableManager =
     >;
 typedef $$PurchasesTableCreateCompanionBuilder = PurchasesCompanion Function({
   required String id,
+  Value<String?> operationId,
   required String dealId,
   required String supplierPartyId,
   Value<String?> truckId,
@@ -19183,6 +19292,7 @@ typedef $$PurchasesTableCreateCompanionBuilder = PurchasesCompanion Function({
 });
 typedef $$PurchasesTableUpdateCompanionBuilder = PurchasesCompanion Function({
   Value<String> id,
+  Value<String?> operationId,
   Value<String> dealId,
   Value<String> supplierPartyId,
   Value<String?> truckId,
@@ -19282,6 +19392,11 @@ class $$PurchasesTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operationId => $composableBuilder(
+    column: $table.operationId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19432,6 +19547,11 @@ class $$PurchasesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get purchaseDate => $composableBuilder(
     column: $table.purchaseDate,
     builder: (column) => ColumnOrderings(column),
@@ -19576,6 +19696,11 @@ class $$PurchasesTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get purchaseDate => $composableBuilder(
     column: $table.purchaseDate,
@@ -19738,6 +19863,7 @@ class $$PurchasesTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String?> operationId = const Value.absent(),
                 Value<String> dealId = const Value.absent(),
                 Value<String> supplierPartyId = const Value.absent(),
                 Value<String?> truckId = const Value.absent(),
@@ -19753,6 +19879,7 @@ class $$PurchasesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => PurchasesCompanion(
                 id: id,
+                operationId: operationId,
                 dealId: dealId,
                 supplierPartyId: supplierPartyId,
                 truckId: truckId,
@@ -19770,6 +19897,7 @@ class $$PurchasesTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                Value<String?> operationId = const Value.absent(),
                 required String dealId,
                 required String supplierPartyId,
                 Value<String?> truckId = const Value.absent(),
@@ -19785,6 +19913,7 @@ class $$PurchasesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => PurchasesCompanion.insert(
                 id: id,
+                operationId: operationId,
                 dealId: dealId,
                 supplierPartyId: supplierPartyId,
                 truckId: truckId,
@@ -19910,6 +20039,7 @@ typedef $$PurchasesTableProcessedTableManager =
     >;
 typedef $$SalesTableCreateCompanionBuilder = SalesCompanion Function({
   required String id,
+  Value<String?> operationId,
   required String dealId,
   required String customerPartyId,
   required String saleDate,
@@ -19924,6 +20054,7 @@ typedef $$SalesTableCreateCompanionBuilder = SalesCompanion Function({
 });
 typedef $$SalesTableUpdateCompanionBuilder = SalesCompanion Function({
   Value<String> id,
+  Value<String?> operationId,
   Value<String> dealId,
   Value<String> customerPartyId,
   Value<String> saleDate,
@@ -19986,6 +20117,11 @@ class $$SalesTableFilterComposer extends Composer<_$AppDatabase, $SalesTable> {
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operationId => $composableBuilder(
+    column: $table.operationId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20090,6 +20226,11 @@ class $$SalesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get saleDate => $composableBuilder(
     column: $table.saleDate,
     builder: (column) => ColumnOrderings(column),
@@ -20188,6 +20329,11 @@ class $$SalesTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get saleDate =>
       $composableBuilder(column: $table.saleDate, builder: (column) => column);
@@ -20297,6 +20443,7 @@ class $$SalesTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String?> operationId = const Value.absent(),
                 Value<String> dealId = const Value.absent(),
                 Value<String> customerPartyId = const Value.absent(),
                 Value<String> saleDate = const Value.absent(),
@@ -20310,6 +20457,7 @@ class $$SalesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => SalesCompanion(
                 id: id,
+                operationId: operationId,
                 dealId: dealId,
                 customerPartyId: customerPartyId,
                 saleDate: saleDate,
@@ -20325,6 +20473,7 @@ class $$SalesTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                Value<String?> operationId = const Value.absent(),
                 required String dealId,
                 required String customerPartyId,
                 required String saleDate,
@@ -20338,6 +20487,7 @@ class $$SalesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => SalesCompanion.insert(
                 id: id,
+                operationId: operationId,
                 dealId: dealId,
                 customerPartyId: customerPartyId,
                 saleDate: saleDate,

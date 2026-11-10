@@ -280,6 +280,75 @@ void main() {
       },
     );
 
+    for (final size in [const Size(1440, 900), const Size(360, 800)]) {
+      testWidgets(
+        'renders reversed deal as read-only at ${size.width.toInt()}px',
+        (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
+
+          final dealId = DealId('77777777-7777-4777-8777-777777777777');
+          final deal = Deal(
+            id: dealId,
+            dealerId: 'dealer-1',
+            dealNumber: 'D-MOB-000007',
+            devicePrefix: 'MOB',
+            localSequence: 7,
+            status: DealStatus.reversed,
+            isReversed: true,
+            reversalReason: 'Customer sale cancelled by agreement',
+            createdAt: DateTime(2026, 11, 9),
+            updatedAt: DateTime(2026, 11, 10),
+            closedAt: DateTime(2026, 11, 10),
+          );
+          final purchase = DealPurchase(
+            id: PurchaseId('88888888-8888-4888-8888-888888888888'),
+            dealId: dealId,
+            supplierPartyId: supplierParty.id,
+            purchaseDate: BusinessDate(2026, 11, 9),
+            purchasedWeight: WeightMt.fromMt(20),
+            ratePaisaPerMt: 3000000,
+            totalAmount: PkrAmount.fromRupees(600000),
+            status: 'posted',
+            createdAt: DateTime(2026, 11, 9),
+          );
+          final sale = DealSale(
+            id: SaleId('99999999-9999-4999-8999-999999999999'),
+            dealId: dealId,
+            customerPartyId: customerParty.id,
+            saleDate: BusinessDate(2026, 11, 10),
+            soldWeight: WeightMt.fromMt(20),
+            ratePaisaPerMt: 4000000,
+            totalAmount: PkrAmount.fromRupees(800000),
+            status: 'reversed',
+            paymentStatus: 'unpaid',
+            createdAt: DateTime(2026, 11, 10),
+          );
+
+          await tester.pumpWidget(
+            createWidget(
+              dealId: dealId,
+              aggregate: DealAggregate(
+                deal: deal,
+                purchase: purchase,
+                sale: sale,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.textContaining('Reversed Deal:'), findsOneWidget);
+          expect(
+            find.textContaining('Customer sale cancelled by agreement'),
+            findsOneWidget,
+          );
+          expect(find.text('Finalize Sale'), findsNothing);
+          expect(find.text('Edit Draft'), findsNothing);
+        },
+      );
+    }
+
     testWidgets('renders draft deal with edit draft action', (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;

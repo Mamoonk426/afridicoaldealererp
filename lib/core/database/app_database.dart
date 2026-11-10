@@ -46,7 +46,7 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  static const currentSchemaVersion = 6;
+  static const currentSchemaVersion = 7;
 
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
@@ -124,6 +124,18 @@ class AppDatabase extends _$AppDatabase {
         // table individually before creating, so running it again is safe.
         await _createMissingSyncSupportTables(m);
       }
+      if (from < 7) {
+        // CT-056: retain the immutable posting operation that created each
+        // purchase/sale projection so a reversal can resolve its domain target
+        // on either the authoring device or a device rebuilt from cloud events.
+        if (!await _columnExists('purchases', 'operation_id')) {
+          await m.addColumn(purchases, purchases.operationId);
+        }
+        if (!await _columnExists('sales', 'operation_id')) {
+          await m.addColumn(sales, sales.operationId);
+        }
+        await _backfillDealPostingOperationIds();
+      }
     },
   );
 
@@ -195,11 +207,67 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<bool> _purchaseColumnExists(String columnName) async {
+    return _columnExists('purchases', columnName);
+  }
+
+  Future<bool> _columnExists(String tableName, String columnName) async {
     final result = await customSelect(
-      "SELECT 1 FROM pragma_table_info('purchases') WHERE name = ? LIMIT 1",
+      'SELECT 1 FROM pragma_table_info(\'$tableName\') '
+      'WHERE name = ? LIMIT 1',
       variables: [Variable<String>(columnName)],
     ).get();
     return result.isNotEmpty;
+  }
+
+  Future<void> _backfillDealPostingOperationIds() async {
+    // Prefer the original local event envelope. For records reconstructed on a
+    // second device, use the exact immutable journal memo emitted by the
+    // purchase/sale posting services. Do not guess from dates, parties, totals,
+    // or weights.
+    await customStatement('''
+      UPDATE purchases
+      SET operation_id = COALESCE(
+        (
+          SELECT operation_id
+          FROM sync_outbox
+          WHERE event_type = 'PURCHASE_CONFIRMED'
+            AND aggregate_id = purchases.deal_id
+          ORDER BY created_at ASC
+          LIMIT 1
+        ),
+        (
+          SELECT journal_entries.operation_id
+          FROM journal_entries
+          JOIN deals ON deals.id = purchases.deal_id
+          WHERE journal_entries.memo = 'Purchase confirmation: ' || deals.deal_number
+          ORDER BY journal_entries.created_at ASC
+          LIMIT 1
+        )
+      )
+      WHERE operation_id IS NULL;
+    ''');
+    await customStatement('''
+      UPDATE sales
+      SET operation_id = COALESCE(
+        (
+          SELECT operation_id
+          FROM sync_outbox
+          WHERE event_type = 'SALE_FINALIZED'
+            AND aggregate_id = sales.deal_id
+          ORDER BY created_at ASC
+          LIMIT 1
+        ),
+        (
+          SELECT journal_entries.operation_id
+          FROM journal_entries
+          JOIN deals ON deals.id = sales.deal_id
+          WHERE journal_entries.memo = 'Sale finalization: ' || deals.deal_number
+          ORDER BY journal_entries.created_at ASC
+          LIMIT 1
+        )
+      )
+      WHERE operation_id IS NULL;
+    ''');
   }
 
   Future<bool> _tableExists(String tableName) async {

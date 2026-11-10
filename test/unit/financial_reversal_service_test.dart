@@ -1,4 +1,6 @@
-import 'package:drift/drift.dart';
+import 'dart:convert';
+
+import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -366,5 +368,249 @@ void main() {
         expect(updatedVoucher.reversalOfId, journal.id);
       },
     );
+
+    test('sale reversal atomically marks deal and sale reversed and queues replay metadata', () async {
+      final now = DateTime(2026, 10, 20);
+      final saleOperationId = uuidService.generateOperationId();
+      const dealerId = 'dealer-1';
+      const dealId = 'deal-sale-reversal';
+      const purchaseId = 'purchase-sale-reversal';
+      const saleId = 'sale-sale-reversal';
+
+      await db
+          .into(db.parties)
+          .insert(
+            PartiesCompanion.insert(
+              id: 'supplier-1',
+              dealerId: dealerId,
+              name: 'Supplier',
+              normalizedName: 'supplier',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      await db
+          .into(db.parties)
+          .insert(
+            PartiesCompanion.insert(
+              id: 'customer-1',
+              dealerId: dealerId,
+              name: 'Customer',
+              normalizedName: 'customer',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      await db
+          .into(db.deals)
+          .insert(
+            DealsCompanion.insert(
+              id: dealId,
+              dealerId: dealerId,
+              dealNumber: 'D-TST-000001',
+              devicePrefix: 'TST',
+              localSequence: 1,
+              status: 'completed',
+              createdAt: now,
+              updatedAt: now,
+              closedAt: Value(now),
+            ),
+          );
+      await db
+          .into(db.purchases)
+          .insert(
+            PurchasesCompanion.insert(
+              id: purchaseId,
+              dealId: dealId,
+              supplierPartyId: 'supplier-1',
+              purchaseDate: '2026-10-20',
+              purchasedWeightKg: 20000,
+              ratePaisaPerMt: 3000000,
+              totalAmountPaisa: 60000000,
+              status: 'posted',
+              createdAt: now,
+            ),
+          );
+      await db
+          .into(db.sales)
+          .insert(
+            SalesCompanion.insert(
+              id: saleId,
+              operationId: Value(saleOperationId.value.toLowerCase()),
+              dealId: dealId,
+              customerPartyId: 'customer-1',
+              saleDate: '2026-10-21',
+              soldWeightKg: 20000,
+              ratePaisaPerMt: 4000000,
+              totalAmountPaisa: 80000000,
+              status: 'finalized',
+              paymentStatus: 'unpaid',
+              createdAt: now,
+            ),
+          );
+      await db
+          .into(db.virtualInventoryLots)
+          .insert(
+            VirtualInventoryLotsCompanion.insert(
+              id: 'lot-1',
+              dealId: dealId,
+              weightKg: 20000,
+              costBasisPaisa: 60000000,
+              isReleased: const Value(true),
+              releasedAt: Value(now),
+              cogsAmountPaisa: const Value(60000000),
+              createdAt: now,
+            ),
+          );
+
+      await uow.executeCommand<void>(
+        operationId: saleOperationId,
+        aggregateType: 'deal',
+        aggregateId: dealId,
+        eventType: 'SALE_FINALIZED',
+        accountingDate: const BusinessDate(2026, 10, 21),
+        dealerId: dealerId,
+        journalEntry: JournalEntryDraft(
+          memo: 'Sale finalization',
+          lines: [
+            JournalLineDraft.debit(
+              accountType: AccountType.asset,
+              amount: PkrAmount.fromRupees(800000),
+            ),
+            JournalLineDraft.credit(
+              accountType: AccountType.revenue,
+              amount: PkrAmount.fromRupees(800000),
+            ),
+          ],
+        ),
+        payload: const {'deal_id': dealId, 'sale_id': saleId},
+        action: (_) async {},
+      );
+      final original =
+          await (db.select(db.journalEntries)
+                ..where((row) => row.operationId.equals(saleOperationId.value)))
+              .getSingle();
+
+      await service.reverseAndReissue(
+        FinancialReversalRequest(
+          originalEntryId: JournalEntryId(original.id),
+          reason: 'Customer sale cancelled by agreement',
+        ),
+      );
+
+      final deal = await db.select(db.deals).getSingle();
+      final sale = await db.select(db.sales).getSingle();
+      final lot = await db.select(db.virtualInventoryLots).getSingle();
+      expect(deal.status, 'reversed');
+      expect(deal.isReversed, isTrue);
+      expect(deal.reversalReason, 'Customer sale cancelled by agreement');
+      expect(sale.status, 'reversed');
+      expect(lot.isReleased, isFalse);
+      expect(lot.releasedAt, isNull);
+      expect(lot.cogsAmountPaisa, isNull);
+
+      final reversalOutbox =
+          await (db.select(db.syncOutbox)..where(
+                (row) => row.eventType.equals('FINANCIAL_REVERSAL_POSTED'),
+              ))
+              .getSingle();
+      expect(reversalOutbox.aggregateType, 'deal');
+      expect(reversalOutbox.aggregateId, dealId);
+      final payload = jsonDecode(reversalOutbox.payloadJson) as Map;
+      expect(payload['domain_target_type'], 'sale');
+      expect(payload['domain_target_id'], saleId);
+      expect(payload['deal_id'], dealId);
+    });
+
+    test('generic correction is rejected for a deal posting', () async {
+      final now = DateTime(2026, 10, 20);
+      final operationId = uuidService.generateOperationId();
+      await db
+          .into(db.parties)
+          .insert(
+            PartiesCompanion.insert(
+              id: 'supplier-correction',
+              dealerId: 'dealer-1',
+              name: 'Supplier',
+              normalizedName: 'supplier',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      await db
+          .into(db.deals)
+          .insert(
+            DealsCompanion.insert(
+              id: 'deal-correction',
+              dealerId: 'dealer-1',
+              dealNumber: 'D-TST-000002',
+              devicePrefix: 'TST',
+              localSequence: 2,
+              status: 'pending_sale',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      await db
+          .into(db.purchases)
+          .insert(
+            PurchasesCompanion.insert(
+              id: 'purchase-correction',
+              operationId: Value(operationId.value),
+              dealId: 'deal-correction',
+              supplierPartyId: 'supplier-correction',
+              purchaseDate: '2026-10-20',
+              purchasedWeightKg: 1000,
+              ratePaisaPerMt: 100000,
+              totalAmountPaisa: 100000,
+              status: 'posted',
+              createdAt: now,
+            ),
+          );
+      await uow.executeCommand<void>(
+        operationId: operationId,
+        aggregateType: 'deal',
+        aggregateId: 'deal-correction',
+        eventType: 'PURCHASE_CONFIRMED',
+        accountingDate: const BusinessDate(2026, 10, 20),
+        journalEntry: JournalEntryDraft(
+          lines: [
+            JournalLineDraft.debit(
+              accountType: AccountType.asset,
+              amount: PkrAmount.fromRupees(1000),
+            ),
+            JournalLineDraft.credit(
+              accountType: AccountType.liability,
+              amount: PkrAmount.fromRupees(1000),
+            ),
+          ],
+        ),
+        payload: const {},
+        action: (_) async {},
+      );
+      final original = await db.select(db.journalEntries).getSingle();
+
+      await expectLater(
+        service.reverseAndReissue(
+          FinancialReversalRequest(
+            originalEntryId: JournalEntryId(original.id),
+            reason: 'Correct purchase terms',
+            replacement: JournalEntryDraft(
+              lines: [
+                JournalLineDraft.debit(
+                  accountType: AccountType.asset,
+                  amount: PkrAmount.fromRupees(900),
+                ),
+                JournalLineDraft.credit(
+                  accountType: AccountType.liability,
+                  amount: PkrAmount.fromRupees(900),
+                ),
+              ],
+            ),
+          ),
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+    });
   });
 }

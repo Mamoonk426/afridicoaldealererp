@@ -459,6 +459,149 @@ void main() {
       );
     });
 
+    test('sale reversal event converges deal, sale, and inventory state on the second device', () async {
+      const dealId = 'deal-reversal-sync';
+      const saleId = 'sale-reversal-sync';
+      final originalOperationId = uuidService.generateOperationId().value;
+      final reversalOperationId = uuidService.generateOperationId().value;
+      final originalJournalId = uuidService.generate();
+      final now = DateTime(2026, 11, 10, 10);
+
+      await dbDevice2
+          .into(dbDevice2.deals)
+          .insert(
+            DealsCompanion.insert(
+              id: dealId,
+              dealerId: dealerId,
+              dealNumber: 'D-MOB-000010',
+              devicePrefix: 'MOB',
+              localSequence: 10,
+              status: 'completed',
+              createdAt: now,
+              updatedAt: now,
+              closedAt: Value(now),
+            ),
+          );
+      await dbDevice2
+          .into(dbDevice2.purchases)
+          .insert(
+            PurchasesCompanion.insert(
+              id: 'purchase-reversal-sync',
+              dealId: dealId,
+              supplierPartyId: supplierPartyId.value,
+              purchaseDate: '2026-11-09',
+              purchasedWeightKg: 10000,
+              ratePaisaPerMt: 3000000,
+              totalAmountPaisa: 30000000,
+              status: 'posted',
+              createdAt: now,
+            ),
+          );
+      await dbDevice2
+          .into(dbDevice2.sales)
+          .insert(
+            SalesCompanion.insert(
+              id: saleId,
+              operationId: Value(originalOperationId),
+              dealId: dealId,
+              customerPartyId: customerPartyId.value,
+              saleDate: '2026-11-10',
+              soldWeightKg: 10000,
+              ratePaisaPerMt: 4000000,
+              totalAmountPaisa: 40000000,
+              status: 'finalized',
+              paymentStatus: 'unpaid',
+              createdAt: now,
+            ),
+          );
+      await dbDevice2
+          .into(dbDevice2.virtualInventoryLots)
+          .insert(
+            VirtualInventoryLotsCompanion.insert(
+              id: 'lot-reversal-sync',
+              dealId: dealId,
+              weightKg: 10000,
+              costBasisPaisa: 30000000,
+              isReleased: const Value(true),
+              releasedAt: Value(now),
+              cogsAmountPaisa: const Value(30000000),
+              createdAt: now,
+            ),
+          );
+      await dbDevice2
+          .into(dbDevice2.journalEntries)
+          .insert(
+            JournalEntriesCompanion.insert(
+              id: originalJournalId,
+              operationId: originalOperationId,
+              accountingDate: '2026-11-10',
+              memo: const Value('Original sale'),
+              createdAt: now,
+            ),
+          );
+
+      mockCloud.cloudStream.add(
+        CloudSyncEvent(
+          id: 'event-reversal-sync',
+          operationId: reversalOperationId,
+          dealerId: dealerId,
+          aggregateType: 'deal',
+          aggregateId: dealId,
+          eventType: 'FINANCIAL_REVERSAL_POSTED',
+          payload: {
+            'original_entry_id': originalJournalId,
+            'original_operation_id': originalOperationId,
+            'reason': 'Customer sale cancelled by agreement',
+            'domain_target_type': 'sale',
+            'domain_target_id': saleId,
+            'deal_id': dealId,
+            'deal_number': 'D-MOB-000010',
+            'has_replacement': false,
+          },
+          createdAt: now.add(const Duration(hours: 1)),
+          cursor: 'cursor-reversal-sync',
+          journalEntry: CloudJournalEntryDto(
+            id: uuidService.generate(),
+            operationId: reversalOperationId,
+            accountingDate: '2026-11-10',
+            memo: 'Reversal of sale',
+            reversalOfEntryId: originalJournalId,
+            lines: const [
+              CloudJournalLineDto(
+                id: 'reversal-line-1',
+                accountType: 'revenue',
+                debitPaisa: 40000000,
+                creditPaisa: 0,
+              ),
+              CloudJournalLineDto(
+                id: 'reversal-line-2',
+                accountType: 'asset',
+                debitPaisa: 0,
+                creditPaisa: 40000000,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      final result = await pullServiceDevice2.pullAndReplay(dealerId: dealerId);
+      expect(result.isSuccess, isTrue);
+      expect(result.eventsApplied, 1);
+
+      final deal = await dbDevice2.select(dbDevice2.deals).getSingle();
+      final sale = await dbDevice2.select(dbDevice2.sales).getSingle();
+      final lot = await dbDevice2
+          .select(dbDevice2.virtualInventoryLots)
+          .getSingle();
+      expect(deal.status, 'reversed');
+      expect(deal.isReversed, isTrue);
+      expect(deal.reversalReason, 'Customer sale cancelled by agreement');
+      expect(sale.status, 'reversed');
+      expect(lot.isReleased, isFalse);
+      expect(lot.releasedAt, isNull);
+      expect(lot.cogsAmountPaisa, isNull);
+    });
+
     test(
       'offline pull returns offline status without mutating watermark',
       () async {

@@ -569,6 +569,12 @@ class CloudPullService {
     final payload = event.payload;
     if (payload.isEmpty) return;
 
+    if (event.eventType == 'FINANCIAL_REVERSAL_POSTED' ||
+        event.eventType == 'FINANCIAL_REVERSAL_REISSUED') {
+      await _applyReversalDomainPayload(event);
+      return;
+    }
+
     if (event.eventType.startsWith('OPENING_BALANCE_')) {
       final goLiveDate = payload['go_live_date']?.toString();
       if (goLiveDate != null) {
@@ -789,6 +795,7 @@ class CloudPullService {
             .insert(
               PurchasesCompanion.insert(
                 id: purchaseId,
+                operationId: Value(event.operationId.toLowerCase()),
                 dealId: dealId,
                 supplierPartyId: supplierId,
                 purchaseDate: payload['go_live_date'] as String,
@@ -839,6 +846,7 @@ class CloudPullService {
               .insert(
                 PurchasesCompanion.insert(
                   id: purchaseId,
+                  operationId: Value(event.operationId.toLowerCase()),
                   dealId: dealId,
                   supplierPartyId: payload['supplier_party_id'] as String,
                   truckId: Value(payload['truck_id']?.toString()),
@@ -864,6 +872,7 @@ class CloudPullService {
             db.purchases,
           )..where((tbl) => tbl.id.equals(purchaseId))).write(
             PurchasesCompanion(
+              operationId: Value(event.operationId.toLowerCase()),
               supplierPartyId: Value(payload['supplier_party_id'] as String),
               truckId: Value(payload['truck_id']?.toString()),
               driverId: Value(payload['driver_id']?.toString()),
@@ -924,6 +933,7 @@ class CloudPullService {
               .insert(
                 SalesCompanion.insert(
                   id: saleId,
+                  operationId: Value(event.operationId.toLowerCase()),
                   dealId: dealId,
                   customerPartyId: payload['customer_party_id'] as String,
                   saleDate:
@@ -948,6 +958,7 @@ class CloudPullService {
             db.sales,
           )..where((tbl) => tbl.id.equals(saleId))).write(
             SalesCompanion(
+              operationId: Value(event.operationId.toLowerCase()),
               customerPartyId: Value(payload['customer_party_id'] as String),
               saleDate: Value(
                 payload['sale_date']?.toString() ??
@@ -1060,6 +1071,116 @@ class CloudPullService {
             );
       }
     }
+  }
+
+  Future<void> _applyReversalDomainPayload(CloudSyncEvent event) async {
+    final payload = event.payload;
+    final targetType = payload['domain_target_type']?.toString();
+    final targetId = payload['domain_target_id']?.toString();
+    final reason = payload['reason']?.toString().trim();
+    final dealId = payload['deal_id']?.toString();
+    if (targetType == null || targetId == null || targetId.isEmpty) {
+      throw StateError('Reversal event is missing its domain target.');
+    }
+
+    switch (targetType) {
+      case 'purchase':
+        if (dealId == null || dealId.isEmpty) {
+          throw StateError('Purchase reversal is missing its deal reference.');
+        }
+        final purchase = await (db.select(
+          db.purchases,
+        )..where((row) => row.id.equals(targetId))).getSingleOrNull();
+        if (purchase == null || purchase.dealId != dealId) {
+          throw StateError('Purchase reversal target does not match its deal.');
+        }
+        await (db.update(db.purchases)..where((row) => row.id.equals(targetId)))
+            .write(const PurchasesCompanion(status: Value('reversed')));
+        await (db.update(
+          db.virtualInventoryLots,
+        )..where((row) => row.dealId.equals(dealId))).write(
+          const VirtualInventoryLotsCompanion(
+            isReleased: Value(true),
+            releasedAt: Value(null),
+            cogsAmountPaisa: Value(null),
+          ),
+        );
+        await _markReplayedDealReversed(dealId, reason, event.createdAt);
+        break;
+      case 'sale':
+        if (dealId == null || dealId.isEmpty) {
+          throw StateError('Sale reversal is missing its deal reference.');
+        }
+        final sale = await (db.select(
+          db.sales,
+        )..where((row) => row.id.equals(targetId))).getSingleOrNull();
+        if (sale == null || sale.dealId != dealId) {
+          throw StateError('Sale reversal target does not match its deal.');
+        }
+        await (db.update(db.sales)..where((row) => row.id.equals(targetId)))
+            .write(const SalesCompanion(status: Value('reversed')));
+        await (db.update(
+          db.virtualInventoryLots,
+        )..where((row) => row.dealId.equals(dealId))).write(
+          const VirtualInventoryLotsCompanion(
+            isReleased: Value(false),
+            releasedAt: Value(null),
+            cogsAmountPaisa: Value(null),
+          ),
+        );
+        await _markReplayedDealReversed(dealId, reason, event.createdAt);
+        break;
+      case 'paymentVoucher':
+        await (db.update(
+          db.paymentVouchers,
+        )..where((row) => row.id.equals(targetId))).write(
+          PaymentVouchersCompanion(
+            isReversed: const Value(true),
+            reversalOfId: Value(payload['original_entry_id']?.toString()),
+          ),
+        );
+        break;
+      case 'expenseVoucher':
+        await (db.update(db.expenseVouchers)
+              ..where((row) => row.id.equals(targetId)))
+            .write(const ExpenseVouchersCompanion(isReversed: Value(true)));
+        break;
+      case 'ownerDrawing':
+        await (db.update(db.ownerDrawings)
+              ..where((row) => row.id.equals(targetId)))
+            .write(const OwnerDrawingsCompanion(isReversed: Value(true)));
+        break;
+      case 'journalOnly':
+        break;
+      default:
+        throw StateError('Unsupported reversal domain target: $targetType.');
+    }
+  }
+
+  Future<void> _markReplayedDealReversed(
+    String dealId,
+    String? reason,
+    DateTime reversedAt,
+  ) async {
+    final deal = await (db.select(
+      db.deals,
+    )..where((row) => row.id.equals(dealId))).getSingleOrNull();
+    if (deal == null) {
+      throw StateError('Reversal arrived before its deal.');
+    }
+    await (db.update(db.deals)..where((row) => row.id.equals(dealId))).write(
+      DealsCompanion(
+        status: const Value('reversed'),
+        isReversed: const Value(true),
+        reversalReason: Value(
+          reason == null || reason.isEmpty
+              ? 'Linked financial reversal'
+              : reason,
+        ),
+        updatedAt: Value(reversedAt),
+        closedAt: Value(reversedAt),
+      ),
+    );
   }
 
   /// Processes any child events that were held in the dependency queue awaiting this parent aggregate (CT-081).

@@ -61,6 +61,26 @@ void main() {
     updatedAt: DateTime(2026, 10, 26, 11, 0),
   );
 
+  final reversedDeal = Deal(
+    id: DealId('44444444-4444-4444-8444-444444444444'),
+    dealerId: 'dealer-1',
+    dealNumber: 'D-MOB-000004',
+    devicePrefix: 'MOB',
+    localSequence: 4,
+    status: DealStatus.reversed,
+    isReversed: true,
+    reversalReason: 'Customer sale cancelled by agreement',
+    purchaseDate: BusinessDate(2026, 10, 27),
+    supplierName: 'Reversed Supplier',
+    customerName: 'Reversed Customer',
+    purchasedWeight: WeightMt.fromMt(30),
+    purchaseTotal: PkrAmount.fromRupees(900000),
+    soldWeight: WeightMt.fromMt(30),
+    saleTotal: PkrAmount.fromRupees(1200000),
+    createdAt: DateTime(2026, 10, 27, 11),
+    updatedAt: DateTime(2026, 10, 28, 11),
+  );
+
   Widget createWidget({List<Deal>? deals}) {
     final list = deals ?? [deal1, deal2, deal3];
 
@@ -133,6 +153,29 @@ void main() {
         findsOneWidget,
       );
     });
+
+    for (final size in [const Size(1440, 900), const Size(360, 800)]) {
+      testWidgets(
+        'shows and filters a reversed deal at ${size.width.toInt()}px',
+        (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
+
+          await tester.pumpWidget(createWidget(deals: [reversedDeal]));
+          await tester.pumpAndSettle();
+
+          expect(find.text('D-MOB-000004'), findsOneWidget);
+          expect(find.text('Reversed (1)'), findsOneWidget);
+          expect(find.text('Reversed'), findsOneWidget);
+
+          await tester.ensureVisible(find.text('Reversed (1)'));
+          await tester.tap(find.text('Reversed (1)'));
+          await tester.pumpAndSettle();
+          expect(find.text('D-MOB-000004'), findsOneWidget);
+        },
+      );
+    }
 
     testWidgets(
       'filters deals by status tabs (Drafts, Pending Sale, Completed, All Deals)',

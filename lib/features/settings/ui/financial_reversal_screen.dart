@@ -50,6 +50,7 @@ class _FinancialReversalScreenState
   final _formKey = GlobalKey<FormState>();
 
   JournalEntry? _selectedEntry;
+  FinancialReversalImpact? _impact;
   bool _isOriginalPeriodClosed = false;
 
   ReversalMode _mode = ReversalMode.pureReversal;
@@ -83,6 +84,7 @@ class _FinancialReversalScreenState
     if (entry == null) {
       setState(() {
         _selectedEntry = null;
+        _impact = null;
         _isOriginalPeriodClosed = false;
       });
       return;
@@ -90,11 +92,16 @@ class _FinancialReversalScreenState
 
     final service = ref.read(financialReversalServiceProvider);
     final isClosed = await service.isEntryPeriodClosed(entry);
+    final impact = await service.getReversalImpact(entry);
     final origDate = BusinessDate.parse(entry.accountingDate);
 
     setState(() {
       _selectedEntry = entry;
+      _impact = impact;
       _isOriginalPeriodClosed = isClosed;
+      if (impact.affectsDeal) {
+        _mode = ReversalMode.pureReversal;
+      }
       // If period is closed, must post in today's open period; otherwise default to original date
       _postingDate = isClosed ? BusinessDate.today() : origDate;
       _errorMessage = null;
@@ -332,6 +339,40 @@ class _FinancialReversalScreenState
               // 2. Original Entry Detail & Period Status
               if (_selectedEntry != null) ...[
                 _buildOriginalEntryDetails(_selectedEntry!),
+                if (_impact?.affectsDeal == true) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: ErpColors.errorSurface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: ErpColors.error.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          LucideIcons.rotateCcw,
+                          color: ErpColors.error,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'This cancels the ${_impact!.type == ReversalDomainType.sale ? 'sale' : 'purchase'} for deal ${_impact!.dealNumber ?? _impact!.dealId}. The deal and linked record will be marked Reversed on every synced device.',
+                            style: const TextStyle(
+                              color: ErpColors.error,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
               ],
 
@@ -342,8 +383,8 @@ class _FinancialReversalScreenState
               ),
               const SizedBox(height: 8),
               SegmentedButton<ReversalMode>(
-                segments: const [
-                  ButtonSegment(
+                segments: [
+                  const ButtonSegment(
                     value: ReversalMode.pureReversal,
                     label: Text('Full Cancellation (Inverse Only)'),
                     icon: Icon(LucideIcons.undo2, size: 16),
@@ -352,6 +393,7 @@ class _FinancialReversalScreenState
                     value: ReversalMode.reissueCorrection,
                     label: Text('Reissue Correction (Inverse + Replacement)'),
                     icon: Icon(LucideIcons.refreshCw, size: 16),
+                    enabled: _impact?.affectsDeal != true,
                   ),
                 ],
                 selected: {_mode},
