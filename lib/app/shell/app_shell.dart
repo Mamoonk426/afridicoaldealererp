@@ -35,6 +35,7 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _sidebarCollapsed = false;
   bool _isMoreMenuOpen = false;
 
@@ -156,11 +157,10 @@ class _AppShellState extends ConsumerState<AppShell> {
       onPointerMove: (_) => inactivityService.recordActivity(),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isMobile =
-              ShellBreakpoints.isCompact(constraints) ||
-              ShellBreakpoints.isMobile(context, constraints);
+          final isCompact = ShellBreakpoints.isCompact(constraints);
+          final isMobile = ShellBreakpoints.isMobile(context, constraints);
 
-          if (isMobile) {
+          if (isCompact) {
             return PopScope(
               canPop:
                   !isMobile ||
@@ -176,28 +176,53 @@ class _AppShellState extends ConsumerState<AppShell> {
                 }
               },
               child: Scaffold(
+                key: _scaffoldKey,
                 backgroundColor: ErpColors.canvas,
                 appBar: PreferredSize(
                   preferredSize: Size.fromHeight(
-                    context.erp.sizes.shellHeader +
-                        MediaQuery.paddingOf(context).top,
+                    60 + MediaQuery.paddingOf(context).top,
                   ),
                   child: SafeArea(
                     bottom: false,
-                    child: AppHeader(isCompact: true),
+                    child: AppHeader(
+                      isCompact: true,
+                      onMenuPressed: isMobile
+                          ? null
+                          : () => _scaffoldKey.currentState?.openDrawer(),
+                    ),
                   ),
                 ),
-                body: SafeArea(bottom: false, child: _buildMobileBody(active)),
-                bottomNavigationBar: MobileBottomNavigation(
-                  currentDestination: active,
-                  onTabSelected: _onMobileTabSelected,
-                  isMoreMenuOpen: _isMoreMenuOpen,
+                drawer: isMobile
+                    ? null
+                    : Drawer(
+                        backgroundColor: ErpColors.charcoal,
+                        child: SafeArea(
+                          child: DesktopSidebar(
+                            onDestinationSelected: (_) {
+                              setState(() => _isMoreMenuOpen = false);
+                              Navigator.of(context).pop();
+                            },
+                          ),
+                        ),
+                      ),
+                body: SafeArea(
+                  bottom: false,
+                  child: isMobile
+                      ? _buildMobileBody(active)
+                      : _buildBody(active),
                 ),
+                bottomNavigationBar: isMobile
+                    ? MobileBottomNavigation(
+                        currentDestination: active,
+                        onTabSelected: _onMobileTabSelected,
+                        isMoreMenuOpen: _isMoreMenuOpen,
+                      )
+                    : null,
               ),
             );
           }
 
-          // Standard desktop layout starts at the confirmed 900px boundary.
+          // Standard desktop layout: 1440x900 and 1366x768
           return Scaffold(
             backgroundColor: ErpColors.canvas,
             body: SafeArea(

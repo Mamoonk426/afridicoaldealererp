@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/status_chip.dart';
 import '../../../features/backup_restore/ui/backup_restore_screen.dart';
 import '../../../features/reports/ui/profitability_report_screen.dart';
 import '../../../features/reports/ui/purchase_report_screen.dart';
@@ -18,302 +16,336 @@ import '../erp_workspace_route.dart';
 import '../lock_terminal.dart';
 import '../navigation_provider.dart';
 
+/// Dedicated mobile hub screen for the "More" navigation tab.
 class MobileMoreScreen extends ConsumerWidget {
   const MobileMoreScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(dealerProfileProvider).valueOrNull;
-    final tokens = context.erp;
+
     return SingleChildScrollView(
-      padding: EdgeInsets.all(tokens.spacing.md),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _BusinessIdentity(
-            name: profile?.businessName ?? 'Afridi Coal Traders',
-            address: profile?.address ?? 'Wholesale Coal Yard & Operations',
-          ),
-          SizedBox(height: tokens.spacing.lg),
-          _MoreSection(
-            title: 'REPORTS & ANALYTICS',
-            items: [
-              _MoreItem(
-                icon: LucideIcons.barChart3,
-                iconColor: ErpColors.info,
-                title: 'Reports Center',
-                subtitle: 'Financial, audit, and trading reports',
-                onTap: () {
-                  ref
-                      .read(navigationProvider.notifier)
-                      .select(AppNavDestination.reports);
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          ErpWorkspaceRoute(child: const ReportsScreen()),
-                    ),
-                  );
-                },
+          // Dealership identity banner
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xff1e293b), Color(0xff111827)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              _MoreItem(
-                icon: LucideIcons.trendingUp,
-                iconColor: ErpColors.success,
-                title: 'Trading Profitability',
-                subtitle: 'Realized profit, margins, and cost analysis',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => ErpWorkspaceRoute(
-                      child: const ProfitabilityReportScreen(),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: ErpColors.amber.withValues(alpha: 0.3),
+                width: 1,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x1a0f172a),
+                  blurRadius: 10,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(11),
+                    child: Image.asset(
+                      ErpAssets.companyLogo,
+                      fit: BoxFit.cover,
                     ),
                   ),
                 ),
-              ),
-              _MoreItem(
-                icon: LucideIcons.shoppingCart,
-                iconColor: ErpColors.charcoal,
-                title: 'Purchase Reports',
-                subtitle: 'Volume, rates, and supplier summaries',
-                onTap: () => Navigator.of(context).push(
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        profile?.businessName ?? 'Afridi Coal Traders',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        profile?.address ?? 'Wholesale Coal Yard & Operations',
+                        style: const TextStyle(
+                          color: Color(0xff94a3b8),
+                          fontSize: 12,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ErpColors.amber.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text(
+                          'ACD ERP • v1.0',
+                          style: TextStyle(
+                            color: ErpColors.amber,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Section 1: Reports & Business Intelligence
+          _sectionHeader('REPORTS & ANALYTICS'),
+          const SizedBox(height: 8),
+          _menuCard([
+            _menuTile(
+              icon: LucideIcons.barChart3,
+              iconColor: ErpColors.info,
+              title: 'Reports Center',
+              subtitle: 'Comprehensive financial, audit, and trading reports',
+              onTap: () {
+                ref
+                    .read(navigationProvider.notifier)
+                    .select(AppNavDestination.reports);
+                Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) =>
-                        ErpWorkspaceRoute(child: const PurchaseReportScreen()),
+                        ErpWorkspaceRoute(child: const ReportsScreen()),
+                  ),
+                );
+              },
+            ),
+            const Divider(height: 1, indent: 56),
+            _menuTile(
+              icon: LucideIcons.trendingUp,
+              iconColor: ErpColors.success,
+              title: 'Trading Profitability',
+              subtitle: 'Realized gross profit, margins, and cost analysis',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ErpWorkspaceRoute(
+                    child: const ProfitabilityReportScreen(),
                   ),
                 ),
               ),
-              _MoreItem(
-                icon: LucideIcons.receipt,
+            ),
+            const Divider(height: 1, indent: 56),
+            _menuTile(
+              icon: LucideIcons.shoppingCart,
+              iconColor: ErpColors.charcoal,
+              title: 'Purchase Reports',
+              subtitle: 'Inward coal volume, rates, and supplier summary',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      ErpWorkspaceRoute(child: const PurchaseReportScreen()),
+                ),
+              ),
+            ),
+            const Divider(height: 1, indent: 56),
+            _menuTile(
+              icon: LucideIcons.receipt,
+              iconColor: ErpColors.amberDark,
+              title: 'Sales Reports',
+              subtitle: 'Customer billing, dispatch weight, and revenue',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      ErpWorkspaceRoute(child: const SalesReportScreen()),
+                ),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 20),
+
+          // Section 2: Settings & Data Management
+          _sectionHeader('MANAGEMENT & SYSTEM'),
+          const SizedBox(height: 8),
+          _menuCard([
+            _menuTile(
+              icon: LucideIcons.settings,
+              iconColor: ErpColors.slate,
+              title: 'Dealership Settings',
+              subtitle: 'Configuration, security PIN, and device prefix',
+              onTap: () {
+                ref
+                    .read(navigationProvider.notifier)
+                    .select(AppNavDestination.settings);
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ErpWorkspaceRoute(child: const SettingsScreen()),
+                  ),
+                );
+              },
+            ),
+            if (profile != null) ...[
+              const Divider(height: 1, indent: 56),
+              _menuTile(
+                icon: LucideIcons.building,
                 iconColor: ErpColors.amberDark,
-                title: 'Sales Reports',
-                subtitle: 'Billing, dispatch weight, and revenue',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        ErpWorkspaceRoute(child: const SalesReportScreen()),
+                title: 'Business Profile',
+                subtitle: 'Dealership name, yard address, and contact phone',
+                onTap: () => EditBusinessProfileScreen.open(context, profile),
+              ),
+            ],
+            const Divider(height: 1, indent: 56),
+            _menuTile(
+              icon: LucideIcons.hardDriveDownload,
+              iconColor: ErpColors.navy,
+              title: 'Backup & Database Recovery',
+              subtitle: 'Create snapshots and restore encrypted backups',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      ErpWorkspaceRoute(child: const BackupRestoreScreen()),
+                ),
+              ),
+            ),
+            const Divider(height: 1, indent: 56),
+            _menuTile(
+              icon: LucideIcons.refreshCw,
+              iconColor: ErpColors.info,
+              title: 'Cloud Synchronization',
+              subtitle: 'Outbox events, online status, and pending syncs',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ErpWorkspaceRoute(
+                    child: const DataSynchronizationScreen(),
                   ),
                 ),
               ),
-            ],
-          ),
-          SizedBox(height: tokens.spacing.lg),
-          _MoreSection(
-            title: 'MANAGEMENT & SYSTEM',
-            items: [
-              _MoreItem(
-                icon: LucideIcons.settings,
-                iconColor: ErpColors.slate,
-                title: 'Dealership Settings',
-                subtitle: 'Configuration, security, and device identity',
-                onTap: () {
-                  ref
-                      .read(navigationProvider.notifier)
-                      .select(AppNavDestination.settings);
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          ErpWorkspaceRoute(child: const SettingsScreen()),
-                    ),
-                  );
-                },
+            ),
+          ]),
+          const SizedBox(height: 20),
+
+          // Section 3: Security & Session
+          _sectionHeader('TERMINAL SECURITY'),
+          const SizedBox(height: 8),
+          _menuCard([
+            _menuTile(
+              icon: LucideIcons.lock,
+              iconColor: ErpColors.error,
+              title: 'Lock Terminal',
+              subtitle: 'Lock session immediately and switch to PIN unlock',
+              trailing: const Icon(
+                LucideIcons.logOut,
+                size: 18,
+                color: ErpColors.error,
               ),
-              if (profile != null)
-                _MoreItem(
-                  icon: LucideIcons.building,
-                  iconColor: ErpColors.amberDark,
-                  title: 'Business Profile',
-                  subtitle: 'Dealership name, address, and contact',
-                  onTap: () => EditBusinessProfileScreen.open(context, profile),
-                ),
-              _MoreItem(
-                icon: LucideIcons.hardDriveDownload,
-                iconColor: ErpColors.navy,
-                title: 'Backup & Database Recovery',
-                subtitle: 'Create and restore encrypted backups',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        ErpWorkspaceRoute(child: const BackupRestoreScreen()),
-                  ),
-                ),
-              ),
-              _MoreItem(
-                icon: LucideIcons.refreshCw,
-                iconColor: ErpColors.info,
-                title: 'Cloud Synchronization',
-                subtitle: 'Outbox, connection, and pending changes',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => ErpWorkspaceRoute(
-                      child: const DataSynchronizationScreen(),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: tokens.spacing.lg),
-          _MoreSection(
-            title: 'TERMINAL SECURITY',
-            items: [
-              _MoreItem(
-                icon: LucideIcons.lock,
-                iconColor: ErpColors.error,
-                title: 'Lock Terminal',
-                subtitle: 'Lock immediately and switch to PIN unlock',
-                trailing: const Icon(
-                  LucideIcons.logOut,
-                  color: ErpColors.error,
-                ),
-                onTap: () => lockTerminal(context),
-              ),
-            ],
-          ),
-          SizedBox(height: tokens.spacing.lg),
+              onTap: () => lockTerminal(context),
+            ),
+          ]),
+          const SizedBox(height: 24),
         ],
       ),
     );
   }
-}
 
-class _BusinessIdentity extends StatelessWidget {
-  const _BusinessIdentity({required this.name, required this.address});
-
-  final String name;
-  final String address;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.erp;
-    return Material(
-      color: ErpColors.navy,
-      borderRadius: BorderRadius.circular(tokens.radii.card),
-      child: Container(
-        padding: EdgeInsets.all(tokens.spacing.md),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(tokens.radii.card),
-          border: Border.all(color: ErpColors.amber.withValues(alpha: .3)),
-        ),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(tokens.radii.control),
-              child: Image.asset(
-                ErpAssets.companyLogo,
-                width: tokens.sizes.mobileTapTarget,
-                height: tokens.sizes.mobileTapTarget,
-                fit: BoxFit.cover,
-              ),
-            ),
-            SizedBox(width: tokens.spacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(color: ErpColors.surface),
-                  ),
-                  SizedBox(height: tokens.spacing.xxs),
-                  Text(
-                    address,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: ErpColors.borderStrong),
-                  ),
-                  SizedBox(height: tokens.spacing.xs),
-                  const StatusChip.custom(
-                    label: 'ACD ERP • v1.0',
-                    color: ErpColors.amber,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+  static Widget _sectionHeader(String title) => Padding(
+    padding: const EdgeInsets.only(left: 4),
+    child: Text(
+      title,
+      style: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        color: ErpColors.muted,
+        letterSpacing: 1.0,
       ),
-    );
-  }
-}
+    ),
+  );
 
-class _MoreSection extends StatelessWidget {
-  const _MoreSection({required this.title, required this.items});
-
-  final String title;
-  final List<_MoreItem> items;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.erp;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.only(left: tokens.spacing.xxs),
-          child: Text(title, style: Theme.of(context).textTheme.labelMedium),
-        ),
-        SizedBox(height: tokens.spacing.xs),
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (var index = 0; index < items.length; index++) ...[
-                if (index > 0)
-                  Divider(
-                    height: tokens.spacing.xxs,
-                    indent: tokens.sizes.iconChip + tokens.spacing.md * 2,
-                  ),
-                items[index],
-              ],
-            ],
+  static Widget _menuCard(List<Widget> children) => Material(
+    color: ErpColors.surface,
+    borderRadius: BorderRadius.circular(14),
+    child: Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: ErpColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x060f172a),
+            blurRadius: 8,
+            offset: Offset(0, 2),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MoreItem extends StatelessWidget {
-  const _MoreItem({
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.trailing,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.erp;
-    return ListTile(
-      minTileHeight: tokens.sizes.mobileTapTarget,
-      contentPadding: EdgeInsets.symmetric(horizontal: tokens.spacing.md),
-      leading: Container(
-        width: tokens.sizes.iconChip,
-        height: tokens.sizes.iconChip,
-        decoration: BoxDecoration(
-          color: iconColor.withValues(alpha: .1),
-          borderRadius: BorderRadius.circular(tokens.radii.control),
-        ),
-        alignment: Alignment.center,
-        child: Icon(icon, color: iconColor),
+        ],
       ),
-      title: Text(title, style: Theme.of(context).textTheme.titleMedium),
-      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing:
-          trailing ??
-          const Icon(LucideIcons.chevronRight, color: ErpColors.muted),
-      onTap: onTap,
-    );
-  }
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Column(children: children),
+      ),
+    ),
+  );
+
+  static Widget _menuTile({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    Widget? trailing,
+  }) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    leading: Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        color: iconColor.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icon, color: iconColor, size: 20),
+    ),
+    title: Text(
+      title,
+      style: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 14.5,
+        fontWeight: FontWeight.w600,
+        color: ErpColors.charcoal,
+      ),
+    ),
+    subtitle: Text(
+      subtitle,
+      style: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 12,
+        color: ErpColors.muted,
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    ),
+    trailing:
+        trailing ??
+        const Icon(LucideIcons.chevronRight, size: 18, color: ErpColors.muted),
+    onTap: onTap,
+  );
 }

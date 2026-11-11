@@ -77,11 +77,6 @@ class ErpSizeTokens {
   double get desktopBreakpoint => 900;
   double get mobileBreakpoint => 600;
   double get contentMaxWidth => 1200;
-  double get shellHeader => 64;
-  double get sidebarExpanded => 240;
-  double get sidebarCollapsed => 72;
-  double get shellBrandLogo => 48;
-  double get bottomNavigationHeight => 72;
 }
 
 @immutable
