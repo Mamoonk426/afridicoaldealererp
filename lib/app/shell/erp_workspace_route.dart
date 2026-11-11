@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'widgets/app_header.dart';
 import 'widgets/desktop_sidebar.dart';
-import 'shell_breakpoints.dart';
 
 /// Detail pages hide navigation entirely; surface pages retain sidebar controls.
 class ErpWorkspaceRoute extends StatefulWidget {
@@ -24,8 +23,10 @@ class _ErpWorkspaceRouteState extends State<ErpWorkspaceRoute> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final compact = ShellBreakpoints.isCompact(constraints);
-      final mobile = ShellBreakpoints.isMobile(context, constraints);
+      final compact = constraints.maxWidth < 980;
+      final mobile =
+          constraints.maxWidth < 600 ||
+          MediaQuery.sizeOf(context).shortestSide < 600;
       return Scaffold(
         drawer: widget.surface && compact && !mobile
             ? Drawer(

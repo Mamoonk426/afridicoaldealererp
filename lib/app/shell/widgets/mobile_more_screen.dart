@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../features/authentication/ui/pin_unlock_screen.dart';
 import '../../../features/backup_restore/ui/backup_restore_screen.dart';
 import '../../../features/reports/ui/profitability_report_screen.dart';
 import '../../../features/reports/ui/purchase_report_screen.dart';
@@ -13,7 +14,6 @@ import '../../../features/settings/ui/settings_screen.dart';
 import '../../../features/sync/ui/data_synchronization_screen.dart';
 import '../../theme/app_theme.dart';
 import '../erp_workspace_route.dart';
-import '../lock_terminal.dart';
 import '../navigation_provider.dart';
 
 /// Dedicated mobile hub screen for the "More" navigation tab.
@@ -261,7 +261,13 @@ class MobileMoreScreen extends ConsumerWidget {
                 size: 18,
                 color: ErpColors.error,
               ),
-              onTap: () => lockTerminal(context),
+              onTap: () {
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const PinUnlockScreen(),
+                  ),
+                );
+              },
             ),
           ]),
           const SizedBox(height: 24),
