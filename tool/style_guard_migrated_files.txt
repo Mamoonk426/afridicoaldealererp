@@ -1,2 +1,15 @@
 # Add a feature or shell Dart file here in the same change that migrates it.
 # Listed files are required to have zero guarded style literals.
+lib/app/shell/app_shell.dart
+lib/app/shell/erp_workflow_screen.dart
+lib/app/shell/erp_workspace_route.dart
+lib/app/shell/lock_terminal.dart
+lib/app/shell/mobile_navigation_groups.dart
+lib/app/shell/models/mobile_tab.dart
+lib/app/shell/navigation_provider.dart
+lib/app/shell/shell_breakpoints.dart
+lib/app/shell/widgets/app_header.dart
+lib/app/shell/widgets/desktop_sidebar.dart
+lib/app/shell/widgets/mobile_bottom_navigation.dart
+lib/app/shell/widgets/mobile_more_screen.dart
+lib/app/shell/widgets/mobile_tab_sub_bar.dart

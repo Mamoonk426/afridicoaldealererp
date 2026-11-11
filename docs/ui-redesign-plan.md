@@ -1,6 +1,6 @@
 # Coal Trading ERP UI Redesign Plan
 
-Status: **Step 2 design system implemented — awaiting owner review before Step 3**  
+Status: **Step 3 responsive shell implemented — awaiting owner review before screen redesigns**
 Prepared: 10 November 2026  
 Scope: Flutter presentation layer for Windows and Android
 
@@ -291,5 +291,17 @@ Each feature group stops for review and must pass `flutter analyze`, relevant wi
 - [x] Covered the gallery at 1440x900, 1366x768, and 360x800 with widget assertions and no-overflow checks.
 - [x] Added the per-file style-literal baseline guard and the zero-literal migrated-file allowlist.
 - [x] Passed `flutter analyze` and the full test suite.
-- [ ] Owner review/approval before Step 3 shell/navigation work.
+- [x] Owner review/approval before Step 3 shell/navigation work.
+
+## 11. Step 3 completion record
+
+- [x] Kept Navigator/`MaterialPageRoute`, destination routes, returned results, selection state, and terminal locking behavior unchanged.
+- [x] Added the inclusive 900px desktop boundary while retaining the shortest-side mobile safety check.
+- [x] Redesigned the expanded/collapsed desktop sidebar, shared top bar, compact top bar, floating five-tab navigation, grouped segmented sub-tabs, and More hub.
+- [x] Kept the `Trucks & Drivers` shortcut alongside all existing destinations.
+- [x] Mapped the top-bar badge to real sync providers with concise Synced / Pending N / Offline / Error states.
+- [x] Added all shell Dart files to the migrated style-guard list at zero guarded literals.
+- [x] Added shell assertions for 1440x900, 1366x768, the 900px boundary, 360x800, navigation selection, Back behavior, sync states, 48dp targets, and overflow.
+- [x] Kept the behavior-preserving extraction and visual restyle in separate commits.
+- [ ] Owner review/approval before Step 4 authentication screens.
 

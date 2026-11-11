@@ -3,6 +3,7 @@ import 'package:afridicoaldealererp/app/shell/app_shell.dart';
 import 'package:afridicoaldealererp/app/shell/navigation_provider.dart';
 import 'package:afridicoaldealererp/app/shell/erp_workspace_route.dart';
 import 'package:afridicoaldealererp/app/shell/widgets/desktop_sidebar.dart';
+import 'package:afridicoaldealererp/app/shell/widgets/mobile_bottom_navigation.dart';
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/core/database/app_database.dart'
     hide Party, DealerProfile;
@@ -290,17 +291,17 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('tablet drawer works only on the surface', (tester) async {
+  testWidgets('width below 900 uses compact navigation on the surface', (
+    tester,
+  ) async {
     container
         .read(navigationProvider.notifier)
         .select(AppNavDestination.parties);
     await mount(tester, const AppShell(), const Size(800, 1000));
-    await tester.tap(find.byTooltip('Open navigation'));
-    await tester.pumpAndSettle();
-    expect(find.byType(Drawer), findsOneWidget);
-    expect(find.byType(DesktopSidebar), findsOneWidget);
-    tester.state<ScaffoldState>(find.byType(Scaffold).first).closeDrawer();
-    await tester.pumpAndSettle();
+    expect(find.byTooltip('Open navigation'), findsNothing);
+    expect(find.byType(Drawer), findsNothing);
+    expect(find.byType(DesktopSidebar), findsNothing);
+    expect(find.byType(MobileBottomNavigation), findsOneWidget);
     if (find.byType(ExpandableDataCard).evaluate().isNotEmpty) {
       await tester.tap(find.byType(ExpandableDataCard).first);
       await tester.pumpAndSettle();
@@ -311,10 +312,8 @@ void main() {
     expectPage(tester);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Open navigation'), findsOneWidget);
-    await tester.tap(find.byTooltip('Open navigation'));
-    await tester.pumpAndSettle();
-    expect(find.byType(DesktopSidebar), findsOneWidget);
+    expect(find.byTooltip('Open navigation'), findsNothing);
+    expect(find.byType(MobileBottomNavigation), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     container.read(sessionInactivityServiceProvider).dispose();
     await tester.pump();

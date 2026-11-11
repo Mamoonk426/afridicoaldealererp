@@ -308,7 +308,7 @@ void main() {
     });
 
     testWidgets(
-      'preserves DesktopSidebar and hides MobileBottomNavigation at >=980px',
+      'preserves DesktopSidebar and hides MobileBottomNavigation at >=900px',
       (tester) async {
         tester.view.physicalSize = const Size(1440, 900);
         tester.view.devicePixelRatio = 1.0;
