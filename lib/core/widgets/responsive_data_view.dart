@@ -2,12 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme/app_theme.dart';
-import 'status_chip.dart';
 
 /// Standardized status badge used across mobile cards and data views.
-@Deprecated(
-  'Use StatusChip. CardStatusBadge delegates to the canonical widget.',
-)
 class CardStatusBadge extends StatelessWidget {
   const CardStatusBadge({
     super.key,
@@ -25,12 +21,36 @@ class CardStatusBadge extends StatelessWidget {
   final double fontSize;
 
   @override
-  Widget build(BuildContext context) => StatusChip.custom(
-    label: label,
-    color: color,
-    backgroundColor: backgroundColor,
-    icon: icon,
-  );
+  Widget build(BuildContext context) {
+    final bg = backgroundColor ?? color.withValues(alpha: 0.12);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: fontSize + 1, color: color),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: fontSize,
+              fontWeight: FontWeight.w700,
+              color: color,
+              letterSpacing: 0.3,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Standardized label-value pair for expandable card details.

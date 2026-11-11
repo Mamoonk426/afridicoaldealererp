@@ -1,2 +1,0 @@
-# Add a feature or shell Dart file here in the same change that migrates it.
-# Listed files are required to have zero guarded style literals.
