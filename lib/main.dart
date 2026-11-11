@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/theme/app_theme.dart';
 import 'core/security/security_log_sanitizer.dart';
+import 'core/widgets/widget_gallery_screen.dart';
 import 'core/supabase_client/client/supabase_environment.dart';
 import 'core/supabase_client/providers/supabase_providers.dart';
 import 'core/supabase_client/services/supabase_service.dart';
@@ -64,6 +65,9 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: const SplashScreen(),
+      routes: kDebugMode
+          ? {WidgetGalleryScreen.routeName: (_) => const WidgetGalleryScreen()}
+          : const {},
     );
   }
 }
