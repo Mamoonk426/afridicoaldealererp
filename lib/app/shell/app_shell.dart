@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/sync/providers/sync_providers.dart';
 import '../../core/sync/providers/fresh_install_recovery_provider.dart';
@@ -19,7 +18,9 @@ import '../../features/trucks_drivers/ui/trucks_drivers_screen.dart';
 import '../../features/sync/ui/fresh_install_recovery_screen.dart';
 import '../theme/app_theme.dart';
 import 'models/mobile_tab.dart';
+import 'mobile_navigation_groups.dart';
 import 'navigation_provider.dart';
+import 'shell_breakpoints.dart';
 import 'widgets/app_header.dart';
 import 'widgets/desktop_sidebar.dart';
 import 'widgets/mobile_bottom_navigation.dart';
@@ -68,84 +69,12 @@ class _AppShellState extends ConsumerState<AppShell> {
       return const MobileMoreScreen();
     }
 
-    if (active == AppNavDestination.coalDeals ||
-        active == AppNavDestination.pendingSales) {
+    final group = mobileNavigationGroupFor(active);
+    if (group != null) {
       return Column(
         children: [
           MobileTabSubBar(
-            items: const [
-              MobileSubTabItem(
-                destination: AppNavDestination.coalDeals,
-                label: 'Coal Deals',
-                icon: LucideIcons.handshake,
-              ),
-              MobileSubTabItem(
-                destination: AppNavDestination.pendingSales,
-                label: 'Pending Sales',
-                icon: LucideIcons.clock,
-              ),
-            ],
-            activeDestination: active,
-            onSelected: (dest) =>
-                ref.read(navigationProvider.notifier).select(dest),
-          ),
-          Expanded(child: _buildBody(active)),
-        ],
-      );
-    }
-
-    if (active == AppNavDestination.dispatches ||
-        active == AppNavDestination.trucksDrivers) {
-      return Column(
-        children: [
-          MobileTabSubBar(
-            items: const [
-              MobileSubTabItem(
-                destination: AppNavDestination.dispatches,
-                label: 'Dispatches',
-                icon: LucideIcons.truck,
-              ),
-              MobileSubTabItem(
-                destination: AppNavDestination.trucksDrivers,
-                label: 'Trucks & Drivers',
-                icon: LucideIcons.users,
-              ),
-            ],
-            activeDestination: active,
-            onSelected: (dest) =>
-                ref.read(navigationProvider.notifier).select(dest),
-          ),
-          Expanded(child: _buildBody(active)),
-        ],
-      );
-    }
-
-    if (active == AppNavDestination.parties ||
-        active == AppNavDestination.bankAndCash ||
-        active == AppNavDestination.expenses) {
-      return Column(
-        children: [
-          MobileTabSubBar(
-            items: const [
-              MobileSubTabItem(
-                destination: AppNavDestination.parties,
-                label: 'Parties & Ledgers',
-                shortLabel: 'Parties',
-                icon: LucideIcons.users,
-              ),
-              MobileSubTabItem(
-                destination: AppNavDestination.bankAndCash,
-                label: 'Bank & Cash',
-                shortLabel: 'Accounts',
-                icon: LucideIcons.landmark,
-              ),
-              MobileSubTabItem(
-                destination: AppNavDestination.expenses,
-                label: 'Expenses',
-                shortLabel: 'Expenses',
-                icon: LucideIcons.receipt,
-              ),
-            ],
+            items: group.items,
             activeDestination: active,
             onSelected: (dest) =>
                 ref.read(navigationProvider.notifier).select(dest),
@@ -228,10 +157,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       onPointerMove: (_) => inactivityService.recordActivity(),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isCompact = constraints.maxWidth < 980;
-          final isMobile =
-              constraints.maxWidth < 600 ||
-              MediaQuery.sizeOf(context).shortestSide < 600;
+          final isCompact = ShellBreakpoints.isCompact(constraints);
+          final isMobile = ShellBreakpoints.isMobile(context, constraints);
 
           if (isCompact) {
             return PopScope(

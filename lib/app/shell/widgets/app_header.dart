@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../features/authentication/ui/pin_unlock_screen.dart';
 import '../../../features/sync/ui/widgets/sync_indicator.dart';
 import '../../theme/app_theme.dart';
+import '../lock_terminal.dart';
 import '../navigation_provider.dart';
 
 class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
@@ -102,11 +102,7 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
           const SizedBox(width: 8),
           // Quick Lock Terminal Action
           IconButton(
-            onPressed: () {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const PinUnlockScreen()),
-              );
-            },
+            onPressed: () => lockTerminal(context),
             icon: const Icon(
               LucideIcons.lock,
               size: 18,
