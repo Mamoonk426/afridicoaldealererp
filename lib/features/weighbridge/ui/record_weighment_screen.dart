@@ -261,13 +261,90 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
     }
 
     final screenWidth = MediaQuery.sizeOf(context).width;
+    final isMobile = screenWidth < 600;
     final isCompact = screenWidth < 420;
+
+    final actionButtons = isMobile
+        ? SizedBox(
+            width: double.infinity,
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: _isSubmitting ? null : _submit,
+                    icon: _isSubmitting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(LucideIcons.check, size: 16),
+                    label: const Text('Save Slip'),
+                  ),
+                ),
+              ],
+            ),
+          )
+        : ErpResponsiveRow(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              OutlinedButton(
+                onPressed: _isSubmitting
+                    ? null
+                    : () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              const SizedBox(width: 12),
+              ElevatedButton.icon(
+                onPressed: _isSubmitting ? null : _submit,
+                icon: _isSubmitting
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(LucideIcons.check, size: 16),
+                label: const Text('Save Weighbridge Slip'),
+              ),
+            ],
+          );
 
     return ErpWorkflowScreen(
       title: 'Record weighment',
+      bottomNavigationBar: isMobile
+          ? SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                decoration: const BoxDecoration(
+                  color: ErpColors.surface,
+                  border: Border(top: BorderSide(color: ErpColors.border)),
+                ),
+                child: actionButtons,
+              ),
+            )
+          : null,
       child: Container(
         width: 600,
-        constraints: const BoxConstraints(maxHeight: 760),
+        constraints: isMobile ? null : const BoxConstraints(maxHeight: 760),
         padding: EdgeInsets.all(isCompact ? 16 : 24),
         child: Form(
           key: _formKey,
@@ -780,35 +857,7 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
                 ),
               ),
 
-              const SizedBox(height: 20),
-
-              // Footer Buttons
-              ErpResponsiveRow(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  OutlinedButton(
-                    onPressed: _isSubmitting
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 12),
-                  ElevatedButton.icon(
-                    onPressed: _isSubmitting ? null : _submit,
-                    icon: _isSubmitting
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(LucideIcons.check, size: 16),
-                    label: const Text('Save Weighbridge Slip'),
-                  ),
-                ],
-              ),
+              if (!isMobile) ...[const SizedBox(height: 20), actionButtons],
             ],
           ),
         ),

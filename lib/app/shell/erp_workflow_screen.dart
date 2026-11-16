@@ -9,10 +9,12 @@ class ErpWorkflowScreen extends StatelessWidget {
     super.key,
     required this.title,
     required this.child,
+    this.bottomNavigationBar,
   });
 
   final String title;
   final Widget child;
+  final Widget? bottomNavigationBar;
 
   static Future<T?> open<T>(
     BuildContext context, {
@@ -36,6 +38,7 @@ class ErpWorkflowScreen extends StatelessWidget {
       leading: BackButton(onPressed: () => Navigator.of(context).maybePop()),
       title: Text(title),
     ),
+    bottomNavigationBar: bottomNavigationBar,
     body: SafeArea(
       top: false,
       child: Align(

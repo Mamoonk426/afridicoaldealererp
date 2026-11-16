@@ -90,7 +90,54 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
-          if (isCompact) ...[
+          if (isMobile) ...[
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Trading Parties',
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: ErpColors.charcoal,
+                                ),
+                          ),
+                          const SizedBox(height: 2),
+                          const Text(
+                            'Unified balances & ledgers',
+                            style: TextStyle(
+                              color: ErpColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () => PartyFormScreen.open(context),
+                      icon: const Icon(LucideIcons.userPlus, size: 16),
+                      label: const Text('Add Party'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ErpColors.amber,
+                        foregroundColor: ErpColors.charcoal,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ] else if (isCompact) ...[
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -375,11 +422,38 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
     String label,
     bool isSelected,
   ) {
-    return FilterChip(
-      label: Text(label),
-      selected: isSelected,
-      onSelected: (_) =>
-          ref.read(partyRoleFilterProvider.notifier).state = role,
+    return InkWell(
+      onTap: () => ref.read(partyRoleFilterProvider.notifier).state = role,
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: isSelected ? ErpColors.navy : ErpColors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? ErpColors.navy : ErpColors.border,
+            width: 1,
+          ),
+          boxShadow: isSelected
+              ? const [
+                  BoxShadow(
+                    color: Color(0x180f172a),
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected ? Colors.white : ErpColors.slate,
+          ),
+        ),
+      ),
     );
   }
 

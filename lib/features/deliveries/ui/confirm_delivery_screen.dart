@@ -143,14 +143,91 @@ class _ConfirmDeliveryScreenState extends ConsumerState<ConfirmDeliveryScreen> {
   @override
   Widget build(BuildContext context) {
     final dealAsync = ref.watch(dealAggregateStreamProvider(widget.dealId));
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+
+    final actionButtons = isMobile
+        ? SizedBox(
+            width: double.infinity,
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: _isSubmitting ? null : _submit,
+                    icon: _isSubmitting
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(LucideIcons.check, size: 16),
+                    label: const Text('Confirm Delivery'),
+                  ),
+                ),
+              ],
+            ),
+          )
+        : ErpResponsiveRow(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: _isSubmitting
+                    ? null
+                    : () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              const SizedBox(width: 12),
+              ElevatedButton.icon(
+                onPressed: _isSubmitting ? null : _submit,
+                icon: _isSubmitting
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(LucideIcons.check, size: 16),
+                label: const Text('Confirm Delivery'),
+              ),
+            ],
+          );
 
     return ErpWorkflowScreen(
       title: 'Confirm delivery',
+      bottomNavigationBar: isMobile
+          ? SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                decoration: const BoxDecoration(
+                  color: ErpColors.surface,
+                  border: Border(top: BorderSide(color: ErpColors.border)),
+                ),
+                child: actionButtons,
+              ),
+            )
+          : null,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isMobile = constraints.maxWidth < 600;
+          final isCompact = constraints.maxWidth < 600;
           return SingleChildScrollView(
-            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            padding: EdgeInsets.all(isCompact ? 16 : 24),
             child: Form(
               key: _formKey,
               child: Column(
@@ -556,35 +633,7 @@ class _ConfirmDeliveryScreenState extends ConsumerState<ConfirmDeliveryScreen> {
                     'Confirm the actual delivered quantity and arrival date. Sale-price corrections are recorded separately.',
                     style: TextStyle(fontSize: 11, color: ErpColors.muted),
                   ),
-                  const SizedBox(height: 20),
-
-                  // Actions
-                  ErpResponsiveRow(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(
-                        onPressed: _isSubmitting
-                            ? null
-                            : () => Navigator.of(context).pop(),
-                        child: const Text('Cancel'),
-                      ),
-                      const SizedBox(width: 12),
-                      ElevatedButton.icon(
-                        onPressed: _isSubmitting ? null : _submit,
-                        icon: _isSubmitting
-                            ? const SizedBox(
-                                width: 14,
-                                height: 14,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(LucideIcons.check, size: 16),
-                        label: const Text('Confirm Delivery'),
-                      ),
-                    ],
-                  ),
+                  if (!isMobile) ...[const SizedBox(height: 20), actionButtons],
                 ],
               ),
             ),

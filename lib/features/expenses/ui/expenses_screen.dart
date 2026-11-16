@@ -35,57 +35,122 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       orElse: () => <String, OwnedAccount>{},
     );
 
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isMobile = screenWidth < 600;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(ErpSpacing.page),
+      padding: EdgeInsets.all(isMobile ? 12.0 : ErpSpacing.page),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header with Title and Action Buttons
-          Wrap(
-            spacing: 16,
-            runSpacing: 12,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Expenses & Drawings',
-                    style: Theme.of(context).textTheme.headlineLarge,
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Record itemized business expenses. Manage personal withdrawals under Bank & Cash.',
-                    style: TextStyle(color: ErpColors.muted, fontSize: 14),
-                  ),
-                ],
-              ),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () => _openOwnerDrawingScreen(context),
-                    icon: const Icon(LucideIcons.userMinus, size: 16),
-                    label: const Text('Owner Drawing'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: ErpColors.navy,
+          if (isMobile) ...[
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Expenses',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: ErpColors.charcoal,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'General & operational costs',
+                            style: TextStyle(
+                              color: ErpColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () => _openAddExpense(context),
+                      icon: const Icon(LucideIcons.plus, size: 16),
+                      label: const Text('Add Expense'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ErpColors.navy,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () => _openOwnerDrawingScreen(context),
+                  icon: const Icon(LucideIcons.userMinus, size: 14),
+                  label: const Text('Record Owner Drawing'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: ErpColors.navy,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
                     ),
                   ),
-                  ElevatedButton.icon(
-                    onPressed: () => _openAddExpense(context),
-                    icon: const Icon(LucideIcons.plus, size: 16),
-                    label: const Text('Record Expense'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ErpColors.navy,
-                      foregroundColor: Colors.white,
+                ),
+              ],
+            ),
+          ] else ...[
+            Wrap(
+              spacing: 16,
+              runSpacing: 12,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Expenses & Drawings',
+                      style: Theme.of(context).textTheme.headlineLarge,
                     ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Record itemized business expenses. Manage personal withdrawals under Bank & Cash.',
+                      style: TextStyle(color: ErpColors.muted, fontSize: 14),
+                    ),
+                  ],
+                ),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _openOwnerDrawingScreen(context),
+                      icon: const Icon(LucideIcons.userMinus, size: 16),
+                      label: const Text('Owner Drawing'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: ErpColors.navy,
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () => _openAddExpense(context),
+                      icon: const Icon(LucideIcons.plus, size: 16),
+                      label: const Text('Record Expense'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ErpColors.navy,
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 20),
 
           // Body: Summary & List

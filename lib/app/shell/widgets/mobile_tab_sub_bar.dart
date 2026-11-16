@@ -37,15 +37,22 @@ class MobileTabSubBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      color: ErpColors.surface,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      color: ErpColors.canvas,
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
       child: Container(
         decoration: BoxDecoration(
-          color: ErpColors.surfaceLow,
-          borderRadius: BorderRadius.circular(10),
+          color: ErpColors.surface,
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: ErpColors.border),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x060f172a),
+              blurRadius: 6,
+              offset: Offset(0, 2),
+            ),
+          ],
         ),
-        padding: const EdgeInsets.all(3),
+        padding: const EdgeInsets.all(4),
         child: Row(
           children: [
             for (final item in items)
@@ -78,20 +85,20 @@ class _PillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(9),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 200),
         curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(vertical: 7),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? ErpColors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
+          color: isSelected ? ErpColors.navy : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
           boxShadow: isSelected
               ? const [
                   BoxShadow(
-                    color: Color(0x0c0f172a),
-                    blurRadius: 4,
-                    offset: Offset(0, 1),
+                    color: Color(0x1a0f172a),
+                    blurRadius: 6,
+                    offset: Offset(0, 2),
                   ),
                 ]
               : null,
@@ -102,7 +109,7 @@ class _PillButton extends StatelessWidget {
                 constraints.maxWidth < 95 && item.shortLabel != null;
             final displayLabel = useShort ? item.shortLabel! : item.label;
             final isTight = constraints.maxWidth < 115;
-            final fontSize = isTight ? 11.0 : 12.0;
+            final fontSize = isTight ? 11.5 : 12.5;
 
             return Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -110,9 +117,9 @@ class _PillButton extends StatelessWidget {
                 Icon(
                   item.icon,
                   size: isTight ? 13 : 15,
-                  color: isSelected ? ErpColors.charcoal : ErpColors.muted,
+                  color: isSelected ? ErpColors.amber : ErpColors.slate,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 5),
                 Flexible(
                   child: Text(
                     displayLabel,
@@ -122,31 +129,34 @@ class _PillButton extends StatelessWidget {
                       fontWeight: isSelected
                           ? FontWeight.w700
                           : FontWeight.w600,
-                      color: isSelected ? ErpColors.charcoal : ErpColors.muted,
+                      color: isSelected ? Colors.white : ErpColors.slate,
+                      letterSpacing: isSelected ? 0.1 : 0,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 if (item.badgeCount != null && item.badgeCount! > 0) ...[
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 5),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 5,
-                      vertical: 1,
+                      vertical: 1.5,
                     ),
                     decoration: BoxDecoration(
                       color: isSelected
                           ? ErpColors.amber
-                          : ErpColors.amber.withValues(alpha: 0.3),
+                          : ErpColors.surfaceLow,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       '${item.badgeCount}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
-                        color: ErpColors.charcoal,
+                        color: isSelected
+                            ? ErpColors.charcoal
+                            : ErpColors.muted,
                       ),
                     ),
                   ),

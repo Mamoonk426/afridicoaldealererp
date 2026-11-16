@@ -112,10 +112,75 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
     final isEditing = widget.party != null;
     final isCompact = MediaQuery.sizeOf(context).width < 600;
 
+    final actionButtons = isCompact
+        ? SizedBox(
+            width: double.infinity,
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: formState.isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: formState.isSubmitting ? null : _submit,
+                    child: Text(
+                      formState.isSubmitting
+                          ? 'Saving...'
+                          : (isEditing ? 'Save Changes' : 'Create Party'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        : Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              TextButton(
+                onPressed: formState.isSubmitting
+                    ? null
+                    : () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: formState.isSubmitting ? null : _submit,
+                child: Text(
+                  formState.isSubmitting
+                      ? 'Saving...'
+                      : (isEditing ? 'Save Changes' : 'Create Party'),
+                ),
+              ),
+            ],
+          );
+
     return ErpWorkflowScreen(
       title: 'Party details',
+      bottomNavigationBar: isCompact
+          ? SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                decoration: const BoxDecoration(
+                  color: ErpColors.surface,
+                  border: Border(top: BorderSide(color: ErpColors.border)),
+                ),
+                child: actionButtons,
+              ),
+            )
+          : null,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(isCompact ? 16 : 20),
         child: Form(
           key: _formKey,
           child: ErpFormColumns(
@@ -333,28 +398,7 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  TextButton(
-                    onPressed: formState.isSubmitting
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
-                  ),
-                  ElevatedButton(
-                    onPressed: formState.isSubmitting ? null : _submit,
-                    child: Text(
-                      formState.isSubmitting
-                          ? 'Saving...'
-                          : (isEditing ? 'Save Changes' : 'Create Party'),
-                    ),
-                  ),
-                ],
-              ),
+              if (!isCompact) ...[const SizedBox(height: 24), actionButtons],
             ],
           ),
         ),

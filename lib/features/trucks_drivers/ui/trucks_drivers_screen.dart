@@ -21,47 +21,105 @@ class TrucksDriversScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isMobile = screenWidth < 600;
+
     return DefaultTabController(
       length: 2,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(ErpSpacing.page),
+        padding: EdgeInsets.all(isMobile ? 12.0 : ErpSpacing.page),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ErpResponsiveRow(
-              children: [
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            if (isMobile) ...[
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Fleet & Drivers',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: ErpColors.charcoal,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  const Text(
+                    'Reusable transport records',
+                    style: TextStyle(color: ErpColors.muted, fontSize: 12),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
                     children: [
-                      Text(
-                        'Trucks & Drivers',
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () => _showCreateTruck(context, ref),
+                          icon: const Icon(LucideIcons.plus, size: 16),
+                          label: const Text('Add Truck'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ErpColors.amber,
+                            foregroundColor: ErpColors.charcoal,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                          ),
                         ),
                       ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Reusable transport records for purchases and dispatches.',
-                        style: TextStyle(color: ErpColors.muted),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _showCreateDriver(context, ref),
+                          icon: const Icon(LucideIcons.userPlus, size: 16),
+                          label: const Text('Add Driver'),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                ),
-                ElevatedButton.icon(
-                  onPressed: () => _showCreateTruck(context, ref),
-                  icon: const Icon(LucideIcons.plus, size: 16),
-                  label: const Text('Add Truck'),
-                ),
-                const SizedBox(width: 10),
-                OutlinedButton.icon(
-                  onPressed: () => _showCreateDriver(context, ref),
-                  icon: const Icon(LucideIcons.userPlus, size: 16),
-                  label: const Text('Add Driver'),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ] else ...[
+              ErpResponsiveRow(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Trucks & Drivers',
+                          style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Reusable transport records for purchases and dispatches.',
+                          style: TextStyle(color: ErpColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () => _showCreateTruck(context, ref),
+                    icon: const Icon(LucideIcons.plus, size: 16),
+                    label: const Text('Add Truck'),
+                  ),
+                  const SizedBox(width: 10),
+                  OutlinedButton.icon(
+                    onPressed: () => _showCreateDriver(context, ref),
+                    icon: const Icon(LucideIcons.userPlus, size: 16),
+                    label: const Text('Add Driver'),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 20),
             Card(
               child: Column(

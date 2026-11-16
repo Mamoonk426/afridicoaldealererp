@@ -67,7 +67,60 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header row with "New Coal Deal" action
-          if (isCompact) ...[
+          if (isMobile) ...[
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Coal Deals',
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: ErpColors.charcoal,
+                                ),
+                          ),
+                          const SizedBox(height: 2),
+                          const Text(
+                            'Purchases, sales & active deals',
+                            style: TextStyle(
+                              color: ErpColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ErpWorkspaceRoute(
+                            child: const PurchaseDraftScreen(),
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(LucideIcons.plus, size: 16),
+                      label: const Text('New Deal'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ErpColors.amber,
+                        foregroundColor: ErpColors.charcoal,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ] else if (isCompact) ...[
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -729,22 +782,33 @@ class _FilterTab extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(ErpRadii.control),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? ErpColors.amberSurface : ErpColors.surfaceLow,
-          borderRadius: BorderRadius.circular(ErpRadii.control),
+          color: isSelected ? ErpColors.navy : ErpColors.surface,
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? ErpColors.amber : ErpColors.border,
+            color: isSelected ? ErpColors.navy : ErpColors.border,
+            width: 1,
           ),
+          boxShadow: isSelected
+              ? const [
+                  BoxShadow(
+                    color: Color(0x180f172a),
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 12.5,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? ErpColors.amberDark : ErpColors.slate,
+            color: isSelected ? Colors.white : ErpColors.slate,
           ),
         ),
       ),

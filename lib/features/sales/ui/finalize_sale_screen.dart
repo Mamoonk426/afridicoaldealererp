@@ -425,8 +425,10 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                 purchasedWeight: purchase.purchasedWeight,
               );
 
+          final isMobile = MediaQuery.sizeOf(context).width < 600;
+
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(ErpSpacing.page),
+            padding: EdgeInsets.all(isMobile ? 12.0 : ErpSpacing.page),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 840),
@@ -436,7 +438,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                     // Reference Purchase Card (Read-Only)
                     Card(
                       child: Padding(
-                        padding: const EdgeInsets.all(24),
+                        padding: EdgeInsets.all(isMobile ? 16 : 24),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -732,45 +734,89 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                               const SizedBox(height: 28),
 
                               // Form Actions
-                              SizedBox(
-                                width: double.infinity,
-                                child: Wrap(
-                                  spacing: 12,
-                                  runSpacing: 12,
-                                  alignment: WrapAlignment.end,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    OutlinedButton(
-                                      onPressed: _saving
-                                          ? null
-                                          : () => Navigator.of(context).pop(),
-                                      child: const Text('Cancel'),
+                              isMobile
+                                  ? SizedBox(
+                                      width: double.infinity,
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: OutlinedButton(
+                                              onPressed: _saving
+                                                  ? null
+                                                  : () =>
+                                                        Navigator.of(context)
+                                                            .pop(),
+                                              child: const Text('Cancel'),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: ElevatedButton.icon(
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: ErpColors.navy,
+                                                foregroundColor: Colors.white,
+                                              ),
+                                              onPressed: _saving
+                                                  ? null
+                                                  : () =>
+                                                        _submitForm(aggregate),
+                                              icon: const Icon(
+                                                LucideIcons.checkCheck,
+                                                size: 16,
+                                              ),
+                                              label: Text(
+                                                _saving
+                                                    ? 'Processing...'
+                                                    : 'Finalize Sale',
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  : SizedBox(
+                                      width: double.infinity,
+                                      child: Wrap(
+                                        spacing: 12,
+                                        runSpacing: 12,
+                                        alignment: WrapAlignment.end,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          OutlinedButton(
+                                            onPressed: _saving
+                                                ? null
+                                                : () =>
+                                                      Navigator.of(context)
+                                                          .pop(),
+                                            child: const Text('Cancel'),
+                                          ),
+                                          ElevatedButton.icon(
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: ErpColors.navy,
+                                              foregroundColor: Colors.white,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 20,
+                                                    vertical: 14,
+                                                  ),
+                                            ),
+                                            onPressed: _saving
+                                                ? null
+                                                : () => _submitForm(aggregate),
+                                            icon: const Icon(
+                                              LucideIcons.checkCheck,
+                                              size: 16,
+                                            ),
+                                            label: Text(
+                                              _saving
+                                                  ? 'Processing...'
+                                                  : 'Confirm & Finalize Sale',
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                    ElevatedButton.icon(
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: ErpColors.navy,
-                                        foregroundColor: Colors.white,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 20,
-                                          vertical: 14,
-                                        ),
-                                      ),
-                                      onPressed: _saving
-                                          ? null
-                                          : () => _submitForm(aggregate),
-                                      icon: const Icon(
-                                        LucideIcons.checkCheck,
-                                        size: 16,
-                                      ),
-                                      label: Text(
-                                        _saving
-                                            ? 'Processing...'
-                                            : 'Confirm & Finalize Sale',
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
                             ],
                           ),
                         ),

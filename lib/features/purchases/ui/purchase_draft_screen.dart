@@ -1181,52 +1181,56 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                           const SizedBox(height: 24),
 
                           // Actions
-                          SizedBox(
-                            width: double.infinity,
-                            child: Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                if (isEdit)
-                                  TextButton.icon(
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: ErpColors.error,
-                                    ),
-                                    onPressed: _saving ? null : _confirmDelete,
-                                    icon: const Icon(
-                                      LucideIcons.trash2,
-                                      size: 16,
-                                    ),
-                                    label: const Text('Delete Draft'),
-                                  )
-                                else
-                                  const SizedBox.shrink(),
-                                Wrap(
-                                  spacing: 12,
-                                  runSpacing: 8,
-                                  alignment: WrapAlignment.end,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
+                          isMobile
+                              ? Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
-                                    OutlinedButton(
-                                      onPressed: _saving
-                                          ? null
-                                          : () => Navigator.of(context).pop(),
-                                      child: const Text('Cancel'),
-                                    ),
-                                    OutlinedButton(
-                                      onPressed: _saving || !_expensesLoaded
-                                          ? null
-                                          : _saveDraft,
-                                      child: Text(
-                                        _saving
-                                            ? 'Saving...'
-                                            : (isEdit
-                                                  ? 'Update Draft'
-                                                  : 'Save Draft'),
+                                    if (isEdit)
+                                      TextButton.icon(
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: ErpColors.error,
+                                        ),
+                                        onPressed: _saving
+                                            ? null
+                                            : _confirmDelete,
+                                        icon: const Icon(
+                                          LucideIcons.trash2,
+                                          size: 16,
+                                        ),
+                                        label: const Text('Delete Draft'),
                                       ),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            onPressed: _saving
+                                                ? null
+                                                : () =>
+                                                      Navigator.of(context)
+                                                          .pop(),
+                                            child: const Text('Cancel'),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            onPressed:
+                                                _saving || !_expensesLoaded
+                                                ? null
+                                                : _saveDraft,
+                                            child: Text(
+                                              _saving
+                                                  ? 'Saving...'
+                                                  : (isEdit
+                                                        ? 'Update Draft'
+                                                        : 'Save Draft'),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
+                                    const SizedBox(height: 8),
                                     ElevatedButton.icon(
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: ErpColors.navy,
@@ -1245,7 +1249,8 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                                             : 'Confirm & Post',
                                       ),
                                     ),
-                                    if (_includeSale)
+                                    if (_includeSale) ...[
+                                      const SizedBox(height: 8),
                                       ElevatedButton.icon(
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: ErpColors.success,
@@ -1264,11 +1269,108 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                                           'Confirm Purchase & Finalize Sale',
                                         ),
                                       ),
+                                    ],
                                   ],
+                                )
+                              : SizedBox(
+                                  width: double.infinity,
+                                  child: Wrap(
+                                    spacing: 12,
+                                    runSpacing: 12,
+                                    alignment: WrapAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      if (isEdit)
+                                        TextButton.icon(
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: ErpColors.error,
+                                          ),
+                                          onPressed: _saving
+                                              ? null
+                                              : _confirmDelete,
+                                          icon: const Icon(
+                                            LucideIcons.trash2,
+                                            size: 16,
+                                          ),
+                                          label: const Text('Delete Draft'),
+                                        )
+                                      else
+                                        const SizedBox.shrink(),
+                                      Wrap(
+                                        spacing: 12,
+                                        runSpacing: 8,
+                                        alignment: WrapAlignment.end,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          OutlinedButton(
+                                            onPressed: _saving
+                                                ? null
+                                                : () =>
+                                                      Navigator.of(context)
+                                                          .pop(),
+                                            child: const Text('Cancel'),
+                                          ),
+                                          OutlinedButton(
+                                            onPressed:
+                                                _saving || !_expensesLoaded
+                                                ? null
+                                                : _saveDraft,
+                                            child: Text(
+                                              _saving
+                                                  ? 'Saving...'
+                                                  : (isEdit
+                                                        ? 'Update Draft'
+                                                        : 'Save Draft'),
+                                            ),
+                                          ),
+                                          ElevatedButton.icon(
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: ErpColors.navy,
+                                              foregroundColor: Colors.white,
+                                            ),
+                                            onPressed:
+                                                _saving || !_expensesLoaded
+                                                ? null
+                                                : _confirmAndPostPurchase,
+                                            icon: const Icon(
+                                              LucideIcons.checkCheck,
+                                              size: 16,
+                                            ),
+                                            label: Text(
+                                              _saving
+                                                  ? 'Processing...'
+                                                  : 'Confirm & Post',
+                                            ),
+                                          ),
+                                          if (_includeSale)
+                                            ElevatedButton.icon(
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor:
+                                                    ErpColors.success,
+                                                foregroundColor: Colors.white,
+                                              ),
+                                              onPressed:
+                                                  _saving || !_expensesLoaded
+                                                  ? null
+                                                  : () =>
+                                                        _confirmAndPostPurchase(
+                                                          finalizeSale: true,
+                                                        ),
+                                              icon: const Icon(
+                                                LucideIcons.checkCheck,
+                                                size: 16,
+                                              ),
+                                              label: const Text(
+                                                'Confirm Purchase & Finalize Sale',
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ],
-                            ),
-                          ),
                         ],
                       ),
                     ),

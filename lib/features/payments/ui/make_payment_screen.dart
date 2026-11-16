@@ -200,13 +200,105 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
         : null;
     final availableBal = selectedAccountBalAsync?.valueOrNull?.currentBalance;
 
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+
+    final actionButtons = isMobile
+        ? SizedBox(
+            width: double.infinity,
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ErpColors.amber,
+                      foregroundColor: ErpColors.charcoal,
+                    ),
+                    onPressed: isSubmitting ? null : _submit,
+                    icon: isSubmitting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: ErpColors.charcoal,
+                            ),
+                          )
+                        : const Icon(LucideIcons.check, size: 16),
+                    label: Text(
+                      isSubmitting ? 'Posting...' : 'Post Make Voucher',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        : ErpResponsiveRow(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: isSubmitting
+                    ? null
+                    : () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              const SizedBox(width: 12),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ErpColors.amber,
+                  foregroundColor: ErpColors.charcoal,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                ),
+                onPressed: isSubmitting ? null : _submit,
+                icon: isSubmitting
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: ErpColors.charcoal,
+                        ),
+                      )
+                    : const Icon(LucideIcons.check, size: 16),
+                label: Text(isSubmitting ? 'Posting...' : 'Post Make Voucher'),
+              ),
+            ],
+          );
+
     return ErpWorkflowScreen(
       title: 'Make payment',
+      bottomNavigationBar: isMobile
+          ? SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                decoration: const BoxDecoration(
+                  color: ErpColors.surface,
+                  border: Border(top: BorderSide(color: ErpColors.border)),
+                ),
+                child: actionButtons,
+              ),
+            )
+          : null,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isMobile = constraints.maxWidth < 600;
+          final isCompact = constraints.maxWidth < 600;
           return SingleChildScrollView(
-            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            padding: EdgeInsets.all(isCompact ? 16 : 24),
             child: Form(
               key: _formKey,
               child: ErpFormColumns(
@@ -575,45 +667,7 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
-
-                  // Action Buttons
-                  ErpResponsiveRow(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(
-                        onPressed: isSubmitting
-                            ? null
-                            : () => Navigator.of(context).pop(),
-                        child: const Text('Cancel'),
-                      ),
-                      const SizedBox(width: 12),
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: ErpColors.amber,
-                          foregroundColor: ErpColors.charcoal,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 12,
-                          ),
-                        ),
-                        onPressed: isSubmitting ? null : _submit,
-                        icon: isSubmitting
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(LucideIcons.check, size: 16),
-                        label: Text(
-                          isSubmitting ? 'Posting...' : 'Post Make Voucher',
-                        ),
-                      ),
-                    ],
-                  ),
+                  if (!isMobile) ...[const SizedBox(height: 24), actionButtons],
                 ],
               ),
             ),

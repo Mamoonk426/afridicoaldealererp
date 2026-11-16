@@ -26,14 +26,107 @@ class BankingScreen extends ConsumerWidget {
         )
         .valueOrNull
         ?.summary;
-    final isCompact = MediaQuery.sizeOf(context).width < 1200;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isCompact = screenWidth < 1200;
+    final isMobile = screenWidth < 600;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(ErpSpacing.page),
+      padding: EdgeInsets.all(isMobile ? 12.0 : ErpSpacing.page),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (isCompact) ...[
+          if (isMobile) ...[
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Bank & Cash',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: ErpColors.charcoal,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Liquid balances & movements',
+                            style: TextStyle(
+                              color: ErpColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () => _addBank(context, ref),
+                      icon: const Icon(LucideIcons.plus, size: 16),
+                      label: const Text('Add Bank Account'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ErpColors.amber,
+                        foregroundColor: ErpColors.charcoal,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  child: Row(
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => TransferFundsScreen.open(context),
+                        icon: const Icon(LucideIcons.arrowLeftRight, size: 14),
+                        label: const Text('Transfer Funds'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => OwnerDrawingScreen.open(context),
+                        icon: const Icon(LucideIcons.userMinus, size: 14),
+                        label: const Text('Owner Drawing'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => _ensureCash(context, ref),
+                        icon: const Icon(LucideIcons.wallet, size: 14),
+                        label: const Text('Set Up Cash in Hand'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ] else if (isCompact) ...[
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
