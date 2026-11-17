@@ -66,14 +66,17 @@ class BankingScreen extends ConsumerWidget {
                       ),
                     ),
                     ElevatedButton.icon(
+                      key: const ValueKey('add_bank_account_button'),
                       onPressed: () => _addBank(context, ref),
                       icon: const Icon(LucideIcons.plus, size: 16),
-                      label: const Text('Add Account'),
+                      label: Text(
+                        screenWidth < 360 ? 'Add Account' : 'Add Bank Account',
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ErpColors.amber,
                         foregroundColor: ErpColors.charcoal,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: screenWidth < 360 ? 10 : 12,
                           vertical: 10,
                         ),
                       ),
