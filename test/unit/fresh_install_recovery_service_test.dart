@@ -232,10 +232,12 @@ void main() {
               .reversalOfEntryId,
           purchase.journalEntry!.id,
         );
+        // The original header stays immutable. The reversal's foreign
+        // reference, not a mutation to the posted header, records correction.
         expect(
           entries.singleWhere((e) => e.id == purchase.journalEntry!.id)
               .isReversed,
-          isTrue,
+          isFalse,
         );
         expect(await db.select(db.journalLines).get(), hasLength(4));
         await recovery.recover(dealerId: owner);
