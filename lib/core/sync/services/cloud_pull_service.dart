@@ -1074,14 +1074,17 @@ class CloudPullService {
   }
 
   Future<void> _applyReversalDomainPayload(CloudSyncEvent event) async {
-    final payload = event.payload;
-    final targetType = payload['domain_target_type']?.toString();
-    final targetId = payload['domain_target_id']?.toString();
+    final payload = Map<String, dynamic>.of(event.payload);
+    final legacyType = payload['domain_target_type']?.toString();
+    final legacyId = payload['domain_target_id']?.toString();
+    if (legacyType == null || legacyType.isEmpty ||
+        legacyId == null || legacyId.isEmpty) {
+      await _resolveLegacyReversal(event, payload);
+    }
+    final targetType = payload['domain_target_type'] as String;
+    final targetId = payload['domain_target_id'] as String;
     final reason = payload['reason']?.toString().trim();
     final dealId = payload['deal_id']?.toString();
-    if (targetType == null || targetId == null || targetId.isEmpty) {
-      throw StateError('Reversal event is missing its domain target.');
-    }
 
     switch (targetType) {
       case 'purchase':
@@ -1155,6 +1158,225 @@ class CloudPullService {
       default:
         throw StateError('Unsupported reversal domain target: $targetType.');
     }
+  }
+
+  /// Legacy clients emitted journal-only reversal metadata even for domain
+  /// transactions. Recover the target from the original authoritative event,
+  /// never by guessing a domain type or skipping a financial posting.
+  ///
+  /// The caller's SQLite transaction also contains the reversal journal and
+  /// inbox/watermark writes. A failed resolution rolls all of those back.
+  Future<void> _resolveLegacyReversal(
+    CloudSyncEvent event,
+    Map<String, dynamic> payload,
+  ) async {
+    Never fail(String reason) => throw StateError(
+      'Legacy reversal ${event.operationId}: $reason. Recovery requires review.',
+    );
+
+    final reversal = event.journalEntry;
+    final oldEntryId = payload['original_entry_id']?.toString();
+    final oldOperationId = payload['original_operation_id']?.toString();
+    final originalDate = payload['original_accounting_date']?.toString();
+    if (event.eventType != 'FINANCIAL_REVERSAL_POSTED' ||
+        event.aggregateType.toUpperCase() != 'JOURNAL_ENTRY' ||
+        payload['has_replacement'] != false ||
+        reversal == null ||
+        reversal.lines.isEmpty ||
+        oldEntryId == null ||
+        oldEntryId.isEmpty ||
+        originalDate == null ||
+        originalDate.isEmpty) {
+      fail('unsupported or incomplete historical reversal');
+    }
+
+    // Compare the complete multiset of journal legs, including account and
+    // party identities. Equal totals alone cannot establish a reversal.
+    List<String> signature(CloudJournalEntryDto journal, {bool inverse = false}) {
+      return journal.lines.map((line) => jsonEncode([
+        line.accountId?.toLowerCase(),
+        line.partyId?.toLowerCase(),
+        line.accountType,
+        inverse ? line.creditPaisa : line.debitPaisa,
+        inverse ? line.debitPaisa : line.creditPaisa,
+      ])).toList()..sort();
+    }
+
+    final reversedSignature = signature(reversal);
+    bool isExactInverse(CloudJournalEntryDto original) {
+      if (original.lines.isEmpty ||
+          original.accountingDate != originalDate ||
+          original.reversalOfEntryId != null) {
+        return false;
+      }
+      final expected = signature(original, inverse: true);
+      return listEquals(expected, reversedSignature);
+    }
+
+    // The server's journal FK is authoritative; older payloads may refer to
+    // a device-local UUID instead. An explicit operation ID must also agree.
+    final linkedId = reversal.reversalOfEntryId;
+    final history = <CloudSyncEvent>[];
+    String? cursor;
+    var reachedReversal = false;
+    for (var pageNumber = 0; pageNumber < 1000; pageNumber++) {
+      final page = await pullClient.pullEvents(
+        dealerId: event.dealerId,
+        afterCursor: cursor,
+        limit: 100,
+      );
+      if (page.isEmpty) break;
+      for (final candidate in page) {
+        if (candidate.dealerId != event.dealerId) {
+          fail('cloud history belongs to a different dealer');
+        }
+        if (candidate.id == event.id &&
+            candidate.operationId == event.operationId) {
+          reachedReversal = true;
+          break;
+        }
+        if (candidate.journalEntry != null) history.add(candidate);
+      }
+      if (reachedReversal) break;
+      if (page.last.cursor == cursor) fail('cloud history cursor did not advance');
+      cursor = page.last.cursor;
+      if (page.length < 100) break;
+    }
+    if (!reachedReversal) fail('original cloud history is incomplete');
+
+    bool sameId(String? a, String? b) =>
+        a != null && b != null && a.toLowerCase() == b.toLowerCase();
+
+    final direct = history.where((candidate) {
+      final journal = candidate.journalEntry!;
+      if (linkedId != null && linkedId.isNotEmpty) {
+        return sameId(journal.id, linkedId);
+      }
+      if (oldOperationId != null && oldOperationId.isNotEmpty) {
+        return sameId(candidate.operationId, oldOperationId);
+      }
+      return sameId(journal.id, oldEntryId);
+    }).toList();
+
+    // Only the old no-FK/no-operation-ID format may use the fallback.
+    // The legacy ID must not resolve to another journal. Require exactly one
+    // preceding same-dealer, same-date, exact inverse across the whole history.
+    final candidates = direct.isNotEmpty ||
+            (linkedId != null && linkedId.isNotEmpty) ||
+            (oldOperationId != null && oldOperationId.isNotEmpty)
+        ? direct
+        : history.where((candidate) =>
+            isExactInverse(candidate.journalEntry!)).toList();
+
+    if (candidates.length != 1) {
+      fail('original journal is missing or ambiguous');
+    }
+    final original = candidates.single;
+    final journal = original.journalEntry!;
+    if (!isExactInverse(journal) ||
+        (oldOperationId != null &&
+            oldOperationId.isNotEmpty &&
+            !sameId(original.operationId, oldOperationId)) ||
+        history.any((candidate) =>
+            sameId(candidate.journalEntry!.id, oldEntryId) &&
+            !sameId(candidate.journalEntry!.id, journal.id))) {
+      fail('original journal references or financial legs disagree');
+    }
+
+    final originalPayload = original.payload;
+    final (targetType, targetKey) = switch (original.eventType) {
+      'PURCHASE_CONFIRMED' => ('purchase', 'purchase_id'),
+      'SALE_FINALIZED' => ('sale', 'sale_id'),
+      'PAYMENT_MADE' || 'PAYMENT_RECEIVED' || 'INTERNAL_TRANSFER_POSTED' =>
+        ('paymentVoucher', 'voucher_id'),
+      'DIRECT_EXPENSE_POSTED' || 'TRANSPORT_FREIGHT_PAID' ||
+        'GENERAL_EXPENSE_POSTED' => ('expenseVoucher', 'voucher_id'),
+      'OWNER_DRAWING_POSTED' => ('ownerDrawing', 'drawing_id'),
+      _ => fail('unsupported original event type ${original.eventType}'),
+    };
+    final targetId = originalPayload[targetKey]?.toString();
+    final dealId = originalPayload['deal_id']?.toString();
+    if (targetId == null || targetId.isEmpty ||
+        ((targetType == 'purchase' || targetType == 'sale') &&
+            (dealId == null || dealId.isEmpty))) {
+      fail('original event does not identify its domain record');
+    }
+    final suppliedType = payload['domain_target_type']?.toString();
+    final suppliedId = payload['domain_target_id']?.toString();
+    final suppliedDeal = payload['deal_id']?.toString();
+    if ((suppliedType != null && suppliedType.isNotEmpty &&
+            suppliedType != targetType) ||
+        (suppliedId != null && suppliedId.isNotEmpty &&
+            !sameId(suppliedId, targetId)) ||
+        (suppliedDeal != null && suppliedDeal.isNotEmpty &&
+            !sameId(suppliedDeal, dealId))) {
+      fail('supplied domain reference contradicts the original event');
+    }
+
+    final opId = original.operationId.toLowerCase();
+    final localJournal = await (db.select(db.journalEntries)
+      ..where((row) => row.id.equals(journal.id) &
+          row.operationId.equals(opId))).getSingleOrNull();
+    if (localJournal == null) fail('original journal has not been replayed');
+    final priorReversals = await (db.select(db.journalEntries)
+      ..where((row) => row.reversalOfEntryId.equals(journal.id))).get();
+    if (priorReversals.any((row) => row.id != reversal.id)) {
+      fail('original journal already has another reversal');
+    }
+
+    // Confirm the locally replayed domain row belongs to the same original
+    // operation. Never let an UPDATE silently affect zero or unrelated rows.
+    final bool domainExists;
+    switch (targetType) {
+      case 'purchase':
+        final row = await (db.select(db.purchases)
+          ..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        domainExists = row != null && row.operationId == opId &&
+            row.dealId == dealId;
+        break;
+      case 'sale':
+        final row = await (db.select(db.sales)
+          ..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        domainExists = row != null && row.operationId == opId &&
+            row.dealId == dealId;
+        break;
+      case 'paymentVoucher':
+        final row = await (db.select(db.paymentVouchers)
+          ..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        domainExists = row != null && row.operationId == opId &&
+            row.dealerId == event.dealerId;
+        break;
+      case 'expenseVoucher':
+        final row = await (db.select(db.expenseVouchers)
+          ..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        domainExists = row != null && row.operationId == opId &&
+            row.dealerId == event.dealerId;
+        break;
+      case 'ownerDrawing':
+        final row = await (db.select(db.ownerDrawings)
+          ..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        domainExists = row != null && row.operationId == opId &&
+            row.dealerId == event.dealerId;
+        break;
+      default:
+        domainExists = false;
+    }
+    if (!domainExists) fail('original domain record has not been replayed');
+
+    // Repair only local relationship/status metadata. The immutable remote
+    // event payload, operation ID and both sets of financial legs are unchanged.
+    await (db.update(db.journalEntries)
+      ..where((row) => row.id.equals(reversal.id))).write(
+        JournalEntriesCompanion(reversalOfEntryId: Value(journal.id)),
+      );
+    await (db.update(db.journalEntries)
+      ..where((row) => row.id.equals(journal.id))).write(
+        const JournalEntriesCompanion(isReversed: Value(true)),
+      );
+    payload['domain_target_type'] = targetType;
+    payload['domain_target_id'] = targetId;
+    payload['original_entry_id'] = journal.id;
+    if (dealId != null) payload['deal_id'] = dealId;
   }
 
   Future<void> _markReplayedDealReversed(
