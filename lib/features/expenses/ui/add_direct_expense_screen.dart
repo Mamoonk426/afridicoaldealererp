@@ -270,10 +270,12 @@ class _AddDirectExpenseScreenState
                         : const Icon(LucideIcons.check, size: 16),
                     label: Text(
                       _isSubmitting
-                          ? 'Posting...'
-                          : widget.stageForPurchase
-                          ? 'Stage Purchase Expense'
-                          : 'Post Direct Expense',
+                          ? (widget.stageForPurchase
+                                ? 'Adding...'
+                                : 'Posting...')
+                          : (widget.stageForPurchase
+                                ? 'Add to Purchase'
+                                : 'Post Direct Expense'),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: ErpColors.navy,
@@ -308,10 +310,10 @@ class _AddDirectExpenseScreenState
                     : const Icon(LucideIcons.check, size: 16),
                 label: Text(
                   _isSubmitting
-                      ? 'Posting...'
-                      : widget.stageForPurchase
-                      ? 'Stage Purchase Expense'
-                      : 'Post Direct Expense',
+                      ? (widget.stageForPurchase ? 'Adding...' : 'Posting...')
+                      : (widget.stageForPurchase
+                            ? 'Add to Purchase'
+                            : 'Post Direct Expense'),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ErpColors.navy,

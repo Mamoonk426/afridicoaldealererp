@@ -45,7 +45,7 @@ class TrucksDriversScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   const Text(
-                    'Reusable transport records',
+                    'Reusable transport records for purchases and dispatches.',
                     style: TextStyle(color: ErpColors.muted, fontSize: 12),
                   ),
                   const SizedBox(height: 12),

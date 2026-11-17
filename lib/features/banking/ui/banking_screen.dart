@@ -31,7 +31,7 @@ class BankingScreen extends ConsumerWidget {
     final isMobile = screenWidth < 600;
 
     return SingleChildScrollView(
-      padding: EdgeInsets.all(isMobile ? 12.0 : ErpSpacing.page),
+      padding: const EdgeInsets.all(ErpSpacing.page),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -68,12 +68,12 @@ class BankingScreen extends ConsumerWidget {
                     ElevatedButton.icon(
                       onPressed: () => _addBank(context, ref),
                       icon: const Icon(LucideIcons.plus, size: 16),
-                      label: const Text('Add Bank Account'),
+                      label: const Text('Add Account'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ErpColors.amber,
                         foregroundColor: ErpColors.charcoal,
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
+                          horizontal: 10,
                           vertical: 10,
                         ),
                       ),
