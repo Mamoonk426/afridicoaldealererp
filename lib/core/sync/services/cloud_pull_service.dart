@@ -1079,8 +1079,10 @@ class CloudPullService {
     final payload = event.payload;
     final targetType = payload['domain_target_type']?.toString();
     final targetId = payload['domain_target_id']?.toString();
-    if (targetType == null || targetType.isEmpty ||
-        targetId == null || targetId.isEmpty) {
+    if (targetType == null ||
+        targetType.isEmpty ||
+        targetId == null ||
+        targetId.isEmpty) {
       throw StateError('Reversal event is missing its domain target.');
     }
     final reason = payload['reason']?.toString().trim();
@@ -1162,9 +1164,7 @@ class CloudPullService {
 
   /// Normalize legacy reversal metadata before any journal row is inserted.
   /// The posted journal headers and lines are never updated or deleted.
-  Future<CloudSyncEvent> _prepareReversalForReplay(
-    CloudSyncEvent event,
-  ) async {
+  Future<CloudSyncEvent> _prepareReversalForReplay(CloudSyncEvent event) async {
     if (event.eventType != 'FINANCIAL_REVERSAL_POSTED' &&
         event.eventType != 'FINANCIAL_REVERSAL_REISSUED') {
       return event;
@@ -1172,8 +1172,10 @@ class CloudPullService {
     final payload = Map<String, dynamic>.of(event.payload);
     final targetType = payload['domain_target_type']?.toString();
     final targetId = payload['domain_target_id']?.toString();
-    if (targetType != null && targetType.isNotEmpty &&
-        targetId != null && targetId.isNotEmpty) {
+    if (targetType != null &&
+        targetType.isNotEmpty &&
+        targetId != null &&
+        targetId.isNotEmpty) {
       return event;
     }
 
@@ -1233,14 +1235,22 @@ class CloudPullService {
 
     // Compare the complete multiset of journal legs, including account and
     // party identities. Equal totals alone cannot establish a reversal.
-    List<String> signature(CloudJournalEntryDto journal, {bool inverse = false}) {
-      return journal.lines.map((line) => jsonEncode([
-        line.accountId?.toLowerCase(),
-        line.partyId?.toLowerCase(),
-        line.accountType,
-        inverse ? line.creditPaisa : line.debitPaisa,
-        inverse ? line.debitPaisa : line.creditPaisa,
-      ])).toList()..sort();
+    List<String> signature(
+      CloudJournalEntryDto journal, {
+      bool inverse = false,
+    }) {
+      final legs = <String>[
+        for (final line in journal.lines)
+          jsonEncode([
+            line.accountId?.toLowerCase(),
+            line.partyId?.toLowerCase(),
+            line.accountType,
+            inverse ? line.creditPaisa : line.debitPaisa,
+            inverse ? line.debitPaisa : line.creditPaisa,
+          ]),
+      ];
+      legs.sort();
+      return legs;
     }
 
     final reversedSignature = signature(reversal);
@@ -1279,7 +1289,9 @@ class CloudPullService {
         if (candidate.journalEntry != null) history.add(candidate);
       }
       if (reachedReversal) break;
-      if (page.last.cursor == cursor) fail('cloud history cursor did not advance');
+      if (page.last.cursor == cursor) {
+        fail('cloud history cursor did not advance');
+      }
       cursor = page.last.cursor;
       if (page.length < 100) break;
     }
@@ -1302,12 +1314,14 @@ class CloudPullService {
     // Only the old no-FK/no-operation-ID format may use the fallback.
     // The legacy ID must not resolve to another journal. Require exactly one
     // preceding same-dealer, same-date, exact inverse across the whole history.
-    final candidates = direct.isNotEmpty ||
-            (linkedId != null && linkedId.isNotEmpty) ||
-            (oldOperationId != null && oldOperationId.isNotEmpty)
+    final hasExplicitReference =
+        (linkedId != null && linkedId.isNotEmpty) ||
+        (oldOperationId != null && oldOperationId.isNotEmpty);
+    final candidates = direct.isNotEmpty || hasExplicitReference
         ? direct
-        : history.where((candidate) =>
-            isExactInverse(candidate.journalEntry!)).toList();
+        : history
+              .where((candidate) => isExactInverse(candidate.journalEntry!))
+              .toList();
 
     if (candidates.length != 1) {
       fail('original journal is missing or ambiguous');
@@ -1318,9 +1332,11 @@ class CloudPullService {
         (oldOperationId != null &&
             oldOperationId.isNotEmpty &&
             !sameId(original.operationId, oldOperationId)) ||
-        history.any((candidate) =>
-            sameId(candidate.journalEntry!.id, oldEntryId) &&
-            !sameId(candidate.journalEntry!.id, journal.id))) {
+        history.any(
+          (candidate) =>
+              sameId(candidate.journalEntry!.id, oldEntryId) &&
+              !sameId(candidate.journalEntry!.id, journal.id),
+        )) {
       fail('original journal references or financial legs disagree');
     }
 
@@ -1330,14 +1346,16 @@ class CloudPullService {
       'SALE_FINALIZED' => ('sale', 'sale_id'),
       'PAYMENT_MADE' || 'PAYMENT_RECEIVED' || 'INTERNAL_TRANSFER_POSTED' =>
         ('paymentVoucher', 'voucher_id'),
-      'DIRECT_EXPENSE_POSTED' || 'TRANSPORT_FREIGHT_PAID' ||
-        'GENERAL_EXPENSE_POSTED' => ('expenseVoucher', 'voucher_id'),
+      'DIRECT_EXPENSE_POSTED' ||
+      'TRANSPORT_FREIGHT_PAID' ||
+      'GENERAL_EXPENSE_POSTED' => ('expenseVoucher', 'voucher_id'),
       'OWNER_DRAWING_POSTED' => ('ownerDrawing', 'drawing_id'),
       _ => fail('unsupported original event type ${original.eventType}'),
     };
     final targetId = originalPayload[targetKey]?.toString();
     final dealId = originalPayload['deal_id']?.toString();
-    if (targetId == null || targetId.isEmpty ||
+    if (targetId == null ||
+        targetId.isEmpty ||
         ((targetType == 'purchase' || targetType == 'sale') &&
             (dealId == null || dealId.isEmpty))) {
       fail('original event does not identify its domain record');
@@ -1345,22 +1363,28 @@ class CloudPullService {
     final suppliedType = payload['domain_target_type']?.toString();
     final suppliedId = payload['domain_target_id']?.toString();
     final suppliedDeal = payload['deal_id']?.toString();
-    if ((suppliedType != null && suppliedType.isNotEmpty &&
+    if ((suppliedType != null &&
+            suppliedType.isNotEmpty &&
             suppliedType != targetType) ||
-        (suppliedId != null && suppliedId.isNotEmpty &&
+        (suppliedId != null &&
+            suppliedId.isNotEmpty &&
             !sameId(suppliedId, targetId)) ||
-        (suppliedDeal != null && suppliedDeal.isNotEmpty &&
+        (suppliedDeal != null &&
+            suppliedDeal.isNotEmpty &&
             !sameId(suppliedDeal, dealId))) {
       fail('supplied domain reference contradicts the original event');
     }
 
     final opId = original.operationId.toLowerCase();
-    final localJournal = await (db.select(db.journalEntries)
-      ..where((row) => row.id.equals(journal.id) &
-          row.operationId.equals(opId))).getSingleOrNull();
+    final localJournal =
+        await (db.select(db.journalEntries)..where(
+              (row) => row.id.equals(journal.id) & row.operationId.equals(opId),
+            ))
+            .getSingleOrNull();
     if (localJournal == null) fail('original journal has not been replayed');
-    final priorReversals = await (db.select(db.journalEntries)
-      ..where((row) => row.reversalOfEntryId.equals(journal.id))).get();
+    final priorReversals = await (db.select(
+      db.journalEntries,
+    )..where((row) => row.reversalOfEntryId.equals(journal.id))).get();
     if (priorReversals.any((row) => row.id != reversal.id)) {
       fail('original journal already has another reversal');
     }
@@ -1370,33 +1394,48 @@ class CloudPullService {
     final bool domainExists;
     switch (targetType) {
       case 'purchase':
-        final row = await (db.select(db.purchases)
-          ..where((r) => r.id.equals(targetId))).getSingleOrNull();
-        domainExists = row != null && row.operationId == opId &&
+        final row = await (db.select(
+          db.purchases,
+        )..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        domainExists =
+            row != null &&
+            row.operationId == opId &&
             row.dealId == dealId;
         break;
       case 'sale':
-        final row = await (db.select(db.sales)
-          ..where((r) => r.id.equals(targetId))).getSingleOrNull();
-        domainExists = row != null && row.operationId == opId &&
+        final row = await (db.select(
+          db.sales,
+        )..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        domainExists =
+            row != null &&
+            row.operationId == opId &&
             row.dealId == dealId;
         break;
       case 'paymentVoucher':
-        final row = await (db.select(db.paymentVouchers)
-          ..where((r) => r.id.equals(targetId))).getSingleOrNull();
-        domainExists = row != null && row.operationId == opId &&
+        final row = await (db.select(
+          db.paymentVouchers,
+        )..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        domainExists =
+            row != null &&
+            row.operationId == opId &&
             row.dealerId == event.dealerId;
         break;
       case 'expenseVoucher':
-        final row = await (db.select(db.expenseVouchers)
-          ..where((r) => r.id.equals(targetId))).getSingleOrNull();
-        domainExists = row != null && row.operationId == opId &&
+        final row = await (db.select(
+          db.expenseVouchers,
+        )..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        domainExists =
+            row != null &&
+            row.operationId == opId &&
             row.dealerId == event.dealerId;
         break;
       case 'ownerDrawing':
-        final row = await (db.select(db.ownerDrawings)
-          ..where((r) => r.id.equals(targetId))).getSingleOrNull();
-        domainExists = row != null && row.operationId == opId &&
+        final row = await (db.select(
+          db.ownerDrawings,
+        )..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        domainExists =
+            row != null &&
+            row.operationId == opId &&
             row.dealerId == event.dealerId;
         break;
       default:
