@@ -130,31 +130,28 @@ class SupabaseStoragePostgresBackupAdapter
     final supabase = client;
     if (supabase == null) return [];
 
-    try {
-      final fileObjects = await supabase.storage
-          .from(bucketName)
-          .list(path: dealerId);
-      final snapshots = <PostgresBackupSnapshot>[];
+    final fileObjects = await supabase.storage
+        .from(bucketName)
+        .list(path: dealerId);
+    final snapshots = <PostgresBackupSnapshot>[];
 
-      for (final obj in fileObjects) {
-        if (!obj.name.endsWith('.cpg.json')) continue;
-        final snapshotId = obj.name.replaceAll('.cpg.json', '');
+    for (final obj in fileObjects) {
+      if (!obj.name.endsWith('.cpg.json')) continue;
+      final snapshotId = obj.name.replaceAll('.cpg.json', '');
 
-        // Fetch package to construct manifest
-        final pkg = await fetchSnapshot(
-          dealerId: dealerId,
-          snapshotId: snapshotId,
-        );
-        if (pkg != null) {
-          snapshots.add(pkg.manifest);
-        }
+      // Fetch package to construct manifest. Storage and integrity failures must
+      // remain visible instead of being misreported as an empty backup list.
+      final pkg = await fetchSnapshot(
+        dealerId: dealerId,
+        snapshotId: snapshotId,
+      );
+      if (pkg != null) {
+        snapshots.add(pkg.manifest);
       }
-
-      snapshots.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      return snapshots;
-    } catch (_) {
-      return [];
     }
+
+    snapshots.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return snapshots;
   }
 
   @override
@@ -165,13 +162,14 @@ class SupabaseStoragePostgresBackupAdapter
     final supabase = client;
     if (supabase == null) return null;
 
+    final path = _buildPath(dealerId, snapshotId);
     try {
-      final path = _buildPath(dealerId, snapshotId);
       final bytes = await supabase.storage.from(bucketName).download(path);
       final jsonStr = utf8.decode(bytes);
       return PostgresBackupPackage.fromJsonString(jsonStr);
-    } catch (_) {
-      return null;
+    } on StorageException catch (error) {
+      if (error.statusCode == '404') return null;
+      rethrow;
     }
   }
 
@@ -183,12 +181,8 @@ class SupabaseStoragePostgresBackupAdapter
     final supabase = client;
     if (supabase == null) return false;
 
-    try {
-      final path = _buildPath(dealerId, snapshotId);
-      final res = await supabase.storage.from(bucketName).remove([path]);
-      return res.isNotEmpty;
-    } catch (_) {
-      return false;
-    }
+    final path = _buildPath(dealerId, snapshotId);
+    final res = await supabase.storage.from(bucketName).remove([path]);
+    return res.isNotEmpty;
   }
 }

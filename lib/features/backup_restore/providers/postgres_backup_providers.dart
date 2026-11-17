@@ -79,25 +79,33 @@ class PostgresSnapshotsNotifier
   Future<PostgresBackupPackage> createSnapshot({
     String retentionTier = 'manual',
   }) async {
-    final service = ref.read(postgresBackupServiceProvider);
-    final dealerId =
-        ref.read(appAuthStateProvider).user?.id ??
-        ref.read(dealerProfileProvider).valueOrNull?.id;
-    if (dealerId == null) throw StateError('Sign in to create a cloud backup.');
-    final db = ref.read(appDatabaseProvider);
-    final profiles = await db.select(db.dealerProfiles).get();
-    final businessName = profiles.isEmpty
-        ? 'Dealer backup'
-        : profiles.first.businessName;
+    state = const AsyncValue.loading();
+    try {
+      final service = ref.read(postgresBackupServiceProvider);
+      final dealerId =
+          ref.read(appAuthStateProvider).user?.id ??
+          ref.read(dealerProfileProvider).valueOrNull?.id;
+      if (dealerId == null) {
+        throw StateError('Sign in to create a cloud backup.');
+      }
+      final db = ref.read(appDatabaseProvider);
+      final profiles = await db.select(db.dealerProfiles).get();
+      final businessName = profiles.isEmpty
+          ? 'Dealer backup'
+          : profiles.first.businessName;
 
-    final package = await service.createSnapshot(
-      dealerId: dealerId,
-      dealerBusinessName: businessName,
-      retentionTier: retentionTier,
-    );
-
-    await refreshSnapshots();
-    return package;
+      final package = await service.createSnapshot(
+        dealerId: dealerId,
+        dealerBusinessName: businessName,
+        retentionTier: retentionTier,
+      );
+      final snapshots = await service.listSnapshots(dealerId: dealerId);
+      state = AsyncValue.data(snapshots);
+      return package;
+    } catch (error, stackTrace) {
+      state = AsyncValue.error(error, stackTrace);
+      rethrow;
+    }
   }
 }
 

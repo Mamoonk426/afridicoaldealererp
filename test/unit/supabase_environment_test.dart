@@ -108,6 +108,24 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_test_key
       );
       expect(rlsSql, contains('CREATE POLICY "Dealers access own profile"'));
       expect(rlsSql, contains('auth.uid()'));
+
+      final backupStorageFile = File(
+        'supabase_migrations/migrations/20261117000010_create_dealer_backups_storage.sql',
+      );
+      expect(backupStorageFile.existsSync(), isTrue);
+      final backupStorageSql = backupStorageFile.readAsStringSync();
+      expect(
+        backupStorageSql,
+        contains("VALUES ('dealer-backups', 'dealer-backups', false)"),
+      );
+      expect(backupStorageSql, contains("bucket_id = 'dealer-backups'"));
+      expect(backupStorageSql, contains('(storage.foldername(name))[1]'));
+      expect(backupStorageSql, contains('auth.uid()::text'));
+      expect(
+        RegExp(r'ON storage\.objects').allMatches(backupStorageSql).length,
+        equals(4),
+        reason: 'Backup objects require select, insert, update, and delete policies.',
+      );
     });
   });
 }

@@ -140,27 +140,21 @@ class PostgresBackupService {
     final client = supabaseClient!;
 
     Future<List<Map<String, dynamic>>> queryTable(String table) async {
-      try {
-        final res = await client.from(table).select().eq('dealer_id', dealerId);
-        return (res as List)
-            .map((row) => Map<String, dynamic>.from(row as Map))
-            .toList();
-      } catch (_) {
-        return [];
-      }
+      final res = await client.from(table).select().eq('dealer_id', dealerId);
+      return (res as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList();
     }
 
     Map<String, dynamic>? dealerProfile;
-    try {
-      final res = await client
-          .from('dealer_profiles')
-          .select()
-          .eq('id', dealerId)
-          .maybeSingle();
-      if (res != null) {
-        dealerProfile = Map<String, dynamic>.from(res);
-      }
-    } catch (_) {}
+    final profileResponse = await client
+        .from('dealer_profiles')
+        .select()
+        .eq('id', dealerId)
+        .maybeSingle();
+    if (profileResponse != null) {
+      dealerProfile = Map<String, dynamic>.from(profileResponse);
+    }
 
     final devices = await queryTable('devices');
     final systemSettings = await queryTable('system_settings');
@@ -189,45 +183,37 @@ class PostgresBackupService {
         .whereType<String>()
         .toList();
     if (dealIds.isNotEmpty) {
-      try {
-        final pRes = await client
-            .from('purchases')
-            .select()
-            .inFilter('deal_id', dealIds);
-        purchases = (pRes as List)
-            .map((r) => Map<String, dynamic>.from(r as Map))
-            .toList();
-      } catch (_) {}
+      final pRes = await client
+          .from('purchases')
+          .select()
+          .inFilter('deal_id', dealIds);
+      purchases = (pRes as List)
+          .map((r) => Map<String, dynamic>.from(r as Map))
+          .toList();
 
-      try {
-        final sRes = await client
-            .from('sales')
-            .select()
-            .inFilter('deal_id', dealIds);
-        sales = (sRes as List)
-            .map((r) => Map<String, dynamic>.from(r as Map))
-            .toList();
-      } catch (_) {}
+      final sRes = await client
+          .from('sales')
+          .select()
+          .inFilter('deal_id', dealIds);
+      sales = (sRes as List)
+          .map((r) => Map<String, dynamic>.from(r as Map))
+          .toList();
 
-      try {
-        final wRes = await client
-            .from('weighments')
-            .select()
-            .inFilter('deal_id', dealIds);
-        weighments = (wRes as List)
-            .map((r) => Map<String, dynamic>.from(r as Map))
-            .toList();
-      } catch (_) {}
+      final wRes = await client
+          .from('weighments')
+          .select()
+          .inFilter('deal_id', dealIds);
+      weighments = (wRes as List)
+          .map((r) => Map<String, dynamic>.from(r as Map))
+          .toList();
 
-      try {
-        final vRes = await client
-            .from('virtual_inventory_lots')
-            .select()
-            .inFilter('deal_id', dealIds);
-        virtualInventoryLots = (vRes as List)
-            .map((r) => Map<String, dynamic>.from(r as Map))
-            .toList();
-      } catch (_) {}
+      final vRes = await client
+          .from('virtual_inventory_lots')
+          .select()
+          .inFilter('deal_id', dealIds);
+      virtualInventoryLots = (vRes as List)
+          .map((r) => Map<String, dynamic>.from(r as Map))
+          .toList();
     }
 
     final expVoucherIds = expenseVouchers
@@ -235,15 +221,13 @@ class PostgresBackupService {
         .whereType<String>()
         .toList();
     if (expVoucherIds.isNotEmpty) {
-      try {
-        final linesRes = await client
-            .from('expense_lines')
-            .select()
-            .inFilter('expense_voucher_id', expVoucherIds);
-        expenseLines = (linesRes as List)
-            .map((r) => Map<String, dynamic>.from(r as Map))
-            .toList();
-      } catch (_) {}
+      final linesRes = await client
+          .from('expense_lines')
+          .select()
+          .inFilter('expense_voucher_id', expVoucherIds);
+      expenseLines = (linesRes as List)
+          .map((r) => Map<String, dynamic>.from(r as Map))
+          .toList();
     }
 
     final jEntryIds = journalEntries
@@ -251,15 +235,13 @@ class PostgresBackupService {
         .whereType<String>()
         .toList();
     if (jEntryIds.isNotEmpty) {
-      try {
-        final jLinesRes = await client
-            .from('journal_lines')
-            .select()
-            .inFilter('entry_id', jEntryIds);
-        journalLines = (jLinesRes as List)
-            .map((r) => Map<String, dynamic>.from(r as Map))
-            .toList();
-      } catch (_) {}
+      final jLinesRes = await client
+          .from('journal_lines')
+          .select()
+          .inFilter('entry_id', jEntryIds);
+      journalLines = (jLinesRes as List)
+          .map((r) => Map<String, dynamic>.from(r as Map))
+          .toList();
     }
 
     return PostgresBackupPayload(
