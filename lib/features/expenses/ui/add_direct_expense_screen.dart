@@ -348,7 +348,7 @@ class _AddDirectExpenseScreenState
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
-                          'Total Direct Expense:',
+                          'Total Cost:',
                           style: TextStyle(
                             fontSize: 12,
                             color: ErpColors.muted,
@@ -357,7 +357,7 @@ class _AddDirectExpenseScreenState
                         Text(
                           _totalAmount.formatPkr(),
                           style: const TextStyle(
-                            fontSize: 16,
+                            fontSize: 15,
                             fontWeight: FontWeight.w800,
                             color: ErpColors.navy,
                           ),
