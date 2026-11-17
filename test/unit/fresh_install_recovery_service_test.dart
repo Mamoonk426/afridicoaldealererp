@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const owner = '11111111-1111-4111-8111-111111111111';
 const supplier = '22222222-2222-4222-8222-222222222222';
+const bankAccount = 'abababab-abab-4bab-8bab-abababababab';
 const firstDeal = '33333333-3333-4333-8333-333333333333';
 const secondDeal = '44444444-4444-4444-8444-444444444444';
 
@@ -88,6 +89,18 @@ class _Masters implements CloudMasterDataPull {
           ),
           mode: InsertMode.insertOrIgnore,
         );
+    await db
+        .into(db.bankAccounts)
+        .insert(
+          BankAccountsCompanion.insert(
+            id: bankAccount,
+            dealerId: owner,
+            accountType: 'BANK',
+            accountLabel: 'Bank',
+            createdAt: now,
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
   }
 }
 
@@ -128,6 +141,109 @@ CloudSyncEvent _purchase(int month, String dealId, String dealNumber) {
           id: '99999999-9999-4999-8999-99999999999$month',
           partyId: supplier,
           accountType: 'liability',
+          debitPaisa: 0,
+          creditPaisa: 30000000,
+        ),
+      ],
+    ),
+  );
+}
+
+CloudSyncEvent _payment() {
+  const op = 'bbbbbbbb-1111-4111-8111-bbbbbbbbbbbb';
+  const voucher = 'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
+  return CloudSyncEvent(
+    id: 'event-payment',
+    operationId: op,
+    dealerId: owner,
+    aggregateType: 'payment_voucher',
+    aggregateId: voucher,
+    eventType: 'PAYMENT_MADE',
+    payload: {
+      'voucher_id': voucher,
+      'dealer_id': owner,
+      'voucher_type': 'party_payment_made',
+      'account_id': bankAccount,
+      'party_id': supplier,
+      'amount_paisa': 50000,
+      'payment_date': '2026-09-02',
+    },
+    createdAt: DateTime.utc(2026, 9, 2),
+    cursor: 'cursor-payment',
+    journalEntry: const CloudJournalEntryDto(
+      id: 'bbbbbbbb-3333-4333-8333-bbbbbbbbbbbb',
+      operationId: op,
+      accountingDate: '2026-09-02',
+      lines: [
+        CloudJournalLineDto(
+          id: 'payment-debit',
+          partyId: supplier,
+          accountType: 'liability',
+          debitPaisa: 50000,
+          creditPaisa: 0,
+        ),
+        CloudJournalLineDto(
+          id: 'payment-credit',
+          accountId: bankAccount,
+          accountType: 'asset',
+          debitPaisa: 0,
+          creditPaisa: 50000,
+        ),
+      ],
+    ),
+  );
+}
+
+CloudSyncEvent _sale() {
+  const op = 'cccccccc-1111-4111-8111-cccccccccccc';
+  return CloudSyncEvent(
+    id: 'event-sale-legacy',
+    operationId: op,
+    dealerId: owner,
+    aggregateType: 'deal',
+    aggregateId: firstDeal,
+    eventType: 'SALE_FINALIZED',
+    payload: {
+      'deal_id': firstDeal,
+      'deal_number': 'D-DSK-000001',
+      'sale_id': 'cccccccc-2222-4222-8222-cccccccccccc',
+      'customer_party_id': supplier,
+      'sale_date': '2026-09-02',
+      'sold_weight_kg': 29000,
+      'rate_paisa_per_mt': 1500000,
+      'total_amount_paisa': 43500000,
+      'cogs_amount_paisa': 30000000,
+      'payment_status': 'unpaid',
+    },
+    createdAt: DateTime.utc(2026, 9, 2),
+    cursor: 'cursor-sale-legacy',
+    journalEntry: const CloudJournalEntryDto(
+      id: 'cccccccc-3333-4333-8333-cccccccccccc',
+      operationId: op,
+      accountingDate: '2026-09-02',
+      lines: [
+        CloudJournalLineDto(
+          id: 'sale-receivable',
+          partyId: supplier,
+          accountType: 'asset',
+          debitPaisa: 43500000,
+          creditPaisa: 0,
+        ),
+        CloudJournalLineDto(
+          id: 'sale-revenue',
+          accountType: 'revenue',
+          debitPaisa: 0,
+          creditPaisa: 43500000,
+        ),
+        CloudJournalLineDto(
+          id: 'sale-cogs',
+          accountType: 'expense',
+          debitPaisa: 30000000,
+          creditPaisa: 0,
+        ),
+        CloudJournalLineDto(
+          id: 'sale-inventory',
+          accountType: 'asset',
           debitPaisa: 0,
           creditPaisa: 30000000,
         ),
@@ -227,18 +343,17 @@ void main() {
         expect((await db.select(db.deals).get()).single.isReversed, isTrue);
         final entries = await db.select(db.journalEntries).get();
         expect(entries, hasLength(2));
-        expect(
-          entries.singleWhere((e) => e.operationId == reversal.operationId)
-              .reversalOfEntryId,
-          purchase.journalEntry!.id,
+        final reversalHeader = entries.singleWhere(
+          (e) => e.operationId == reversal.operationId,
         );
+        expect(reversalHeader.reversalOfEntryId, purchase.journalEntry!.id);
         // The original header stays immutable. The reversal's foreign
         // reference, not a mutation to the posted header, records correction.
-        expect(
-          entries.singleWhere((e) => e.id == purchase.journalEntry!.id)
-              .isReversed,
-          isFalse,
+        final originalHeader = entries.singleWhere(
+          (e) => e.id == purchase.journalEntry!.id,
         );
+        expect(originalHeader.isReversed, isFalse);
+        expect(originalHeader.reversalOfEntryId, isNull);
         expect(await db.select(db.journalLines).get(), hasLength(4));
         await recovery.recover(dealerId: owner);
         expect(await db.select(db.journalEntries).get(), hasLength(2));
@@ -247,18 +362,70 @@ void main() {
     );
   }
 
-  test('legacy reversal with non-inverse legs rolls back and blocks recovery',
-      () async {
+  test(
+    'legacy reversal with non-inverse legs rolls back and blocks recovery',
+    () async {
+      final purchase = _purchase(9, firstDeal, 'D-DSK-000001');
+      final reversal = _legacyReversal(
+        purchase,
+        hasCloudLink: true,
+        mismatch: true,
+      );
+      final recovery = service(_Cloud([purchase, reversal]));
+      await expectLater(recovery.recover(dealerId: owner), throwsStateError);
+      expect(await db.select(db.journalEntries).get(), hasLength(1));
+      expect(await db.select(db.journalLines).get(), hasLength(2));
+      expect((await db.select(db.purchases).get()).single.status, 'posted');
+      expect((await db.select(db.deals).get()).single.isReversed, isFalse);
+    },
+  );
+
+  test('fresh recovery restores a linked historical sale reversal', () async {
     final purchase = _purchase(9, firstDeal, 'D-DSK-000001');
-    final reversal = _legacyReversal(
-      purchase, hasCloudLink: true, mismatch: true,
+    final sale = _sale();
+    final reversal = _legacyReversal(sale, hasCloudLink: true);
+    final recovery = service(_Cloud([purchase, sale, reversal]));
+    final result = await recovery.recover(dealerId: owner);
+    expect(result.disposition, RecoveryDisposition.recovered);
+    expect((await db.select(db.sales).get()).single.status, 'reversed');
+    expect((await db.select(db.deals).get()).single.isReversed, isTrue);
+    final entries = await db.select(db.journalEntries).get();
+    final linked = entries.singleWhere(
+      (e) => e.operationId == reversal.operationId,
     );
-    final recovery = service(_Cloud([purchase, reversal]));
-    await expectLater(recovery.recover(dealerId: owner), throwsStateError);
-    expect(await db.select(db.journalEntries).get(), hasLength(1));
-    expect(await db.select(db.journalLines).get(), hasLength(2));
-    expect((await db.select(db.purchases).get()).single.status, 'posted');
-    expect((await db.select(db.deals).get()).single.isReversed, isFalse);
+    expect(linked.reversalOfEntryId, sale.journalEntry!.id);
+    expect(entries, hasLength(3));
+    expect(await db.select(db.journalLines).get(), hasLength(10));
+    await recovery.recover(dealerId: owner);
+    expect(await db.select(db.journalEntries).get(), hasLength(3));
+  });
+
+  test('fresh recovery resolves an unlinked historical payment', () async {
+    final payment = _payment();
+    final reversal = _legacyReversal(payment, hasCloudLink: false);
+    final recovery = service(_Cloud([payment, reversal]));
+    final result = await recovery.recover(dealerId: owner);
+    expect(result.disposition, RecoveryDisposition.recovered);
+    final voucher = (await db.select(db.paymentVouchers).get()).single;
+    expect(voucher.isReversed, isTrue);
+    final entries = await db.select(db.journalEntries).get();
+    final linked = entries.singleWhere(
+      (e) => e.operationId == reversal.operationId,
+    );
+    expect(linked.reversalOfEntryId, payment.journalEntry!.id);
+    expect(entries, hasLength(2));
+    expect(await db.select(db.journalLines).get(), hasLength(4));
+
+    // Verify the actual SQLite protection was not weakened to fix recovery.
+    await expectLater(
+      db.customStatement(
+        "UPDATE journal_entries SET memo = 'invalid edit' WHERE id = ?",
+        [payment.journalEntry!.id],
+      ),
+      throwsA(anything),
+    );
+    await recovery.recover(dealerId: owner);
+    expect(await db.select(db.journalEntries).get(), hasLength(2));
   });
 
   test(
