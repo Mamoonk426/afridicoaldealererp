@@ -136,6 +136,49 @@ CloudSyncEvent _purchase(int month, String dealId, String dealNumber) {
   );
 }
 
+CloudSyncEvent _legacyReversal(
+  CloudSyncEvent original, {
+  required bool hasCloudLink,
+  bool mismatch = false,
+}) {
+  final journal = original.journalEntry!;
+  const op = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+  return CloudSyncEvent(
+    id: 'legacy-reversal',
+    operationId: op,
+    dealerId: owner,
+    aggregateType: 'journal_entry',
+    aggregateId: hasCloudLink ? journal.id : 'legacy-device-journal',
+    eventType: 'FINANCIAL_REVERSAL_POSTED',
+    payload: {
+      'original_entry_id': hasCloudLink ? journal.id : 'legacy-device-journal',
+      if (hasCloudLink) 'original_operation_id': original.operationId,
+      'original_accounting_date': journal.accountingDate,
+      'reason': 'Historical correction',
+      'has_replacement': false,
+    },
+    createdAt: original.createdAt.add(const Duration(days: 1)),
+    cursor: 'legacy-reversal-cursor',
+    journalEntry: CloudJournalEntryDto(
+      id: 'aaaaaaaa-cccc-4ddd-8eee-ffffffffffff',
+      operationId: op,
+      accountingDate: journal.accountingDate,
+      reversalOfEntryId: hasCloudLink ? journal.id : null,
+      lines: [
+        for (final line in journal.lines)
+          CloudJournalLineDto(
+            id: 'reversal-${line.id}',
+            accountId: line.accountId,
+            partyId: line.partyId,
+            accountType: line.accountType,
+            debitPaisa: line.creditPaisa * (mismatch ? 2 : 1),
+            creditPaisa: line.debitPaisa * (mismatch ? 2 : 1),
+          ),
+      ],
+    ),
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -170,6 +213,51 @@ void main() {
       ),
     );
   }
+
+  for (final hasCloudLink in [true, false]) {
+    test(
+      'legacy reversal recovers purchase with cloud link=$hasCloudLink',
+      () async {
+        final purchase = _purchase(9, firstDeal, 'D-DSK-000001');
+        final reversal = _legacyReversal(purchase, hasCloudLink: hasCloudLink);
+        final recovery = service(_Cloud([purchase, reversal]));
+        final result = await recovery.recover(dealerId: owner);
+        expect(result.disposition, RecoveryDisposition.recovered);
+        expect((await db.select(db.purchases).get()).single.status, 'reversed');
+        expect((await db.select(db.deals).get()).single.isReversed, isTrue);
+        final entries = await db.select(db.journalEntries).get();
+        expect(entries, hasLength(2));
+        expect(
+          entries.singleWhere((e) => e.operationId == reversal.operationId)
+              .reversalOfEntryId,
+          purchase.journalEntry!.id,
+        );
+        expect(
+          entries.singleWhere((e) => e.id == purchase.journalEntry!.id)
+              .isReversed,
+          isTrue,
+        );
+        expect(await db.select(db.journalLines).get(), hasLength(4));
+        await recovery.recover(dealerId: owner);
+        expect(await db.select(db.journalEntries).get(), hasLength(2));
+        expect(await db.select(db.journalLines).get(), hasLength(4));
+      },
+    );
+  }
+
+  test('legacy reversal with non-inverse legs rolls back and blocks recovery',
+      () async {
+    final purchase = _purchase(9, firstDeal, 'D-DSK-000001');
+    final reversal = _legacyReversal(
+      purchase, hasCloudLink: true, mismatch: true,
+    );
+    final recovery = service(_Cloud([purchase, reversal]));
+    await expectLater(recovery.recover(dealerId: owner), throwsStateError);
+    expect(await db.select(db.journalEntries).get(), hasLength(1));
+    expect(await db.select(db.journalLines).get(), hasLength(2));
+    expect((await db.select(db.purchases).get()).single.status, 'posted');
+    expect((await db.select(db.deals).get()).single.isReversed, isFalse);
+  });
 
   test(
     'fresh reinstall replays two months and does not double post on retry',
