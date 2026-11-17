@@ -16,8 +16,8 @@ class DesktopSidebar extends ConsumerWidget {
     this.onToggleCollapsed,
   });
 
-  static const expandedWidth = 240.0;
-  static const collapsedWidth = 72.0;
+  static const expandedWidth = ErpDimensions.sidebarExpanded;
+  static const collapsedWidth = ErpDimensions.sidebarCollapsed;
 
   final ValueChanged<AppNavDestination>? onDestinationSelected;
   final VoidCallback? onTruckDriverDirectorySelected;
@@ -93,7 +93,10 @@ class DesktopSidebar extends ConsumerWidget {
                     ),
                     const Text(
                       'ERP v1.0',
-                      style: TextStyle(color: Color(0xff94a3b8), fontSize: 11),
+                      style: TextStyle(
+                        color: ErpColors.navigationMuted,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
@@ -108,12 +111,12 @@ class DesktopSidebar extends ConsumerWidget {
                 onPressed: onToggleCollapsed,
                 icon: const Icon(
                   LucideIcons.chevronsLeft,
-                  color: Color(0xff94a3b8),
+                  color: ErpColors.navigationMuted,
                   size: 20,
                 ),
               ),
             ),
-          const Divider(color: Color(0xff1f2937), height: 1),
+          const Divider(color: ErpColors.navigationDivider, height: 1),
           const SizedBox(height: 12),
           // Main destinations
           Expanded(
@@ -162,7 +165,7 @@ class DesktopSidebar extends ConsumerWidget {
                               tween: ColorTween(
                                 end: isSelected
                                     ? ErpColors.amber
-                                    : const Color(0xff94a3b8),
+                                    : ErpColors.navigationMuted,
                               ),
                               duration: ErpMotion.duration(
                                 context,
@@ -185,7 +188,7 @@ class DesktopSidebar extends ConsumerWidget {
                                       : FontWeight.w400,
                                   color: isSelected
                                       ? Colors.white
-                                      : const Color(0xff94a3b8),
+                                      : ErpColors.navigationMuted,
                                 ),
                               ),
                             ),
@@ -214,7 +217,7 @@ class DesktopSidebar extends ConsumerWidget {
             ),
           ),
           // Footer with Quick Lock
-          const Divider(color: Color(0xff1f2937), height: 1),
+          const Divider(color: ErpColors.navigationDivider, height: 1),
           Padding(
             padding: const EdgeInsets.all(16),
             child: InkWell(
@@ -230,29 +233,29 @@ class DesktopSidebar extends ConsumerWidget {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xff1e293b),
+                  color: ErpColors.navigationSurface,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xff334155)),
+                  border: Border.all(color: ErpColors.slate),
                 ),
                 child: const Row(
                   children: [
-                    Icon(LucideIcons.lock, size: 16, color: Color(0xfff87171)),
+                    Icon(
+                      LucideIcons.lock,
+                      size: 16,
+                      color: ErpColors.destructiveSoft,
+                    ),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Lock Terminal',
                         style: TextStyle(
-                          color: Color(0xffe2e8f0),
+                          color: ErpColors.navigationText,
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
-                    Icon(
-                      LucideIcons.logOut,
-                      size: 14,
-                      color: Color(0xff64748b),
-                    ),
+                    Icon(LucideIcons.logOut, size: 14, color: ErpColors.muted),
                   ],
                 ),
               ),
@@ -289,7 +292,7 @@ class DesktopSidebar extends ConsumerWidget {
             ),
           ),
         ),
-        const Divider(color: Color(0xff1f2937), height: 1),
+        const Divider(color: ErpColors.navigationDivider, height: 1),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -339,7 +342,7 @@ class DesktopSidebar extends ConsumerWidget {
                             tween: ColorTween(
                               end: destination == active
                                   ? ErpColors.amber
-                                  : const Color(0xff94a3b8),
+                                  : ErpColors.navigationMuted,
                             ),
                             duration: ErpMotion.duration(
                               context,
@@ -356,7 +359,7 @@ class DesktopSidebar extends ConsumerWidget {
             ],
           ),
         ),
-        const Divider(color: Color(0xff1f2937), height: 1),
+        const Divider(color: ErpColors.navigationDivider, height: 1),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: IconButton(
@@ -367,7 +370,7 @@ class DesktopSidebar extends ConsumerWidget {
             icon: const Icon(
               LucideIcons.lock,
               size: 18,
-              color: Color(0xfff87171),
+              color: ErpColors.destructiveSoft,
             ),
           ),
         ),

@@ -21,6 +21,18 @@ abstract final class ErpColors {
   static const errorSurface = Color(0xfffef2f2);
   static const info = Color(0xff2563eb);
   static const warning = Color(0xffd97706);
+  static const warningSurface = Color(0xfffff7ed);
+  static const infoSurface = Color(0xffeff6ff);
+
+  // Navigation colors are part of the existing charcoal/amber identity. Keeping
+  // them here prevents shell widgets from growing a second, implicit palette.
+  static const navigationMuted = Color(0xff94a3b8);
+  static const navigationText = Color(0xffe2e8f0);
+  static const navigationDivider = Color(0xff1f2937);
+  static const navigationSurface = Color(0xff1e293b);
+  static const destructiveSoft = Color(0xfff87171);
+  static const amberBright = Color(0xffffc247);
+  static const amberHighlight = Color(0xffffd980);
 }
 
 abstract final class ErpSpacing {
@@ -29,13 +41,67 @@ abstract final class ErpSpacing {
   static const md = 12.0;
   static const lg = 16.0;
   static const xl = 24.0;
+  static const xxl = 32.0;
+  static const xxxl = 40.0;
   static const page = 24.0;
+  static const compactPage = 14.0;
 }
 
 abstract final class ErpRadii {
-  static const control = 10.0;
+  static const small = 8.0;
+  static const control = 12.0;
   static const card = 16.0;
-  static const dialog = 16.0;
+  static const featured = 22.0;
+  static const dialog = 20.0;
+  static const floatingNavigation = 28.0;
+  static const pill = 999.0;
+}
+
+abstract final class ErpBreakpoints {
+  static const compact = 600.0;
+  static const dataTable = 900.0;
+  static const desktop = 1024.0;
+  static const largeDesktop = 1440.0;
+}
+
+abstract final class ErpDimensions {
+  static const controlHeight = 48.0;
+  static const compactControlHeight = 44.0;
+  static const touchTarget = 48.0;
+  static const iconSmall = 16.0;
+  static const icon = 20.0;
+  static const iconLarge = 24.0;
+  static const sidebarExpanded = 240.0;
+  static const sidebarCollapsed = 72.0;
+  static const mobileNavigationHeight = 78.0;
+  static const contentMaxWidth = 1200.0;
+  static const formMaxWidth = 920.0;
+}
+
+abstract final class ErpShadows {
+  static const subtle = <BoxShadow>[
+    BoxShadow(color: Color(0x0a0f172a), blurRadius: 12, offset: Offset(0, 3)),
+  ];
+  static const elevated = <BoxShadow>[
+    BoxShadow(color: Color(0x140f172a), blurRadius: 20, offset: Offset(0, 8)),
+  ];
+  static const floatingNavigation = <BoxShadow>[
+    BoxShadow(color: Color(0x1f0f172a), blurRadius: 24, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x0fffffff), blurRadius: 1, offset: Offset(0, -1)),
+  ];
+}
+
+abstract final class ErpGradients {
+  static const brand = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [ErpColors.amberBright, ErpColors.amber],
+  );
+  static const industrial = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xff182236), Color(0xff101726)],
+  );
 }
 
 abstract final class ErpAssets {
@@ -58,9 +124,13 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      visualDensity: VisualDensity.standard,
       colorScheme: scheme,
       scaffoldBackgroundColor: ErpColors.canvas,
       fontFamily: 'Inter',
+      focusColor: ErpColors.amber.withValues(alpha: 0.16),
+      hoverColor: ErpColors.slate.withValues(alpha: 0.06),
+      splashColor: ErpColors.amber.withValues(alpha: 0.12),
       textTheme: const TextTheme(
         displayLarge: TextStyle(
           fontFamily: 'Inter',
@@ -147,7 +217,7 @@ abstract final class AppTheme {
       cardTheme: CardThemeData(
         color: ErpColors.surface,
         elevation: 1,
-        shadowColor: const Color(0x0d111827),
+        shadowColor: const Color(0x14111827),
         surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -191,7 +261,7 @@ abstract final class AppTheme {
           backgroundColor: ErpColors.amber,
           foregroundColor: ErpColors.charcoal,
           elevation: 0,
-          minimumSize: const Size(0, 44),
+          minimumSize: const Size(0, ErpDimensions.controlHeight),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ErpRadii.control),
@@ -206,7 +276,7 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: ErpColors.charcoal,
-          minimumSize: const Size(0, 44),
+          minimumSize: const Size(0, ErpDimensions.controlHeight),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           side: const BorderSide(color: ErpColors.borderStrong),
           shape: RoundedRectangleBorder(
@@ -222,10 +292,40 @@ abstract final class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: ErpColors.slate,
+          minimumSize: const Size(0, ErpDimensions.compactControlHeight),
           textStyle: const TextStyle(
             fontFamily: 'Inter',
             fontSize: 14,
             fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: ErpColors.amber,
+          foregroundColor: ErpColors.charcoal,
+          minimumSize: const Size(0, ErpDimensions.controlHeight),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ErpRadii.control),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(
+            Size.square(ErpDimensions.compactControlHeight),
+          ),
+          iconSize: const WidgetStatePropertyAll(ErpDimensions.icon),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(ErpRadii.control),
+            ),
           ),
         ),
       ),
@@ -250,7 +350,7 @@ abstract final class AppTheme {
         elevation: 12,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(ErpRadii.dialog),
           side: const BorderSide(color: ErpColors.border),
         ),
         titleTextStyle: const TextStyle(
@@ -259,6 +359,55 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w700,
           color: ErpColors.charcoal,
         ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: ErpColors.surface,
+        surfaceTintColor: Colors.transparent,
+        modalBackgroundColor: ErpColors.surface,
+        showDragHandle: true,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: ErpColors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(ErpRadii.control),
+          side: const BorderSide(color: ErpColors.border),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: ErpColors.surface,
+        selectedColor: ErpColors.amberSurface,
+        disabledColor: ErpColors.surfaceLow,
+        side: const BorderSide(color: ErpColors.borderStrong),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(ErpRadii.pill),
+        ),
+        labelStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: ErpColors.slate,
+        ),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: ErpColors.amber,
+        foregroundColor: ErpColors.charcoal,
+        elevation: 4,
+        focusElevation: 5,
+        hoverElevation: 6,
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: ErpColors.amber,
+        linearTrackColor: ErpColors.surfaceContainer,
+        circularTrackColor: ErpColors.surfaceContainer,
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: WidgetStatePropertyAll(
+          ErpColors.muted.withValues(alpha: 0.55),
+        ),
+        radius: const Radius.circular(ErpRadii.pill),
+        thickness: const WidgetStatePropertyAll(6),
       ),
       dataTableTheme: DataTableThemeData(
         headingRowHeight: 44,

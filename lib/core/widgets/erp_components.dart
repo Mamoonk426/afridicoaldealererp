@@ -433,6 +433,189 @@ class ErpEmptyState extends StatelessWidget {
   }
 }
 
+/// Shared premium surface for cards, form groups, summaries, and report blocks.
+/// It keeps elevation restrained and uses the established brand palette only.
+class ErpSurface extends StatelessWidget {
+  const ErpSurface({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(ErpSpacing.lg),
+    this.featured = false,
+    this.onTap,
+    this.semanticLabel,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final bool featured;
+  final VoidCallback? onTap;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = featured ? ErpRadii.featured : ErpRadii.card;
+    final content = Ink(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: ErpColors.surface,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: ErpColors.border),
+        boxShadow: featured ? ErpShadows.elevated : ErpShadows.subtle,
+      ),
+      child: child,
+    );
+
+    return Semantics(
+      container: true,
+      label: semanticLabel,
+      button: onTap != null,
+      excludeSemantics: semanticLabel != null,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(radius),
+        clipBehavior: Clip.antiAlias,
+        child: onTap == null
+            ? content
+            : InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(radius),
+                child: content,
+              ),
+      ),
+    );
+  }
+}
+
+class ErpSectionHeader extends StatelessWidget {
+  const ErpSectionHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.icon,
+    this.trailing,
+  });
+
+  final String title;
+  final String? subtitle;
+  final IconData? icon;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (icon != null) ...[
+        Container(
+          width: ErpDimensions.compactControlHeight,
+          height: ErpDimensions.compactControlHeight,
+          decoration: BoxDecoration(
+            color: ErpColors.amberSurface,
+            borderRadius: BorderRadius.circular(ErpRadii.control),
+          ),
+          child: Icon(icon, color: ErpColors.amberDark, size: 20),
+        ),
+        const SizedBox(width: ErpSpacing.md),
+      ],
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleLarge),
+            if (subtitle != null && subtitle!.isNotEmpty) ...[
+              const SizedBox(height: ErpSpacing.xs),
+              Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ],
+        ),
+      ),
+      if (trailing != null) ...[
+        const SizedBox(width: ErpSpacing.md),
+        trailing!,
+      ],
+    ],
+  );
+}
+
+class ErpLoadingState extends StatelessWidget {
+  const ErpLoadingState({
+    super.key,
+    this.label = 'Loading records…',
+    this.compact = false,
+  });
+
+  final String label;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    label: label,
+    child: ErpSurface(
+      padding: EdgeInsets.all(compact ? ErpSpacing.lg : ErpSpacing.xl),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox.square(
+            dimension: 22,
+            child: CircularProgressIndicator(strokeWidth: 2.4),
+          ),
+          const SizedBox(width: ErpSpacing.md),
+          Flexible(child: Text(label)),
+        ],
+      ),
+    ),
+  );
+}
+
+class ErpErrorState extends StatelessWidget {
+  const ErpErrorState({
+    super.key,
+    required this.message,
+    this.title = 'Unable to load this view',
+    this.onRetry,
+  });
+
+  final String title;
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(ErpSpacing.xl),
+      decoration: BoxDecoration(
+        color: ErpColors.errorSurface,
+        borderRadius: BorderRadius.circular(ErpRadii.card),
+        border: Border.all(color: ErpColors.error.withValues(alpha: .24)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(LucideIcons.circleAlert, color: ErpColors.error, size: 28),
+          const SizedBox(height: ErpSpacing.sm),
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: ErpSpacing.xs),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          if (onRetry != null) ...[
+            const SizedBox(height: ErpSpacing.lg),
+            OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(LucideIcons.refreshCw),
+              label: const Text('Try again'),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
 class ErpSectionGrid extends StatelessWidget {
   const ErpSectionGrid({super.key, required this.children});
   final List<Widget> children;

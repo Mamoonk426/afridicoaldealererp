@@ -1,0 +1,77 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:afridicoaldealererp/app/theme/app_theme.dart';
+import 'package:afridicoaldealererp/core/widgets/erp_components.dart';
+
+void main() {
+  test('design tokens preserve the confirmed charcoal and amber identity', () {
+    expect(ErpColors.charcoal, const Color(0xff111827));
+    expect(ErpColors.amber, const Color(0xfff59e0b));
+    expect(ErpBreakpoints.compact, 600);
+    expect(ErpBreakpoints.desktop, 1024);
+    expect(ErpDimensions.touchTarget, greaterThanOrEqualTo(44));
+  });
+
+  testWidgets('shared states remain readable at compact width and text scale', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(1.4)),
+          child: Scaffold(
+            body: SingleChildScrollView(
+              padding: EdgeInsets.all(14),
+              child: Column(
+                children: [
+                  ErpLoadingState(label: 'Loading financial records…'),
+                  SizedBox(height: 16),
+                  ErpErrorState(
+                    message:
+                        'The records are still safe locally. Retry when ready.',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pump();
+
+    expect(find.text('Loading financial records…'), findsOneWidget);
+    expect(find.text('Unable to load this view'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('premium surface exposes tap semantics', (tester) async {
+    var tapped = false;
+    final semantics = tester.ensureSemantics();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: ErpSurface(
+            semanticLabel: 'Open sales summary',
+            onTap: () => tapped = true,
+            child: const Text('Sales summary'),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.bySemanticsLabel('Open sales summary'), findsOneWidget);
+    await tester.tap(find.text('Sales summary'));
+    expect(tapped, isTrue);
+    semantics.dispose();
+  });
+}

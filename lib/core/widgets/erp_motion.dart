@@ -12,6 +12,7 @@ abstract final class ErpMotion {
   static const entrance = Duration(milliseconds: 280);
   static const status = Duration(milliseconds: 220);
   static const sidebar = Duration(milliseconds: 180);
+  static const navigation = Duration(milliseconds: 280);
   static const dialog = Duration(milliseconds: 220);
   static const dealReview = Duration(milliseconds: 700);
   static const truck = Duration(milliseconds: 750);

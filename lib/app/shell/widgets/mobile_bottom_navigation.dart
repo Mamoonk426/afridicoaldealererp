@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../../core/widgets/erp_motion.dart';
 import '../models/mobile_tab.dart';
 import '../navigation_provider.dart';
 
@@ -25,10 +26,10 @@ class MobileBottomNavigation extends StatelessWidget {
 
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      minimum: const EdgeInsets.fromLTRB(ErpSpacing.md, 0, ErpSpacing.md, 10),
       child: SizedBox(
         key: const ValueKey('mobile-bottom-navigation'),
-        height: 78,
+        height: ErpDimensions.mobileNavigationHeight,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
@@ -37,26 +38,19 @@ class MobileBottomNavigation extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: ErpColors.surface,
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(
+                    ErpRadii.floatingNavigation,
+                  ),
                   border: Border.all(
                     color: ErpColors.border.withValues(alpha: 0.9),
                   ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x1f0f172a),
-                      blurRadius: 24,
-                      offset: Offset(0, 8),
-                    ),
-                    BoxShadow(
-                      color: Color(0x0fffffff),
-                      blurRadius: 1,
-                      offset: Offset(0, -1),
-                    ),
-                  ],
+                  boxShadow: ErpShadows.floatingNavigation,
                 ),
                 child: Material(
                   color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(
+                    ErpRadii.floatingNavigation,
+                  ),
                   child: Row(
                     children: [
                       for (final tab in MobileTab.values)
@@ -92,7 +86,7 @@ class _TabItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const animationDuration = Duration(milliseconds: 320);
+    final animationDuration = ErpMotion.duration(context, ErpMotion.navigation);
 
     return Semantics(
       label: '${tab.label} tab',
@@ -125,16 +119,13 @@ class _TabItem extends StatelessWidget {
                   height: isSelected ? 48 : 38,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: isSelected
-                        ? const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xffffc247), ErpColors.amber],
-                          )
-                        : null,
+                    gradient: isSelected ? ErpGradients.brand : null,
                     color: isSelected ? null : Colors.transparent,
                     border: isSelected
-                        ? Border.all(color: const Color(0xffffd980), width: 1.2)
+                        ? Border.all(
+                            color: ErpColors.amberHighlight,
+                            width: 1.2,
+                          )
                         : null,
                     boxShadow: isSelected
                         ? [
@@ -163,7 +154,7 @@ class _TabItem extends StatelessWidget {
                   height: isSelected ? 4 : 1,
                 ),
                 AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 220),
+                  duration: ErpMotion.duration(context, ErpMotion.status),
                   curve: Curves.easeOutCubic,
                   style: TextStyle(
                     fontFamily: 'Inter',

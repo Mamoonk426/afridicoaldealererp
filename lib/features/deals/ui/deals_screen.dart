@@ -57,9 +57,9 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
     final dealsAsync = ref.watch(dealsStreamProvider);
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isCompact = screenWidth < 768;
-    final isMobile = screenWidth < 600;
-    final pagePad = isMobile ? 12.0 : ErpSpacing.page;
-    final cardPad = isMobile ? 12.0 : 24.0;
+    final isMobile = screenWidth < ErpBreakpoints.compact;
+    final pagePad = isMobile ? ErpSpacing.md : ErpSpacing.page;
+    final cardPad = isMobile ? ErpSpacing.md : ErpSpacing.xl;
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(pagePad),
@@ -79,7 +79,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Coal Deals',
+                            'Coal Deals Management',
                             style: Theme.of(context).textTheme.titleLarge
                                 ?.copyWith(
                                   fontWeight: FontWeight.w800,

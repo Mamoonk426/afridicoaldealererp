@@ -9,7 +9,7 @@ class ResponsivePageContainer extends StatelessWidget {
     super.key,
     required this.child,
     this.padding,
-    this.maxWidth = 1200,
+    this.maxWidth = ErpDimensions.contentMaxWidth,
     this.scrollable = true,
     this.physics,
     this.controller,
@@ -26,9 +26,9 @@ class ResponsivePageContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isMobile = constraints.maxWidth < 600;
+        final isMobile = constraints.maxWidth < ErpBreakpoints.compact;
         final defaultPadding = isMobile
-            ? const EdgeInsets.symmetric(horizontal: 14, vertical: 14)
+            ? const EdgeInsets.all(ErpSpacing.compactPage)
             : const EdgeInsets.all(ErpSpacing.page);
 
         final content = Center(
@@ -84,8 +84,9 @@ class ResponsiveKpiGrid extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final isNarrow = width < 360;
-        final isMobile = width < 600;
-        final isTablet = width >= 600 && width < 900;
+        final isMobile = width < ErpBreakpoints.compact;
+        final isTablet =
+            width >= ErpBreakpoints.compact && width < ErpBreakpoints.desktop;
 
         // On very narrow screens (<360px), stack all cards full width for readability
         if (isNarrow) {
@@ -376,7 +377,7 @@ class ResponsiveFilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isMobile = constraints.maxWidth < 600;
+        final isMobile = constraints.maxWidth < ErpBreakpoints.compact;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
