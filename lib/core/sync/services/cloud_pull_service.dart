@@ -383,8 +383,10 @@ class CloudPullService {
 
           // Apply new event atomically in local transaction
           await db.transaction(() async {
+            // Resolve legacy links before inserting the immutable journal.
+            final replayEvent = await _prepareReversalForReplay(event);
             // A. Insert Double-Entry Journal Entry & Lines (if present)
-            final je = event.journalEntry;
+            final je = replayEvent.journalEntry;
             if (je != null) {
               await db
                   .into(db.journalEntries)
@@ -419,7 +421,7 @@ class CloudPullService {
             }
 
             // B. Idempotently update domain entities from payload (if applicable)
-            await _applyDomainPayload(event);
+            await _applyDomainPayload(replayEvent);
 
             // C. Record in local inbox_dedup
             await db
@@ -1074,15 +1076,13 @@ class CloudPullService {
   }
 
   Future<void> _applyReversalDomainPayload(CloudSyncEvent event) async {
-    final payload = Map<String, dynamic>.of(event.payload);
-    final legacyType = payload['domain_target_type']?.toString();
-    final legacyId = payload['domain_target_id']?.toString();
-    if (legacyType == null || legacyType.isEmpty ||
-        legacyId == null || legacyId.isEmpty) {
-      await _resolveLegacyReversal(event, payload);
+    final payload = event.payload;
+    final targetType = payload['domain_target_type']?.toString();
+    final targetId = payload['domain_target_id']?.toString();
+    if (targetType == null || targetType.isEmpty ||
+        targetId == null || targetId.isEmpty) {
+      throw StateError('Reversal event is missing its domain target.');
     }
-    final targetType = payload['domain_target_type'] as String;
-    final targetId = payload['domain_target_id'] as String;
     final reason = payload['reason']?.toString().trim();
     final dealId = payload['deal_id']?.toString();
 
@@ -1160,13 +1160,54 @@ class CloudPullService {
     }
   }
 
+  /// Normalize legacy reversal metadata before any journal row is inserted.
+  /// The posted journal headers and lines are never updated or deleted.
+  Future<CloudSyncEvent> _prepareReversalForReplay(
+    CloudSyncEvent event,
+  ) async {
+    if (event.eventType != 'FINANCIAL_REVERSAL_POSTED' &&
+        event.eventType != 'FINANCIAL_REVERSAL_REISSUED') {
+      return event;
+    }
+    final payload = Map<String, dynamic>.of(event.payload);
+    final targetType = payload['domain_target_type']?.toString();
+    final targetId = payload['domain_target_id']?.toString();
+    if (targetType != null && targetType.isNotEmpty &&
+        targetId != null && targetId.isNotEmpty) {
+      return event;
+    }
+
+    final originalJournalId = await _resolveLegacyReversal(event, payload);
+    final journal = event.journalEntry!;
+    return CloudSyncEvent(
+      id: event.id,
+      operationId: event.operationId,
+      dealerId: event.dealerId,
+      aggregateType: event.aggregateType,
+      aggregateId: event.aggregateId,
+      eventType: event.eventType,
+      payload: payload,
+      createdAt: event.createdAt,
+      cursor: event.cursor,
+      journalEntry: CloudJournalEntryDto(
+        id: journal.id,
+        operationId: journal.operationId,
+        accountingDate: journal.accountingDate,
+        memo: journal.memo,
+        reversalOfEntryId: originalJournalId,
+        isReversed: journal.isReversed,
+        lines: journal.lines,
+      ),
+    );
+  }
+
   /// Legacy clients emitted journal-only reversal metadata even for domain
   /// transactions. Recover the target from the original authoritative event,
   /// never by guessing a domain type or skipping a financial posting.
   ///
   /// The caller's SQLite transaction also contains the reversal journal and
   /// inbox/watermark writes. A failed resolution rolls all of those back.
-  Future<void> _resolveLegacyReversal(
+  Future<String> _resolveLegacyReversal(
     CloudSyncEvent event,
     Map<String, dynamic> payload,
   ) async {
@@ -1363,20 +1404,13 @@ class CloudPullService {
     }
     if (!domainExists) fail('original domain record has not been replayed');
 
-    // Repair only local relationship/status metadata. The immutable remote
-    // event payload, operation ID and both sets of financial legs are unchanged.
-    await (db.update(db.journalEntries)
-      ..where((row) => row.id.equals(reversal.id))).write(
-        JournalEntriesCompanion(reversalOfEntryId: Value(journal.id)),
-      );
-    await (db.update(db.journalEntries)
-      ..where((row) => row.id.equals(journal.id))).write(
-        const JournalEntriesCompanion(isReversed: Value(true)),
-      );
+    // Build a normalized envelope for the upcoming INSERT. The original
+    // journal remains immutable; the linked reversal represents correction.
     payload['domain_target_type'] = targetType;
     payload['domain_target_id'] = targetId;
     payload['original_entry_id'] = journal.id;
     if (dealId != null) payload['deal_id'] = dealId;
+    return journal.id;
   }
 
   Future<void> _markReplayedDealReversed(
@@ -1434,7 +1468,8 @@ class CloudPullService {
         }
         if (!conflict.hasConflict) {
           await db.transaction(() async {
-            final je = childEvent.journalEntry;
+            final replayEvent = await _prepareReversalForReplay(childEvent);
+            final je = replayEvent.journalEntry;
             if (je != null) {
               await db
                   .into(db.journalEntries)
@@ -1466,7 +1501,7 @@ class CloudPullService {
                     );
               }
             }
-            await _applyDomainPayload(childEvent);
+            await _applyDomainPayload(replayEvent);
             await db
                 .into(db.inboxDedup)
                 .insert(
