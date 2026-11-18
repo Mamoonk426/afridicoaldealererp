@@ -249,76 +249,98 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
   }
 
   Widget _buildDateAndActionRow() {
-    return Row(
-      children: [
-        // Date range button
-        Expanded(
-          child: InkWell(
-            onTap: _showDateFilterSheet,
-            borderRadius: BorderRadius.circular(ErpRadii.control),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-              decoration: BoxDecoration(
-                color: ErpColors.surface,
-                borderRadius: BorderRadius.circular(ErpRadii.control),
-                border: Border.all(color: ErpColors.borderStrong),
-                boxShadow: ErpShadows.subtle,
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    LucideIcons.calendar,
-                    size: 15,
-                    color: ErpColors.muted,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      _selectedPreset.label,
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: ErpColors.charcoal,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    LucideIcons.chevronDown,
-                    size: 14,
-                    color: ErpColors.muted,
-                  ),
-                ],
-              ),
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(ErpRadii.pill),
+    );
+    const padding = EdgeInsets.symmetric(horizontal: 14, vertical: 12);
+    const minimumSize = Size(0, ErpDimensions.controlHeight);
+    const textStyle = TextStyle(
+      fontFamily: 'Inter',
+      fontSize: 13,
+      fontWeight: FontWeight.w700,
+    );
+
+    final dateFilter = OutlinedButton(
+      key: const ValueKey('dashboard-period-filter'),
+      onPressed: _showDateFilterSheet,
+      style: OutlinedButton.styleFrom(
+        backgroundColor: ErpColors.surface,
+        foregroundColor: ErpColors.charcoal,
+        minimumSize: minimumSize,
+        padding: padding,
+        shape: shape,
+        textStyle: textStyle,
+        side: const BorderSide(color: ErpColors.borderStrong),
+        visualDensity: VisualDensity.standard,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            LucideIcons.calendar,
+            size: 16,
+            color: ErpColors.muted,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _selectedPreset.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-        ),
-        const SizedBox(width: 10),
-        // New Deal action button
-        ElevatedButton.icon(
-          onPressed: _openNewDeal,
-          icon: const Icon(LucideIcons.plus, size: 16),
-          label: const Text('New Deal'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: ErpColors.amber,
-            foregroundColor: ErpColors.charcoal,
-            elevation: 1,
-            shadowColor: ErpColors.amber.withValues(alpha: 0.35),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(ErpRadii.control),
-            ),
-            textStyle: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
+          const SizedBox(width: 6),
+          const Icon(
+            LucideIcons.chevronDown,
+            size: 16,
+            color: ErpColors.muted,
           ),
-        ),
-      ],
+        ],
+      ),
+    );
+
+    final newDeal = ElevatedButton.icon(
+      key: const ValueKey('dashboard-new-deal'),
+      onPressed: _openNewDeal,
+      icon: const Icon(LucideIcons.plus, size: 16),
+      label: const Text('New Deal'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: ErpColors.amber,
+        foregroundColor: ErpColors.charcoal,
+        minimumSize: minimumSize,
+        padding: padding,
+        shape: shape,
+        textStyle: textStyle,
+        elevation: 0,
+        visualDensity: VisualDensity.standard,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scaledLabel = MediaQuery.textScalerOf(context).scale(13);
+        if (constraints.maxWidth < 280 || scaledLabel > 16) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              dateFilter,
+              const SizedBox(height: 10),
+              newDeal,
+            ],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: dateFilter),
+              const SizedBox(width: 10),
+              newDeal,
+            ],
+          ),
+        );
+      },
     );
   }
 
