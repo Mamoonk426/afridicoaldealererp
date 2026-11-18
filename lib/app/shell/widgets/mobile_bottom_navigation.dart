@@ -5,7 +5,8 @@ import '../../../core/widgets/erp_motion.dart';
 import '../models/mobile_tab.dart';
 import '../navigation_provider.dart';
 
-/// Floating, animated 5-tab bottom navigation bar for mobile screens.
+/// Floating capsule navigation. The selected destination expands to show
+/// its label when space allows; all five destinations remain accessible.
 class MobileBottomNavigation extends StatelessWidget {
   const MobileBottomNavigation({
     super.key,
@@ -26,47 +27,45 @@ class MobileBottomNavigation extends StatelessWidget {
 
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(ErpSpacing.md, 0, ErpSpacing.md, 10),
+      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
       child: SizedBox(
         key: const ValueKey('mobile-bottom-navigation'),
         height: ErpDimensions.mobileNavigationHeight,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(
-              top: 10,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: ErpColors.surface,
-                  borderRadius: BorderRadius.circular(
-                    ErpRadii.floatingNavigation,
-                  ),
-                  border: Border.all(
-                    color: ErpColors.border.withValues(alpha: 0.9),
-                  ),
-                  boxShadow: ErpShadows.floatingNavigation,
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(
-                    ErpRadii.floatingNavigation,
-                  ),
-                  child: Row(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: ErpColors.surface,
+            borderRadius: BorderRadius.circular(ErpRadii.floatingNavigation),
+            border: Border.all(color: ErpColors.border),
+            boxShadow: ErpShadows.floatingNavigation,
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(ErpRadii.floatingNavigation),
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final showLabel =
+                      constraints.maxWidth >= 320 &&
+                      MediaQuery.textScalerOf(context).scale(12) <= 15;
+                  return Row(
                     children: [
                       for (final tab in MobileTab.values)
                         Expanded(
+                          flex: activeTab == tab && showLabel ? 2 : 1,
                           child: _TabItem(
                             tab: tab,
                             isSelected: activeTab == tab,
+                            showLabel: showLabel && activeTab == tab,
                             onTap: () => onTabSelected(tab),
                           ),
                         ),
                     ],
-                  ),
-                ),
+                  );
+                },
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -77,99 +76,68 @@ class _TabItem extends StatelessWidget {
   const _TabItem({
     required this.tab,
     required this.isSelected,
+    required this.showLabel,
     required this.onTap,
   });
 
   final MobileTab tab;
   final bool isSelected;
+  final bool showLabel;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final animationDuration = ErpMotion.duration(context, ErpMotion.navigation);
-
+    final duration = ErpMotion.duration(context, ErpMotion.navigation);
     return Semantics(
       label: '${tab.label} tab',
       selected: isSelected,
       button: true,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 34,
-        containedInkWell: true,
-        borderRadius: BorderRadius.circular(24),
-        splashColor: ErpColors.amber.withValues(alpha: 0.14),
-        highlightColor: Colors.transparent,
-        child: Center(
+      child: Tooltip(
+        message: tab.label,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(ErpRadii.pill),
           child: AnimatedContainer(
             key: ValueKey('mobile-nav-${tab.name}'),
-            duration: animationDuration,
-            curve: Curves.easeOutBack,
-            transform: Matrix4.translationValues(0, isSelected ? -9 : 0, 0),
-            transformAlignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedContainer(
-                  key: ValueKey('mobile-nav-indicator-${tab.name}'),
-                  duration: animationDuration,
-                  curve: Curves.easeOutCubic,
-                  width: isSelected ? 48 : 38,
-                  height: isSelected ? 48 : 38,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: isSelected ? ErpGradients.brand : null,
-                    color: isSelected ? null : Colors.transparent,
-                    border: isSelected
-                        ? Border.all(
-                            color: ErpColors.amberHighlight,
-                            width: 1.2,
-                          )
-                        : null,
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: ErpColors.amber.withValues(alpha: 0.34),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ]
-                        : const [],
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: AnimatedContainer(
+              key: ValueKey('mobile-nav-indicator-${tab.name}'),
+              duration: duration,
+              curve: Curves.easeOutCubic,
+              constraints: const BoxConstraints(minHeight: 48),
+              decoration: BoxDecoration(
+                color: isSelected ? ErpColors.charcoal : Colors.transparent,
+                borderRadius: BorderRadius.circular(ErpRadii.pill),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    tab.icon,
+                    size: 22,
+                    color: isSelected ? ErpColors.amberBright : ErpColors.muted,
                   ),
-                  child: AnimatedScale(
-                    duration: animationDuration,
-                    curve: Curves.easeOutBack,
-                    scale: isSelected ? 1 : 0.9,
-                    child: Icon(
-                      tab.icon,
-                      size: isSelected ? 23 : 21,
-                      color: isSelected ? ErpColors.charcoal : ErpColors.muted,
+                  if (showLabel) ...[
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        tab.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                AnimatedContainer(
-                  duration: animationDuration,
-                  curve: Curves.easeOutCubic,
-                  height: isSelected ? 4 : 1,
-                ),
-                AnimatedDefaultTextStyle(
-                  duration: ErpMotion.duration(context, ErpMotion.status),
-                  curve: Curves.easeOutCubic,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: isSelected ? 10.5 : 10,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                    color: isSelected ? ErpColors.amberDark : ErpColors.muted,
-                    letterSpacing: isSelected ? 0.1 : 0,
-                  ),
-                  child: Text(
-                    tab.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+                  ],
+                ],
+              ),
             ),
           ),
         ),
