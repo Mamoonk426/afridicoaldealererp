@@ -27,8 +27,8 @@ class CardStatusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        borderRadius: BorderRadius.circular(ErpRadii.pill),
+        border: Border.all(color: color.withValues(alpha: 0.18)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -322,7 +322,7 @@ class _ExpandableDataCardState extends State<ExpandableDataCard>
         : const Duration(milliseconds: 220);
 
     return Card(
-      elevation: 0,
+      elevation: 1,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(ErpRadii.card),
@@ -353,7 +353,7 @@ class _ExpandableDataCardState extends State<ExpandableDataCard>
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: ErpColors.surfaceLow,
-                    borderRadius: BorderRadius.circular(6),
+                    shape: BoxShape.circle,
                   ),
                   child: Icon(
                     widget.leadingIcon,
@@ -398,7 +398,7 @@ class _ExpandableDataCardState extends State<ExpandableDataCard>
                   decoration: BoxDecoration(
                     color: (widget.primaryAmountColor ?? ErpColors.navy)
                         .withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(ErpRadii.pill),
                   ),
                   child: Text(
                     widget.primaryAmount!,
