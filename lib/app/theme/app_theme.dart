@@ -79,6 +79,10 @@ abstract final class ErpDimensions {
 }
 
 abstract final class ErpShadows {
+  // Low-contrast elevation for light dashboard surfaces.
+  static const dashboard = <BoxShadow>[
+    BoxShadow(color: Color(0x08111827), blurRadius: 18, offset: Offset(0, 5)),
+  ];
   static const subtle = <BoxShadow>[
     BoxShadow(color: Color(0x0c111827), blurRadius: 22, offset: Offset(0, 7)),
   ];
