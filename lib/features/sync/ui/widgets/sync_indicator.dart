@@ -127,13 +127,17 @@ class SyncIndicator extends ConsumerWidget {
                     child: Icon(icon, size: 14, color: contentColor),
                   ),
                 if (!compact)
-                  Text(
-                    label,
-                    key: const ValueKey('sync_indicator_label'),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: contentColor,
+                  Flexible(
+                    child: Text(
+                      label,
+                      key: const ValueKey('sync_indicator_label'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: contentColor,
+                      ),
                     ),
                   ),
               ],
