@@ -43,10 +43,10 @@ class DesktopSidebar extends ConsumerWidget {
                   width: 112,
                   height: 112,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(ErpRadii.card),
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(ErpRadii.card),
                     child: Image.asset(
                       ErpAssets.companyLogo,
                       fit: BoxFit.cover,
@@ -79,7 +79,7 @@ class DesktopSidebar extends ConsumerWidget {
                       ),
                       decoration: BoxDecoration(
                         color: ErpColors.amber.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(ErpRadii.pill),
                       ),
                       child: const Text(
                         'Dealer',
@@ -138,7 +138,7 @@ class DesktopSidebar extends ConsumerWidget {
                             .select(destination);
                         onDestinationSelected?.call(destination);
                       },
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(ErpRadii.control),
                       child: AnimatedContainer(
                         duration: ErpMotion.duration(
                           context,
@@ -149,12 +149,12 @@ class DesktopSidebar extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? ErpColors.amber.withValues(alpha: 0.15)
+                              ? ErpColors.navigationSurface
                               : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(ErpRadii.control),
                           border: isSelected
                               ? Border.all(
-                                  color: ErpColors.amber.withValues(alpha: 0.3),
+                                  color: ErpColors.amber.withValues(alpha: 0.28),
                                   width: 1,
                                 )
                               : null,
@@ -226,7 +226,7 @@ class DesktopSidebar extends ConsumerWidget {
                   MaterialPageRoute(builder: (_) => const PinUnlockScreen()),
                 );
               },
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(ErpRadii.control),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -234,7 +234,7 @@ class DesktopSidebar extends ConsumerWidget {
                 ),
                 decoration: BoxDecoration(
                   color: ErpColors.navigationSurface,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(ErpRadii.control),
                   border: Border.all(color: ErpColors.slate),
                 ),
                 child: const Row(
@@ -311,7 +311,7 @@ class DesktopSidebar extends ConsumerWidget {
                       message: destination.label,
                       excludeFromSemantics: true,
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(ErpRadii.control),
                         onTap: () {
                           ref
                               .read(navigationProvider.notifier)
@@ -329,7 +329,7 @@ class DesktopSidebar extends ConsumerWidget {
                             color: destination == active
                                 ? ErpColors.amber.withValues(alpha: .15)
                                 : Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(ErpRadii.control),
                             border: destination == active
                                 ? Border.all(
                                     color: ErpColors.amber.withValues(
