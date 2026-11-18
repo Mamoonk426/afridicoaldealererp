@@ -238,42 +238,12 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
   }
 
   Widget _buildCompactHeader() {
-    return Column(
+    return const Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('BUSINESS OVERVIEW', style: ErpTypography.eyebrow),
-        const SizedBox(height: 8),
-        const Text('Dashboard', style: ErpTypography.pageTitle),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: ErpColors.surfaceContainer,
-                borderRadius: BorderRadius.circular(ErpRadii.pill),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(LucideIcons.database, size: 13, color: ErpColors.slate),
-                  SizedBox(width: 6),
-                  Text(
-                    'Live Local DB',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: ErpColors.slate,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        Text('BUSINESS OVERVIEW', style: ErpTypography.eyebrow),
+        SizedBox(height: 8),
+        Text('Dashboard', style: ErpTypography.pageTitle),
       ],
     );
   }
