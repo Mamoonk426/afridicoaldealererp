@@ -385,13 +385,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
         color: ErpColors.surface,
         borderRadius: BorderRadius.circular(ErpRadii.featured),
         border: Border.all(color: ErpColors.border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x08111827),
-            blurRadius: 18,
-            offset: Offset(0, 5),
-          ),
-        ],
+        boxShadow: ErpShadows.dashboard,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -401,9 +395,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
               Expanded(
                 child: Text(
                   'TRADING PROFIT',
-                  style: ErpTypography.eyebrow.copyWith(
-                    color: ErpColors.slate,
-                  ),
+                  style: ErpTypography.eyebrow.copyWith(color: ErpColors.slate),
                 ),
               ),
               const SizedBox(width: ErpSpacing.sm),
@@ -468,9 +460,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: isNegative
-                          ? ErpColors.error
-                          : ErpColors.slate,
+                      color: isNegative ? ErpColors.error : ErpColors.slate,
                     ),
                   ),
                 ),
