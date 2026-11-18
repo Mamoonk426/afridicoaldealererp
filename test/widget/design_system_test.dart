@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:afridicoaldealererp/app/shell/models/mobile_tab.dart';
+import 'package:afridicoaldealererp/app/shell/navigation_provider.dart';
+import 'package:afridicoaldealererp/app/shell/widgets/mobile_bottom_navigation.dart';
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/core/widgets/erp_components.dart';
 
@@ -74,4 +77,64 @@ void main() {
     expect(tapped, isTrue);
     semantics.dispose();
   });
+
+  testWidgets('capsule navigation keeps all destinations accessible', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    MobileTab? tapped;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          bottomNavigationBar: MobileBottomNavigation(
+            currentDestination: AppNavDestination.dashboard,
+            onTabSelected: (tab) => tapped = tab,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Home'), findsOneWidget);
+    for (final tab in MobileTab.values) {
+      final item = find.byKey(ValueKey('mobile-nav-${tab.name}'));
+      expect(item, findsOneWidget);
+      await tester.tap(item);
+      expect(tapped, tab);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('capsule navigation handles compact accessibility scaling', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1.4)),
+          child: Scaffold(
+            bottomNavigationBar: MobileBottomNavigation(
+              currentDestination: AppNavDestination.dispatches,
+              onTabSelected: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final tab in MobileTab.values) {
+      expect(
+        find.byKey(ValueKey('mobile-nav-${tab.name}')),
+        findsOneWidget,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
 }
