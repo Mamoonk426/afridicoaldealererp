@@ -222,7 +222,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
                 border: Border.all(
                   color: ErpColors.navy.withValues(alpha: 0.15),
                 ),
@@ -295,7 +295,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         side: const BorderSide(color: ErpColors.border),
       ),
       child: Padding(
@@ -428,7 +428,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                 hintText: 'Search by Deal #, Customer, Supplier, Mine, Truck Plate, Driver...',
                 isDense: true,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(ErpRadii.control),
                   borderSide: const BorderSide(color: ErpColors.border),
                 ),
                 suffixIcon: _searchQuery.isNotEmpty
@@ -491,7 +491,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: ErpColors.surface,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(ErpRadii.control),
           border: Border.all(color: ErpColors.border),
         ),
         child: Column(
@@ -752,7 +752,7 @@ class _SalesReportCard extends StatelessWidget {
         return Card(
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(ErpRadii.card),
             side: const BorderSide(color: ErpColors.border),
           ),
           child: Padding(
@@ -814,7 +814,7 @@ class _SalesReportCard extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: ErpColors.surface,
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(ErpRadii.small),
                               border: Border.all(color: ErpColors.border),
                             ),
                             child: Text(
@@ -839,7 +839,7 @@ class _SalesReportCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: profitColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(ErpRadii.control),
                             border: Border.all(
                               color: profitColor.withValues(alpha: 0.3),
                             ),
@@ -862,7 +862,7 @@ class _SalesReportCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: statusColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(ErpRadii.control),
                             border: Border.all(
                               color: statusColor.withValues(alpha: 0.3),
                             ),

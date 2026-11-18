@@ -253,7 +253,7 @@ class _ToastCard extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 520),
       decoration: BoxDecoration(
         color: theme.backgroundColor,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         border: Border.all(color: theme.borderColor, width: 1.2),
         boxShadow: [
           BoxShadow(
@@ -364,7 +364,7 @@ class _ToastCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       InkWell(
                         onTap: onDismiss,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(ErpRadii.pill),
                         child: Padding(
                           padding: const EdgeInsets.all(4),
                           child: Icon(

@@ -83,7 +83,7 @@ class SyncIndicator extends ConsumerWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(ErpRadii.pill),
           onTap: () {
             if (onTap != null) {
               onTap!();
@@ -103,7 +103,7 @@ class SyncIndicator extends ConsumerWidget {
                 : const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: backgroundColor,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(ErpRadii.pill),
               border: Border.all(color: borderColor),
             ),
             child: Row(

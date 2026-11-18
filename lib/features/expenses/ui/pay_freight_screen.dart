@@ -290,7 +290,7 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
                                 color: ErpColors.navy.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(ErpRadii.small),
                               ),
                               child: const Icon(
                                 LucideIcons.truck,
@@ -335,7 +335,7 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: ErpColors.surfaceLow,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                       border: Border.all(color: ErpColors.border),
                     ),
                     child: Row(
@@ -747,7 +747,7 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: Colors.blue.shade50,
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(ErpRadii.small),
                               border: Border.all(color: Colors.blue.shade200),
                             ),
                             child: const Row(

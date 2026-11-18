@@ -316,7 +316,7 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
                           color: ErpColors.amber.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(ErpRadii.small),
                         ),
                         child: const Icon(
                           LucideIcons.arrowUpRight,
@@ -608,7 +608,7 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
                       color: _selectedDealId == null
                           ? Colors.blue.shade50
                           : Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                       border: Border.all(
                         color: _selectedDealId == null
                             ? Colors.blue.shade200

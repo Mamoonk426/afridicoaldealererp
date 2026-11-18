@@ -138,7 +138,7 @@ class _PasswordPanel extends StatelessWidget {
                         height: 56,
                         decoration: BoxDecoration(
                           color: ErpColors.surfaceLow,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(ErpRadii.control),
                         ),
                         child: const Icon(
                           LucideIcons.lockKeyhole,

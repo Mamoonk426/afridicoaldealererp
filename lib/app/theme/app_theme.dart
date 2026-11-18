@@ -309,6 +309,7 @@ abstract final class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: ErpColors.slate,
+          shape: const StadiumBorder(),
           minimumSize: const Size(0, ErpDimensions.compactControlHeight),
           textStyle: const TextStyle(
             fontFamily: 'Inter',
@@ -354,7 +355,9 @@ abstract final class AppTheme {
         ),
         checkColor: WidgetStatePropertyAll(ErpColors.charcoal),
         side: const BorderSide(color: ErpColors.borderStrong),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(ErpRadii.small),
+        ),
       ),
       dividerTheme: const DividerThemeData(
         color: ErpColors.border,
@@ -382,6 +385,11 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         modalBackgroundColor: ErpColors.surface,
         showDragHandle: true,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(ErpRadii.dialog),
+          ),
+        ),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: ErpColors.surface,
@@ -408,6 +416,7 @@ abstract final class AppTheme {
         ),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        shape: StadiumBorder(),
         backgroundColor: ErpColors.amber,
         foregroundColor: ErpColors.charcoal,
         elevation: 4,
@@ -462,7 +471,7 @@ abstract final class AppTheme {
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
           color: ErpColors.charcoal,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(ErpRadii.small),
         ),
         textStyle: const TextStyle(
           fontFamily: 'Inter',
@@ -472,6 +481,9 @@ abstract final class AppTheme {
       ),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(ErpRadii.control)),
+        ),
       ),
     );
   }

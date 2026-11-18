@@ -212,7 +212,7 @@ class _AccountStatementScreenState
                           color: isCash
                               ? ErpColors.amber.withValues(alpha: 0.15)
                               : ErpColors.navy.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(ErpRadii.small),
                         ),
                         child: Text(
                           isCash ? 'Cash in Hand' : 'Bank Account',
@@ -338,12 +338,12 @@ class _AccountStatementScreenState
     final isSelected = _preset == preset;
     return InkWell(
       onTap: onTap ?? () => _applyPreset(preset),
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(ErpRadii.pill),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: isSelected ? ErpColors.navy : Colors.white,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(ErpRadii.pill),
           border: Border.all(
             color: isSelected ? ErpColors.navy : ErpColors.border,
           ),
@@ -480,7 +480,7 @@ class _AccountStatementScreenState
                       ),
                       decoration: BoxDecoration(
                         color: inOutColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(ErpRadii.small),
                         border: Border.all(
                           color: inOutColor.withValues(alpha: 0.3),
                         ),

@@ -442,7 +442,7 @@ class _FormatSwitcherBar extends StatelessWidget {
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ErpRadii.control),
         border: Border.all(color: ErpColors.border),
       ),
       child: SingleChildScrollView(
@@ -469,7 +469,7 @@ class _FormatSwitcherBar extends StatelessWidget {
                 ),
                 backgroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(ErpRadii.small),
                   side: BorderSide(
                     color: isSelected ? ErpColors.navy : ErpColors.border,
                   ),
@@ -522,7 +522,7 @@ class _ReceiptDocumentCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(ErpRadii.control),
         border: Border.all(color: Colors.grey.shade300),
         boxShadow: [
           BoxShadow(
@@ -543,7 +543,7 @@ class _ReceiptDocumentCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
               decoration: BoxDecoration(
                 color: ErpColors.amberSurface,
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
                 border: Border.all(color: ErpColors.amber),
               ),
               child: const ErpResponsiveRow(
@@ -634,7 +634,7 @@ class _ReceiptDocumentCard extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: ErpColors.navy,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                     ),
                     child: Text(
                       variant.documentHeading,
@@ -1044,7 +1044,7 @@ class _PartyBlock extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(color: Colors.grey.shade200),
       ),
       child: Column(

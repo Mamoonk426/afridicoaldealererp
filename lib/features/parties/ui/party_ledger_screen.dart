@@ -608,7 +608,7 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: effectColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(ErpRadii.small),
                   border: Border.all(color: effectColor.withValues(alpha: 0.3)),
                 ),
                 child: Text(
@@ -708,7 +708,7 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(

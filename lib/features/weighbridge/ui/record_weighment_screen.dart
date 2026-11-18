@@ -359,7 +359,7 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: ErpColors.navy.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(ErpRadii.control),
                     ),
                     child: const Icon(
                       LucideIcons.scale,

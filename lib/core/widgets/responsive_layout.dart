@@ -239,7 +239,7 @@ class ResponsiveFormSection extends StatelessWidget {
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
                     color: ErpColors.surfaceLow,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(ErpRadii.small),
                   ),
                   child: Icon(icon, size: 16, color: ErpColors.navy),
                 ),

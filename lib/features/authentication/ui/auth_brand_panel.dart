@@ -31,7 +31,7 @@ class AuthBrandPanel extends StatelessWidget {
                   width: isNarrow ? 44 : 52,
                   height: isNarrow ? 44 : 52,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(ErpRadii.control),
                     border: Border.all(
                       color: ErpColors.amber.withValues(alpha: 0.35),
                       width: 1.5,
@@ -45,7 +45,7 @@ class AuthBrandPanel extends StatelessWidget {
                     ],
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12.5),
+                    borderRadius: BorderRadius.circular(ErpRadii.control),
                     child: Image.asset(
                       ErpAssets.companyLogo,
                       fit: BoxFit.cover,
@@ -154,7 +154,7 @@ class AuthBrandPanel extends StatelessWidget {
               ),
               decoration: BoxDecoration(
                 color: ErpColors.navySoft,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(ErpRadii.control),
               ),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,

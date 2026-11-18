@@ -221,7 +221,7 @@ class _ReportCard extends StatelessWidget {
                     padding: EdgeInsets.all(compact ? 7 : 10),
                     decoration: BoxDecoration(
                       color: ErpColors.navy.withValues(alpha: 0.07),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(ErpRadii.control),
                     ),
                     child: Icon(
                       link.icon,

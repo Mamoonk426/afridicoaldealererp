@@ -182,7 +182,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
                 border: Border.all(
                   color: ErpColors.navy.withValues(alpha: 0.15),
                 ),
@@ -259,7 +259,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         side: const BorderSide(color: ErpColors.border),
       ),
       child: Padding(
@@ -379,11 +379,11 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                         vertical: 6,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(ErpRadii.control),
                         borderSide: const BorderSide(color: ErpColors.border),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(ErpRadii.control),
                         borderSide: const BorderSide(color: ErpColors.border),
                       ),
                     ),
@@ -412,7 +412,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
       selectedColor: ErpColors.navy,
       backgroundColor: ErpColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(ErpRadii.pill),
         side: BorderSide(color: isSelected ? ErpColors.navy : ErpColors.border),
       ),
       onSelected: (_) => _applyDatePreset(preset),
@@ -435,7 +435,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(ErpRadii.pill),
         side: BorderSide(color: isSelected ? ErpColors.navy : ErpColors.border),
       ),
       onSelected: (_) => setState(() => _typeFilter = value),
@@ -484,7 +484,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         side: const BorderSide(color: ErpColors.border),
       ),
       child: Padding(
@@ -513,7 +513,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                     color: isDirect
                         ? ErpColors.navy.withValues(alpha: 0.03)
                         : ErpColors.slate.withValues(alpha: 0.03),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(ErpRadii.small),
                     border: Border.all(color: ErpColors.border),
                   ),
                   child: Column(
@@ -577,7 +577,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         side: const BorderSide(color: ErpColors.border),
       ),
       child: Padding(
@@ -718,7 +718,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                                         : ErpColors.slate.withValues(
                                             alpha: 0.1,
                                           ),
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: BorderRadius.circular(ErpRadii.small),
                                   ),
                                   child: Text(
                                     item.isDirect

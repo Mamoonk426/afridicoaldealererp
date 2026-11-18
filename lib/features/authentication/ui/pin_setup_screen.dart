@@ -157,7 +157,7 @@ class _PinFormPanel extends ConsumerWidget {
                   height: 56,
                   decoration: BoxDecoration(
                     color: ErpColors.surfaceLow,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(ErpRadii.control),
                   ),
                   child: const Icon(
                     LucideIcons.keyRound,
@@ -186,7 +186,7 @@ class _PinFormPanel extends ConsumerWidget {
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: ErpColors.errorSurface,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                       border: Border.all(
                         color: ErpColors.error.withValues(alpha: 0.3),
                       ),
@@ -289,7 +289,7 @@ class _PinEntry extends StatelessWidget {
         listenable: focusNode,
         builder: (context, _) => InkWell(
           onTap: () => focusNode.requestFocus(),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(ErpRadii.small),
           child: SizedBox(
             height: 56,
             child: Stack(
@@ -304,7 +304,7 @@ class _PinEntry extends StatelessWidget {
                           color: index < value.length
                               ? ErpColors.surfaceLow
                               : ErpColors.canvas,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(ErpRadii.small),
                           border: Border.all(
                             color: active
                                 ? ErpColors.amber

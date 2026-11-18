@@ -350,7 +350,7 @@ class _DealDetailsBody extends ConsumerWidget {
       decoration: BoxDecoration(
         color: ErpColors.surface,
         border: Border.all(color: ErpColors.border),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -360,7 +360,7 @@ class _DealDetailsBody extends ConsumerWidget {
             decoration: BoxDecoration(
               color: tint,
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(11),
+                top: Radius.circular(ErpRadii.card),
               ),
             ),
             child: Row(

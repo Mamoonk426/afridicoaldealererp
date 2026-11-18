@@ -69,7 +69,7 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: ErpColors.amberSurface,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(ErpRadii.small),
                   border: Border.all(color: ErpColors.amber),
                 ),
                 child: const Row(
@@ -185,7 +185,7 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
                   onTap: isAvailable
                       ? () => setState(() => _selectedVariant = variant)
                       : null,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(ErpRadii.control),
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
@@ -194,7 +194,7 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
                           : (isSelected
                                 ? ErpColors.amberSurface
                                 : Colors.white),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(ErpRadii.control),
                       border: Border.all(
                         color: !isAvailable
                             ? Colors.grey.shade200
@@ -249,7 +249,7 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: ErpColors.amberSurface,
-                                        borderRadius: BorderRadius.circular(4),
+                                        borderRadius: BorderRadius.circular(ErpRadii.small),
                                         border: Border.all(
                                           color: ErpColors.amber,
                                         ),

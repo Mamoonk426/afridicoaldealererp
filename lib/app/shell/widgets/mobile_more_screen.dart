@@ -38,7 +38,7 @@ class MobileMoreScreen extends ConsumerWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(ErpRadii.card),
               border: Border.all(
                 color: ErpColors.amber.withValues(alpha: 0.3),
                 width: 1,
@@ -57,11 +57,11 @@ class MobileMoreScreen extends ConsumerWidget {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(ErpRadii.control),
                     border: Border.all(color: Colors.white24),
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(11),
+                    borderRadius: BorderRadius.circular(ErpRadii.control),
                     child: Image.asset(
                       ErpAssets.companyLogo,
                       fit: BoxFit.cover,
@@ -102,7 +102,7 @@ class MobileMoreScreen extends ConsumerWidget {
                         ),
                         decoration: BoxDecoration(
                           color: ErpColors.amber.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(ErpRadii.pill),
                         ),
                         child: const Text(
                           'ACD ERP • v1.0',
@@ -292,10 +292,10 @@ class MobileMoreScreen extends ConsumerWidget {
 
   static Widget _menuCard(List<Widget> children) => Material(
     color: ErpColors.surface,
-    borderRadius: BorderRadius.circular(14),
+    borderRadius: BorderRadius.circular(ErpRadii.card),
     child: Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         border: Border.all(color: ErpColors.border),
         boxShadow: const [
           BoxShadow(
@@ -306,7 +306,7 @@ class MobileMoreScreen extends ConsumerWidget {
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         child: Column(children: children),
       ),
     ),
@@ -326,7 +326,7 @@ class MobileMoreScreen extends ConsumerWidget {
       height: 38,
       decoration: BoxDecoration(
         color: iconColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ErpRadii.control),
       ),
       child: Icon(icon, color: iconColor, size: 20),
     ),

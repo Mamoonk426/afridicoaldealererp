@@ -16,6 +16,28 @@ void main() {
     expect(ErpDimensions.touchTarget, greaterThanOrEqualTo(44));
   });
 
+  test('material components share the rounded design system', () {
+    final theme = AppTheme.light;
+    final cardShape = theme.cardTheme.shape! as RoundedRectangleBorder;
+    final inputBorder =
+        theme.inputDecorationTheme.enabledBorder! as OutlineInputBorder;
+    final chipShape = theme.chipTheme.shape! as RoundedRectangleBorder;
+    final sheetShape =
+        theme.bottomSheetTheme.shape! as RoundedRectangleBorder;
+    final buttonShape =
+        theme.elevatedButtonTheme.style!.shape!.resolve({})!
+            as RoundedRectangleBorder;
+
+    expect(cardShape.borderRadius, BorderRadius.circular(ErpRadii.card));
+    expect(inputBorder.borderRadius, BorderRadius.circular(ErpRadii.control));
+    expect(chipShape.borderRadius, BorderRadius.circular(ErpRadii.pill));
+    expect(buttonShape.borderRadius, BorderRadius.circular(ErpRadii.pill));
+    expect(
+      sheetShape.borderRadius,
+      const BorderRadius.vertical(top: Radius.circular(ErpRadii.dialog)),
+    );
+  });
+
   testWidgets('shared states remain readable at compact width and text scale', (
     tester,
   ) async {

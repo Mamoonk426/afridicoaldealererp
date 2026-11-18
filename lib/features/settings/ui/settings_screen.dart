@@ -420,7 +420,7 @@ class SettingsScreen extends ConsumerWidget {
                                             alpha: 0.12,
                                           ),
                                           borderRadius: BorderRadius.circular(
-                                            4,
+                                            ErpRadii.small,
                                           ),
                                         ),
                                         child: const ErpResponsiveRow(
@@ -543,11 +543,11 @@ class SettingsScreen extends ConsumerWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(ErpRadii.control),
               border: Border.all(color: ErpColors.border),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(ErpRadii.control),
               child: Image.asset(ErpAssets.companyLogo, fit: BoxFit.cover),
             ),
           ),
@@ -584,7 +584,7 @@ class SettingsScreen extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: ErpColors.surfaceLow,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(ErpRadii.pill),
         border: Border.all(
           color: color?.withValues(alpha: 0.3) ?? ErpColors.border,
         ),

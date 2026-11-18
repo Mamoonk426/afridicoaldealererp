@@ -189,7 +189,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: ErpColors.error.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(ErpRadii.small),
                   border: Border.all(color: ErpColors.error),
                 ),
                 child: ErpResponsiveRow(
@@ -231,7 +231,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: ErpColors.surfaceLow,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(color: ErpColors.border),
       ),
       child: Column(
@@ -328,7 +328,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(ErpRadii.small),
               border: Border.all(color: ErpColors.border),
             ),
             child: ErpResponsiveRow(
@@ -540,7 +540,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
       ),
       child: ErpResponsiveRow(
         mainAxisSize: MainAxisSize.min,
@@ -571,7 +571,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(color: color),
       ),
       child: Column(
@@ -876,7 +876,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(color: color.withValues(alpha: 0.5)),
       ),
       child: Column(
@@ -1083,7 +1083,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.green.shade50,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(color: ErpColors.success),
       ),
       child: Column(
@@ -1230,7 +1230,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: ErpColors.navy.withAlpha(25),
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(ErpRadii.small),
                               ),
                               child: const Text(
                                 'PostgreSQL Cloud Backup',
@@ -1316,7 +1316,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: Colors.blue.shade50,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
                 border: Border.all(color: Colors.blue.shade200),
               ),
               child: const ErpResponsiveRow(
@@ -1347,7 +1347,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: Colors.red.shade50,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(ErpRadii.small),
                   border: Border.all(color: ErpColors.error),
                 ),
                 child: ErpResponsiveRow(
@@ -1406,7 +1406,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: ErpColors.surfaceLow,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                       border: Border.all(color: ErpColors.border),
                     ),
                     child: const ErpResponsiveRow(
@@ -1456,7 +1456,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(color: ErpColors.border),
       ),
       child: ErpResponsiveRow(
@@ -1491,7 +1491,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: Colors.purple.shade50,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(ErpRadii.small),
                           border: Border.all(color: Colors.purple.shade200),
                         ),
                         child: Text(
@@ -1513,7 +1513,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                           color: snapshot.glIsBalanced
                               ? Colors.green.shade50
                               : Colors.red.shade50,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(ErpRadii.small),
                           border: Border.all(
                             color: snapshot.glIsBalanced
                                 ? Colors.green.shade300
@@ -1607,7 +1607,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: isSuccess ? Colors.green.shade50 : Colors.red.shade50,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(
           color: isSuccess ? ErpColors.success : ErpColors.error,
         ),
@@ -1640,7 +1640,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(ErpRadii.control),
                   border: Border.all(
                     color: isSuccess ? ErpColors.success : ErpColors.error,
                   ),

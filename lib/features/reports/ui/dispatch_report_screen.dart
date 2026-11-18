@@ -239,7 +239,7 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
                 border: Border.all(
                   color: ErpColors.navy.withValues(alpha: 0.2),
                 ),
@@ -383,7 +383,7 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         side: const BorderSide(color: ErpColors.border),
       ),
       child: Padding(
@@ -470,7 +470,7 @@ class _DispatchReportScreenState extends ConsumerState<DispatchReportScreen> {
                         vertical: 10,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(ErpRadii.control),
                         borderSide: const BorderSide(color: ErpColors.border),
                       ),
                     ),
@@ -720,7 +720,7 @@ class _DispatchReportCard extends StatelessWidget {
         return Card(
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(ErpRadii.card),
             side: const BorderSide(color: ErpColors.border),
           ),
           child: Padding(
@@ -771,7 +771,7 @@ class _DispatchReportCard extends StatelessWidget {
                         color: item.dealStatus == 'completed'
                             ? ErpColors.success.withValues(alpha: 0.1)
                             : ErpColors.navy.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(ErpRadii.small),
                       ),
                       child: Text(
                         item.dealStatus.toUpperCase(),
@@ -917,7 +917,7 @@ class _DispatchReportCard extends StatelessWidget {
                                     color: ErpColors.border.withValues(
                                       alpha: 0.5,
                                     ),
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: BorderRadius.circular(ErpRadii.small),
                                   ),
                                   child: const Text(
                                     'Pending Scale Slip',
@@ -984,7 +984,7 @@ class _DispatchReportCard extends StatelessWidget {
                                     color: ErpColors.warning.withValues(
                                       alpha: 0.1,
                                     ),
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: BorderRadius.circular(ErpRadii.small),
                                   ),
                                   child: const Text(
                                     'In Transit (Pending)',

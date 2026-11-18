@@ -262,7 +262,7 @@ class _PartyLedgerReportScreenState
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
                 border: Border.all(
                   color: ErpColors.navy.withValues(alpha: 0.15),
                 ),
@@ -307,7 +307,7 @@ class _PartyLedgerReportScreenState
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         side: const BorderSide(color: ErpColors.border),
       ),
       child: Padding(
@@ -459,7 +459,7 @@ class _PartyLedgerReportScreenState
                   hintText: 'Search party directory by name or phone...',
                   isDense: true,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(ErpRadii.control),
                     borderSide: const BorderSide(color: ErpColors.border),
                   ),
                   suffixIcon: _searchQuery.isNotEmpty
@@ -539,7 +539,7 @@ class _PartyLedgerReportScreenState
                     ),
                     decoration: BoxDecoration(
                       color: ErpColors.surface,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                       border: Border.all(color: ErpColors.border),
                     ),
                     child: Text(
@@ -700,7 +700,7 @@ class _PartyLedgerReportScreenState
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         side: const BorderSide(color: ErpColors.border),
       ),
       child: Padding(
@@ -1139,7 +1139,7 @@ class _PartyLedgerReportScreenState
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(ErpRadii.card),
               side: const BorderSide(color: ErpColors.border),
             ),
             child: Padding(
@@ -1350,7 +1350,7 @@ class _PartyLedgerReportScreenState
                                               alpha: 0.1,
                                             ),
                                             borderRadius: BorderRadius.circular(
-                                              4,
+                                              ErpRadii.small,
                                             ),
                                           ),
                                           child: Text(

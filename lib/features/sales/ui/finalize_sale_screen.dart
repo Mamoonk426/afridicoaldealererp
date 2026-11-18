@@ -469,7 +469,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: ErpColors.amberSurface,
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: BorderRadius.circular(ErpRadii.small),
                                     border: Border.all(
                                       color: ErpColors.amber.withValues(
                                         alpha: 0.3,
@@ -525,7 +525,7 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: ErpColors.surfaceLow,
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(ErpRadii.small),
                                 border: Border.all(color: ErpColors.border),
                               ),
                               child: const ErpResponsiveRow(

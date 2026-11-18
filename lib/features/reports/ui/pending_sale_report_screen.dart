@@ -228,7 +228,7 @@ class _PendingSalesReportScreenState
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
                 border: Border.all(
                   color: ErpColors.navy.withValues(alpha: 0.15),
                 ),
@@ -300,7 +300,7 @@ class _PendingSalesReportScreenState
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         side: const BorderSide(color: ErpColors.border),
       ),
       child: Padding(
@@ -419,7 +419,7 @@ class _PendingSalesReportScreenState
                     'Search by Deal #, Supplier, Mine, Truck Plate, Driver...',
                 isDense: true,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(ErpRadii.control),
                   borderSide: const BorderSide(color: ErpColors.border),
                 ),
                 suffixIcon: _searchQuery.isNotEmpty
@@ -480,7 +480,7 @@ class _PendingSalesReportScreenState
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: ErpColors.surface,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(ErpRadii.control),
           border: Border.all(color: ErpColors.border),
         ),
         child: Column(
@@ -758,7 +758,7 @@ class _PendingSaleReportCard extends StatelessWidget {
         return Card(
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(ErpRadii.card),
             side: const BorderSide(color: ErpColors.border),
           ),
           child: Padding(
@@ -824,7 +824,7 @@ class _PendingSaleReportCard extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: ErpColors.surface,
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(ErpRadii.small),
                               border: Border.all(color: ErpColors.border),
                             ),
                             child: Text(
@@ -851,7 +851,7 @@ class _PendingSaleReportCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: holdingBadgeColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(ErpRadii.pill),
                             border: Border.all(
                               color: holdingBadgeColor.withValues(alpha: 0.3),
                             ),
@@ -874,7 +874,7 @@ class _PendingSaleReportCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: statusColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(ErpRadii.control),
                             border: Border.all(
                               color: statusColor.withValues(alpha: 0.3),
                             ),
@@ -899,7 +899,7 @@ class _PendingSaleReportCard extends StatelessWidget {
                               vertical: 8,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(ErpRadii.small),
                             ),
                             elevation: 0,
                           ),

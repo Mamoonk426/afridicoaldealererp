@@ -120,11 +120,11 @@ class _EditBusinessProfileScreenState
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                       border: Border.all(color: ErpColors.border),
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(7),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                       child: Image.asset(
                         ErpAssets.companyLogo,
                         fit: BoxFit.cover,
@@ -156,7 +156,7 @@ class _EditBusinessProfileScreenState
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: ErpColors.errorSurface,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(ErpRadii.small),
                   ),
                   child: Text(
                     _errorMessage!,
@@ -206,7 +206,7 @@ class _EditBusinessProfileScreenState
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: ErpColors.surfaceLow,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(ErpRadii.small),
                   border: Border.all(color: ErpColors.border),
                 ),
                 child: const Row(

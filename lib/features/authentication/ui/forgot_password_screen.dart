@@ -176,7 +176,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: ErpColors.amber.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(ErpRadii.control),
             ),
             child: const Icon(
               LucideIcons.keyRound,
@@ -206,7 +206,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               hintText: 'e.g. dealer@afridicoal.com',
               prefixIcon: const Icon(LucideIcons.mail, size: 20),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.control),
               ),
             ),
             validator: (v) {
@@ -228,7 +228,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.pill),
               ),
             ),
             child: state.isLoading
@@ -272,7 +272,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: ErpColors.success.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(ErpRadii.control),
             ),
             child: const Icon(
               LucideIcons.shieldCheck,
@@ -314,7 +314,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               hintText: 'Enter code from email',
               labelText: 'Recovery Code',
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.control),
               ),
             ),
             validator: (v) {
@@ -345,7 +345,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     setState(() => _obscurePassword = !_obscurePassword),
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.control),
               ),
             ),
             validator: (v) {
@@ -376,7 +376,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 ),
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.control),
               ),
             ),
             validator: (v) {
@@ -398,7 +398,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.pill),
               ),
             ),
             child: state.isLoading

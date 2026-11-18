@@ -201,7 +201,7 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: ErpColors.surfaceLow,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                     ),
                     child: Icon(
                       isEditing ? LucideIcons.userCheck : LucideIcons.userPlus,
@@ -237,7 +237,7 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: ErpColors.errorSurface,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(ErpRadii.small),
                     border: Border.all(
                       color: ErpColors.error.withValues(alpha: 0.3),
                     ),
@@ -412,7 +412,7 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: ErpColors.amber.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(color: ErpColors.amber.withValues(alpha: 0.5)),
       ),
       child: Column(

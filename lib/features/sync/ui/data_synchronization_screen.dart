@@ -252,7 +252,7 @@ class _DataSynchronizationScreenState
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: isOnline ? ErpColors.successSurface : ErpColors.surfaceLow,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(ErpRadii.pill),
         border: Border.all(
           color: isOnline
               ? ErpColors.success.withValues(alpha: 0.3)
@@ -290,7 +290,7 @@ class _DataSynchronizationScreenState
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: isOnline ? ErpColors.surfaceLow : const Color(0xFFFEF3C7),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(
           color: isOnline ? ErpColors.border : const Color(0xFFFDE68A),
         ),
@@ -325,7 +325,7 @@ class _DataSynchronizationScreenState
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: const Color(0xFFFEF3C7),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(ErpRadii.small),
           border: Border.all(color: const Color(0xFFFDE68A)),
         ),
         child: ErpResponsiveRow(
@@ -349,7 +349,7 @@ class _DataSynchronizationScreenState
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: const Color(0xFFFEE2E2),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(ErpRadii.small),
           border: Border.all(color: const Color(0xFFFECACA)),
         ),
         child: ErpResponsiveRow(
@@ -375,7 +375,7 @@ class _DataSynchronizationScreenState
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: ErpColors.successSurface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(color: ErpColors.success.withValues(alpha: 0.3)),
       ),
       child: ErpResponsiveRow(
@@ -407,7 +407,7 @@ class _DataSynchronizationScreenState
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFFFEE2E2),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(color: const Color(0xFFFECACA)),
       ),
       child: ErpResponsiveRow(
@@ -497,7 +497,7 @@ class _DataSynchronizationScreenState
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: ErpColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         border: Border.all(
           color: ErpColors.borderStrong.withValues(alpha: 0.65),
           width: 1.0,
@@ -628,7 +628,7 @@ class _DataSynchronizationScreenState
                             ),
                             decoration: BoxDecoration(
                               color: ErpColors.surfaceLow,
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(ErpRadii.small),
                               border: Border.all(color: ErpColors.border),
                             ),
                             child: Text(
@@ -750,7 +750,7 @@ class _DataSynchronizationScreenState
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(ErpRadii.pill),
       ),
       child: ErpResponsiveRow(
         mainAxisSize: MainAxisSize.min,
@@ -834,7 +834,7 @@ class _DataSynchronizationScreenState
                     color: isOpen
                         ? const Color(0xFFFEF3C7)
                         : ErpColors.surfaceLow,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(ErpRadii.small),
                     border: Border.all(
                       color: isOpen
                           ? const Color(0xFFFDE68A)
@@ -1039,7 +1039,7 @@ class _DataSynchronizationScreenState
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: ErpColors.surfaceLow,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                     ),
                     child: SelectableText(
                       item.payloadJson,
@@ -1057,7 +1057,7 @@ class _DataSynchronizationScreenState
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: ErpColors.surfaceLow,
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(ErpRadii.small),
                       ),
                       child: SelectableText(
                         item.remoteAckJson!,

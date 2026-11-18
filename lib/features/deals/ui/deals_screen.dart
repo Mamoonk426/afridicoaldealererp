@@ -708,7 +708,7 @@ class _DealRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
             color: badgeBg,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(ErpRadii.pill),
             border: Border.all(color: badgeColor.withValues(alpha: 0.3)),
           ),
           child: Text(
@@ -782,13 +782,13 @@ class _FilterTab extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(ErpRadii.pill),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
           color: isSelected ? ErpColors.navy : ErpColors.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(ErpRadii.pill),
           border: Border.all(
             color: isSelected ? ErpColors.navy : ErpColors.border,
             width: 1,

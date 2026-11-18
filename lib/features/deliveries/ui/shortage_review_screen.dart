@@ -159,7 +159,7 @@ class _ShortageReviewScreenState extends ConsumerState<ShortageReviewScreen> {
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
                             color: Colors.amber.shade100,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(ErpRadii.small),
                           ),
                           child: Icon(
                             LucideIcons.scale,
@@ -199,7 +199,7 @@ class _ShortageReviewScreenState extends ConsumerState<ShortageReviewScreen> {
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: ErpColors.slate.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(ErpRadii.small),
                         border: Border.all(
                           color: ErpColors.slate.withValues(alpha: 0.15),
                         ),
@@ -235,7 +235,7 @@ class _ShortageReviewScreenState extends ConsumerState<ShortageReviewScreen> {
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: Colors.blue.shade50,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(ErpRadii.small),
                         border: Border.all(color: Colors.blue.shade200),
                       ),
                       child: Column(
@@ -262,7 +262,7 @@ class _ShortageReviewScreenState extends ConsumerState<ShortageReviewScreen> {
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: Colors.amber.shade50,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(ErpRadii.small),
                         border: Border.all(color: Colors.amber.shade300),
                       ),
                       child: Column(

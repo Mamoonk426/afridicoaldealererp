@@ -311,7 +311,7 @@ class _ReceivePaymentScreenState extends ConsumerState<ReceivePaymentScreen> {
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
                           color: ErpColors.navy.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(ErpRadii.small),
                         ),
                         child: const Icon(
                           LucideIcons.arrowDownLeft,
@@ -582,7 +582,7 @@ class _ReceivePaymentScreenState extends ConsumerState<ReceivePaymentScreen> {
                       color: _selectedDealId == null
                           ? Colors.blue.shade50
                           : Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                       border: Border.all(
                         color: _selectedDealId == null
                             ? Colors.blue.shade200

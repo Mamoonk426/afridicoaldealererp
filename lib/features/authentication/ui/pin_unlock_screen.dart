@@ -138,7 +138,7 @@ class _UnlockPanel extends StatelessWidget {
                       height: 52,
                       decoration: BoxDecoration(
                         color: ErpColors.surfaceLow,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(ErpRadii.control),
                       ),
                       child: Icon(
                         state.isLockedOut
@@ -198,7 +198,7 @@ class _UnlockPanel extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: ErpColors.errorSurface,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                       border: Border.all(
                         color: ErpColors.error.withValues(alpha: 0.3),
                       ),
@@ -233,7 +233,7 @@ class _UnlockPanel extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: ErpColors.errorSurface,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                       border: Border.all(
                         color: ErpColors.error.withValues(alpha: 0.3),
                       ),
@@ -261,7 +261,7 @@ class _UnlockPanel extends StatelessWidget {
                           color: state.isLockedOut
                               ? ErpColors.surfaceLow
                               : ErpColors.canvas,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(ErpRadii.small),
                           border: Border.all(
                             color: state.isLockedOut
                                 ? ErpColors.border
@@ -458,7 +458,7 @@ class _PinRecoveryScreenState extends ConsumerState<PinRecoveryScreen> {
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: ErpColors.error.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(ErpRadii.small),
                         border: Border.all(color: ErpColors.error),
                       ),
                       child: ErpResponsiveRow(

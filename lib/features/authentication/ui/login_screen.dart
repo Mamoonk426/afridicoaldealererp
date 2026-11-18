@@ -137,7 +137,7 @@ class _LoginPanel extends ConsumerWidget {
                     elevation: 0,
                     color: ErpColors.surface,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(isMobile ? 18 : 20),
+                      borderRadius: BorderRadius.circular(ErpRadii.card),
                       side: const BorderSide(color: ErpColors.border, width: 1),
                     ),
                     child: Padding(
@@ -159,7 +159,7 @@ class _LoginPanel extends ConsumerWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: ErpColors.errorSurface,
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(ErpRadii.control),
                                   border: Border.all(
                                     color: ErpColors.error.withValues(
                                       alpha: 0.3,
@@ -316,7 +316,7 @@ class _LoginPanel extends ConsumerWidget {
                                   onTap: () => ref
                                       .read(loginFormProvider.notifier)
                                       .setRememberDevice(!form.rememberDevice),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(ErpRadii.small),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 4,
@@ -337,7 +337,7 @@ class _LoginPanel extends ConsumerWidget {
                                                 VisualDensity.compact,
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(4),
+                                                  BorderRadius.circular(ErpRadii.small),
                                             ),
                                             onChanged: (value) => ref
                                                 .read(
@@ -423,7 +423,7 @@ class _LoginPanel extends ConsumerWidget {
                                     alpha: 0.35,
                                   ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(ErpRadii.pill),
                                   ),
                                   textStyle: TextStyle(
                                     fontFamily: 'Inter',
@@ -489,7 +489,7 @@ class _LoginPanel extends ConsumerWidget {
                                     color: ErpColors.borderStrong,
                                   ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(ErpRadii.pill),
                                   ),
                                   textStyle: TextStyle(
                                     fontFamily: 'Inter',
@@ -556,7 +556,7 @@ class _MobileBrandHeader extends StatelessWidget {
         width: 54,
         height: 54,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(ErpRadii.control),
           border: Border.all(
             color: ErpColors.amber.withValues(alpha: 0.35),
             width: 1.5,
@@ -570,7 +570,7 @@ class _MobileBrandHeader extends StatelessWidget {
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12.5),
+          borderRadius: BorderRadius.circular(ErpRadii.control),
           child: Image.asset(ErpAssets.companyLogo, fit: BoxFit.cover),
         ),
       ),

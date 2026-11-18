@@ -233,7 +233,7 @@ class _FinancialReversalScreenState
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: ErpColors.error.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(ErpRadii.small),
                     border: Border.all(
                       color: ErpColors.error.withValues(alpha: 0.3),
                     ),
@@ -270,7 +270,7 @@ class _FinancialReversalScreenState
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: ErpColors.surfaceLow,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(ErpRadii.small),
                         border: Border.all(color: ErpColors.border),
                       ),
                       child: const Row(
@@ -345,7 +345,7 @@ class _FinancialReversalScreenState
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: ErpColors.errorSurface,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                       border: Border.all(
                         color: ErpColors.error.withValues(alpha: 0.35),
                       ),
@@ -522,7 +522,7 @@ class _FinancialReversalScreenState
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: ErpColors.surfaceLow,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(color: ErpColors.border),
       ),
       child: Column(
@@ -535,7 +535,7 @@ class _FinancialReversalScreenState
               margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
                 color: ErpColors.amberSurface,
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
                 border: Border.all(
                   color: ErpColors.amber.withValues(alpha: 0.4),
                 ),
@@ -568,7 +568,7 @@ class _FinancialReversalScreenState
               margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
                 color: ErpColors.successSurface,
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
                 border: Border.all(
                   color: ErpColors.success.withValues(alpha: 0.4),
                 ),
@@ -671,7 +671,7 @@ class _FinancialReversalScreenState
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: ErpColors.surfaceLow,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(color: ErpColors.border),
       ),
       child: Column(

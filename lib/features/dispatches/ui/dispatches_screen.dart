@@ -703,7 +703,7 @@ class _WeighmentListItem extends StatelessWidget {
               ),
             );
           },
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(ErpRadii.small),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             child: ErpResponsiveRow(
@@ -716,7 +716,7 @@ class _WeighmentListItem extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: ErpColors.navy.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(ErpRadii.small),
                     border: Border.all(
                       color: ErpColors.navy.withValues(alpha: 0.2),
                     ),
@@ -770,7 +770,7 @@ class _WeighmentListItem extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: ErpColors.border.withValues(alpha: 0.5),
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(ErpRadii.small),
                               ),
                               child: Text(
                                 'Slip #${item.slipNumber}',
@@ -851,7 +851,7 @@ class _WeighmentListItem extends StatelessWidget {
                     color: item.hasShortage
                         ? ErpColors.error.withValues(alpha: 0.1)
                         : ErpColors.success.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(ErpRadii.small),
                     border: Border.all(
                       color: item.hasShortage
                           ? ErpColors.error.withValues(alpha: 0.3)
@@ -1014,7 +1014,7 @@ class _DeliveryListItem extends StatelessWidget {
               ),
             );
           },
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(ErpRadii.small),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             child: ErpResponsiveRow(
@@ -1027,7 +1027,7 @@ class _DeliveryListItem extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: ErpColors.navy.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(ErpRadii.small),
                     border: Border.all(
                       color: ErpColors.navy.withValues(alpha: 0.2),
                     ),
@@ -1081,7 +1081,7 @@ class _DeliveryListItem extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: ErpColors.border.withValues(alpha: 0.5),
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(ErpRadii.small),
                               ),
                               child: Text(
                                 'GRN #${item.receivingSlipNumber}',
@@ -1178,7 +1178,7 @@ class _DeliveryListItem extends StatelessWidget {
                       color: item.hasShortage
                           ? ErpColors.error.withValues(alpha: 0.1)
                           : ErpColors.success.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                       border: Border.all(
                         color: item.hasShortage
                             ? ErpColors.error.withValues(alpha: 0.3)

@@ -460,7 +460,7 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
 
         return InkWell(
           onTap: () => setState(() => _currentStep = idx),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(ErpRadii.card),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
@@ -469,7 +469,7 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
                   : isDone
                   ? ErpColors.navy.withValues(alpha: 0.12)
                   : ErpColors.canvas,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(ErpRadii.card),
               border: Border.all(
                 color: isActive ? ErpColors.navy : ErpColors.border,
               ),

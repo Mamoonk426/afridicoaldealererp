@@ -59,11 +59,11 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
               height: 30,
               margin: const EdgeInsets.only(right: 8),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
                 border: Border.all(color: ErpColors.border),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(7),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
                 child: Image.asset(ErpAssets.companyLogo, fit: BoxFit.cover),
               ),
             ),
@@ -87,7 +87,7 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
                 color: ErpColors.surfaceLow,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(ErpRadii.pill),
                 border: Border.all(color: ErpColors.border),
               ),
               child: const Text(

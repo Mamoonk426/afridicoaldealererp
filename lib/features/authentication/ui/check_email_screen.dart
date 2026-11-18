@@ -111,7 +111,7 @@ class _CheckEmailPanelState extends ConsumerState<_CheckEmailPanel> {
                       height: 76,
                       decoration: BoxDecoration(
                         color: ErpColors.surfaceLow,
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(ErpRadii.card),
                       ),
                       child: const Icon(
                         LucideIcons.mail,
@@ -163,7 +163,7 @@ class _CheckEmailPanelState extends ConsumerState<_CheckEmailPanel> {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: ErpColors.canvas,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(ErpRadii.control),
                   ),
                   child: const Row(
                     crossAxisAlignment: CrossAxisAlignment.start,

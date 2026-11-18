@@ -40,7 +40,7 @@ class ErpReviewDialog extends StatelessWidget {
           height: 40,
           decoration: BoxDecoration(
             color: accent.withValues(alpha: .13),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(ErpRadii.control),
           ),
           child: Icon(icon, color: accent, size: 21),
         ),
@@ -105,7 +105,7 @@ class ErpReviewSection extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: color.withValues(alpha: .055),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(ErpRadii.control),
       border: Border.all(color: color.withValues(alpha: .22)),
     ),
     child: Column(
@@ -218,7 +218,7 @@ class ErpReviewNotice extends StatelessWidget {
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: color.withValues(alpha: .08),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(ErpRadii.control),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,

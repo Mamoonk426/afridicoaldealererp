@@ -400,7 +400,7 @@ class _FinancialBreakdownTab extends ConsumerWidget {
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(ErpRadii.card),
               side: const BorderSide(color: ErpColors.border),
             ),
             child: Padding(
@@ -434,7 +434,7 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                             ),
                             decoration: BoxDecoration(
                               color: ErpColors.amber.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(ErpRadii.small),
                             ),
                             child: Text(
                               directTotal.format(),
@@ -473,7 +473,7 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                       ),
                       decoration: BoxDecoration(
                         color: ErpColors.surfaceLow,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(ErpRadii.small),
                       ),
                       child: const Text(
                         'No direct landed expenses recorded for this deal yet.',
@@ -526,7 +526,7 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                                     ),
                                     decoration: BoxDecoration(
                                       color: ErpColors.surfaceLow,
-                                      borderRadius: BorderRadius.circular(4),
+                                      borderRadius: BorderRadius.circular(ErpRadii.small),
                                       border: Border.all(
                                         color: ErpColors.border,
                                       ),
@@ -557,7 +557,7 @@ class _FinancialBreakdownTab extends ConsumerWidget {
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(ErpRadii.card),
               side: const BorderSide(color: ErpColors.border),
             ),
             child: Padding(
@@ -654,7 +654,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                 child: Card(
                   elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(ErpRadii.card),
                     side: const BorderSide(color: ErpColors.border),
                   ),
                   child: Padding(
@@ -740,7 +740,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                 child: Card(
                   elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(ErpRadii.card),
                     side: const BorderSide(color: ErpColors.border),
                   ),
                   child: Padding(
@@ -816,7 +816,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
                               color: ErpColors.amberSurface,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(ErpRadii.small),
                               border: Border.all(color: ErpColors.amber),
                             ),
                             child: const Column(
@@ -927,7 +927,7 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.blue.shade50,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(ErpRadii.small),
               border: Border.all(color: Colors.blue.shade300),
             ),
             child: const ErpResponsiveRow(
@@ -957,7 +957,7 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                 child: Card(
                   elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(ErpRadii.card),
                     side: const BorderSide(color: ErpColors.border),
                   ),
                   child: Padding(
@@ -1044,7 +1044,7 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                 child: Card(
                   elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(ErpRadii.card),
                     side: const BorderSide(color: ErpColors.border),
                   ),
                   child: Padding(
@@ -1181,7 +1181,7 @@ class _OperationsTab extends ConsumerWidget {
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(ErpRadii.card),
               side: const BorderSide(color: ErpColors.border),
             ),
             child: Padding(
@@ -1250,7 +1250,7 @@ class _OperationsTab extends ConsumerWidget {
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(ErpRadii.card),
               side: const BorderSide(color: ErpColors.border),
             ),
             child: Padding(
@@ -1305,7 +1305,7 @@ class _OperationsTab extends ConsumerWidget {
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: ErpColors.canvas,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(ErpRadii.small),
                         border: Border.all(color: ErpColors.border),
                       ),
                       child: Column(
@@ -1352,7 +1352,7 @@ class _OperationsTab extends ConsumerWidget {
                             color: delivery.hasShortage
                                 ? ErpColors.amber.withValues(alpha: 0.15)
                                 : ErpColors.success.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(ErpRadii.small),
                             border: Border.all(
                               color: delivery.hasShortage
                                   ? ErpColors.amber
@@ -1419,7 +1419,7 @@ class _OperationsTab extends ConsumerWidget {
                           ),
                           decoration: BoxDecoration(
                             color: ErpColors.success.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(ErpRadii.small),
                             border: Border.all(color: ErpColors.success),
                           ),
                           child: const ErpResponsiveRow(
@@ -1452,7 +1452,7 @@ class _OperationsTab extends ConsumerWidget {
                           ),
                           decoration: BoxDecoration(
                             color: Colors.amber.shade50,
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(ErpRadii.small),
                             border: Border.all(color: Colors.amber.shade300),
                           ),
                           child: Column(
@@ -1535,7 +1535,7 @@ class _OperationsTab extends ConsumerWidget {
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(ErpRadii.card),
               side: const BorderSide(color: ErpColors.border),
             ),
             child: Padding(
@@ -1593,7 +1593,7 @@ class _OperationsTab extends ConsumerWidget {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: ErpColors.canvas,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(ErpRadii.small),
                             border: Border.all(color: ErpColors.border),
                           ),
                           child: const Column(
@@ -1628,7 +1628,7 @@ class _OperationsTab extends ConsumerWidget {
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: ErpColors.canvas,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(ErpRadii.small),
                               border: Border.all(color: ErpColors.border),
                             ),
                             child: ErpResponsiveRow(
@@ -1745,7 +1745,7 @@ class _OperationsTab extends ConsumerWidget {
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(ErpRadii.card),
               side: const BorderSide(color: ErpColors.border),
             ),
             child: Padding(
@@ -1817,7 +1817,7 @@ class _OperationsTab extends ConsumerWidget {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: ErpColors.canvas,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(ErpRadii.small),
                             border: Border.all(color: ErpColors.border),
                           ),
                           child: const Column(
@@ -1852,7 +1852,7 @@ class _OperationsTab extends ConsumerWidget {
                             ),
                             decoration: BoxDecoration(
                               color: ErpColors.navy.withValues(alpha: 0.05),
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(ErpRadii.small),
                               border: Border.all(
                                 color: ErpColors.navy.withValues(alpha: 0.15),
                               ),
@@ -1889,7 +1889,7 @@ class _OperationsTab extends ConsumerWidget {
                                             alpha: 0.15,
                                           )
                                         : ErpColors.navy.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: BorderRadius.circular(ErpRadii.small),
                                   ),
                                   child: Text(
                                     aggregate.deal.isCompleted
@@ -2016,7 +2016,7 @@ class _AuditSystemTab extends StatelessWidget {
       child: Card(
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(ErpRadii.card),
           side: const BorderSide(color: ErpColors.border),
         ),
         child: Padding(
@@ -2105,7 +2105,7 @@ class _StateContextBanner extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: ErpColors.errorSurface,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(ErpRadii.small),
           border: Border.all(color: ErpColors.error),
         ),
         child: ErpResponsiveRow(
@@ -2132,7 +2132,7 @@ class _StateContextBanner extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: ErpColors.surfaceLow,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(ErpRadii.small),
           border: Border.all(color: ErpColors.border),
         ),
         child: const ErpResponsiveRow(
@@ -2154,7 +2154,7 @@ class _StateContextBanner extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: ErpColors.amberSurface,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(ErpRadii.small),
           border: Border.all(color: ErpColors.amber),
         ),
         child: const ErpResponsiveRow(
@@ -2176,7 +2176,7 @@ class _StateContextBanner extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: ErpColors.successSurface,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(ErpRadii.small),
           border: Border.all(color: ErpColors.success),
         ),
         child: const ErpResponsiveRow(
@@ -2258,7 +2258,7 @@ class _StatusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(

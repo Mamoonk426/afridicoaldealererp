@@ -82,7 +82,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
       context: context,
       backgroundColor: ErpColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(ErpRadii.dialog)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -774,7 +774,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: ErpColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         border: Border.all(color: ErpColors.border),
         boxShadow: ErpShadows.dashboard,
       ),
@@ -1095,7 +1095,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                           height: 32,
                           decoration: BoxDecoration(
                             color: actions[i].color.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(ErpRadii.small),
                           ),
                           child: Icon(
                             actions[i].icon,
@@ -1340,7 +1340,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                                                     alpha: 0.15,
                                                   ),
                                             borderRadius: BorderRadius.circular(
-                                              4,
+                                              ErpRadii.small,
                                             ),
                                           ),
                                           child: Text(

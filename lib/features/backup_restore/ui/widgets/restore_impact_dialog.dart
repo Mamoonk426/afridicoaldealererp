@@ -66,7 +66,7 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(ErpRadii.small),
                     border: Border.all(color: ErpColors.error),
                   ),
                   child: Column(
@@ -128,7 +128,7 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: ErpColors.surfaceLow,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(ErpRadii.small),
                   border: Border.all(color: ErpColors.border),
                 ),
                 child: Row(
@@ -172,7 +172,7 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                           ),
                           decoration: BoxDecoration(
                             color: Colors.green.shade50,
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(ErpRadii.small),
                             border: Border.all(color: Colors.green.shade300),
                           ),
                           child: const Text(
@@ -314,7 +314,7 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: Colors.blue.shade50,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(ErpRadii.small),
                 ),
                 child: const Row(
                   children: [

@@ -402,12 +402,12 @@ class _ProfitabilityReportScreenState
     final isSelected = _preset == preset;
     return InkWell(
       onTap: onTap ?? () => _applyPreset(preset),
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(ErpRadii.pill),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: isSelected ? ErpColors.navy : Colors.white,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(ErpRadii.pill),
           border: Border.all(
             color: isSelected ? ErpColors.navy : ErpColors.border,
           ),
@@ -534,7 +534,7 @@ class _ProfitabilityReportScreenState
               color: pnl.grossProfit.isNegative
                   ? ErpColors.error.withValues(alpha: 0.1)
                   : ErpColors.success.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(ErpRadii.small),
             ),
             child: _buildScheduleRow(
               'GROSS PROFIT (${pnl.grossMarginPercent.toStringAsFixed(1)}% Gross Margin)',
@@ -577,7 +577,7 @@ class _ProfitabilityReportScreenState
               color: pnl.netOperatingProfit.isNegative
                   ? ErpColors.error.withValues(alpha: 0.12)
                   : ErpColors.navy.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(ErpRadii.small),
               border: Border.all(
                 color: pnl.netOperatingProfit.isNegative
                     ? ErpColors.error
@@ -838,7 +838,7 @@ class _ProfitabilityReportScreenState
                               color: d.isFinalized
                                   ? ErpColors.success.withValues(alpha: 0.12)
                                   : ErpColors.amber.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(ErpRadii.small),
                             ),
                             child: Text(
                               d.isFinalized ? 'Completed' : 'Pending Sale',

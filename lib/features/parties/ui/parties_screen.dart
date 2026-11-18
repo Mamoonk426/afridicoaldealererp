@@ -424,13 +424,13 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
   ) {
     return InkWell(
       onTap: () => ref.read(partyRoleFilterProvider.notifier).state = role,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(ErpRadii.pill),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
           color: isSelected ? ErpColors.navy : ErpColors.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(ErpRadii.pill),
           border: Border.all(
             color: isSelected ? ErpColors.navy : ErpColors.border,
             width: 1,
@@ -643,7 +643,7 @@ class _PartyRow extends ConsumerWidget {
             flex: 2,
             child: InkWell(
               onTap: () => PartyLedgerScreen.open(context, party: party),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(ErpRadii.small),
               child: _buildSignedBalanceDisplay(balance),
             ),
           ),
@@ -694,7 +694,7 @@ class _PartyRow extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(ErpRadii.pill),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(

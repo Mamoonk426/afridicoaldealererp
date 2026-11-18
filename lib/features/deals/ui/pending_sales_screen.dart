@@ -522,7 +522,7 @@ class _PendingSaleCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
                 color: ErpColors.amberSurface,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
                 border: Border.all(
                   color: ErpColors.amber.withValues(alpha: 0.3),
                 ),
@@ -615,7 +615,7 @@ class _PendingSaleCard extends StatelessWidget {
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: ErpColors.amberSurface,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                     ),
                     child: const Icon(
                       LucideIcons.hourglass,
@@ -645,7 +645,7 @@ class _PendingSaleCard extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: ErpColors.amberSurface,
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(ErpRadii.small),
                                 border: Border.all(
                                   color: ErpColors.amber.withValues(alpha: 0.3),
                                 ),
@@ -754,7 +754,7 @@ class _PendingSaleCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: ErpColors.surfaceLow,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(ErpRadii.small),
                   border: Border.all(color: ErpColors.border),
                 ),
                 child: const ErpResponsiveRow(

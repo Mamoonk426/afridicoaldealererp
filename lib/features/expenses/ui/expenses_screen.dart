@@ -404,7 +404,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                   color: ErpColors.success.withValues(
                                     alpha: 0.12,
                                   ),
-                                  borderRadius: BorderRadius.circular(4),
+                                  borderRadius: BorderRadius.circular(ErpRadii.small),
                                 ),
                                 child: const Text(
                                   'PAID',

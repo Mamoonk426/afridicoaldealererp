@@ -225,7 +225,7 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
                 border: Border.all(
                   color: ErpColors.navy.withValues(alpha: 0.15),
                 ),
@@ -376,7 +376,7 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         side: const BorderSide(color: ErpColors.border),
       ),
       child: Padding(
@@ -509,7 +509,7 @@ class _PurchaseReportScreenState extends ConsumerState<PurchaseReportScreen> {
                   vertical: 10,
                 ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(ErpRadii.control),
                   borderSide: const BorderSide(color: ErpColors.border),
                 ),
               ),
@@ -731,7 +731,7 @@ class _PurchaseReportCard extends StatelessWidget {
         return Card(
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(ErpRadii.card),
             side: const BorderSide(color: ErpColors.border),
           ),
           child: Padding(
@@ -780,7 +780,7 @@ class _PurchaseReportCard extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: statusBg,
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(ErpRadii.small),
                       ),
                       child: Text(
                         item.isPendingSale
@@ -991,7 +991,7 @@ class _PurchaseReportCard extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: settlementBg,
-                                  borderRadius: BorderRadius.circular(4),
+                                  borderRadius: BorderRadius.circular(ErpRadii.small),
                                 ),
                                 child: Text(
                                   item.supplierPaymentStatus.displayName

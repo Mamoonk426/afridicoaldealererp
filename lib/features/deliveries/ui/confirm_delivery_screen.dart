@@ -298,7 +298,7 @@ class _ConfirmDeliveryScreenState extends ConsumerState<ConfirmDeliveryScreen> {
                                             alpha: 0.1,
                                           ),
                                           borderRadius: BorderRadius.circular(
-                                            4,
+                                            ErpRadii.small,
                                           ),
                                         ),
                                         child: const Text(
@@ -361,7 +361,7 @@ class _ConfirmDeliveryScreenState extends ConsumerState<ConfirmDeliveryScreen> {
                                     color: ErpColors.navy.withValues(
                                       alpha: 0.1,
                                     ),
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: BorderRadius.circular(ErpRadii.small),
                                   ),
                                   child: const Text(
                                     'Manual Confirmation',
@@ -464,7 +464,7 @@ class _ConfirmDeliveryScreenState extends ConsumerState<ConfirmDeliveryScreen> {
                           color: hasShortage
                               ? ErpColors.amber.withValues(alpha: 0.15)
                               : ErpColors.success.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(ErpRadii.small),
                           border: Border.all(
                             color: hasShortage
                                 ? ErpColors.amberDark

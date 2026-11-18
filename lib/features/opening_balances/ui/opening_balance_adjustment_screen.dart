@@ -227,7 +227,7 @@ class _OpeningBalanceAdjustmentScreenState
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: ErpColors.error.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(ErpRadii.small),
                     border: Border.all(
                       color: ErpColors.error.withValues(alpha: 0.3),
                     ),
@@ -470,7 +470,7 @@ class _OpeningBalanceAdjustmentScreenState
                     ),
                     decoration: BoxDecoration(
                       color: ErpColors.surfaceLow,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                       border: Border.all(color: ErpColors.border),
                     ),
                     child: Wrap(
@@ -608,7 +608,7 @@ class _OpeningBalanceAdjustmentScreenState
                     ),
                     decoration: BoxDecoration(
                       color: ErpColors.surfaceLow,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(ErpRadii.small),
                       border: Border.all(color: ErpColors.border),
                     ),
                     child: Wrap(
@@ -687,7 +687,7 @@ class _OpeningBalanceAdjustmentScreenState
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: ErpColors.surfaceLow,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(ErpRadii.small),
         border: Border.all(color: ErpColors.border),
       ),
       child: Column(

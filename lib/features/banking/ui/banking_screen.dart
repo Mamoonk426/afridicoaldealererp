@@ -520,7 +520,7 @@ class _AccountRow extends ConsumerWidget {
                 ),
                 decoration: BoxDecoration(
                   color: ErpColors.canvas,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(ErpRadii.small),
                   border: Border.all(color: ErpColors.border),
                 ),
                 child: Text(

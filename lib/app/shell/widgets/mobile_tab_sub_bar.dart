@@ -42,7 +42,7 @@ class MobileTabSubBar extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: ErpColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(ErpRadii.pill),
           border: Border.all(color: ErpColors.border),
           boxShadow: const [
             BoxShadow(
@@ -85,14 +85,14 @@ class _PillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(ErpRadii.pill),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
           color: isSelected ? ErpColors.navy : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(ErpRadii.pill),
           boxShadow: isSelected
               ? const [
                   BoxShadow(
@@ -147,7 +147,7 @@ class _PillButton extends StatelessWidget {
                       color: isSelected
                           ? ErpColors.amber
                           : ErpColors.surfaceLow,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(ErpRadii.pill),
                     ),
                     child: Text(
                       '${item.badgeCount}',

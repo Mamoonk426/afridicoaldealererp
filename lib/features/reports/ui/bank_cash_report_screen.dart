@@ -206,7 +206,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: ErpColors.navy.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
                 border: Border.all(
                   color: ErpColors.navy.withValues(alpha: 0.15),
                 ),
@@ -263,7 +263,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         side: const BorderSide(color: ErpColors.border),
       ),
       child: Padding(
@@ -399,11 +399,11 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                         vertical: 6,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(ErpRadii.control),
                         borderSide: const BorderSide(color: ErpColors.border),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(ErpRadii.control),
                         borderSide: const BorderSide(color: ErpColors.border),
                       ),
                     ),
@@ -432,7 +432,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
       selectedColor: ErpColors.navy,
       backgroundColor: ErpColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(ErpRadii.pill),
         side: BorderSide(color: isSelected ? ErpColors.navy : ErpColors.border),
       ),
       onSelected: (_) => _applyDatePreset(preset),
@@ -455,7 +455,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(ErpRadii.pill),
         side: BorderSide(color: isSelected ? ErpColors.navy : ErpColors.border),
       ),
       onSelected: (_) => setState(() => _movementTypeFilter = value),
@@ -504,7 +504,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
             Card(
               elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(ErpRadii.card),
                 side: const BorderSide(color: ErpColors.border),
               ),
               child: Padding(
@@ -674,7 +674,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                                                     alpha: 0.1,
                                                   ),
                                             borderRadius: BorderRadius.circular(
-                                              4,
+                                              ErpRadii.small,
                                             ),
                                           ),
                                           child: Text(
@@ -992,7 +992,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: ErpColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         border: Border.all(
           color: ErpColors.borderStrong.withValues(alpha: 0.65),
           width: 1.0,
@@ -1133,7 +1133,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ErpRadii.card),
         side: const BorderSide(color: ErpColors.border),
       ),
       child: Padding(
@@ -1374,7 +1374,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: typeColor.withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(4),
+                                      borderRadius: BorderRadius.circular(ErpRadii.small),
                                     ),
                                     child: Text(
                                       m.typeLabel,
