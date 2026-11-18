@@ -573,7 +573,9 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
                                   color: ErpColors.surfaceLow,
-                                  borderRadius: BorderRadius.circular(ErpRadii.small),
+                                  borderRadius: BorderRadius.circular(
+                                    ErpRadii.small,
+                                  ),
                                 ),
                                 child: const Icon(
                                   LucideIcons.packagePlus,
@@ -1115,7 +1117,9 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
                                 color: ErpColors.surfaceLow,
-                                borderRadius: BorderRadius.circular(ErpRadii.small),
+                                borderRadius: BorderRadius.circular(
+                                  ErpRadii.small,
+                                ),
                                 border: Border.all(color: ErpColors.border),
                               ),
                               child: Row(

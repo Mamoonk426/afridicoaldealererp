@@ -361,7 +361,9 @@ class _ConfirmDeliveryScreenState extends ConsumerState<ConfirmDeliveryScreen> {
                                     color: ErpColors.navy.withValues(
                                       alpha: 0.1,
                                     ),
-                                    borderRadius: BorderRadius.circular(ErpRadii.small),
+                                    borderRadius: BorderRadius.circular(
+                                      ErpRadii.small,
+                                    ),
                                   ),
                                   child: const Text(
                                     'Manual Confirmation',

@@ -1344,8 +1344,9 @@ class CloudPullService {
     final (targetType, targetKey) = switch (original.eventType) {
       'PURCHASE_CONFIRMED' => ('purchase', 'purchase_id'),
       'SALE_FINALIZED' => ('sale', 'sale_id'),
-      'PAYMENT_MADE' || 'PAYMENT_RECEIVED' || 'INTERNAL_TRANSFER_POSTED' =>
-        ('paymentVoucher', 'voucher_id'),
+      'PAYMENT_MADE' ||
+      'PAYMENT_RECEIVED' ||
+      'INTERNAL_TRANSFER_POSTED' => ('paymentVoucher', 'voucher_id'),
       'DIRECT_EXPENSE_POSTED' ||
       'TRANSPORT_FREIGHT_PAID' ||
       'GENERAL_EXPENSE_POSTED' => ('expenseVoucher', 'voucher_id'),
@@ -1398,18 +1399,14 @@ class CloudPullService {
           db.purchases,
         )..where((r) => r.id.equals(targetId))).getSingleOrNull();
         domainExists =
-            row != null &&
-            row.operationId == opId &&
-            row.dealId == dealId;
+            row != null && row.operationId == opId && row.dealId == dealId;
         break;
       case 'sale':
         final row = await (db.select(
           db.sales,
         )..where((r) => r.id.equals(targetId))).getSingleOrNull();
         domainExists =
-            row != null &&
-            row.operationId == opId &&
-            row.dealId == dealId;
+            row != null && row.operationId == opId && row.dealId == dealId;
         break;
       case 'paymentVoucher':
         final row = await (db.select(

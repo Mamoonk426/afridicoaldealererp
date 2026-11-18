@@ -434,7 +434,9 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                             ),
                             decoration: BoxDecoration(
                               color: ErpColors.amber.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(ErpRadii.small),
+                              borderRadius: BorderRadius.circular(
+                                ErpRadii.small,
+                              ),
                             ),
                             child: Text(
                               directTotal.format(),
@@ -526,7 +528,9 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                                     ),
                                     decoration: BoxDecoration(
                                       color: ErpColors.surfaceLow,
-                                      borderRadius: BorderRadius.circular(ErpRadii.small),
+                                      borderRadius: BorderRadius.circular(
+                                        ErpRadii.small,
+                                      ),
                                       border: Border.all(
                                         color: ErpColors.border,
                                       ),
@@ -816,7 +820,9 @@ class _PurchaseSaleTab extends StatelessWidget {
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
                               color: ErpColors.amberSurface,
-                              borderRadius: BorderRadius.circular(ErpRadii.small),
+                              borderRadius: BorderRadius.circular(
+                                ErpRadii.small,
+                              ),
                               border: Border.all(color: ErpColors.amber),
                             ),
                             child: const Column(
@@ -1628,7 +1634,9 @@ class _OperationsTab extends ConsumerWidget {
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: ErpColors.canvas,
-                              borderRadius: BorderRadius.circular(ErpRadii.small),
+                              borderRadius: BorderRadius.circular(
+                                ErpRadii.small,
+                              ),
                               border: Border.all(color: ErpColors.border),
                             ),
                             child: ErpResponsiveRow(
@@ -1852,7 +1860,9 @@ class _OperationsTab extends ConsumerWidget {
                             ),
                             decoration: BoxDecoration(
                               color: ErpColors.navy.withValues(alpha: 0.05),
-                              borderRadius: BorderRadius.circular(ErpRadii.small),
+                              borderRadius: BorderRadius.circular(
+                                ErpRadii.small,
+                              ),
                               border: Border.all(
                                 color: ErpColors.navy.withValues(alpha: 0.15),
                               ),
@@ -1889,7 +1899,9 @@ class _OperationsTab extends ConsumerWidget {
                                             alpha: 0.15,
                                           )
                                         : ErpColors.navy.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(ErpRadii.small),
+                                    borderRadius: BorderRadius.circular(
+                                      ErpRadii.small,
+                                    ),
                                   ),
                                   child: Text(
                                     aggregate.deal.isCompleted

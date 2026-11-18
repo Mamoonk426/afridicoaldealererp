@@ -82,7 +82,9 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
       context: context,
       backgroundColor: ErpColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(ErpRadii.dialog)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(ErpRadii.dialog),
+        ),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -276,11 +278,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
       ),
       child: Row(
         children: [
-          const Icon(
-            LucideIcons.calendar,
-            size: 16,
-            color: ErpColors.muted,
-          ),
+          const Icon(LucideIcons.calendar, size: 16, color: ErpColors.muted),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -290,11 +288,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
             ),
           ),
           const SizedBox(width: 6),
-          const Icon(
-            LucideIcons.chevronDown,
-            size: 16,
-            color: ErpColors.muted,
-          ),
+          const Icon(LucideIcons.chevronDown, size: 16, color: ErpColors.muted),
         ],
       ),
     );
@@ -323,11 +317,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
         if (constraints.maxWidth < 280 || scaledLabel > 16) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              dateFilter,
-              const SizedBox(height: 10),
-              newDeal,
-            ],
+            children: [dateFilter, const SizedBox(height: 10), newDeal],
           );
         }
         return IntrinsicHeight(
@@ -352,7 +342,8 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
     final profit = pnl?.grossProfit;
     final isNegative = profit != null && profit.isNegative;
     final formattedProfit = (profit?.formatPkr() ?? '—') as String;
-    final saleValue = (sales?.summary.totalRevenue.formatPkr() ?? '—') as String;
+    final saleValue =
+        (sales?.summary.totalRevenue.formatPkr() ?? '—') as String;
     final purchaseValue =
         (purchases?.summary.totalPurchaseCost.formatPkr() ?? '—') as String;
 
@@ -438,10 +429,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
             children: [
               Text(
                 _selectedPreset.label,
-                style: const TextStyle(
-                  color: ErpColors.muted,
-                  fontSize: 13,
-                ),
+                style: const TextStyle(color: ErpColors.muted, fontSize: 13),
               ),
               if (pnl != null)
                 Container(
@@ -489,9 +477,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                 children: [
                   Expanded(child: financialDetail('Sales', saleValue)),
                   const SizedBox(width: ErpSpacing.lg),
-                  Expanded(
-                    child: financialDetail('Purchases', purchaseValue),
-                  ),
+                  Expanded(child: financialDetail('Purchases', purchaseValue)),
                 ],
               );
             },
@@ -1245,7 +1231,9 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                                             : ErpColors.success.withValues(
                                                 alpha: 0.15,
                                               ),
-                                        borderRadius: BorderRadius.circular(ErpRadii.pill),
+                                        borderRadius: BorderRadius.circular(
+                                          ErpRadii.pill,
+                                        ),
                                       ),
                                       child: Text(
                                         deal.isPendingSale

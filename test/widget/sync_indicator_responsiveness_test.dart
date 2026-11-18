@@ -30,9 +30,7 @@ void main() {
             theme: AppTheme.light,
             home: Scaffold(
               body: MediaQuery(
-                data: const MediaQueryData(
-                  textScaler: TextScaler.linear(1.4),
-                ),
+                data: const MediaQueryData(textScaler: TextScaler.linear(1.4)),
                 child: Center(
                   child: SizedBox(
                     width: ErpDimensions.sidebarExpanded - 24,

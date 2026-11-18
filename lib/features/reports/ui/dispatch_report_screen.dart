@@ -917,7 +917,9 @@ class _DispatchReportCard extends StatelessWidget {
                                     color: ErpColors.border.withValues(
                                       alpha: 0.5,
                                     ),
-                                    borderRadius: BorderRadius.circular(ErpRadii.small),
+                                    borderRadius: BorderRadius.circular(
+                                      ErpRadii.small,
+                                    ),
                                   ),
                                   child: const Text(
                                     'Pending Scale Slip',
@@ -984,7 +986,9 @@ class _DispatchReportCard extends StatelessWidget {
                                     color: ErpColors.warning.withValues(
                                       alpha: 0.1,
                                     ),
-                                    borderRadius: BorderRadius.circular(ErpRadii.small),
+                                    borderRadius: BorderRadius.circular(
+                                      ErpRadii.small,
+                                    ),
                                   ),
                                   child: const Text(
                                     'In Transit (Pending)',

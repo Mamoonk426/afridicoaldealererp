@@ -159,7 +159,9 @@ class _LoginPanel extends ConsumerWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: ErpColors.errorSurface,
-                                  borderRadius: BorderRadius.circular(ErpRadii.control),
+                                  borderRadius: BorderRadius.circular(
+                                    ErpRadii.control,
+                                  ),
                                   border: Border.all(
                                     color: ErpColors.error.withValues(
                                       alpha: 0.3,
@@ -316,7 +318,9 @@ class _LoginPanel extends ConsumerWidget {
                                   onTap: () => ref
                                       .read(loginFormProvider.notifier)
                                       .setRememberDevice(!form.rememberDevice),
-                                  borderRadius: BorderRadius.circular(ErpRadii.small),
+                                  borderRadius: BorderRadius.circular(
+                                    ErpRadii.small,
+                                  ),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 4,
@@ -337,7 +341,9 @@ class _LoginPanel extends ConsumerWidget {
                                                 VisualDensity.compact,
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(ErpRadii.small),
+                                                  BorderRadius.circular(
+                                                    ErpRadii.small,
+                                                  ),
                                             ),
                                             onChanged: (value) => ref
                                                 .read(
@@ -423,7 +429,9 @@ class _LoginPanel extends ConsumerWidget {
                                     alpha: 0.35,
                                   ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(ErpRadii.pill),
+                                    borderRadius: BorderRadius.circular(
+                                      ErpRadii.pill,
+                                    ),
                                   ),
                                   textStyle: TextStyle(
                                     fontFamily: 'Inter',
@@ -489,7 +497,9 @@ class _LoginPanel extends ConsumerWidget {
                                     color: ErpColors.borderStrong,
                                   ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(ErpRadii.pill),
+                                    borderRadius: BorderRadius.circular(
+                                      ErpRadii.pill,
+                                    ),
                                   ),
                                   textStyle: TextStyle(
                                     fontFamily: 'Inter',

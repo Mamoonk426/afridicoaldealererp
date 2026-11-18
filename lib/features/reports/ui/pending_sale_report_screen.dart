@@ -824,7 +824,9 @@ class _PendingSaleReportCard extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: ErpColors.surface,
-                              borderRadius: BorderRadius.circular(ErpRadii.small),
+                              borderRadius: BorderRadius.circular(
+                                ErpRadii.small,
+                              ),
                               border: Border.all(color: ErpColors.border),
                             ),
                             child: Text(
@@ -874,7 +876,9 @@ class _PendingSaleReportCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: statusColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(ErpRadii.control),
+                            borderRadius: BorderRadius.circular(
+                              ErpRadii.control,
+                            ),
                             border: Border.all(
                               color: statusColor.withValues(alpha: 0.3),
                             ),
@@ -899,7 +903,9 @@ class _PendingSaleReportCard extends StatelessWidget {
                               vertical: 8,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(ErpRadii.small),
+                              borderRadius: BorderRadius.circular(
+                                ErpRadii.small,
+                              ),
                             ),
                             elevation: 0,
                           ),

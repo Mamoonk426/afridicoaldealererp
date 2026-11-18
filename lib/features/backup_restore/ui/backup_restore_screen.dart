@@ -1230,7 +1230,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: ErpColors.navy.withAlpha(25),
-                                borderRadius: BorderRadius.circular(ErpRadii.small),
+                                borderRadius: BorderRadius.circular(
+                                  ErpRadii.small,
+                                ),
                               ),
                               child: const Text(
                                 'PostgreSQL Cloud Backup',

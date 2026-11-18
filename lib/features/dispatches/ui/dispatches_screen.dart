@@ -770,7 +770,9 @@ class _WeighmentListItem extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: ErpColors.border.withValues(alpha: 0.5),
-                                borderRadius: BorderRadius.circular(ErpRadii.small),
+                                borderRadius: BorderRadius.circular(
+                                  ErpRadii.small,
+                                ),
                               ),
                               child: Text(
                                 'Slip #${item.slipNumber}',
@@ -1081,7 +1083,9 @@ class _DeliveryListItem extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: ErpColors.border.withValues(alpha: 0.5),
-                                borderRadius: BorderRadius.circular(ErpRadii.small),
+                                borderRadius: BorderRadius.circular(
+                                  ErpRadii.small,
+                                ),
                               ),
                               child: Text(
                                 'GRN #${item.receivingSlipNumber}',

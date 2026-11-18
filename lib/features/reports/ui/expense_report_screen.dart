@@ -718,7 +718,9 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                                         : ErpColors.slate.withValues(
                                             alpha: 0.1,
                                           ),
-                                    borderRadius: BorderRadius.circular(ErpRadii.small),
+                                    borderRadius: BorderRadius.circular(
+                                      ErpRadii.small,
+                                    ),
                                   ),
                                   child: Text(
                                     item.isDirect

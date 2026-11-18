@@ -33,8 +33,7 @@ void main() {
     final inputBorder =
         theme.inputDecorationTheme.enabledBorder! as OutlineInputBorder;
     final chipShape = theme.chipTheme.shape! as RoundedRectangleBorder;
-    final sheetShape =
-        theme.bottomSheetTheme.shape! as RoundedRectangleBorder;
+    final sheetShape = theme.bottomSheetTheme.shape! as RoundedRectangleBorder;
     final buttonShape =
         theme.elevatedButtonTheme.style!.shape!.resolve({})!
             as RoundedRectangleBorder;
@@ -162,12 +161,8 @@ void main() {
       ),
     );
     for (final tab in MobileTab.values) {
-      expect(
-        find.byKey(ValueKey('mobile-nav-${tab.name}')),
-        findsOneWidget,
-      );
+      expect(find.byKey(ValueKey('mobile-nav-${tab.name}')), findsOneWidget);
     }
     expect(tester.takeException(), isNull);
   });
-
 }

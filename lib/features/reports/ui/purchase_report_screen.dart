@@ -991,7 +991,9 @@ class _PurchaseReportCard extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: settlementBg,
-                                  borderRadius: BorderRadius.circular(ErpRadii.small),
+                                  borderRadius: BorderRadius.circular(
+                                    ErpRadii.small,
+                                  ),
                                 ),
                                 child: Text(
                                   item.supplierPaymentStatus.displayName

@@ -155,7 +155,9 @@ class DesktopSidebar extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(ErpRadii.control),
                           border: isSelected
                               ? Border.all(
-                                  color: ErpColors.amber.withValues(alpha: 0.28),
+                                  color: ErpColors.amber.withValues(
+                                    alpha: 0.28,
+                                  ),
                                   width: 1,
                                 )
                               : null,
@@ -334,7 +336,9 @@ class DesktopSidebar extends ConsumerWidget {
                             color: destination == active
                                 ? ErpColors.amber.withValues(alpha: .15)
                                 : Colors.transparent,
-                            borderRadius: BorderRadius.circular(ErpRadii.control),
+                            borderRadius: BorderRadius.circular(
+                              ErpRadii.control,
+                            ),
                             border: destination == active
                                 ? Border.all(
                                     color: ErpColors.amber.withValues(

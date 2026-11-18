@@ -29,11 +29,10 @@ class ProfitabilityReportScreen extends ConsumerStatefulWidget {
   static Future<void> show(BuildContext context) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            ErpWorkspaceRoute(
-              showBackButton: true,
-              child: const ProfitabilityReportScreen(),
-            ),
+        builder: (_) => ErpWorkspaceRoute(
+          showBackButton: true,
+          child: const ProfitabilityReportScreen(),
+        ),
       ),
     );
   }
@@ -841,7 +840,9 @@ class _ProfitabilityReportScreenState
                               color: d.isFinalized
                                   ? ErpColors.success.withValues(alpha: 0.12)
                                   : ErpColors.amber.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(ErpRadii.small),
+                              borderRadius: BorderRadius.circular(
+                                ErpRadii.small,
+                              ),
                             ),
                             child: Text(
                               d.isFinalized ? 'Completed' : 'Pending Sale',

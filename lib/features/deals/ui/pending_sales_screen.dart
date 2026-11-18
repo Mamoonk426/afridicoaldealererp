@@ -645,7 +645,9 @@ class _PendingSaleCard extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: ErpColors.amberSurface,
-                                borderRadius: BorderRadius.circular(ErpRadii.small),
+                                borderRadius: BorderRadius.circular(
+                                  ErpRadii.small,
+                                ),
                                 border: Border.all(
                                   color: ErpColors.amber.withValues(alpha: 0.3),
                                 ),

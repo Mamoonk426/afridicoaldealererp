@@ -628,7 +628,9 @@ class _DataSynchronizationScreenState
                             ),
                             decoration: BoxDecoration(
                               color: ErpColors.surfaceLow,
-                              borderRadius: BorderRadius.circular(ErpRadii.small),
+                              borderRadius: BorderRadius.circular(
+                                ErpRadii.small,
+                              ),
                               border: Border.all(color: ErpColors.border),
                             ),
                             child: Text(

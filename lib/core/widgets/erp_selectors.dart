@@ -259,7 +259,9 @@ class _ErpSelectBottomSheetState<T> extends State<_ErpSelectBottomSheet<T>> {
       constraints: BoxConstraints(maxHeight: maxHeight),
       decoration: const BoxDecoration(
         color: ErpColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(ErpRadii.dialog)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(ErpRadii.dialog),
+        ),
         boxShadow: [
           BoxShadow(
             color: Color(0x1a0f172a),
@@ -407,7 +409,9 @@ class _ErpSelectBottomSheetState<T> extends State<_ErpSelectBottomSheet<T>> {
                                     padding: const EdgeInsets.all(6),
                                     decoration: BoxDecoration(
                                       color: ErpColors.surfaceLow,
-                                      borderRadius: BorderRadius.circular(ErpRadii.small),
+                                      borderRadius: BorderRadius.circular(
+                                        ErpRadii.small,
+                                      ),
                                     ),
                                     child: Icon(
                                       item.icon,

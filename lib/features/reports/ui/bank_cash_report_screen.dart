@@ -1374,7 +1374,9 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: typeColor.withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(ErpRadii.small),
+                                      borderRadius: BorderRadius.circular(
+                                        ErpRadii.small,
+                                      ),
                                     ),
                                     child: Text(
                                       m.typeLabel,

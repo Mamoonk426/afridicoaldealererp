@@ -249,7 +249,9 @@ class _ReceiptSelectorDialogState extends State<ReceiptSelectorDialog> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: ErpColors.amberSurface,
-                                        borderRadius: BorderRadius.circular(ErpRadii.small),
+                                        borderRadius: BorderRadius.circular(
+                                          ErpRadii.small,
+                                        ),
                                         border: Border.all(
                                           color: ErpColors.amber,
                                         ),
