@@ -362,15 +362,15 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 12, color: ErpColors.navigationMuted),
+          style: const TextStyle(fontSize: 12, color: ErpColors.muted),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         Text(
           value,
           style: const TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
+            fontWeight: FontWeight.w600,
+            color: ErpColors.charcoal,
             fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
@@ -378,129 +378,133 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
     );
 
     return Container(
+      key: const ValueKey('dashboard-trading-profit-card'),
       width: double.infinity,
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(ErpSpacing.xl),
       decoration: BoxDecoration(
-        gradient: ErpGradients.industrial,
+        color: ErpColors.surface,
         borderRadius: BorderRadius.circular(ErpRadii.featured),
-        boxShadow: ErpShadows.elevated,
+        border: Border.all(color: ErpColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x08111827),
+            blurRadius: 18,
+            offset: Offset(0, 5),
+          ),
+        ],
       ),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned(
-            right: -66,
-            top: -62,
-            child: ExcludeSemantics(
-              child: Container(
-                width: 200,
-                height: 200,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: ErpColors.amber.withValues(alpha: 0.12),
-                    width: 30,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'TRADING PROFIT',
+                  style: ErpTypography.eyebrow.copyWith(
+                    color: ErpColors.slate,
                   ),
                 ),
               ),
+              const SizedBox(width: ErpSpacing.sm),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: isNegative
+                      ? ErpColors.errorSurface
+                      : ErpColors.amberSurface,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  isNegative
+                      ? LucideIcons.trendingDown
+                      : LucideIcons.trendingUp,
+                  color: isNegative ? ErpColors.error : ErpColors.amberDark,
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: ErpSpacing.sm),
+          Text(
+            formattedProfit,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: formattedProfit.length > 16 ? 25 : 32,
+              fontWeight: FontWeight.w600,
+              color: isNegative ? ErpColors.error : ErpColors.charcoal,
+              letterSpacing: -0.7,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(ErpSpacing.xl),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    const Icon(
-                      LucideIcons.trendingUp,
-                      color: ErpColors.amberBright,
-                      size: 20,
-                    ),
-                    Text(
-                      'TRADING PROFIT',
-                      style: ErpTypography.eyebrow.copyWith(
-                        color: ErpColors.amberBright,
-                      ),
-                    ),
-                    if (pnl != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(ErpRadii.pill),
-                        ),
-                        child: Text(
-                          isNegative ? 'Loss' : 'Gross Margin',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: isNegative
-                                ? ErpColors.destructiveSoft
-                                : ErpColors.amberHighlight,
-                          ),
-                        ),
-                      ),
-                  ],
+          const SizedBox(height: ErpSpacing.sm),
+          Wrap(
+            spacing: ErpSpacing.sm,
+            runSpacing: ErpSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                _selectedPreset.label,
+                style: const TextStyle(
+                  color: ErpColors.muted,
+                  fontSize: 13,
                 ),
-                const SizedBox(height: 20),
-                Text(
-                  formattedProfit,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: formattedProfit.length > 16 ? 25 : 32,
-                    fontWeight: FontWeight.w700,
+              ),
+              if (pnl != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
                     color: isNegative
-                        ? ErpColors.destructiveSoft
-                        : Colors.white,
-                    letterSpacing: -0.7,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                        ? ErpColors.errorSurface
+                        : ErpColors.amberSurface,
+                    borderRadius: BorderRadius.circular(ErpRadii.pill),
+                  ),
+                  child: Text(
+                    isNegative ? 'Loss' : 'Gross Margin',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: isNegative
+                          ? ErpColors.error
+                          : ErpColors.slate,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  _selectedPreset.label,
-                  style: const TextStyle(
-                    color: ErpColors.navigationMuted,
-                    fontSize: 13,
+            ],
+          ),
+          const SizedBox(height: ErpSpacing.lg),
+          const Divider(color: ErpColors.border),
+          const SizedBox(height: ErpSpacing.lg),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final stacked =
+                  constraints.maxWidth < 240 ||
+                  MediaQuery.textScalerOf(context).scale(15) > 19;
+              if (stacked) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    financialDetail('Sales', saleValue),
+                    const SizedBox(height: ErpSpacing.md),
+                    financialDetail('Purchases', purchaseValue),
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: financialDetail('Sales', saleValue)),
+                  const SizedBox(width: ErpSpacing.lg),
+                  Expanded(
+                    child: financialDetail('Purchases', purchaseValue),
                   ),
-                ),
-                const SizedBox(height: 20),
-                Divider(color: Colors.white.withValues(alpha: 0.15)),
-                const SizedBox(height: 14),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final stacked = constraints.maxWidth < 300 ||
-                        MediaQuery.textScalerOf(context).scale(15) > 19;
-                    if (stacked) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          financialDetail('Sales', saleValue),
-                          const SizedBox(height: 12),
-                          financialDetail('Purchases', purchaseValue),
-                        ],
-                      );
-                    }
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: financialDetail('Sales', saleValue)),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: financialDetail('Purchases', purchaseValue),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ],
-            ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -579,10 +583,8 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
           decoration: BoxDecoration(
             color: ErpColors.surface,
             borderRadius: BorderRadius.circular(ErpRadii.card),
-            border: Border.all(
-              color: ErpColors.borderStrong.withValues(alpha: 0.6),
-            ),
-            boxShadow: ErpShadows.subtle,
+            border: Border.all(color: ErpColors.border),
+            boxShadow: ErpShadows.dashboard,
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -700,10 +702,8 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
       decoration: BoxDecoration(
         color: ErpColors.surface,
         borderRadius: BorderRadius.circular(ErpRadii.card),
-        border: Border.all(
-          color: ErpColors.borderStrong.withValues(alpha: 0.6),
-        ),
-        boxShadow: ErpShadows.subtle,
+        border: Border.all(color: ErpColors.border),
+        boxShadow: ErpShadows.dashboard,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -786,7 +786,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
         color: ErpColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: ErpColors.border),
-        boxShadow: ErpShadows.subtle,
+        boxShadow: ErpShadows.dashboard,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1001,7 +1001,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
           color: ErpColors.surface,
           borderRadius: BorderRadius.circular(ErpRadii.card),
           border: Border.all(color: ErpColors.border),
-          boxShadow: ErpShadows.subtle,
+          boxShadow: ErpShadows.dashboard,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1096,7 +1096,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                       color: ErpColors.surface,
                       borderRadius: BorderRadius.circular(ErpRadii.card),
                       border: Border.all(color: ErpColors.border),
-                      boxShadow: ErpShadows.subtle,
+                      boxShadow: ErpShadows.dashboard,
                     ),
                     child: Column(
                       children: [
