@@ -119,10 +119,10 @@ class ErpPageHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (breadcrumb != null) ...[
-          Text(breadcrumb!, style: Theme.of(context).textTheme.labelMedium),
+          Text(breadcrumb!, style: ErpTypography.eyebrow),
           const SizedBox(height: 8),
         ],
-        Text(title, style: Theme.of(context).textTheme.headlineLarge),
+        Text(title, style: ErpTypography.pageTitle),
         const SizedBox(height: 6),
         Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
       ],
@@ -160,7 +160,7 @@ class ErpInfoBanner extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: ErpColors.surfaceLow,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(ErpRadii.card),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,18 +226,12 @@ class ErpMetricCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             color: ErpColors.surface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(ErpRadii.card),
             border: Border.all(
               color: ErpColors.borderStrong.withValues(alpha: 0.65),
               width: 1.0,
             ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x060f172a),
-                blurRadius: 10,
-                offset: Offset(0, 2),
-              ),
-            ],
+            boxShadow: ErpShadows.subtle,
           ),
           child: Padding(
             padding: EdgeInsets.all(compact ? 12 : 20),
@@ -255,7 +249,7 @@ class ErpMetricCard extends StatelessWidget {
                           color: ErpColors.muted,
                           fontSize: compact ? 10 : 12,
                           fontWeight: FontWeight.w600,
-                          letterSpacing: 0.5,
+                          letterSpacing: 0.7,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -266,7 +260,7 @@ class ErpMetricCard extends StatelessWidget {
                       padding: EdgeInsets.all(compact ? 7 : 10),
                       decoration: BoxDecoration(
                         color: color.withValues(alpha: 0.07),
-                        borderRadius: BorderRadius.circular(10),
+                        shape: BoxShape.circle,
                         border: Border.all(
                           color: color.withValues(alpha: 0.14),
                           width: 1.0,
