@@ -6,6 +6,7 @@ import 'package:afridicoaldealererp/features/reports/providers/purchase_report_p
 import 'package:afridicoaldealererp/features/reports/providers/sales_report_providers.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';
+import 'package:afridicoaldealererp/features/parties/ui/parties_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -201,8 +202,8 @@ void main() {
             findsOneWidget,
           );
 
-          // 4. Header controls present on desktop
-          expect(find.byType(AppHeader), findsOneWidget);
+          // 4. Desktop has no duplicated workspace title bar.
+          expect(find.byType(AppHeader), findsNothing);
           expect(find.text('Lock Terminal'), findsOneWidget);
           expect(find.text('Dashboard'), findsWidgets);
         },
@@ -263,6 +264,7 @@ void main() {
 
         // 1. Desktop sidebar is NOT in main row layout
         expect(find.byType(DesktopSidebar), findsNothing);
+        expect(find.byType(AppHeader), findsNothing);
 
         // 2. Mobile uses the bottom navigation exclusively.
         final menuBtnFinder = find.widgetWithIcon(IconButton, LucideIcons.menu);
@@ -270,9 +272,16 @@ void main() {
         expect(find.byType(Drawer), findsNothing);
 
         // 3. Bottom navigation still reaches grouped destinations.
-        await tester.tap(find.text('Deals'));
+        await tester.tap(find.byKey(const ValueKey('mobile-nav-deals')));
         await tester.pumpAndSettle();
         expect(find.text('Coal Deals Management'), findsOneWidget);
+        expect(find.byType(AppHeader), findsNothing);
+
+        await tester.tap(find.byKey(const ValueKey('mobile-nav-finance')));
+        await tester.pumpAndSettle();
+        expect(find.byType(PartiesScreen), findsOneWidget);
+        expect(find.byType(AppHeader), findsNothing);
+        expect(tester.takeException(), isNull);
       });
     });
 

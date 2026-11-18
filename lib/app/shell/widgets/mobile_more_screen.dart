@@ -12,6 +12,7 @@ import '../../../features/settings/providers/settings_providers.dart';
 import '../../../features/settings/ui/edit_business_profile_screen.dart';
 import '../../../features/settings/ui/settings_screen.dart';
 import '../../../features/sync/ui/data_synchronization_screen.dart';
+import '../../../features/sync/ui/widgets/sync_indicator.dart';
 import '../../theme/app_theme.dart';
 import '../erp_workspace_route.dart';
 import '../navigation_provider.dart';
@@ -137,8 +138,10 @@ class MobileMoreScreen extends ConsumerWidget {
                     .select(AppNavDestination.reports);
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) =>
-                        ErpWorkspaceRoute(child: const ReportsScreen()),
+                    builder: (_) => ErpWorkspaceRoute(
+                      showBackButton: true,
+                      child: const ReportsScreen(),
+                    ),
                   ),
                 );
               },
@@ -152,6 +155,7 @@ class MobileMoreScreen extends ConsumerWidget {
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => ErpWorkspaceRoute(
+                    showBackButton: true,
                     child: const ProfitabilityReportScreen(),
                   ),
                 ),
@@ -201,8 +205,10 @@ class MobileMoreScreen extends ConsumerWidget {
                     .select(AppNavDestination.settings);
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) =>
-                        ErpWorkspaceRoute(child: const SettingsScreen()),
+                    builder: (_) => ErpWorkspaceRoute(
+                      showBackButton: true,
+                      child: const SettingsScreen(),
+                    ),
                   ),
                 );
               },
@@ -236,6 +242,7 @@ class MobileMoreScreen extends ConsumerWidget {
               iconColor: ErpColors.info,
               title: 'Cloud Synchronization',
               subtitle: 'Outbox events, online status, and pending syncs',
+              trailing: const SyncIndicator(compact: true),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => ErpWorkspaceRoute(

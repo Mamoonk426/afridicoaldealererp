@@ -65,6 +65,8 @@ Lucide Icons are the standard icon system for the project. Use Lucide icons for 
 
 Route guard order (proposed): has signed-in owner session → has enrolled device → unlocked PIN → required initial balance/go-live setup if posting is requested → permitted transaction/period state. Read-only screens may show safe incomplete-accounting indicators where authorization is valid. Never use the sidebar role label as the only access control.
 
+**Workspace chrome [Confirmed — owner instruction, 18 November 2026]:** Remove the duplicated global feature/folder title bar on mobile and desktop surfaces and detail wrappers. Retain page-specific headings, accessible Back controls, the grouped mobile sub-navigation and compact/tablet drawer access. Sync status remains available in the desktop sidebar and mobile More menu; terminal lock remains accessible in those same navigation surfaces. All headings continue to use the bundled Inter typography specified in §2.1.
+
 ## 3.1 Workflow navigation — owner confirmed, 30 October 2026
 
 Party ledgers, account statements, transaction entry, master-data entry, settings forms, and operational review workflows open as proper navigable pages rather than modal dialogs. Each page has Back navigation and returns saved or cancelled results to its caller. Keep the nine root destinations and preserve the parent screen when returning. PIN recovery remains outside the protected workspace. Small selection/date pickers, explicit confirmations, destructive-action confirmations, and restore-impact approval remain modal. This presentation decision does not change financial posting, validation, security policy, or synchronization behavior.

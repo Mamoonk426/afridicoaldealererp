@@ -112,16 +112,14 @@ abstract final class ErpAssets {
   static const companyLogo = 'assets/icons/Sunset Coal Loading Site.png';
 }
 
-/// Editorial display type is restricted to headings. Financial values and
-/// controls retain the bundled Inter font. Native fallbacks work offline.
+/// The approved frontend specification requires bundled Inter everywhere.
+/// Keep the display hierarchy without introducing a second font family.
 abstract final class ErpTypography {
-  static const displayFamily = 'Georgia';
-  static const displayFallback = ['Noto Serif', 'Times New Roman', 'serif'];
+  static const family = 'Inter';
 
   static const pageTitle = TextStyle(
-    fontFamily: displayFamily,
-    fontFamilyFallback: displayFallback,
-    fontSize: 32,
+    fontFamily: family,
+    fontSize: 28,
     fontWeight: FontWeight.w700,
     color: ErpColors.charcoal,
     letterSpacing: -0.8,
@@ -129,7 +127,7 @@ abstract final class ErpTypography {
   );
 
   static const eyebrow = TextStyle(
-    fontFamily: 'Inter',
+    fontFamily: family,
     fontSize: 11,
     fontWeight: FontWeight.w700,
     letterSpacing: 1.5,
@@ -156,7 +154,7 @@ abstract final class AppTheme {
       visualDensity: VisualDensity.standard,
       colorScheme: scheme,
       scaffoldBackgroundColor: ErpColors.canvas,
-      fontFamily: 'Inter',
+      fontFamily: ErpTypography.family,
       focusColor: ErpColors.amber.withValues(alpha: 0.16),
       hoverColor: ErpColors.slate.withValues(alpha: 0.06),
       splashColor: ErpColors.amber.withValues(alpha: 0.12),
@@ -164,53 +162,53 @@ abstract final class AppTheme {
         displayLarge: ErpTypography.pageTitle,
         headlineLarge: ErpTypography.pageTitle,
         headlineMedium: TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 20,
           fontWeight: FontWeight.w600,
           color: ErpColors.charcoal,
         ),
         titleLarge: TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 18,
           fontWeight: FontWeight.w600,
           color: ErpColors.charcoal,
         ),
         titleMedium: TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 16,
           fontWeight: FontWeight.w600,
           color: ErpColors.charcoal,
         ),
         bodyLarge: TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 16,
           color: ErpColors.slate,
         ),
         bodyMedium: TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 14,
           color: ErpColors.slate,
         ),
         bodySmall: TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 12,
           color: ErpColors.muted,
         ),
         labelLarge: TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 14,
           fontWeight: FontWeight.w600,
           color: ErpColors.charcoal,
         ),
         labelMedium: TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: ErpColors.muted,
           letterSpacing: 0.3,
         ),
         labelSmall: TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 11,
           fontWeight: FontWeight.w600,
           color: ErpColors.muted,
@@ -225,7 +223,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         titleTextStyle: TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 22,
           fontWeight: FontWeight.w700,
           color: ErpColors.charcoal,
@@ -284,7 +282,7 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(ErpRadii.pill),
           ),
           textStyle: const TextStyle(
-            fontFamily: 'Inter',
+            fontFamily: ErpTypography.family,
             fontSize: 14,
             fontWeight: FontWeight.w700,
           ),
@@ -300,7 +298,7 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(ErpRadii.pill),
           ),
           textStyle: const TextStyle(
-            fontFamily: 'Inter',
+            fontFamily: ErpTypography.family,
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
@@ -312,7 +310,7 @@ abstract final class AppTheme {
           shape: const StadiumBorder(),
           minimumSize: const Size(0, ErpDimensions.compactControlHeight),
           textStyle: const TextStyle(
-            fontFamily: 'Inter',
+            fontFamily: ErpTypography.family,
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
@@ -328,7 +326,7 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(ErpRadii.pill),
           ),
           textStyle: const TextStyle(
-            fontFamily: 'Inter',
+            fontFamily: ErpTypography.family,
             fontSize: 14,
             fontWeight: FontWeight.w700,
           ),
@@ -374,7 +372,7 @@ abstract final class AppTheme {
           side: const BorderSide(color: ErpColors.border),
         ),
         titleTextStyle: const TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 22,
           fontWeight: FontWeight.w700,
           color: ErpColors.charcoal,
@@ -409,7 +407,7 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(ErpRadii.pill),
         ),
         labelStyle: const TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: ErpColors.slate,
@@ -443,14 +441,14 @@ abstract final class AppTheme {
         columnSpacing: 24,
         headingRowColor: const WidgetStatePropertyAll(ErpColors.surfaceLow),
         headingTextStyle: const TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: ErpColors.muted,
           letterSpacing: 0.5,
         ),
         dataTextStyle: const TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 14,
           color: ErpColors.charcoal,
           fontFeatures: [FontFeature.tabularFigures()],
@@ -463,7 +461,7 @@ abstract final class AppTheme {
         indicatorColor: ErpColors.amber,
         dividerColor: ErpColors.border,
         labelStyle: TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
@@ -474,7 +472,7 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(ErpRadii.small),
         ),
         textStyle: const TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: ErpTypography.family,
           fontSize: 12,
           color: Colors.white,
         ),

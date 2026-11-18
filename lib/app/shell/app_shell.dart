@@ -233,7 +233,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               constraints.maxWidth < 600 ||
               MediaQuery.sizeOf(context).shortestSide < 600;
 
-          if (isCompact) {
+          if (isCompact || isMobile) {
             return PopScope(
               canPop:
                   !isMobile ||
@@ -251,20 +251,6 @@ class _AppShellState extends ConsumerState<AppShell> {
               child: Scaffold(
                 key: _scaffoldKey,
                 backgroundColor: ErpColors.canvas,
-                appBar: PreferredSize(
-                  preferredSize: Size.fromHeight(
-                    60 + MediaQuery.paddingOf(context).top,
-                  ),
-                  child: SafeArea(
-                    bottom: false,
-                    child: AppHeader(
-                      isCompact: true,
-                      onMenuPressed: isMobile
-                          ? null
-                          : () => _scaffoldKey.currentState?.openDrawer(),
-                    ),
-                  ),
-                ),
                 drawer: isMobile
                     ? null
                     : Drawer(
@@ -282,7 +268,16 @@ class _AppShellState extends ConsumerState<AppShell> {
                   bottom: false,
                   child: isMobile
                       ? _buildMobileBody(active)
-                      : _buildBody(active),
+                      : Column(
+                          children: [
+                            AppHeader(
+                              isCompact: true,
+                              onMenuPressed: () =>
+                                  _scaffoldKey.currentState?.openDrawer(),
+                            ),
+                            Expanded(child: _buildBody(active)),
+                          ],
+                        ),
                 ),
                 bottomNavigationBar: isMobile
                     ? MobileBottomNavigation(
@@ -306,14 +301,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                     onToggleCollapsed: () =>
                         setState(() => _sidebarCollapsed = !_sidebarCollapsed),
                   ),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        const AppHeader(isCompact: false),
-                        Expanded(child: _buildBody(active)),
-                      ],
-                    ),
-                  ),
+                  Expanded(child: _buildBody(active)),
                 ],
               ),
             ),

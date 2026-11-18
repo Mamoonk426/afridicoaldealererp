@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../features/authentication/ui/pin_unlock_screen.dart';
+import '../../../features/sync/ui/widgets/sync_indicator.dart';
 import '../../theme/app_theme.dart';
 import '../../../core/widgets/erp_motion.dart';
 import '../navigation_provider.dart';
@@ -216,8 +217,12 @@ class DesktopSidebar extends ConsumerWidget {
               ),
             ),
           ),
-          // Footer with Quick Lock
+          // Status and lock live in the sidebar instead of a global top bar.
           const Divider(color: ErpColors.navigationDivider, height: 1),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(12, 12, 12, 0),
+            child: SyncIndicator(),
+          ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: InkWell(
@@ -360,8 +365,12 @@ class DesktopSidebar extends ConsumerWidget {
           ),
         ),
         const Divider(color: ErpColors.navigationDivider, height: 1),
+        const Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: SyncIndicator(compact: true),
+        ),
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: IconButton(
             tooltip: 'Lock Terminal',
             onPressed: () => Navigator.of(context).pushReplacement(

@@ -16,6 +16,17 @@ void main() {
     expect(ErpDimensions.touchTarget, greaterThanOrEqualTo(44));
   });
 
+  test('all application typography uses the approved Inter family', () {
+    final theme = AppTheme.light;
+    expect(ErpTypography.family, 'Inter');
+    expect(ErpTypography.pageTitle.fontFamily, 'Inter');
+    expect(ErpTypography.eyebrow.fontFamily, 'Inter');
+    expect(theme.textTheme.headlineLarge!.fontFamily, 'Inter');
+    expect(theme.textTheme.bodyMedium!.fontFamily, 'Inter');
+    expect(theme.appBarTheme.titleTextStyle!.fontFamily, 'Inter');
+    expect(ErpTypography.pageTitle.fontFamilyFallback, isNull);
+  });
+
   test('material components share the rounded design system', () {
     final theme = AppTheme.light;
     final cardShape = theme.cardTheme.shape! as RoundedRectangleBorder;

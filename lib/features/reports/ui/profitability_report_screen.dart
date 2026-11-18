@@ -30,7 +30,10 @@ class ProfitabilityReportScreen extends ConsumerStatefulWidget {
     return Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) =>
-            ErpWorkspaceRoute(child: const ProfitabilityReportScreen()),
+            ErpWorkspaceRoute(
+              showBackButton: true,
+              child: const ProfitabilityReportScreen(),
+            ),
       ),
     );
   }

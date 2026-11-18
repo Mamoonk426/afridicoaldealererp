@@ -10,9 +10,15 @@ class ErpWorkspaceRoute extends StatefulWidget {
     super.key,
     required this.child,
     this.surface = false,
+    this.showBackButton = false,
   });
   final Widget child;
   final bool surface;
+
+  /// Opt in for content-only pages that have no Scaffold/AppBar of their own.
+  /// Workflow screens already supply Back navigation.
+  final bool showBackButton;
+
   @override
   State<ErpWorkspaceRoute> createState() => _ErpWorkspaceRouteState();
 }
@@ -55,20 +61,21 @@ class _ErpWorkspaceRouteState extends State<ErpWorkspaceRoute> {
               Expanded(
                 child: Column(
                   children: [
-                    Builder(
-                      builder: (context) {
-                        final canPop = Navigator.of(context).canPop();
-                        return AppHeader(
-                          isCompact: compact,
-                          onBackPressed: !widget.surface && canPop
-                              ? () => Navigator.of(context).pop()
-                              : null,
-                          onMenuPressed: widget.surface && compact && !mobile
-                              ? () => Scaffold.of(context).openDrawer()
-                              : null,
-                        );
-                      },
-                    ),
+                    if (widget.surface && compact && !mobile)
+                      Builder(
+                        builder: (context) => AppHeader(
+                          isCompact: true,
+                          onMenuPressed: () =>
+                              Scaffold.of(context).openDrawer(),
+                        ),
+                      )
+                    else if (widget.showBackButton &&
+                        !widget.surface &&
+                        Navigator.of(context).canPop())
+                      AppHeader(
+                        isCompact: compact,
+                        onBackPressed: () => Navigator.of(context).maybePop(),
+                      ),
                     Expanded(child: widget.child),
                   ],
                 ),
