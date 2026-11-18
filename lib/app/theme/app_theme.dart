@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 abstract final class ErpColors {
-  static const canvas = Color(0xfff8fafc);
+  static const canvas = Color(0xfff4f5f6);
   static const surface = Color(0xffffffff);
-  static const surfaceLow = Color(0xffeff4ff);
-  static const surfaceContainer = Color(0xffe6eeff);
+  static const surfaceLow = Color(0xffeef0f2);
+  static const surfaceContainer = Color(0xffe3e7eb);
   static const navy = Color(0xff141b2b);
   static const navySoft = Color(0xff1c2438);
   static const charcoal = Color(0xff111827);
@@ -49,11 +49,11 @@ abstract final class ErpSpacing {
 
 abstract final class ErpRadii {
   static const small = 8.0;
-  static const control = 12.0;
-  static const card = 16.0;
-  static const featured = 22.0;
-  static const dialog = 20.0;
-  static const floatingNavigation = 28.0;
+  static const control = 14.0;
+  static const card = 24.0;
+  static const featured = 28.0;
+  static const dialog = 24.0;
+  static const floatingNavigation = 40.0;
   static const pill = 999.0;
 }
 
@@ -73,20 +73,20 @@ abstract final class ErpDimensions {
   static const iconLarge = 24.0;
   static const sidebarExpanded = 240.0;
   static const sidebarCollapsed = 72.0;
-  static const mobileNavigationHeight = 78.0;
+  static const mobileNavigationHeight = 68.0;
   static const contentMaxWidth = 1200.0;
   static const formMaxWidth = 920.0;
 }
 
 abstract final class ErpShadows {
   static const subtle = <BoxShadow>[
-    BoxShadow(color: Color(0x0a0f172a), blurRadius: 12, offset: Offset(0, 3)),
+    BoxShadow(color: Color(0x0c111827), blurRadius: 22, offset: Offset(0, 7)),
   ];
   static const elevated = <BoxShadow>[
-    BoxShadow(color: Color(0x140f172a), blurRadius: 20, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x18111827), blurRadius: 28, offset: Offset(0, 12)),
   ];
   static const floatingNavigation = <BoxShadow>[
-    BoxShadow(color: Color(0x1f0f172a), blurRadius: 24, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x1c111827), blurRadius: 30, offset: Offset(0, 10)),
     BoxShadow(color: Color(0x0fffffff), blurRadius: 1, offset: Offset(0, -1)),
   ];
 }
@@ -100,12 +100,37 @@ abstract final class ErpGradients {
   static const industrial = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xff182236), Color(0xff101726)],
+    colors: [ErpColors.navySoft, ErpColors.charcoal],
   );
 }
 
 abstract final class ErpAssets {
   static const companyLogo = 'assets/icons/Sunset Coal Loading Site.png';
+}
+
+/// Editorial display type is restricted to headings. Financial values and
+/// controls retain the bundled Inter font. Native fallbacks work offline.
+abstract final class ErpTypography {
+  static const displayFamily = 'Georgia';
+  static const displayFallback = ['Noto Serif', 'Times New Roman', 'serif'];
+
+  static const pageTitle = TextStyle(
+    fontFamily: displayFamily,
+    fontFamilyFallback: displayFallback,
+    fontSize: 32,
+    fontWeight: FontWeight.w700,
+    color: ErpColors.charcoal,
+    letterSpacing: -0.8,
+    height: 1.12,
+  );
+
+  static const eyebrow = TextStyle(
+    fontFamily: 'Inter',
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 1.5,
+    color: ErpColors.muted,
+  );
 }
 
 abstract final class AppTheme {
@@ -132,20 +157,8 @@ abstract final class AppTheme {
       hoverColor: ErpColors.slate.withValues(alpha: 0.06),
       splashColor: ErpColors.amber.withValues(alpha: 0.12),
       textTheme: const TextTheme(
-        displayLarge: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 32,
-          fontWeight: FontWeight.w700,
-          color: ErpColors.charcoal,
-          letterSpacing: -0.64,
-        ),
-        headlineLarge: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 28,
-          fontWeight: FontWeight.w700,
-          color: ErpColors.charcoal,
-          letterSpacing: -0.36,
-        ),
+        displayLarge: ErpTypography.pageTitle,
+        headlineLarge: ErpTypography.pageTitle,
         headlineMedium: TextStyle(
           fontFamily: 'Inter',
           fontSize: 20,
@@ -217,7 +230,7 @@ abstract final class AppTheme {
       cardTheme: CardThemeData(
         color: ErpColors.surface,
         elevation: 1,
-        shadowColor: const Color(0x14111827),
+        shadowColor: const Color(0x18111827),
         surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -264,7 +277,7 @@ abstract final class AppTheme {
           minimumSize: const Size(0, ErpDimensions.controlHeight),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(ErpRadii.control),
+            borderRadius: BorderRadius.circular(ErpRadii.pill),
           ),
           textStyle: const TextStyle(
             fontFamily: 'Inter',
@@ -280,7 +293,7 @@ abstract final class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           side: const BorderSide(color: ErpColors.borderStrong),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(ErpRadii.control),
+            borderRadius: BorderRadius.circular(ErpRadii.pill),
           ),
           textStyle: const TextStyle(
             fontFamily: 'Inter',
@@ -307,7 +320,7 @@ abstract final class AppTheme {
           minimumSize: const Size(0, ErpDimensions.controlHeight),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(ErpRadii.control),
+            borderRadius: BorderRadius.circular(ErpRadii.pill),
           ),
           textStyle: const TextStyle(
             fontFamily: 'Inter',
