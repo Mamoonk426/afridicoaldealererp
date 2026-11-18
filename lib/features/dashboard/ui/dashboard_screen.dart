@@ -71,73 +71,12 @@ class DashboardScreen extends ConsumerWidget {
       Color color = ErpColors.charcoal,
     }) => ErpEntrance(
       index: tileIndex++,
-      child: ErpHoverCard(
-        child: Container(
-          decoration: BoxDecoration(
-            color: ErpColors.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: ErpColors.borderStrong.withValues(alpha: 0.65),
-              width: 1.0,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x060f172a),
-                blurRadius: 10,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: EdgeInsets.all(compactKpis ? 12 : 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          color: ErpColors.muted,
-                          fontSize: compactKpis ? 10 : 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: EdgeInsets.all(compactKpis ? 7 : 10),
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.07),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: color.withValues(alpha: 0.14),
-                          width: 1.0,
-                        ),
-                      ),
-                      child: Icon(
-                        icon,
-                        color: color,
-                        size: compactKpis ? 16 : 20,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: compactKpis ? 10 : 20),
-                ErpAnimatedValue(
-                  value,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: compactKpis ? 16 : 26,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      child: ErpMetricCard(
+        label: label,
+        value: value,
+        icon: icon,
+        color: color,
+        compact: compactKpis,
       ),
     );
     return SingleChildScrollView(
@@ -164,6 +103,8 @@ class DashboardScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 24),
+          const Text('FINANCIAL OVERVIEW', style: ErpTypography.eyebrow),
+          const SizedBox(height: 12),
           LayoutBuilder(
             builder: (context, constraints) {
               final count = compactKpis
