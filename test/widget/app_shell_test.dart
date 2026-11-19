@@ -312,7 +312,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byTooltip('Open navigation'), findsNothing);
       expect(find.byType(Drawer), findsNothing);
-      await tester.tap(find.text('Dispatch'));
+      await tester.tap(find.byKey(const ValueKey('mobile-nav-dispatch')));
       await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.text('Trucks & Drivers'));
       await tester.pump(const Duration(milliseconds: 500));

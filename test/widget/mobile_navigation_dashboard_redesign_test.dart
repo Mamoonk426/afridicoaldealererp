@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/app/shell/app_shell.dart';
+import 'package:afridicoaldealererp/app/shell/models/mobile_tab.dart';
 import 'package:afridicoaldealererp/app/shell/navigation_provider.dart';
 import 'package:afridicoaldealererp/app/shell/widgets/desktop_sidebar.dart';
 import 'package:afridicoaldealererp/app/shell/widgets/mobile_bottom_navigation.dart';
@@ -130,12 +131,12 @@ void main() {
       // Confirm MobileBottomNavigation is present
       expect(find.byType(MobileBottomNavigation), findsOneWidget);
 
-      // Confirm 5 navigation destinations
+      // Only the active tab shows its text; every tab is still accessible.
       expect(find.text('Home'), findsOneWidget);
-      expect(find.text('Deals'), findsOneWidget);
-      expect(find.text('Dispatch'), findsOneWidget);
-      expect(find.text('Finance'), findsOneWidget);
-      expect(find.text('More'), findsOneWidget);
+      for (final tab in MobileTab.values) {
+        expect(find.byKey(ValueKey('mobile-nav-${tab.name}')), findsOneWidget);
+        expect(find.byTooltip(tab.label), findsOneWidget);
+      }
 
       // Confirm desktop sidebar is not rendered in mobile body
       expect(find.byType(DesktopSidebar), findsNothing);
@@ -160,7 +161,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // 1. Tap Deals tab -> switches to Coal Deals with sub-navigation
-        await tester.tap(find.text('Deals'));
+        await tester.tap(find.byKey(const ValueKey('mobile-nav-deals')));
         await tester.pumpAndSettle();
 
         expect(find.byType(MobileTabSubBar), findsOneWidget);
@@ -183,7 +184,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // 2. Tap Dispatch tab -> switches to Dispatches with sub-navigation
-        await tester.tap(find.text('Dispatch'));
+        await tester.tap(find.byKey(const ValueKey('mobile-nav-dispatch')));
         await tester.pumpAndSettle();
 
         expect(find.byType(MobileTabSubBar), findsOneWidget);
@@ -197,7 +198,7 @@ void main() {
         );
 
         // 3. Tap Finance tab -> switches to Parties & Ledgers with sub-navigation
-        await tester.tap(find.text('Finance'));
+        await tester.tap(find.byKey(const ValueKey('mobile-nav-finance')));
         await tester.pumpAndSettle();
 
         expect(find.byType(MobileTabSubBar), findsOneWidget);
@@ -218,7 +219,7 @@ void main() {
         );
 
         // 4. Tap More tab -> opens MobileMoreScreen
-        await tester.tap(find.text('More'));
+        await tester.tap(find.byKey(const ValueKey('mobile-nav-more')));
         await tester.pumpAndSettle();
 
         expect(find.byType(MobileMoreScreen), findsOneWidget);
@@ -240,7 +241,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Open More hub
-      await tester.tap(find.text('More'));
+      await tester.tap(find.byKey(const ValueKey('mobile-nav-more')));
       await tester.pumpAndSettle();
 
       // Scroll to Lock Terminal and tap
@@ -264,11 +265,14 @@ void main() {
       await tester.pumpAndSettle();
 
       // Open More hub
-      await tester.tap(find.text('More'));
+      await tester.tap(find.byKey(const ValueKey('mobile-nav-more')));
       await tester.pumpAndSettle();
 
       // Tap Reports Center
-      await tester.tap(find.text('Reports Center'));
+      final reports = find.text('Reports Center');
+      await tester.ensureVisible(reports);
+      await tester.pumpAndSettle();
+      await tester.tap(reports);
       await tester.pumpAndSettle();
 
       // ReportsScreen is opened
@@ -291,11 +295,14 @@ void main() {
       await tester.pumpAndSettle();
 
       // Open More hub
-      await tester.tap(find.text('More'));
+      await tester.tap(find.byKey(const ValueKey('mobile-nav-more')));
       await tester.pumpAndSettle();
 
       // Tap Dealership Settings
-      await tester.tap(find.text('Dealership Settings'));
+      final settings = find.text('Dealership Settings');
+      await tester.ensureVisible(settings);
+      await tester.pumpAndSettle();
+      await tester.tap(settings);
       await tester.pumpAndSettle();
 
       // SettingsScreen is opened
@@ -334,9 +341,14 @@ void main() {
       await tester.pumpWidget(createTestApp());
       await tester.pumpAndSettle();
 
-      // Tap date filter button
-      expect(find.text('All time'), findsOneWidget);
-      await tester.tap(find.text('All time'));
+      // The profit card also displays the selected period.
+      final filter = find.byKey(const ValueKey('dashboard-period-filter'));
+      expect(filter, findsOneWidget);
+      expect(
+        find.descendant(of: filter, matching: find.text('All time')),
+        findsOneWidget,
+      );
+      await tester.tap(filter);
       await tester.pumpAndSettle();
 
       // Bottom sheet presents preset options
@@ -349,8 +361,12 @@ void main() {
       await tester.tap(find.text('This Month'));
       await tester.pumpAndSettle();
 
-      // Selected label is now 'This Month'
-      expect(find.text('This Month'), findsOneWidget);
+      // The sheet closes and the filter reflects the selected period.
+      expect(find.text('Select Reporting Period'), findsNothing);
+      expect(
+        find.descendant(of: filter, matching: find.text('This Month')),
+        findsOneWidget,
+      );
     });
 
     testWidgets(
@@ -364,7 +380,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // 1. Open More
-        await tester.tap(find.text('More'));
+        await tester.tap(find.byKey(const ValueKey('mobile-nav-more')));
         await tester.pumpAndSettle();
         expect(find.byType(MobileMoreScreen), findsOneWidget);
 
@@ -378,7 +394,7 @@ void main() {
         expect(find.byType(MobileDashboardView), findsOneWidget);
 
         // 2. Switch to Deals
-        await tester.tap(find.text('Deals'));
+        await tester.tap(find.byKey(const ValueKey('mobile-nav-deals')));
         await tester.pumpAndSettle();
         expect(find.byType(MobileTabSubBar), findsOneWidget);
 
