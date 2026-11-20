@@ -12,6 +12,7 @@ import 'package:afridicoaldealererp/core/identity/identity_providers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/core/types/weight_mt.dart';
 import 'package:afridicoaldealererp/features/deals/providers/deal_providers.dart';
+import 'package:afridicoaldealererp/features/expenses/ui/add_direct_expense_screen.dart';
 import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart';
 import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_providers.dart';
 import 'package:afridicoaldealererp/features/parties/providers/party_providers.dart';
@@ -249,7 +250,14 @@ void main() {
       await tester.ensureVisible(find.text('Add Expense'));
       await tester.tap(find.text('Add Expense'));
       await tester.pumpAndSettle();
-      expect(find.text('Purchase expense'), findsOneWidget);
+      final expenseScreen = find.byType(AddDirectExpenseScreen);
+      expect(expenseScreen, findsOneWidget);
+      expect(
+        tester.widget<AddDirectExpenseScreen>(expenseScreen).stageForPurchase,
+        isTrue,
+      );
+      expect(find.textContaining('Add Direct Landed Cost'), findsOneWidget);
+      expect(find.byType(AppBar), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
@@ -298,7 +306,21 @@ void main() {
         await tester.tap(find.text('Add Expense'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Purchase expense'), findsOneWidget);
+        final expenseScreen = find.byType(AddDirectExpenseScreen);
+
+        expect(expenseScreen, findsOneWidget);
+
+        expect(
+
+          tester.widget<AddDirectExpenseScreen>(expenseScreen).stageForPurchase,
+
+          isTrue,
+
+        );
+
+        expect(find.textContaining('Add Direct Landed Cost'), findsOneWidget);
+
+        expect(find.byType(AppBar), findsNothing);
         await tester.tap(
           find.widgetWithText(
             DropdownButtonFormField<AccountId>,
