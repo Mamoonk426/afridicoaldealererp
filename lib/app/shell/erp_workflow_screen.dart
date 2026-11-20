@@ -137,7 +137,7 @@ class ErpContentScaffold extends StatelessWidget {
                         );
                       },
                     ),
-                  if (tabs != null) tabs!,
+                  ?tabs,
                   Expanded(child: body),
                 ],
               ),
