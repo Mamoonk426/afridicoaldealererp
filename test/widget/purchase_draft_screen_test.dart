@@ -307,19 +307,12 @@ void main() {
         await tester.pumpAndSettle();
 
         final expenseScreen = find.byType(AddDirectExpenseScreen);
-
         expect(expenseScreen, findsOneWidget);
-
         expect(
-
           tester.widget<AddDirectExpenseScreen>(expenseScreen).stageForPurchase,
-
           isTrue,
-
         );
-
         expect(find.textContaining('Add Direct Landed Cost'), findsOneWidget);
-
         expect(find.byType(AppBar), findsNothing);
         await tester.tap(
           find.widgetWithText(
