@@ -43,13 +43,13 @@ class FreshInstallRecoveryScreen extends ConsumerWidget {
                       const LinearProgressIndicator(),
                       const SizedBox(height: 16),
                       Text(
-                        '$applied cloud events restored. Checking records and journals before opening the workspace.',
+                        '$applied changes restored. Checking your business records before opening the app.',
                       ),
                     ] else ...[
                       Text(error.toString()),
                       const SizedBox(height: 12),
                       const Text(
-                        'Data already saved in Supabase remains available for another attempt. Changes that never synced or were never backed up cannot be downloaded.',
+                        'Data already saved in the cloud remains available for another attempt. Changes that never synced or were never backed up cannot be downloaded.',
                       ),
                       const SizedBox(height: 20),
                       Wrap(

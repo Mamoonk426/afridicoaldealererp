@@ -194,8 +194,8 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify Card 3 header and policy
-        expect(find.text('Independent Remote Snapshot'), findsOneWidget);
-        expect(find.text('SY-09: Live DB is not a backup'), findsOneWidget);
+        expect(find.text('Cloud Backup'), findsOneWidget);
+        expect(find.text('Sync is not a backup'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('create_postgres_snapshot_button')),
           findsOneWidget,
@@ -267,9 +267,9 @@ void main() {
           find.byKey(const ValueKey('isolated_restore_result_banner')),
           findsOneWidget,
         );
-        expect(find.text('Isolated Sandbox Restore: VERIFIED'), findsOneWidget);
-        expect(find.text('Live DB Untouched'), findsOneWidget);
-        expect(find.text('isolated_sqlite_sandbox'), findsOneWidget);
+        expect(find.text('Test Restore: Verified'), findsOneWidget);
+        expect(find.text('Current records unchanged'), findsOneWidget);
+        expect(find.text('isolated_sqlite_sandbox'), findsNothing);
         expect(find.text('100% Balanced'), findsOneWidget);
       },
     );

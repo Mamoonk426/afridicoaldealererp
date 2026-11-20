@@ -93,7 +93,7 @@ void main() {
     }
 
     testWidgets(
-      'renders "Offline (Local DB)" when offline with zero queued operations',
+      'renders "Offline" when offline with zero queued operations',
       (tester) async {
         await tester.pumpWidget(
           buildTestIndicator(
@@ -102,7 +102,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Offline (Local DB)'), findsOneWidget);
+        expect(find.text('Offline'), findsOneWidget);
       },
     );
 
@@ -316,10 +316,12 @@ void main() {
         ); // 1 queued, 1 synced, 1 conflict
 
         // Verify outbox list shows seeded items
-        expect(find.text('PAYMENT_VOUCHER'), findsOneWidget);
+        expect(find.text('Payment voucher'), findsOneWidget);
         expect(find.text('PENDING'), findsOneWidget);
-        expect(find.text('DEAL'), findsOneWidget);
+        expect(find.text('Coal deal'), findsOneWidget);
         expect(find.text('SYNCED'), findsOneWidget);
+        expect(find.textContaining('Op: '), findsNothing);
+        expect(find.byTooltip('View Event Payload'), findsNothing);
 
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(milliseconds: 100));
@@ -392,7 +394,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.textContaining('Sync successful: 1 outbox events dispatched'),
+          find.textContaining('Sync successful: 1 changes sent'),
           findsOneWidget,
         );
         expect(fakeDispatcher.dispatchedCount, equals(1));
@@ -433,10 +435,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.textContaining('Audit Notice: Resolving a conflict'),
+          find.textContaining('Review conflicting changes carefully'),
           findsOneWidget,
         );
-        expect(find.text('postedFinancialDivergence'), findsOneWidget);
+        expect(find.text('Financial record mismatch'), findsOneWidget);
         expect(find.text('OPEN'), findsOneWidget);
 
         final resolveButton = find.byKey(
@@ -508,7 +510,7 @@ void main() {
     });
 
     testWidgets(
-      'SettingsScreen displays Data Synchronization & Outbox card with live counts and actions',
+      'SettingsScreen displays Data Synchronization card with live counts and actions',
       (tester) async {
         tester.view.physicalSize = const Size(1440, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -534,7 +536,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Data Synchronization & Outbox'), findsOneWidget);
+        expect(find.text('Data Synchronization'), findsOneWidget);
         expect(find.text('Open Sync Center'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('settings_sync_now_button')),

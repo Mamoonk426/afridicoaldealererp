@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -104,7 +102,7 @@ class _DataSynchronizationScreenState
                     tabs: [
                       Tab(
                         icon: const Icon(LucideIcons.arrowUpRight, size: 16),
-                        text: 'Outbox Queue (${outboxEvents.length})',
+                        text: 'Activity (${outboxEvents.length})',
                       ),
                       Tab(
                         icon: const Icon(LucideIcons.triangleAlert, size: 16),
@@ -112,7 +110,7 @@ class _DataSynchronizationScreenState
                       ),
                       Tab(
                         icon: const Icon(LucideIcons.database, size: 16),
-                        text: 'Watermarks & Cursors (${watermarks.length})',
+                        text: 'Waiting (${dependencyQueue.length})',
                       ),
                     ],
                   ),
@@ -229,7 +227,7 @@ class _DataSynchronizationScreenState
             ),
             const SizedBox(height: 6),
             const Text(
-              'Changes saved only on a deleted device cannot be recovered from Supabase.',
+              'Changes saved only on a removed device cannot be recovered from the cloud.',
             ),
           ],
         ),
@@ -297,7 +295,7 @@ class _DataSynchronizationScreenState
             child: Text(
               isOnline
                   ? 'Your changes are saved on this device and synchronized when a connection is available.'
-                  : 'Offline Guarantee: All deals, payments, and ledger operations are safely committed to local SQLite and will automatically synchronize when internet access is restored.',
+                  : 'You can continue working offline. Connect to the internet to sync your saved changes.',
               style: TextStyle(
                 fontSize: 13,
                 color: isOnline ? ErpColors.charcoal : const Color(0xFF92400E),
@@ -378,7 +376,7 @@ class _DataSynchronizationScreenState
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Sync successful: ${result.pushedCount} outbox events dispatched, ${result.pulledCount} remote updates replayed.',
+              'Sync successful: ${result.pushedCount} changes sent, ${result.pulledCount} received.',
               key: const ValueKey('sync_success_banner_text'),
               style: const TextStyle(
                 fontSize: 13,
@@ -435,7 +433,7 @@ class _DataSynchronizationScreenState
               cardWidth,
             ),
             _buildStatCard(
-              'In-Flight',
+              'Sending',
               stats.inFlightCount.toString(),
               LucideIcons.refreshCw,
               const Color(0xFF0284C7),
@@ -463,7 +461,7 @@ class _DataSynchronizationScreenState
               cardWidth,
             ),
             _buildStatCard(
-              'Dep. Wait',
+              'Waiting',
               stats.dependencyQueueCount.toString(),
               LucideIcons.gitFork,
               ErpColors.slate,
@@ -585,8 +583,8 @@ class _DataSynchronizationScreenState
                       const SizedBox(height: 12),
                       Text(
                         _statusFilter == 'all'
-                            ? 'No outbox events recorded.'
-                            : 'No outbox events matching filter "$_statusFilter".',
+                            ? 'No changes to display.'
+                            : 'No changes match this filter.',
                         style: const TextStyle(color: ErpColors.muted),
                       ),
                     ],
@@ -605,7 +603,7 @@ class _DataSynchronizationScreenState
                         spacing: 8,
                         children: [
                           Text(
-                            item.aggregateType,
+                            _recordLabel(item.aggregateType),
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
@@ -624,7 +622,7 @@ class _DataSynchronizationScreenState
                               border: Border.all(color: ErpColors.border),
                             ),
                             child: Text(
-                              item.eventType,
+                              _changeLabel(item.eventType),
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontFamily: 'Inter',
@@ -638,7 +636,7 @@ class _DataSynchronizationScreenState
                         children: [
                           const SizedBox(height: 4),
                           Text(
-                            'Op: ${item.operationId} | Aggregate: ${item.aggregateId}',
+                            'Saved: ${item.createdAt.toLocal()}',
                             style: const TextStyle(
                               fontSize: 12,
                               color: ErpColors.muted,
@@ -647,9 +645,9 @@ class _DataSynchronizationScreenState
                           ),
                           if (item.lastError != null) ...[
                             const SizedBox(height: 4),
-                            Text(
-                              'Error: ${item.lastError}',
-                              style: const TextStyle(
+                            const Text(
+                              'This change needs attention. Try Sync Now.',
+                              style: TextStyle(
                                 fontSize: 12,
                                 color: ErpColors.error,
                               ),
@@ -673,7 +671,7 @@ class _DataSynchronizationScreenState
                           size: 18,
                           color: ErpColors.slate,
                         ),
-                        tooltip: 'View Event Payload',
+                        tooltip: 'View change details',
                         onPressed: () => _openOperationDetails(context, item),
                       ),
                     );
@@ -720,7 +718,7 @@ class _DataSynchronizationScreenState
       case 'in_flight':
         bg = const Color(0xFFE0F2FE);
         fg = const Color(0xFF0284C7);
-        label = 'IN-FLIGHT';
+        label = 'SENDING';
         icon = LucideIcons.refreshCw;
         break;
       case 'synced':
@@ -781,7 +779,7 @@ class _DataSynchronizationScreenState
             ),
             SizedBox(height: 4),
             Text(
-              'Cross-device operations converged without posted financial divergences.',
+              'No conflicting changes need your attention.',
               style: TextStyle(color: ErpColors.muted, fontSize: 13),
             ),
           ],
@@ -800,7 +798,7 @@ class _DataSynchronizationScreenState
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Audit Notice: Resolving a conflict marks it acknowledged for audit tracking. Existing posted transactions and general ledger journals remain completely immutable.',
+                  'Review conflicting changes carefully. Marking a conflict as reviewed does not change any posted transactions.',
                   style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
                 ),
               ),
@@ -843,9 +841,7 @@ class _DataSynchronizationScreenState
                   ),
                 ),
                 title: Text(
-                  conflict.conflictType == ConflictType.mutableRecordConflict
-                      ? 'Concurrent record edit'
-                      : conflict.conflictType.name,
+                  _conflictLabel(conflict.conflictType),
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
@@ -856,7 +852,7 @@ class _DataSynchronizationScreenState
                   children: [
                     const SizedBox(height: 4),
                     Text(
-                      'Op: ${conflict.operationId}\nDetails: ${jsonEncode(conflict.details)}',
+                      _conflictDescription(conflict.conflictType),
                       style: const TextStyle(
                         fontSize: 12,
                         color: ErpColors.muted,
@@ -905,6 +901,11 @@ class _DataSynchronizationScreenState
     List<SyncWatermark> watermarks,
     List<SyncDependencyQueueData> dependencyQueue,
   ) {
+    final history = watermarks
+        .where(
+          (w) => w.streamName == 'cloud_push' || w.streamName == 'cloud_pull',
+        )
+        .toList();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -918,20 +919,20 @@ class _DataSynchronizationScreenState
         ),
         const SizedBox(height: 8),
         const Text(
-          'Persistent cursors prevent duplicate processing and establish clean incremental replay points.',
+          'See the most recent synchronization activity.',
           style: TextStyle(fontSize: 13, color: ErpColors.muted),
         ),
         const SizedBox(height: 16),
-        if (watermarks.isEmpty)
+        if (history.isEmpty)
           const Padding(
             padding: EdgeInsets.all(16),
             child: Text(
-              'No watermarks initialized yet.',
+              'No synchronization history yet.',
               style: TextStyle(color: ErpColors.muted),
             ),
           )
         else
-          ...watermarks.map(
+          ...history.map(
             (w) => Card(
               margin: const EdgeInsets.only(bottom: 12),
               child: ListTile(
@@ -940,13 +941,13 @@ class _DataSynchronizationScreenState
                   color: ErpColors.navy,
                 ),
                 title: Text(
-                  'Stream: ${w.streamName}',
+                  w.streamName == 'cloud_push'
+                      ? 'Changes sent'
+                      : 'Changes received',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  'Last Ack Op: ${w.lastAckOperationId ?? "None"}\n'
-                  'Last Cursor / Commit: ${w.lastCursor ?? "None"}\n'
-                  'Last Sequence: ${w.lastSequence} | Updated: ${w.updatedAt.toLocal()}',
+                  'Last updated: ${w.updatedAt.toLocal()}',
                   style: const TextStyle(fontSize: 12, fontFamily: 'Inter'),
                 ),
               ),
@@ -963,7 +964,7 @@ class _DataSynchronizationScreenState
         ),
         const SizedBox(height: 8),
         const Text(
-          'Events held temporarily until missing parent entities (such as deals or parties) arrive from remote.',
+          'These changes are waiting for related deals, parties or other records to arrive.',
           style: TextStyle(fontSize: 13, color: ErpColors.muted),
         ),
         const SizedBox(height: 12),
@@ -971,7 +972,7 @@ class _DataSynchronizationScreenState
           const Padding(
             padding: EdgeInsets.all(16),
             child: Text(
-              'Dependency queue is empty. All parent dependencies are satisfied.',
+              'No changes are waiting for related records.',
               style: TextStyle(color: ErpColors.muted),
             ),
           )
@@ -985,11 +986,9 @@ class _DataSynchronizationScreenState
                   color: ErpColors.amberDark,
                 ),
                 title: Text(
-                  'Waiting for ${d.missingAggregateType}: ${d.missingAggregateId}',
+                  'Waiting for ${_recordLabel(d.missingAggregateType).toLowerCase()}',
                 ),
-                subtitle: Text(
-                  'Operation: ${d.operationId}\nRetries: ${d.retryAttempts} | Queued: ${d.createdAt.toLocal()}',
-                ),
+                subtitle: Text('Waiting since: ${d.createdAt.toLocal()}'),
               ),
             ),
           ),
@@ -997,81 +996,84 @@ class _DataSynchronizationScreenState
     );
   }
 
+  String _recordLabel(String type) => switch (type.toUpperCase()) {
+    'PAYMENT_VOUCHER' => 'Payment voucher',
+    'DEAL' || 'DRAFT_DEAL' => 'Coal deal',
+    'DEAL_SALE' || 'SALE' => 'Sale',
+    'PURCHASE' || 'DEAL_PURCHASE' => 'Purchase',
+    'PARTY' => 'Trading party',
+    'BANK_ACCOUNT' || 'ACCOUNT' => 'Bank or cash account',
+    'TRUCK' => 'Truck',
+    'DRIVER' => 'Driver',
+    'DELIVERY' => 'Delivery',
+    'EXPENSE_VOUCHER' => 'Expense',
+    'DEALER_PROFILE' => 'Business profile',
+    _ => 'Business record',
+  };
+
+  String _changeLabel(String type) => switch (type.toUpperCase()) {
+    'PURCHASE_CONFIRMED' => 'Purchase confirmed',
+    'SALE_FINALIZED' => 'Sale completed',
+    'PAYMENT_RECEIVED' => 'Payment received',
+    'PAYMENT_MADE' => 'Payment made',
+    'PAYMENT_RECORDED' => 'Payment recorded',
+    'INTERNAL_TRANSFER_POSTED' => 'Money transferred',
+    'OWNER_DRAWING_POSTED' => 'Owner withdrawal',
+    'MUTABLE_RECORD_CHANGED' => 'Record updated',
+    'FINANCIAL_REVERSAL_POSTED' => 'Transaction reversed',
+    'FINANCIAL_REVERSAL_REISSUED' => 'Transaction corrected',
+    'DEAL.DELIVERY_CONFIRMED' => 'Delivery confirmed',
+    'DEAL.SHORTAGE_APPROVED' => 'Shortage approved',
+    _ => 'Record change',
+  };
+
+  String _conflictLabel(ConflictType type) => switch (type) {
+    ConflictType.postedFinancialDivergence => 'Financial record mismatch',
+    ConflictType.missingParentDependency => 'Related record missing',
+    ConflictType.concurrentDraftEdit => 'Competing draft changes',
+    ConflictType.mutableRecordConflict => 'Concurrent record edit',
+  };
+
+  String _conflictDescription(ConflictType type) => switch (type) {
+    ConflictType.postedFinancialDivergence =>
+      'The devices have different values for a posted transaction.',
+    ConflictType.missingParentDependency =>
+      'A related record is not yet available on this device.',
+    ConflictType.concurrentDraftEdit || ConflictType.mutableRecordConflict =>
+      'The same record was edited on more than one device.',
+  };
+
   void _openOperationDetails(BuildContext context, SyncOutboxData item) {
     ErpWorkflowScreen.open(
       context,
       routeName: '/settings/sync/operations/${item.operationId}',
       builder: (ctx) => ErpWorkflowScreen(
-        title: '${item.aggregateType} - ${item.eventType}',
+        title: _recordLabel(item.aggregateType),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Operation ID: ${item.operationId}',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  Text('Status: ${item.status.toUpperCase()}'),
-                  Text('Retry Count: ${item.retryCount}'),
-                  if (item.nextRetryAt != null)
-                    Text('Next Retry: ${item.nextRetryAt!.toLocal()}'),
-                  if (item.remoteCommitId != null)
-                    Text('Remote Commit ID: ${item.remoteCommitId}'),
-                  const Divider(),
-                  const Text(
-                    'Payload JSON:',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: ErpColors.surfaceLow,
-                      borderRadius: BorderRadius.circular(ErpRadii.small),
-                    ),
-                    child: SelectableText(
-                      item.payloadJson,
-                      style: const TextStyle(fontSize: 12, fontFamily: 'Inter'),
-                    ),
-                  ),
-                  if (item.remoteAckJson != null) ...[
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Remote Acknowledgment:',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: ErpColors.surfaceLow,
-                        borderRadius: BorderRadius.circular(ErpRadii.small),
-                      ),
-                      child: SelectableText(
-                        item.remoteAckJson!,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+              Text(
+                _changeLabel(item.eventType),
+                style: Theme.of(ctx).textTheme.titleLarge,
               ),
+              const SizedBox(height: 12),
+              _buildOutboxStatusBadge(item.status),
+              const SizedBox(height: 12),
+              Text('Saved: ${item.createdAt.toLocal()}'),
+              if (item.syncedAt != null)
+                Text('Synced: ${item.syncedAt!.toLocal()}'),
+              if (item.nextRetryAt != null)
+                Text('Next retry: ${item.nextRetryAt!.toLocal()}'),
+              if (item.lastError != null)
+                const Text(
+                  'This change needs attention. Try Sync Now or contact support.',
+                ),
               const SizedBox(height: 24),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    child: const Text('Close'),
-                  ),
-                ],
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Close'),
               ),
             ],
           ),
@@ -1088,9 +1090,9 @@ class _DataSynchronizationScreenState
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Acknowledge & Resolve Conflict'),
-        content: Text(
-          'Mark conflict for operation "${conflict.operationId}" as reviewed and resolved?\n\n'
-          'Notice: This records user acknowledgement in the audit log. The existing posted transaction records remain unchanged and immutable per SEC-FIN-04.',
+        content: const Text(
+          'Mark this conflict as reviewed?\n\n'
+          'The existing posted transaction records remain unchanged. Review the affected business records before continuing.',
         ),
         actions: [
           TextButton(

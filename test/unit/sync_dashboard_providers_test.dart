@@ -268,7 +268,7 @@ void main() {
         dependencyQueueCount: 0,
         isOnline: false,
       );
-      expect(offlineClean.indicatorLabel, equals('Offline (Local DB)'));
+      expect(offlineClean.indicatorLabel, equals('Offline'));
 
       // Online with conflict
       const onlineConflict = SyncSummaryStats(

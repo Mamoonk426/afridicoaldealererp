@@ -367,8 +367,8 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Settings & Data Management'), findsOneWidget);
-        expect(find.text('Device Installation Identity'), findsOneWidget);
-        expect(find.text('Device Prefix: DSK'), findsOneWidget);
+        expect(find.text('This Device'), findsOneWidget);
+        expect(find.text('Device: DSK'), findsOneWidget);
       });
     });
 

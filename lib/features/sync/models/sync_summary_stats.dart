@@ -54,7 +54,7 @@ class SyncSummaryStats {
       case SyncIndicatorState.offline:
         return totalUnsynced > 0
             ? 'Offline ($totalUnsynced Queued)'
-            : 'Offline (Local DB)';
+            : 'Offline';
       case SyncIndicatorState.syncing:
         return 'Syncing...';
       case SyncIndicatorState.conflict:

@@ -247,7 +247,7 @@ void main() {
         expect(find.text('deals'), findsOneWidget);
         expect(find.text('+1'), findsOneWidget);
         expect(find.text('+3'), findsOneWidget);
-        expect(find.text('SHA-256 VERIFIED'), findsOneWidget);
+        expect(find.text('BACKUP VERIFIED'), findsOneWidget);
         expect(
           find.textContaining(
             'safety backup copy of your current local database',

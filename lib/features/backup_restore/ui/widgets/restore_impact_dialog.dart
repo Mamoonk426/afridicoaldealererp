@@ -176,7 +176,7 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                             border: Border.all(color: Colors.green.shade300),
                           ),
                           child: const Text(
-                            'SHA-256 VERIFIED',
+                            'BACKUP VERIFIED',
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -383,7 +383,7 @@ class _RestoreImpactDialogState extends ConsumerState<RestoreImpactDialog> {
                       Navigator.of(context).pop(true);
                       final recon = result.reconciliationReport;
                       final reconMsg = recon != null
-                          ? ' (${recon.operationsRequeued} unpushed re-queued, ${recon.inboxDedupSeeded} ops deduplicated)'
+                          ? ' (${recon.operationsRequeued} changes waiting to sync)'
                           : '';
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(

@@ -68,7 +68,7 @@ class SettingsScreen extends ConsumerWidget {
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: const Text(
-                          '6-digit device PIN with 10-minute lockout policy (SEC-AUTH-02)',
+                          '6-digit PIN to protect this device. Repeated failed attempts lock it for 10 minutes.',
                         ),
                         trailing: OutlinedButton(
                           onPressed: () {
@@ -136,7 +136,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-              // 3. Data Synchronization & Outbox Card (CT-082 / Screen 30)
+              // 3. Data Synchronization Card (CT-082 / Screen 30)
               Consumer(
                 builder: (context, ref, _) {
                   final syncStats = ref.watch(syncSummaryStatsProvider);
@@ -163,7 +163,7 @@ class SettingsScreen extends ConsumerWidget {
                                     SizedBox(width: 10),
                                     Flexible(
                                       child: Text(
-                                        'Data Synchronization & Outbox',
+                                        'Data Synchronization',
                                         style: TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.w700,
@@ -231,7 +231,7 @@ class SettingsScreen extends ConsumerWidget {
                               _buildBadge(
                                 syncStats.isOnline
                                     ? 'Online (Connected)'
-                                    : 'Offline (Local DB)',
+                                    : 'Offline',
                                 syncStats.isOnline
                                     ? LucideIcons.wifi
                                     : LucideIcons.wifiOff,
@@ -283,8 +283,8 @@ class SettingsScreen extends ConsumerWidget {
                                 Expanded(
                                   child: Text(
                                     syncState.value!.isOnline
-                                        ? 'Last sync: ${syncState.value!.pushedCount} pushed, ${syncState.value!.pulledCount} pulled'
-                                        : 'Offline: changes remain safely queued locally.',
+                                        ? 'Last sync: ${syncState.value!.pushedCount} sent, ${syncState.value!.pulledCount} received'
+                                        : 'Offline: changes are saved on this device.',
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
@@ -311,7 +311,7 @@ class SettingsScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Device Installation Identity',
+                        'This Device',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -334,12 +334,11 @@ class SettingsScreen extends ConsumerWidget {
                             size: 24,
                           ),
                           title: Text(
-                            'Device Prefix: ${device.devicePrefix}',
+                            'Device: ${device.devicePrefix}',
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           subtitle: Text(
-                            'Installation UUID: ${device.deviceUuid}\n'
-                            'Deal Format: D-${device.devicePrefix}-000001 (Next Seq: ${device.nextDealSeq})',
+                            'Deal numbers start with D-${device.devicePrefix}-',
                           ),
                         ),
                       ),
@@ -358,7 +357,7 @@ class SettingsScreen extends ConsumerWidget {
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: const Text(
-                    'Reverse and reissue a posted financial entry with an audit-linked correction.',
+                    'Correct a posted transaction while keeping its original record.',
                   ),
                   trailing: OutlinedButton.icon(
                     onPressed: () => FinancialReversalScreen.open(context),

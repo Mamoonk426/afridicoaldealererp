@@ -69,7 +69,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        'Versioned local data exports, SHA-256 cryptographic manifests, and dry-run restore validation.',
+                        'Save a backup of your business records and check it before restoring.',
                         style: TextStyle(color: ErpColors.muted, fontSize: 14),
                       ),
                     ],
@@ -178,8 +178,8 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Generates a consistent point-in-time snapshot with SHA-256 payload checksum and entity counts. '
-              'Credentials, PIN hashes, and tokens are strictly excluded (SEC-AUTH-02).',
+              'Create a backup of your business records. '
+              'Passwords and PINs are not included.',
               style: TextStyle(color: ErpColors.muted, fontSize: 13),
             ),
             if (exportState.hasError) ...[
@@ -268,12 +268,12 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                       );
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Backup JSON copied to clipboard.'),
+                          content: Text('Backup copied to clipboard.'),
                         ),
                       );
                     },
                     icon: const Icon(LucideIcons.copy, size: 14),
-                    label: const Text('Copy JSON'),
+                    label: const Text('Copy Backup'),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton.icon(
@@ -305,46 +305,13 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             runSpacing: 10,
             children: [
               _buildInfoItem('Dealer', manifest.dealerBusinessName),
-              _buildInfoItem('Dealer reference', manifest.dealerId),
+              _buildInfoItem('Device', manifest.devicePrefix),
               _buildInfoItem(
-                'Device',
-                '${manifest.devicePrefix} (${manifest.deviceId.substring(0, 8)}...)',
-              ),
-              _buildInfoItem('Schema Version', 'v${manifest.schemaVersion}'),
-              _buildInfoItem(
-                'Timestamp',
+                'Created',
                 manifest.exportedAt.toLocal().toString().split('.').first,
               ),
-              _buildInfoItem(
-                'Total Records',
-                '${manifest.totalRecords} across ${manifest.entityCounts.length} tables',
-              ),
+              _buildInfoItem('Total Records', '${manifest.totalRecords}'),
             ],
-          ),
-          const SizedBox(height: 16),
-          // Checksum pill
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(ErpRadii.small),
-              border: Border.all(color: ErpColors.border),
-            ),
-            child: ErpResponsiveRow(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(LucideIcons.hash, size: 14, color: ErpColors.navy),
-                const SizedBox(width: 6),
-                Text(
-                  'Payload SHA-256: ${manifest.payloadChecksumSha256}',
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
           ),
           const SizedBox(height: 12),
           // Journal balance invariant
@@ -788,7 +755,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Text(
-                      'Enforce Dealer Match:',
+                      'Check account ownership:',
                       style: TextStyle(fontSize: 12, color: ErpColors.muted),
                     ),
                     Switch(
@@ -803,8 +770,8 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Check backup compatibility, file integrity, '
-              'entity completeness, double-entry ledger balance, and verifies absence of plaintext credentials.',
+              'Check that the backup is complete, belongs to the correct account, '
+              'and contains balanced financial records.',
               style: TextStyle(color: ErpColors.muted, fontSize: 13),
             ),
             const SizedBox(height: 16),
@@ -815,7 +782,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               style: const TextStyle(fontFamily: 'Inter', fontSize: 12),
               decoration: const InputDecoration(
                 hintText:
-                    'Paste backup JSON string here for dry-run inspection...',
+                    'Paste your copied backup here...',
                 border: OutlineInputBorder(),
               ),
             ),
@@ -925,34 +892,34 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           ),
           const SizedBox(height: 8),
           _buildChecklistItem(
-            'Schema Version Supported (v${result.manifest?.schemaVersion ?? "?"})',
+            'Compatible backup format',
             result.status != BackupValidationStatus.unsupportedSchema &&
                 result.errors.every((e) => e.code != 'INVALID_SCHEMA_VERSION'),
           ),
           _buildChecklistItem(
-            'Cryptographic SHA-256 Checksum Match',
+            'Backup file integrity',
             result.status != BackupValidationStatus.tamperedChecksum,
           ),
           _buildChecklistItem(
-            'Entity Completeness (All table row counts match manifest)',
+            'All required records included',
             result.status != BackupValidationStatus.incompleteExport,
           ),
           _buildChecklistItem(
-            'Credential Exclusion (SEC-AUTH-02: Zero PINs/passwords found)',
+            'Passwords and PINs excluded',
             result.status != BackupValidationStatus.credentialLeakDetected,
           ),
           _buildChecklistItem(
-            'Double-Entry Ledger Invariant (Debits == Credits: ${PkrAmount.fromPaisa(result.totalDebits).format()})',
+            'Balanced financial records',
             result.isJournalBalanced,
           ),
           _buildChecklistItem(
-            'Dealer Multi-Tenant Boundary Match',
+            'Correct account ownership',
             result.status != BackupValidationStatus.ownerMismatch,
           ),
           if (result.errors.isNotEmpty) ...[
             const SizedBox(height: 16),
             const Text(
-              'Detailed Validation Errors:',
+              'Problems to review:',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
@@ -1212,7 +1179,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Independent Remote Snapshot',
+                          'Cloud Backup',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -1234,7 +1201,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                                 ),
                               ),
                               child: const Text(
-                                'PostgreSQL Cloud Backup',
+                                'Separate backup copy',
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -1244,7 +1211,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                             ),
                             const SizedBox(width: 6),
                             const Text(
-                              'SY-09: Live DB is not a backup',
+                              'Sync is not a backup',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: ErpColors.muted,
@@ -1326,8 +1293,8 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Independent PostgreSQL snapshots are separate from synchronized live tables. '
-                      'Test restores execute inside an isolated SQLite memory sandbox with zero mutation of live business data.',
+                      'Cloud backups are separate from your synchronized records. '
+                      'A test restore checks the backup without changing your current data.',
                       style: TextStyle(fontSize: 12, color: Colors.blueGrey),
                     ),
                   ),
@@ -1565,7 +1532,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                           SnackBar(
                             content: Text(
                               result.isSuccess
-                                  ? 'Isolated restore verified: ${result.recordsRestored} records verified in isolated sandbox. GL balanced.'
+                                  ? 'Isolated restore verified: ${result.recordsRestored} records checked. Ledger balanced.'
                                   : 'Isolated restore failed: ${result.errorMessage}',
                             ),
                             backgroundColor: result.isSuccess
@@ -1625,9 +1592,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               ),
               const SizedBox(width: 10),
               Text(
-                isSuccess
-                    ? 'Isolated Sandbox Restore: VERIFIED'
-                    : 'Isolated Sandbox Restore: FAILED',
+                isSuccess ? 'Test Restore: Verified' : 'Test Restore: Failed',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -1647,7 +1612,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                   ),
                 ),
                 child: const Text(
-                  'Live DB Untouched',
+                  'Current records unchanged',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -1662,60 +1627,17 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             spacing: 24,
             runSpacing: 8,
             children: [
-              _buildInfoItem('Target Sandbox', result.targetEnvironment),
+              _buildInfoItem('Records Restored', '${result.recordsRestored}'),
               _buildInfoItem(
-                'Records Restored',
-                '${result.recordsRestored} across ${result.restoredEntityCounts.length} tables',
-              ),
-              _buildInfoItem(
-                'Sandbox GL Ledger',
+                'Test ledger',
                 'Debits: ${PkrAmount.fromPaisa(result.glTotalDebitsPaisa).format()} | Credits: ${PkrAmount.fromPaisa(result.glTotalCreditsPaisa).format()}',
               ),
               _buildInfoItem(
-                'GL Balance Status',
+                'Ledger balance',
                 result.glIsBalanced ? '100% Balanced' : 'Unbalanced',
               ),
             ],
           ),
-          if (result.diagnostics.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            const Divider(),
-            const SizedBox(height: 6),
-            const Text(
-              'Isolation & Integrity Audit Log:',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: ErpColors.charcoal,
-              ),
-            ),
-            const SizedBox(height: 4),
-            ...result.diagnostics.map(
-              (d) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: ErpResponsiveRow(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      LucideIcons.checkCheck,
-                      size: 14,
-                      color: ErpColors.success,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        d,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: ErpColors.charcoal,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
           if (result.errorMessage != null) ...[
             const SizedBox(height: 8),
             Text(

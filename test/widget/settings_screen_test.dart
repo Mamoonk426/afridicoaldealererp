@@ -92,11 +92,8 @@ void main() {
         expect(find.text('Weight Unit: MT'), findsOneWidget);
 
         // Verify active device installation details
-        expect(find.text('Device Prefix: DSK'), findsOneWidget);
-        expect(
-          find.textContaining('Deal Format: D-DSK-000001'),
-          findsOneWidget,
-        );
+        expect(find.text('Device: DSK'), findsOneWidget);
+        expect(find.textContaining('Deal numbers start with D-DSK-'), findsOneWidget);
 
         // Verify Local Security PIN section
         expect(find.text('Local Security PIN'), findsOneWidget);

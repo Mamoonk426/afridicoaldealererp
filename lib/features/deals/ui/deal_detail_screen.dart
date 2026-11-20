@@ -233,7 +233,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
           ),
           Tab(
             icon: Icon(LucideIcons.shieldCheck, size: 16),
-            text: 'Audit & System',
+            text: 'Deal History',
           ),
         ],
       ),
@@ -2034,50 +2034,38 @@ class _AuditSystemTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Audit References & System Metadata',
+                'History and Status',
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
               ),
               const SizedBox(height: 16),
               _DetailRow(
-                label: 'Permanent Deal Display Number',
+                label: 'Deal Number',
                 value: deal.dealNumber,
                 isBold: true,
               ),
               const Divider(height: 20),
               _DetailRow(
-                label: 'Internal deal reference',
-                value: deal.id.value,
-              ),
-              const Divider(height: 20),
-              _DetailRow(label: 'Device Prefix', value: deal.devicePrefix),
-              const Divider(height: 20),
-              _DetailRow(
-                label: 'Monotonic Sequence Number',
-                value: deal.localSequence.toString(),
+                label: 'Created',
+                value: deal.createdAt.toLocal().toString().split('.').first,
               ),
               const Divider(height: 20),
               _DetailRow(
-                label: 'Record Created Timestamp',
-                value: deal.createdAt.toIso8601String(),
+                label: 'Last Updated',
+                value: deal.updatedAt.toLocal().toString().split('.').first,
               ),
               const Divider(height: 20),
               _DetailRow(
-                label: 'Last Updated Timestamp',
-                value: deal.updatedAt.toIso8601String(),
-              ),
-              const Divider(height: 20),
-              _DetailRow(
-                label: 'Closed / Finalized Timestamp',
+                label: 'Completed',
                 value: deal.closedAt != null
-                    ? deal.closedAt!.toIso8601String()
+                    ? deal.closedAt!.toLocal().toString().split('.').first
                     : 'Active (Not Closed)',
               ),
               const Divider(height: 20),
               _DetailRow(
-                label: 'Reversal State',
+                label: 'Correction Status',
                 value: deal.isReversed || deal.status == DealStatus.reversed
-                    ? 'Reversed (Immutable Audit Record)'
-                    : 'Normal Active Deal',
+                    ? 'Reversed'
+                    : 'Not reversed',
                 valueColor:
                     deal.isReversed || deal.status == DealStatus.reversed
                     ? ErpColors.error
@@ -2123,7 +2111,7 @@ class _StateContextBanner extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Reversed Deal: This is an immutable audit record. ${deal.reversalReason == null ? '' : 'Reason: ${deal.reversalReason}'}'
+                'Reversed deal: The original record is kept for your history. ${deal.reversalReason == null ? '' : 'Reason: ${deal.reversalReason}'}'
                     .trim(),
                 style: const TextStyle(
                   fontSize: 13,
@@ -2150,7 +2138,7 @@ class _StateContextBanner extends StatelessWidget {
             SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Draft State: Zero financial ledger postings. This deal is editable and discardable.',
+                'Draft: You can edit or delete this deal. No balances have changed.',
                 style: TextStyle(fontSize: 13, color: ErpColors.slate),
               ),
             ),
@@ -2172,7 +2160,7 @@ class _StateContextBanner extends StatelessWidget {
             SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Pending Sale: Purchase posted. Virtual coal inventory lot recognized. Awaiting customer sale finalization.',
+                'Pending sale: Purchase recorded. Coal is waiting to be sold.',
                 style: TextStyle(fontSize: 13, color: ErpColors.navy),
               ),
             ),

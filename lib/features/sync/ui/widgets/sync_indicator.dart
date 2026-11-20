@@ -79,7 +79,7 @@ class SyncIndicator extends ConsumerWidget {
     }
 
     return Tooltip(
-      message: '$label · View sync queue and conflicts',
+      message: '$label · View synchronization status',
       child: Material(
         color: Colors.transparent,
         child: InkWell(

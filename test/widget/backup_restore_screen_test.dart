@@ -215,8 +215,8 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Afridi Coal Traders'), findsWidgets);
-        expect(find.text('v1'), findsOneWidget);
-        expect(find.textContaining('Payload SHA-256:'), findsOneWidget);
+        expect(find.text('Schema Version'), findsNothing);
+        expect(find.textContaining('Payload SHA-256:'), findsNothing);
         expect(find.textContaining('General Ledger Balanced:'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox());
@@ -248,16 +248,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('VALID BACKUP PACKAGE'), findsOneWidget);
-        expect(
-          find.text('Cryptographic SHA-256 Checksum Match'),
-          findsOneWidget,
-        );
-        expect(
-          find.textContaining(
-            'Double-Entry Ledger Invariant (Debits == Credits:',
-          ),
-          findsOneWidget,
-        );
+        expect(find.text('Backup file integrity'), findsOneWidget);
+        expect(find.text('Balanced financial records'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(milliseconds: 100));

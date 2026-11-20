@@ -181,13 +181,15 @@ void main() {
         expect(find.text('Gul Muhammad'), findsOneWidget);
         expect(find.text('Pit 7 Chamalang'), findsOneWidget);
 
-        // Switch to Tab 5: Audit & System
-        await tester.tap(find.text('Audit & System'));
+        // Switch to Tab 5: Deal History
+        await tester.tap(find.text('Deal History'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Permanent Deal Display Number'), findsOneWidget);
+        expect(find.text('Deal Number'), findsOneWidget);
         expect(find.text('D-DSK-000001'), findsWidgets);
-        expect(find.text('Normal Active Deal'), findsOneWidget);
+        expect(find.text('Not reversed'), findsOneWidget);
+        expect(find.text('Internal deal reference'), findsNothing);
+        expect(find.text('Monotonic Sequence Number'), findsNothing);
       },
     );
 

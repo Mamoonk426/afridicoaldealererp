@@ -131,7 +131,7 @@ class MobileMoreScreen extends ConsumerWidget {
               icon: LucideIcons.barChart3,
               iconColor: ErpColors.info,
               title: 'Reports Center',
-              subtitle: 'Comprehensive financial, audit, and trading reports',
+              subtitle: 'Financial and trading reports',
               onTap: () {
                 ref
                     .read(navigationProvider.notifier)
@@ -241,7 +241,7 @@ class MobileMoreScreen extends ConsumerWidget {
               icon: LucideIcons.refreshCw,
               iconColor: ErpColors.info,
               title: 'Cloud Synchronization',
-              subtitle: 'Outbox events, online status, and pending syncs',
+              subtitle: 'Sync status, recent changes and issues',
               trailing: const SyncIndicator(compact: true),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
