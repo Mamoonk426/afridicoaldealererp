@@ -98,9 +98,9 @@ class ErpContentScaffold extends StatelessWidget {
                             if (heading != null)
                               Expanded(
                                 child: DefaultTextStyle(
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleLarge!,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleLarge!,
                                   child: heading!,
                                 ),
                               )

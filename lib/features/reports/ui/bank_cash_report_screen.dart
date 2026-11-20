@@ -182,9 +182,7 @@ class _BankCashReportScreenState extends ConsumerState<BankCashReportScreen> {
     return ErpContentScaffold(
       backgroundColor: ErpColors.canvas,
       heading: Text(
-        _selectedAccountId != null
-            ? 'Account Statement'
-            : 'Bank & Cash Report',
+        _selectedAccountId != null ? 'Account Statement' : 'Bank & Cash Report',
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(ErpSpacing.page),
