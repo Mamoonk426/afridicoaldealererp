@@ -275,6 +275,7 @@ class _AddGeneralExpenseScreenState
           );
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Record expense',
       bottomNavigationBar: isMobile
           ? SafeArea(

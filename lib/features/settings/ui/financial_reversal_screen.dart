@@ -194,6 +194,7 @@ class _FinancialReversalScreenState
     );
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Financial reversal',
       child: Form(
         key: _formKey,

@@ -1,3 +1,4 @@
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/shell/erp_workspace_route.dart';
 
 import 'package:flutter/material.dart';
@@ -71,174 +72,170 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isCompactScreen = screenWidth < 600;
 
-    return Scaffold(
+    return ErpContentScaffold(
       backgroundColor: ErpColors.canvas,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: aggregateAsync.when(
-          data: (agg) => agg != null
-              ? Text(
-                  'Deal: ${agg.deal.dealNumber}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: isCompactScreen ? 15 : 18,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                )
-              : const Text('Deal Details'),
-          loading: () => const Text('Loading Deal...'),
-          error: (_, _) => const Text('Deal Details'),
-        ),
-        actions: [
-          aggregateAsync.maybeWhen(
-            data: (agg) {
-              if (agg == null) return const SizedBox.shrink();
-              if (isCompactScreen) {
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (agg.deal.isDraft)
-                      IconButton(
-                        tooltip: 'Edit Draft',
-                        icon: const Icon(
-                          LucideIcons.pencil,
-                          size: 19,
-                          color: ErpColors.navy,
-                        ),
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => ErpWorkspaceRoute(
-                              child: PurchaseDraftScreen(dealId: agg.deal.id),
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (agg.deal.isPendingSale)
-                      IconButton(
-                        tooltip: 'Finalize Sale',
-                        icon: const Icon(
-                          LucideIcons.checkCheck,
-                          size: 19,
-                          color: ErpColors.navy,
-                        ),
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => ErpWorkspaceRoute(
-                              child: FinalizeSaleScreen(dealId: agg.deal.id),
-                            ),
-                          ),
-                        ),
-                      ),
+      heading: aggregateAsync.when(
+        data: (agg) => agg != null
+            ? Text(
+                'Deal: ${agg.deal.dealNumber}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: isCompactScreen ? 15 : 18,
+                ),
+                overflow: TextOverflow.ellipsis,
+              )
+            : const Text('Deal Details'),
+        loading: () => const Text('Loading Deal...'),
+        error: (_, _) => const Text('Deal Details'),
+      ),
+      actions: [
+        aggregateAsync.maybeWhen(
+          data: (agg) {
+            if (agg == null) return const SizedBox.shrink();
+            if (isCompactScreen) {
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (agg.deal.isDraft)
                     IconButton(
-                      tooltip: 'Print Receipts',
+                      tooltip: 'Edit Draft',
                       icon: const Icon(
-                        LucideIcons.printer,
+                        LucideIcons.pencil,
                         size: 19,
                         color: ErpColors.navy,
                       ),
-                      onPressed: () => showDialog(
-                        context: context,
-                        builder: (_) => ReceiptSelectorDialog(aggregate: agg),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                  ],
-                );
-              }
-
-              return ErpResponsiveRow(
-                children: [
-                  if (agg.deal.isDraft)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: ErpColors.navy,
-                          side: const BorderSide(color: ErpColors.navy),
-                        ),
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => ErpWorkspaceRoute(
-                              child: PurchaseDraftScreen(dealId: agg.deal.id),
-                            ),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ErpWorkspaceRoute(
+                            child: PurchaseDraftScreen(dealId: agg.deal.id),
                           ),
                         ),
-                        icon: const Icon(LucideIcons.pencil, size: 16),
-                        label: const Text('Edit Draft'),
                       ),
                     ),
                   if (agg.deal.isPendingSale)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: ErpColors.navy,
-                          foregroundColor: Colors.white,
-                        ),
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => ErpWorkspaceRoute(
-                              child: FinalizeSaleScreen(dealId: agg.deal.id),
-                            ),
+                    IconButton(
+                      tooltip: 'Finalize Sale',
+                      icon: const Icon(
+                        LucideIcons.checkCheck,
+                        size: 19,
+                        color: ErpColors.navy,
+                      ),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ErpWorkspaceRoute(
+                            child: FinalizeSaleScreen(dealId: agg.deal.id),
                           ),
                         ),
-                        icon: const Icon(LucideIcons.checkCheck, size: 16),
-                        label: const Text('Finalize Sale'),
                       ),
                     ),
+                  IconButton(
+                    tooltip: 'Print Receipts',
+                    icon: const Icon(
+                      LucideIcons.printer,
+                      size: 19,
+                      color: ErpColors.navy,
+                    ),
+                    onPressed: () => showDialog(
+                      context: context,
+                      builder: (_) => ReceiptSelectorDialog(aggregate: agg),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                ],
+              );
+            }
+
+            return ErpResponsiveRow(
+              children: [
+                if (agg.deal.isDraft)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: ErpColors.navy,
-                        side: const BorderSide(color: ErpColors.border),
+                        side: const BorderSide(color: ErpColors.navy),
                       ),
-                      onPressed: () => showDialog(
-                        context: context,
-                        builder: (_) => ReceiptSelectorDialog(aggregate: agg),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ErpWorkspaceRoute(
+                            child: PurchaseDraftScreen(dealId: agg.deal.id),
+                          ),
+                        ),
                       ),
-                      icon: const Icon(LucideIcons.printer, size: 16),
-                      label: const Text('Print / View Receipts'),
+                      icon: const Icon(LucideIcons.pencil, size: 16),
+                      label: const Text('Edit Draft'),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                ],
-              );
-            },
-            orElse: () => const SizedBox.shrink(),
+                if (agg.deal.isPendingSale)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ErpColors.navy,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ErpWorkspaceRoute(
+                            child: FinalizeSaleScreen(dealId: agg.deal.id),
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(LucideIcons.checkCheck, size: 16),
+                      label: const Text('Finalize Sale'),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: ErpColors.navy,
+                      side: const BorderSide(color: ErpColors.border),
+                    ),
+                    onPressed: () => showDialog(
+                      context: context,
+                      builder: (_) => ReceiptSelectorDialog(aggregate: agg),
+                    ),
+                    icon: const Icon(LucideIcons.printer, size: 16),
+                    label: const Text('Print / View Receipts'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+            );
+          },
+          orElse: () => const SizedBox.shrink(),
+        ),
+      ],
+      tabs: TabBar(
+        controller: _tabController,
+        isScrollable: true,
+        labelColor: ErpColors.navy,
+        unselectedLabelColor: ErpColors.slate,
+        indicatorColor: ErpColors.navy,
+        indicatorWeight: 3,
+        tabs: const [
+          Tab(
+            icon: Icon(LucideIcons.chartColumn, size: 16),
+            text: 'Financial Breakdown',
+          ),
+          Tab(
+            icon: Icon(LucideIcons.receipt, size: 16),
+            text: 'Purchase & Sale',
+          ),
+          Tab(
+            icon: Icon(LucideIcons.wallet, size: 16),
+            text: 'Payments & Collections',
+          ),
+          Tab(
+            icon: Icon(LucideIcons.truck, size: 16),
+            text: 'Operations & Logistics',
+          ),
+          Tab(
+            icon: Icon(LucideIcons.shieldCheck, size: 16),
+            text: 'Audit & System',
           ),
         ],
-        bottom: TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          labelColor: ErpColors.navy,
-          unselectedLabelColor: ErpColors.slate,
-          indicatorColor: ErpColors.navy,
-          indicatorWeight: 3,
-          tabs: const [
-            Tab(
-              icon: Icon(LucideIcons.chartColumn, size: 16),
-              text: 'Financial Breakdown',
-            ),
-            Tab(
-              icon: Icon(LucideIcons.receipt, size: 16),
-              text: 'Purchase & Sale',
-            ),
-            Tab(
-              icon: Icon(LucideIcons.wallet, size: 16),
-              text: 'Payments & Collections',
-            ),
-            Tab(
-              icon: Icon(LucideIcons.truck, size: 16),
-              text: 'Operations & Logistics',
-            ),
-            Tab(
-              icon: Icon(LucideIcons.shieldCheck, size: 16),
-              text: 'Audit & System',
-            ),
-          ],
-        ),
       ),
       body: aggregateAsync.when(
         data: (aggregate) {

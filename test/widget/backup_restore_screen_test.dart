@@ -173,7 +173,7 @@ void main() {
       await tester.pumpWidget(buildTestApp());
       await tester.pumpAndSettle();
 
-      expect(find.text('Backup & Recovery'), findsOneWidget);
+      expect(find.text('Backup & Recovery Center'), findsOneWidget);
       expect(find.text('Local Data Export'), findsOneWidget);
       expect(find.text('Backup Validation & Inspection'), findsOneWidget);
       expect(
@@ -322,7 +322,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(BackupRestoreScreen), findsOneWidget);
-        expect(find.text('Backup & Recovery'), findsOneWidget);
+        expect(find.text('Backup & Recovery Center'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(milliseconds: 100));

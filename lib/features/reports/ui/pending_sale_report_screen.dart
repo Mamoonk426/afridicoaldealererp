@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/shell/erp_workspace_route.dart';
 import '../../../core/widgets/erp_components.dart';
@@ -186,38 +187,29 @@ class _PendingSalesReportScreenState
 
     final reportAsync = ref.watch(pendingSaleReportStreamProvider(filter));
 
-    return Scaffold(
+    return ErpContentScaffold(
       backgroundColor: ErpColors.canvas,
-      appBar: AppBar(
-        title: const Text('Coal Pending-Sale Report'),
-        backgroundColor: ErpColors.surface,
-        elevation: 0,
-        actions: [
-          reportAsync.maybeWhen(
-            data: (data) => ErpResponsiveRow(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: const Icon(LucideIcons.fileSpreadsheet),
-                  tooltip: 'Export CSV (Pure Read)',
-                  onPressed: () => _exportCsv(data.items, data.summary),
-                ),
-                IconButton(
-                  icon: const Icon(LucideIcons.printer),
-                  tooltip: 'Print / Export PDF (Pure Read)',
-                  onPressed: () => _exportPdf(data.items, data.summary, filter),
-                ),
-              ],
-            ),
-            orElse: () => const SizedBox.shrink(),
+      heading: const Text('Coal Pending-Sale Report'),
+      actions: [
+        reportAsync.maybeWhen(
+          data: (data) => ErpResponsiveRow(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(LucideIcons.fileSpreadsheet),
+                tooltip: 'Export CSV (Pure Read)',
+                onPressed: () => _exportCsv(data.items, data.summary),
+              ),
+              IconButton(
+                icon: const Icon(LucideIcons.printer),
+                tooltip: 'Print / Export PDF (Pure Read)',
+                onPressed: () => _exportPdf(data.items, data.summary, filter),
+              ),
+            ],
           ),
-          IconButton(
-            icon: const Icon(LucideIcons.x),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
+          orElse: () => const SizedBox.shrink(),
+        ),
+      ],
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(ErpSpacing.page),
         child: Column(

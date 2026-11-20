@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/sync/providers/fresh_install_recovery_provider.dart';
 import '../../authentication/providers/auth_state_provider.dart';
@@ -17,9 +18,8 @@ class FreshInstallRecoveryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final applied = ref.watch(recoveryProgressProvider);
-    return Scaffold(
+    return ErpContentScaffold(
       backgroundColor: ErpColors.canvas,
-      appBar: AppBar(title: const Text('Recover this device')),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),

@@ -277,6 +277,7 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
           );
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Make payment',
       bottomNavigationBar: isMobile
           ? SafeArea(

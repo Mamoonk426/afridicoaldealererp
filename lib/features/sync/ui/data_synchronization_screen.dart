@@ -12,7 +12,6 @@ import '../../../core/sync/models/sync_conflict.dart';
 import '../../../core/sync/providers/sync_providers.dart';
 import '../models/sync_summary_stats.dart';
 import '../providers/sync_dashboard_providers.dart';
-import 'widgets/sync_indicator.dart';
 
 /// Data Synchronization Management Screen (CT-082 / Frontend Spec Screen 30).
 class DataSynchronizationScreen extends ConsumerStatefulWidget {
@@ -56,17 +55,8 @@ class _DataSynchronizationScreenState
     final dependencyQueue =
         ref.watch(syncDependencyQueueStreamProvider).valueOrNull ?? [];
 
-    return Scaffold(
+    return ErpContentScaffold(
       backgroundColor: ErpColors.canvas,
-      appBar: AppBar(
-        title: const Text('Data Synchronization'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: SyncIndicator(onTap: () {}),
-          ),
-        ],
-      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(ErpSpacing.page),
         child: Column(

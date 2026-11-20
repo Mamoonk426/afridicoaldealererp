@@ -206,6 +206,7 @@ class _ConfirmDeliveryScreenState extends ConsumerState<ConfirmDeliveryScreen> {
           );
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Confirm delivery',
       bottomNavigationBar: isMobile
           ? SafeArea(

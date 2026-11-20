@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../../../core/identity/identifiers.dart';
@@ -209,101 +210,59 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isCompactScreen = screenWidth < 600;
 
-    return Scaffold(
+    return ErpContentScaffold(
       backgroundColor: Colors.grey.shade100,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: aggregateAsync.when(
-          data: (agg) => Text(
-            '${_currentVariant.title} — ${agg?.deal.dealNumber ?? ""}',
-            style: TextStyle(
-              fontSize: isCompactScreen ? 14.5 : 17,
-              fontWeight: FontWeight.w700,
-            ),
-            overflow: TextOverflow.ellipsis,
+      heading: aggregateAsync.when(
+        data: (agg) => Text(
+          '${_currentVariant.title} — ${agg?.deal.dealNumber ?? ""}',
+          style: TextStyle(
+            fontSize: isCompactScreen ? 14.5 : 17,
+            fontWeight: FontWeight.w700,
           ),
-          loading: () => const Text('Loading Document...'),
-          error: (_, _) => const Text('Document View'),
+          overflow: TextOverflow.ellipsis,
         ),
-        actions: [
-          aggregateAsync.maybeWhen(
-            data: (agg) {
-              if (agg == null) return const SizedBox.shrink();
-              final profile =
-                  dealerProfileAsync.valueOrNull ??
-                  DealerProfile(
-                    id: '00000000-0000-0000-0000-000000000001',
-                    businessName: 'Afridi Coal Traders',
-                    createdAt: DateTime.now(),
-                    updatedAt: DateTime.now(),
-                  );
-              final supplier = parties.cast<Party?>().firstWhere(
-                (p) => p?.id.value == agg.purchase?.supplierPartyId.value,
-                orElse: () => null,
-              );
-              final customer = parties.cast<Party?>().firstWhere(
-                (p) => p?.id.value == agg.sale?.customerPartyId.value,
-                orElse: () => null,
-              );
-              final truck = trucks.cast<Truck?>().firstWhere(
-                (t) => t?.id.value == agg.purchase?.truckId?.value,
-                orElse: () => null,
-              );
-              final driver = drivers.cast<Driver?>().firstWhere(
-                (d) => d?.id.value == agg.purchase?.driverId?.value,
-                orElse: () => null,
-              );
-
-              if (isCompactScreen) {
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: 'Export PDF',
-                      icon: const Icon(
-                        LucideIcons.share2,
-                        size: 19,
-                        color: ErpColors.navy,
-                      ),
-                      onPressed: () => _handleSharePdf(
-                        aggregate: agg,
-                        profile: profile,
-                        supplier: supplier,
-                        customer: customer,
-                        truck: truck,
-                        driver: driver,
-                        directExpenses: directExpenses,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Print Document',
-                      icon: const Icon(
-                        LucideIcons.printer,
-                        size: 19,
-                        color: ErpColors.navy,
-                      ),
-                      onPressed: () => _handlePrintPdf(
-                        aggregate: agg,
-                        profile: profile,
-                        supplier: supplier,
-                        customer: customer,
-                        truck: truck,
-                        driver: driver,
-                        directExpenses: directExpenses,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                  ],
+        loading: () => const Text('Loading Document...'),
+        error: (_, _) => const Text('Document View'),
+      ),
+      actions: [
+        aggregateAsync.maybeWhen(
+          data: (agg) {
+            if (agg == null) return const SizedBox.shrink();
+            final profile =
+                dealerProfileAsync.valueOrNull ??
+                DealerProfile(
+                  id: '00000000-0000-0000-0000-000000000001',
+                  businessName: 'Afridi Coal Traders',
+                  createdAt: DateTime.now(),
+                  updatedAt: DateTime.now(),
                 );
-              }
+            final supplier = parties.cast<Party?>().firstWhere(
+              (p) => p?.id.value == agg.purchase?.supplierPartyId.value,
+              orElse: () => null,
+            );
+            final customer = parties.cast<Party?>().firstWhere(
+              (p) => p?.id.value == agg.sale?.customerPartyId.value,
+              orElse: () => null,
+            );
+            final truck = trucks.cast<Truck?>().firstWhere(
+              (t) => t?.id.value == agg.purchase?.truckId?.value,
+              orElse: () => null,
+            );
+            final driver = drivers.cast<Driver?>().firstWhere(
+              (d) => d?.id.value == agg.purchase?.driverId?.value,
+              orElse: () => null,
+            );
 
-              return ErpResponsiveRow(
+            if (isCompactScreen) {
+              return Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: ErpColors.navy,
-                      side: const BorderSide(color: ErpColors.border),
+                  IconButton(
+                    tooltip: 'Export PDF',
+                    icon: const Icon(
+                      LucideIcons.share2,
+                      size: 19,
+                      color: ErpColors.navy,
                     ),
                     onPressed: () => _handleSharePdf(
                       aggregate: agg,
@@ -314,14 +273,13 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
                       driver: driver,
                       directExpenses: directExpenses,
                     ),
-                    icon: const Icon(LucideIcons.share2, size: 16),
-                    label: const Text('Export PDF'),
                   ),
-                  const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ErpColors.navy,
-                      foregroundColor: Colors.white,
+                  IconButton(
+                    tooltip: 'Print Document',
+                    icon: const Icon(
+                      LucideIcons.printer,
+                      size: 19,
+                      color: ErpColors.navy,
                     ),
                     onPressed: () => _handlePrintPdf(
                       aggregate: agg,
@@ -332,17 +290,56 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
                       driver: driver,
                       directExpenses: directExpenses,
                     ),
-                    icon: const Icon(LucideIcons.printer, size: 16),
-                    label: const Text('Print Document'),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 4),
                 ],
               );
-            },
-            orElse: () => const SizedBox.shrink(),
-          ),
-        ],
-      ),
+            }
+
+            return ErpResponsiveRow(
+              children: [
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: ErpColors.navy,
+                    side: const BorderSide(color: ErpColors.border),
+                  ),
+                  onPressed: () => _handleSharePdf(
+                    aggregate: agg,
+                    profile: profile,
+                    supplier: supplier,
+                    customer: customer,
+                    truck: truck,
+                    driver: driver,
+                    directExpenses: directExpenses,
+                  ),
+                  icon: const Icon(LucideIcons.share2, size: 16),
+                  label: const Text('Export PDF'),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ErpColors.navy,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => _handlePrintPdf(
+                    aggregate: agg,
+                    profile: profile,
+                    supplier: supplier,
+                    customer: customer,
+                    truck: truck,
+                    driver: driver,
+                    directExpenses: directExpenses,
+                  ),
+                  icon: const Icon(LucideIcons.printer, size: 16),
+                  label: const Text('Print Document'),
+                ),
+                const SizedBox(width: 16),
+              ],
+            );
+          },
+          orElse: () => const SizedBox.shrink(),
+        ),
+      ],
       body: aggregateAsync.when(
         data: (aggregate) {
           if (aggregate == null) {

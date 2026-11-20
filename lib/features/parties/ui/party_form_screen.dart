@@ -162,6 +162,7 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
           );
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Party details',
       bottomNavigationBar: isCompact
           ? SafeArea(

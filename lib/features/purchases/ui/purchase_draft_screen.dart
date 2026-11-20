@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../../../core/widgets/erp_motion.dart';
@@ -531,22 +532,20 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
         ? 'Edit Purchase Draft (${_dealNumber ?? '...'})'
         : 'New Purchase Draft';
 
-    return Scaffold(
+    return ErpContentScaffold(
       backgroundColor: ErpColors.canvas,
-      appBar: AppBar(
-        title: Text(title),
-        actions: [
-          if (isEdit)
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: IconButton(
-                icon: const Icon(LucideIcons.trash2, color: ErpColors.error),
-                tooltip: 'Delete Draft',
-                onPressed: _saving ? null : _confirmDelete,
-              ),
+      heading: Text(title),
+      actions: [
+        if (isEdit)
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: IconButton(
+              icon: const Icon(LucideIcons.trash2, color: ErpColors.error),
+              tooltip: 'Delete Draft',
+              onPressed: _saving ? null : _confirmDelete,
             ),
-        ],
-      ),
+          ),
+      ],
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isMobile = constraints.maxWidth < 600;

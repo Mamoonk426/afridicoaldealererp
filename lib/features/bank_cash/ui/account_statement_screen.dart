@@ -123,6 +123,7 @@ class _AccountStatementScreenState
     final statementAsync = ref.watch(accountStatementStreamProvider(filter));
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Account statement',
       child: CustomScrollView(
         slivers: [

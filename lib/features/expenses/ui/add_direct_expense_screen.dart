@@ -328,6 +328,7 @@ class _AddDirectExpenseScreenState
           );
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: widget.stageForPurchase
           ? 'Purchase expense'
           : 'Direct deal expense',

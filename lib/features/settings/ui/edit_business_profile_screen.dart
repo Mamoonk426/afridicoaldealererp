@@ -98,6 +98,7 @@ class _EditBusinessProfileScreenState
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Business profile',
       child: SingleChildScrollView(
         padding: EdgeInsets.all(isMobile ? 14 : 24),

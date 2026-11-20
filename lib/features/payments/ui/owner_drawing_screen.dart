@@ -223,6 +223,7 @@ class _OwnerDrawingScreenState extends ConsumerState<OwnerDrawingScreen> {
           );
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Owner drawing',
       bottomNavigationBar: isMobile
           ? SafeArea(

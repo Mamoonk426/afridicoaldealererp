@@ -268,6 +268,7 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
     final computed = _computedAmount;
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Record freight payment',
       child: LayoutBuilder(
         builder: (context, constraints) {

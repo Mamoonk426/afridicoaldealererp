@@ -325,6 +325,7 @@ class _RecordWeighmentScreenState extends ConsumerState<RecordWeighmentScreen> {
           );
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Record weighment',
       bottomNavigationBar: isMobile
           ? SafeArea(

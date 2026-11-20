@@ -178,6 +178,7 @@ class _OpeningBalanceAdjustmentScreenState
   @override
   Widget build(BuildContext context) {
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Opening balance adjustment',
       child: Form(
         key: _formKey,

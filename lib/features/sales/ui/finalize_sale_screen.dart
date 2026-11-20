@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../../../core/widgets/erp_motion.dart';
@@ -383,9 +384,8 @@ class _FinalizeSaleScreenState extends ConsumerState<FinalizeSaleScreen> {
     });
     final partiesAsync = ref.watch(partiesStreamProvider);
 
-    return Scaffold(
+    return ErpContentScaffold(
       backgroundColor: ErpColors.canvas,
-      appBar: AppBar(title: const Text('Complete Pending Sale')),
       body: aggregateAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(

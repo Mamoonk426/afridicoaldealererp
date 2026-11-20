@@ -144,6 +144,7 @@ void main() {
     expect(find.byType(Dialog), findsNothing);
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byType(ErpWorkflowScreen), findsOneWidget);
+    expect(find.byType(AppBar), findsNothing);
     expect(
       ModalRoute.of(tester.element(find.byType(ErpWorkflowScreen))),
       isA<MaterialPageRoute<dynamic>>(),

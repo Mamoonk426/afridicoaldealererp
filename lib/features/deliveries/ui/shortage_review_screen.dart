@@ -115,6 +115,7 @@ class _ShortageReviewScreenState extends ConsumerState<ShortageReviewScreen> {
     final screenWidth = MediaQuery.sizeOf(context).width;
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Delivery shortage review',
       child: SingleChildScrollView(
         child: Padding(

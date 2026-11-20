@@ -58,6 +58,7 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
     final pagePad = isMobile ? 12.0 : 24.0;
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Party ledger',
       child: SingleChildScrollView(
         child: Padding(

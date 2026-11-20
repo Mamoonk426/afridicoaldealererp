@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 
+import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/shell/erp_workspace_route.dart';
 import '../../../core/widgets/erp_components.dart';
@@ -158,20 +159,9 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
 
     final reportAsync = ref.watch(expenseReportStreamProvider(filter));
 
-    return Scaffold(
+    return ErpContentScaffold(
       backgroundColor: ErpColors.canvas,
-      appBar: AppBar(
-        title: const Text('Expense Report'),
-        backgroundColor: ErpColors.surface,
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(LucideIcons.x),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
+      heading: const Text('Expense Report'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(ErpSpacing.page),
         child: Column(

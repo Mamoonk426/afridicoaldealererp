@@ -50,8 +50,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     final exportState = ref.watch(backupExportStateProvider);
     final validationResult = ref.watch(backupValidationStateProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Backup & Recovery')),
+    return ErpContentScaffold(
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(ErpSpacing.page),
         child: Column(

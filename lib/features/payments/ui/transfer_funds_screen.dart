@@ -249,6 +249,7 @@ class _TransferFundsScreenState extends ConsumerState<TransferFundsScreen> {
           );
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Transfer funds',
       bottomNavigationBar: isMobile
           ? SafeArea(

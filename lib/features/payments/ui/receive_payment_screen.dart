@@ -272,6 +272,7 @@ class _ReceivePaymentScreenState extends ConsumerState<ReceivePaymentScreen> {
           );
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Receive payment',
       bottomNavigationBar: isMobile
           ? SafeArea(

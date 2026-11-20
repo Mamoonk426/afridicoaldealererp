@@ -277,6 +277,7 @@ class _GoLiveWizardScreenState extends ConsumerState<GoLiveWizardScreen> {
     final partiesAsync = ref.watch(partiesStreamProvider);
 
     return ErpWorkflowScreen(
+      showTitle: false,
       title: 'Opening balances',
       child: LayoutBuilder(
         builder: (context, constraints) {
