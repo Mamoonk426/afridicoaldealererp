@@ -453,6 +453,35 @@ void main() {
       expect(profit.hasShortage, isTrue);
       expect(profit.shortageMt, closeTo(1.5, 0.001));
       expect(profit.weightVarianceKg, -1500);
+
+      final pnl = await projections.getBusinessProfitAndLoss();
+      final completed = await projections.getDealsProfitability(
+        onlyFinalized: true,
+      );
+      expect(pnl.tradingProfit, profit.grossProfit);
+      expect(pnl.soldCoalCost, PkrAmount.fromRupees(1600000));
+      expect(pnl.fullTradingCost, PkrAmount.fromRupees(1750000));
+      expect(pnl.shortageCogsAdjustment, PkrAmount.fromRupees(60000));
+      expect(pnl.recognizedShortageLoss, PkrAmount.fromRupees(60000));
+      expect(pnl.otherRecognizedLosses, const PkrAmount.zero());
+      expect(pnl.grossProfit, PkrAmount.fromRupees(-227000));
+      expect(pnl.netOperatingProfit, PkrAmount.fromRupees(-287000));
+      expect(
+        pnl.tradingProfit.paisa,
+        completed.fold<int>(0, (sum, deal) => sum + deal.grossProfit!.paisa),
+      );
+      expect(
+        pnl.netOperatingProfit,
+        pnl.tradingProfit -
+            pnl.generalOperatingExpenses -
+            pnl.otherRecognizedLosses,
+      );
+
+      final beforeSale = await projections.getBusinessProfitAndLoss(
+        toDate: const BusinessDate(2026, 10, 5),
+      );
+      expect(beforeSale.tradingProfit, const PkrAmount.zero());
+      expect(beforeSale.finalizedDealsCount, 0);
     });
 
     test('getDealsProfitability lists all deals and respects date and finalized filters', () async {
