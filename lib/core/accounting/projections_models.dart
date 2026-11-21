@@ -506,7 +506,6 @@ class DealProfitabilityProjection {
     required PkrAmount directExpenses,
   }) => revenue - purchaseCost - directExpenses;
 
-
   const DealProfitabilityProjection({
     required this.dealId,
     required this.dealNumber,
@@ -647,11 +646,12 @@ class BusinessProfitAndLossProjection {
   PkrAmount get fullTradingCost => soldCoalCost + directExpensesCogs;
 
   /// Same full-cost result as the sum of the individual completed deals.
-  PkrAmount get tradingProfit => DealProfitabilityProjection.calculateTradingProfit(
-    revenue: totalRevenue,
-    purchaseCost: soldCoalCost,
-    directExpenses: directExpensesCogs,
-  );
+  PkrAmount get tradingProfit =>
+      DealProfitabilityProjection.calculateTradingProfit(
+        revenue: totalRevenue,
+        purchaseCost: soldCoalCost,
+        directExpenses: directExpensesCogs,
+      );
 
   double get tradingMarginPercent => totalRevenue.paisa > 0
       ? tradingProfit.paisa / totalRevenue.paisa * 100.0
