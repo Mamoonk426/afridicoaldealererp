@@ -38,6 +38,19 @@ class DependencyOrderingService {
   /// Verifies that all parent aggregates referenced in the event exist locally in SQLite.
   Future<DependencyCheckResult> checkDependencies(CloudSyncEvent event) async {
     final payload = event.payload;
+    final previous = payload['previous_reversal_operation_id']?.toString();
+    if (previous != null && previous.isNotEmpty) {
+      final parent = await (db.select(db.journalEntries)
+            ..where((row) => row.operationId.equals(previous.toLowerCase())))
+          .getSingleOrNull();
+      if (parent == null) {
+        return DependencyCheckResult.missingParent(
+          missingAggregateType: 'OPERATION',
+          missingAggregateId: previous.toLowerCase(),
+        );
+      }
+    }
+
 
     if (event.eventType == 'EXPENSE_LINES_SNAPSHOT') {
       final voucherId = payload['voucher_id']?.toString();
