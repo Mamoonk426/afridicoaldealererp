@@ -1024,10 +1024,25 @@ class ProjectionsService {
     BusinessDate? toDate,
   }) {
     return _db
-        .select(_db.sales)
+        .customSelect(
+          'SELECT 1',
+          readsFrom: {
+            _db.sales,
+            _db.purchases,
+            _db.deals,
+            _db.expenseVouchers,
+            _db.expenseLines,
+            _db.journalEntries,
+            _db.journalLines,
+            _db.virtualInventoryLots,
+            _db.paymentVouchers,
+          },
+        )
         .watch()
         .asyncMap(
-          (_) => getBusinessProfitAndLoss(fromDate: fromDate, toDate: toDate),
+          (_) => _db.transaction(
+            () => getBusinessProfitAndLoss(fromDate: fromDate, toDate: toDate),
+          ),
         );
   }
 }
