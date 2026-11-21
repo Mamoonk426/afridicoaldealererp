@@ -23,29 +23,29 @@ import 'package:afridicoaldealererp/features/payments/services/payment_service.d
 
 void main() {
   test('full trading cost bridges positive and negative shortage adjustments', () {
-    for (final recognized in [976450, 0]) {
+    for (final recognized in [100000, 0]) {
       final pnl = BusinessProfitAndLossProjection(
-        totalRevenue: PkrAmount.fromRupees(21686990),
-        coalPurchaseCogs: PkrAmount.fromRupees(17183280),
-        directExpensesCogs: PkrAmount.fromRupees(752000),
-        totalCogs: PkrAmount.fromRupees(17935280),
-        grossProfit: PkrAmount.fromRupees(3751710),
-        grossMarginPercent: 17.3,
-        generalOperatingExpenses: PkrAmount.fromRupees(205000),
+        totalRevenue: PkrAmount.fromRupees(1000000),
+        coalPurchaseCogs: PkrAmount.fromRupees(620000),
+        directExpensesCogs: PkrAmount.fromRupees(50000),
+        totalCogs: PkrAmount.fromRupees(670000),
+        grossProfit: PkrAmount.fromRupees(330000),
+        grossMarginPercent: 33,
+        generalOperatingExpenses: PkrAmount.fromRupees(20000),
         recognizedShortageLoss: PkrAmount.fromRupees(recognized),
-        shortageCogsAdjustment: PkrAmount.fromRupees(865850),
-        netOperatingProfit: PkrAmount.fromRupees(3546710 - recognized),
+        shortageCogsAdjustment: PkrAmount.fromRupees(80000),
+        netOperatingProfit: PkrAmount.fromRupees(310000 - recognized),
         netMarginPercent: 0,
-        ownerDrawings: PkrAmount.fromRupees(140000),
+        ownerDrawings: PkrAmount.fromRupees(10000),
         unsoldInventoryCostBasis: const PkrAmount.zero(),
-        finalizedDealsCount: 15,
+        finalizedDealsCount: 2,
         pendingDealsCount: 0,
       );
-      expect(pnl.soldCoalCost, PkrAmount.fromRupees(18049130));
-      expect(pnl.tradingProfit, PkrAmount.fromRupees(2885860));
+      expect(pnl.soldCoalCost, PkrAmount.fromRupees(700000));
+      expect(pnl.tradingProfit, PkrAmount.fromRupees(250000));
       expect(
         pnl.otherRecognizedLosses,
-        PkrAmount.fromRupees(recognized - 865850),
+        PkrAmount.fromRupees(recognized - 80000),
       );
       expect(
         pnl.tradingProfit -
