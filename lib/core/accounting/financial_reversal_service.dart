@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
@@ -68,6 +70,22 @@ class FinancialReversalResult {
   final BusinessDate postingDate;
   final bool isClosedPeriodAdjustment;
   final bool hasReplacement;
+}
+
+/// A reviewable list of the remaining original postings for a deal.
+class CompleteDealReversalPreview {
+  CompleteDealReversalPreview({
+    required this.dealNumber,
+    required List<JournalEntry> entries,
+    required List<String> descriptions,
+    required this.hasCashMovements,
+  }) : entries = List.unmodifiable(entries),
+       descriptions = List.unmodifiable(descriptions);
+
+  final String dealNumber;
+  final List<JournalEntry> entries;
+  final List<String> descriptions;
+  final bool hasCashMovements;
 }
 
 enum ReversalDomainType {
@@ -206,10 +224,241 @@ class FinancialReversalService {
     return _resolveDomainTarget(entry.operationId);
   }
 
+  /// Include previously sale-reversed deals whose original purchase remains
+  /// posted. Fully cancelled purchases and drafts are not eligible.
+  Future<List<Deal>> getCompleteDealReversalCandidates() async {
+    final purchases = await (_db.select(_db.purchases)
+          ..where((row) => row.status.equals('posted')))
+        .get();
+    final ids = purchases.map((row) => row.dealId).toSet();
+    final deals = await _db.select(_db.deals).get();
+    return deals
+        .where((deal) => ids.contains(deal.id) && deal.status != 'draft')
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  /// Build a conservative plan using explicit deal and operation references.
+  /// Mixed expense vouchers and ambiguous historical postings require review.
+  Future<CompleteDealReversalPreview> previewCompleteDealReversal(
+    DealId dealId,
+  ) async {
+    final id = dealId.value.toLowerCase();
+    final deal = await (_db.select(_db.deals)
+          ..where((row) => row.id.equals(id)))
+        .getSingleOrNull();
+    final purchase = await (_db.select(_db.purchases)
+          ..where((row) => row.dealId.equals(id)))
+        .getSingleOrNull();
+    if (deal == null || purchase == null || purchase.status != 'posted') {
+      throw const ValidationFailure(
+        message: 'This deal has no active recorded purchase to cancel.',
+      );
+    }
+
+    final journals = await _db.select(_db.journalEntries).get();
+    final entries = <JournalEntry>[];
+    final descriptions = <String>[];
+    var hasCashMovements = false;
+
+    Future<void> collect(
+      String? operationId,
+      String label, {
+      bool? alreadyReversed,
+      bool cash = false,
+    }) async {
+      final originals = journals.where(
+        (entry) => entry.operationId == operationId &&
+            entry.reversalOfEntryId == null,
+      ).toList();
+      if (operationId == null || originals.length != 1) {
+        throw ValidationFailure(
+          message: 'Cannot identify the original posting for $label. Review the deal first.',
+        );
+      }
+      final original = originals.single;
+      final previous = journals.where(
+        (entry) => entry.reversalOfEntryId == original.id,
+      ).toList();
+      if (previous.isNotEmpty) {
+        if (previous.length != 1 || alreadyReversed == false ||
+            !await _isPureInverse(original, previous.single)) {
+          throw ValidationFailure(
+            message: 'An earlier correction for $label needs review before cancelling this deal.',
+          );
+        }
+        return;
+      }
+      if (alreadyReversed == true) {
+        throw ValidationFailure(
+          message: 'The reversal record for $label is missing. Review the deal first.',
+        );
+      }
+      if ((await getJournalLines(JournalEntryId(original.id))).isEmpty) {
+        throw ValidationFailure(message: 'The posting for $label has no journal lines.');
+      }
+      if (entries.any((entry) => entry.id == original.id)) {
+        throw ValidationFailure(message: 'Duplicate posting reference for $label.');
+      }
+      entries.add(original);
+      descriptions.add(label);
+      if (cash) hasCashMovements = true;
+    }
+
+    final payments = await (_db.select(_db.paymentVouchers)
+          ..where((row) => row.dealId.equals(id)))
+        .get();
+    for (final payment in payments) {
+      await collect(
+        payment.operationId,
+        payment.voucherType == 'party_receipt_received'
+            ? 'Customer payment received'
+            : 'Supplier payment made',
+        alreadyReversed: payment.isReversed,
+        cash: true,
+      );
+    }
+
+    final expenseLines = await (_db.select(_db.expenseLines)
+          ..where((row) => row.dealId.equals(id)))
+        .get();
+    final expenseIds = expenseLines.map((row) => row.expenseVoucherId).toSet();
+    for (final voucherId in expenseIds) {
+      final voucher = await (_db.select(_db.expenseVouchers)
+            ..where((row) => row.id.equals(voucherId)))
+          .getSingle();
+      final lines = await (_db.select(_db.expenseLines)
+            ..where((row) => row.expenseVoucherId.equals(voucherId)))
+          .get();
+      if (!voucher.isReversed && lines.any((line) => line.dealId != id)) {
+        throw const ValidationFailure(
+          message: 'An expense is shared with another deal or general expenses. Correct that expense separately first.',
+        );
+      }
+      await collect(
+        voucher.operationId,
+        'Deal expense / transport payment',
+        alreadyReversed: voucher.isReversed,
+        cash: true,
+      );
+    }
+
+    // Shortage journals do not have a dedicated operation ID on Deliveries.
+    // Their canonical memo contains the immutable deal ID; the legacy format
+    // used the unique local deal number. Fail closed if an approved shortage
+    // has no unambiguous matching original posting.
+    final shortagePrefix = 'Shortage recognition voucher: ${deal.dealNumber}';
+    final shortages = journals.where((entry) =>
+        entry.reversalOfEntryId == null &&
+        ((entry.memo?.startsWith('$shortagePrefix [$id] (') ?? false) ||
+         (entry.memo?.startsWith('$shortagePrefix (') ?? false))).toList();
+    final approvedDeliveries = await (_db.select(_db.deliveries)
+          ..where((row) => row.dealId.equals(id) &
+              row.status.equals('shortage_approved')))
+        .get();
+    if (shortages.length != approvedDeliveries.length) {
+      throw const ValidationFailure(
+        message: 'The shortage records cannot be matched safely. Review them before cancelling this deal.',
+      );
+    }
+    for (final shortage in shortages) {
+      await collect(shortage.operationId, 'Coal shortage adjustment');
+    }
+
+    final sale = await (_db.select(_db.sales)
+          ..where((row) => row.dealId.equals(id)))
+        .getSingleOrNull();
+    if (sale != null && sale.status != 'draft') {
+      await collect(sale.operationId, 'Coal sale',
+          alreadyReversed: sale.status == 'reversed');
+    }
+    // Always reverse the purchase last: it releases inventory permanently.
+    await collect(purchase.operationId, 'Coal purchase', alreadyReversed: false);
+
+    return CompleteDealReversalPreview(
+      dealNumber: deal.dealNumber,
+      entries: entries,
+      descriptions: descriptions,
+      hasCashMovements: hasCashMovements,
+    );
+  }
+
+  Future<bool> _isPureInverse(JournalEntry original, JournalEntry reversal) async {
+    List<String> signature(List<JournalLine> lines, {bool inverse = false}) =>
+        lines.map((line) => jsonEncode([
+          line.accountId,
+          line.partyId,
+          line.accountType,
+          inverse ? line.creditPaisa : line.debitPaisa,
+          inverse ? line.debitPaisa : line.creditPaisa,
+        ])).toList()..sort();
+    final originalLines = await getJournalLines(JournalEntryId(original.id));
+    final reversalLines = await getJournalLines(JournalEntryId(reversal.id));
+    return originalLines.isNotEmpty &&
+        jsonEncode(signature(originalLines, inverse: true)) ==
+            jsonEncode(signature(reversalLines));
+  }
+
+  /// Cancel every remaining linked posting in one local SQLite transaction.
+  /// Each compensating journal uses the established, replayable reversal
+  /// protocol. Ordered outbox prerequisites prevent later members (including
+  /// purchase cancellation) from being uploaded ahead of earlier ones.
+  Future<int> reverseCompleteDeal({
+    required DealId dealId,
+    required String reason,
+    required BusinessDate postingDate,
+    required Set<String> reviewedEntryIds,
+    required bool cashMovementsConfirmed,
+  }) async {
+    if (reason.trim().length < 5) {
+      throw const ValidationFailure(message: 'Please enter a clear reason.');
+    }
+    return _db.transaction(() async {
+      final preview = await previewCompleteDealReversal(dealId);
+      final actualIds = preview.entries.map((entry) => entry.id).toSet();
+      if (actualIds.length != reviewedEntryIds.length ||
+          !actualIds.containsAll(reviewedEntryIds)) {
+        throw const ValidationFailure(
+          message: 'Deal records changed. Reopen the review before confirming.',
+        );
+      }
+      if (preview.hasCashMovements && !cashMovementsConfirmed) {
+        throw const ValidationFailure(
+          message: 'Confirm that the linked money movements were recorded in error or have actually been undone.',
+        );
+      }
+      OperationId? previous;
+      for (final entry in preview.entries) {
+        final result = await reverseAndReissue(
+          FinancialReversalRequest(
+            originalEntryId: JournalEntryId(entry.id),
+            reason: reason.trim(),
+            postingDate: postingDate,
+          ),
+          completeDealId: dealId,
+          previousReversalOperationId: previous,
+        );
+        previous = result.operationId;
+      }
+      final activeLots = await (_db.select(_db.virtualInventoryLots)
+            ..where((row) => row.dealId.equals(dealId.value.toLowerCase()) &
+                row.isReleased.equals(false)))
+          .get();
+      if (activeLots.isNotEmpty) {
+        throw const ValidationFailure(
+          message: 'Inventory is still active. No cancellation was saved.',
+        );
+      }
+      return preview.entries.length;
+    });
+  }
+
   /// Executes an immutable reversal or reversal-and-reissue workflow (CT-056).
   Future<FinancialReversalResult> reverseAndReissue(
     FinancialReversalRequest request, {
     OperationId? operationId,
+    DealId? completeDealId,
+    OperationId? previousReversalOperationId,
   }) async {
     request.validate();
 
@@ -362,6 +611,9 @@ class FinancialReversalService {
         'has_replacement': hasReplacement,
         'domain_target_type': target.type.name,
         'domain_target_id': target.entityId,
+        if (completeDealId != null) 'complete_deal_id': completeDealId.value,
+        if (previousReversalOperationId != null)
+          'previous_reversal_operation_id': previousReversalOperationId.value,
         if (target.dealId != null) 'deal_id': target.dealId,
         if (target.dealNumber != null) 'deal_number': target.dealNumber,
       },
