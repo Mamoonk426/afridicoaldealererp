@@ -42,3 +42,11 @@ final completeDealReversalCandidatesProvider = FutureProvider.autoDispose<List<D
 final completeDealReversalPreviewProvider = FutureProvider.autoDispose.family<CompleteDealReversalPreview, DealId>((ref, dealId) {
   return ref.watch(financialReversalServiceProvider).previewCompleteDealReversal(dealId);
 });
+
+final contextualReversalImpactProvider =
+    FutureProvider.autoDispose.family<FinancialReversalImpact?, String>((ref, id) async {
+      final service = ref.watch(financialReversalServiceProvider);
+      final entries = await service.getReversibleJournalEntries();
+      final entry = entries.where((row) => row.id == id).firstOrNull;
+      return entry == null ? null : service.getReversalImpact(entry);
+    });
