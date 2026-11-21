@@ -10,6 +10,7 @@ import '../../bank_cash/providers/owned_account_providers.dart';
 import '../../payments/ui/owner_drawing_screen.dart';
 import '../providers/expense_providers.dart';
 import 'add_general_expense_screen.dart';
+import '../../settings/ui/financial_reversal_screen.dart';
 
 /// Screen for recording, viewing, and tracking itemized paid general operating expenses (CT-052)
 /// and Owner Drawings (CT-053).
@@ -450,6 +451,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                     ),
                   ],
                 ),
+
+                if (voucher.isReversed)
+                  const Text('Reversed', style: TextStyle(color: ErpColors.error))
+                else
+                  Align(alignment: Alignment.centerRight, child: ReverseTransactionAction(operationId: voucher.operationId.value)),
 
                 if (voucher.description != null &&
                     voucher.description!.isNotEmpty) ...[
