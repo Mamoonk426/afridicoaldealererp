@@ -305,6 +305,13 @@ class CloudPullService {
             event.payload['reopen_sale'] == true) {
           continue;
         }
+        // Do not repair events that arrived after this pull's watermark.
+        // Their normal replay will apply both the posting and its projection.
+        final processed = await (db.select(db.inboxDedup)
+              ..where((row) =>
+                  row.operationId.equals(event.operationId.toLowerCase())))
+            .getSingleOrNull();
+        if (processed == null) continue;
         final incoming = event.journalEntry;
         final originalOp = event.payload['original_operation_id']
             ?.toString()
@@ -386,6 +393,12 @@ class CloudPullService {
             'Financial review required for deal ${deal.dealNumber}. '
             'The original and reversal records do not agree.',
           );
+        }
+        final linkedReversals = await (db.select(db.journalEntries)
+              ..where((row) => row.reversalOfEntryId.equals(localOriginal.id)))
+            .get();
+        if (linkedReversals.any((row) => row.id != localReversal.id)) {
+          throw StateError('Duplicate reversal for deal ${deal.dealNumber}.');
         }
         if ((isSale && (status != 'finalized' || purchase.status != 'posted')) ||
             (!isSale && status != 'posted')) {
