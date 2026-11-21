@@ -461,7 +461,9 @@ class FinancialReversalService {
     final lines = await (_db.select(_db.expenseLines)
           ..where((row) => row.expenseVoucherId.equals(target.entityId))).get();
     final dealIds = lines.map((line) => line.dealId).toSet();
-    if (dealIds.isEmpty || (dealIds.length == 1 && dealIds.single == null)) return target;
+    if (dealIds.isEmpty || (dealIds.length == 1 && dealIds.single == null)) {
+      return target;
+    }
     if (dealIds.length != 1 || dealIds.single == null) return null;
     return FinancialReversalImpact(
       type: target.type,
