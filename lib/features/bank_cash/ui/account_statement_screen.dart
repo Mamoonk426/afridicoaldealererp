@@ -10,6 +10,7 @@ import '../../../core/types/business_date.dart';
 import '../../payments/ui/owner_drawing_screen.dart';
 import '../../payments/ui/transfer_funds_screen.dart';
 import '../models/owned_account.dart';
+import '../../settings/ui/financial_reversal_screen.dart';
 
 /// Workspace page displaying the authoritative running statement for an owned bank or cash account (CT-058 / Screen 18).
 ///
@@ -502,6 +503,7 @@ class _AccountStatementScreenState
                           value: counterpartyDisplay,
                         ),
                     ],
+                    actions: [ReverseTransactionAction(entryId: entry.entryId)],
                     detailFields: [
                       CardDetailField(
                         label: 'Posting Date',
@@ -611,6 +613,7 @@ class _AccountStatementScreenState
                   ),
                   numeric: true,
                 ),
+                DataColumn(label: Text('Actions')),
               ],
               // The projection calculates each running balance oldest first.
               // Display the completed rows newest first without recalculating them.
@@ -711,6 +714,7 @@ class _AccountStatementScreenState
                         ),
                       ),
                     ),
+                    DataCell(ReverseTransactionAction(entryId: entry.entryId, compact: true)),
                   ],
                 );
               }).toList(),
