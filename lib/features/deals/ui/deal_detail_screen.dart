@@ -51,7 +51,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
   }
 
   @override
@@ -74,6 +74,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
 
     return ErpContentScaffold(
       backgroundColor: ErpColors.canvas,
+      maxWidth: isCompactScreen ? double.infinity : 1400,
       heading: aggregateAsync.when(
         data: (agg) => agg != null
             ? Text(
@@ -114,7 +115,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                     ),
                   if (agg.deal.isPendingSale)
                     IconButton(
-                      tooltip: 'Finalize Sale',
+                      tooltip: 'Record Sale',
                       icon: const Icon(
                         LucideIcons.checkCheck,
                         size: 19,
@@ -145,7 +146,9 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
               );
             }
 
-            return ErpResponsiveRow(
+            return Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 if (agg.deal.isDraft)
                   Padding(
@@ -182,7 +185,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                         ),
                       ),
                       icon: const Icon(LucideIcons.checkCheck, size: 16),
-                      label: const Text('Finalize Sale'),
+                      label: const Text('Record Sale'),
                     ),
                   ),
                 Padding(
@@ -197,13 +200,48 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                       builder: (_) => ReceiptSelectorDialog(aggregate: agg),
                     ),
                     icon: const Icon(LucideIcons.printer, size: 16),
-                    label: const Text('Print / View Receipts'),
+                    label: const Text('Receipts'),
                   ),
                 ),
                 const SizedBox(width: 8),
               ],
             );
           },
+          orElse: () => const SizedBox.shrink(),
+        ),
+        aggregateAsync.maybeWhen(
+          data: (agg) => agg == null
+              ? const SizedBox.shrink()
+              : PopupMenuButton<String>(
+                  tooltip: 'More options',
+                  icon: const Icon(Icons.more_vert),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'history', child: Text('Deal History')),
+                  ],
+                  onSelected: (_) => showDialog<void>(
+                    context: context,
+                    builder: (_) => Dialog(
+                      child: SizedBox(
+                        width: 680,
+                        height: 440,
+                        child: Column(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(24, 12, 8, 0),
+                              child: Row(
+                                children: [
+                                  const Expanded(child: Text('Deal History', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+                                  CloseButton(onPressed: () => Navigator.of(context, rootNavigator: true).pop()),
+                                ],
+                              ),
+                            ),
+                            Expanded(child: _AuditSystemTab(aggregate: agg)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
           orElse: () => const SizedBox.shrink(),
         ),
       ],
@@ -217,23 +255,19 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
         tabs: const [
           Tab(
             icon: Icon(LucideIcons.chartColumn, size: 16),
-            text: 'Financial Breakdown',
+            text: 'Overview',
           ),
           Tab(
             icon: Icon(LucideIcons.receipt, size: 16),
-            text: 'Purchase & Sale',
+            text: 'Buy & Sell',
           ),
           Tab(
             icon: Icon(LucideIcons.wallet, size: 16),
-            text: 'Payments & Collections',
+            text: 'Payments',
           ),
           Tab(
             icon: Icon(LucideIcons.truck, size: 16),
-            text: 'Operations & Logistics',
-          ),
-          Tab(
-            icon: Icon(LucideIcons.shieldCheck, size: 16),
-            text: 'Deal History',
+            text: 'Transport',
           ),
         ],
       ),
@@ -267,6 +301,8 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
               _FinancialBreakdownTab(
                 aggregate: aggregate,
                 breakdown: breakdown,
+                supplierName: supplier?.name,
+                customerName: customer?.name,
               ),
               _PurchaseSaleTab(
                 aggregate: aggregate,
@@ -286,7 +322,6 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                 truckPlate: truck?.plateNumber,
                 driverName: driver?.name,
               ),
-              _AuditSystemTab(aggregate: aggregate),
             ],
           );
         },
@@ -295,7 +330,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
-              'Error loading deal: $err',
+              'Unable to load deal. Try again.',
               style: const TextStyle(color: ErpColors.error),
             ),
           ),
@@ -312,10 +347,14 @@ class _FinancialBreakdownTab extends ConsumerWidget {
   const _FinancialBreakdownTab({
     required this.aggregate,
     required this.breakdown,
+    this.supplierName,
+    this.customerName,
   });
 
   final DealAggregate aggregate;
   final DealFinancialBreakdown breakdown;
+  final String? supplierName;
+  final String? customerName;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -329,6 +368,12 @@ class _FinancialBreakdownTab extends ConsumerWidget {
     }
     final directTotal = PkrAmount.fromPaisa(directTotalPaisa);
     final totalCostBasis = breakdown.purchaseCost + directTotal;
+    final settlement = ref.watch(
+      dealSettlementStreamProvider(aggregate.deal.id),
+    ).valueOrNull;
+    final showBalances = !aggregate.deal.isDraft &&
+        !aggregate.deal.isReversed &&
+        aggregate.deal.status != DealStatus.reversed;
 
     final adjustedGrossProfit = breakdown.saleRevenue != null
         ? breakdown.saleRevenue! - totalCostBasis
@@ -352,21 +397,19 @@ class _FinancialBreakdownTab extends ConsumerWidget {
           ErpMetricGrid(
             metrics: [
               ErpMetric(
-                directTotal.isPositive
-                    ? 'Total Landed Cost'
-                    : 'Purchase Cost Basis',
+                'Total Cost',
                 totalCostBasis.format(),
                 LucideIcons.shoppingBag,
                 color: ErpColors.slate,
                 subtitle: directTotal.isPositive
-                    ? 'Purchase: ${breakdown.purchaseCost.format()} + Landed: ${directTotal.format()}'
+                    ? 'Purchase: ${breakdown.purchaseCost.format()} + Expenses: ${directTotal.format()}'
                     : '${breakdown.purchasedWeight.format()} @ ${breakdown.purchaseRate.format()}',
               ),
               ErpMetric(
-                'Sales Revenue',
+                'Total Sale',
                 breakdown.saleRevenue != null
                     ? breakdown.saleRevenue!.format()
-                    : 'Pending Finalization',
+                    : 'Not sold yet',
                 LucideIcons.badgeDollarSign,
                 color: ErpColors.navy,
                 subtitle:
@@ -375,7 +418,7 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                     : 'Sale not completed',
               ),
               ErpMetric(
-                'Gross Profit',
+                'Profit / Loss',
                 adjustedGrossProfit != null
                     ? adjustedGrossProfit.format()
                     : 'Pending Sale',
@@ -387,12 +430,52 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                     : ErpColors.success,
                 subtitle: adjustedMarginPercent != null
                     ? 'Margin: ${adjustedMarginPercent.toStringAsFixed(1)}%'
-                    : 'Virtual inventory in stock',
+                    : 'Not sold yet',
               ),
             ],
           ),
           const SizedBox(height: 24),
 
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Deal Summary', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 16),
+                  ErpResponsiveRow(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: Column(children: [
+                        _DetailRow(label: 'Bought From', value: supplierName ?? 'Not set'),
+                        const Divider(height: 20),
+                        _DetailRow(label: 'Weight Bought', value: aggregate.purchase?.purchasedWeight.format() ?? '—'),
+                      ])),
+                      const SizedBox(width: 24),
+                      Expanded(child: Column(children: [
+                        _DetailRow(label: 'Sold To', value: customerName ?? 'Not sold yet'),
+                        const Divider(height: 20),
+                        _DetailRow(label: 'Weight Sold', value: breakdown.soldWeight?.format() ?? '—'),
+                      ])),
+                    ],
+                  ),
+                  if (breakdown.hasShortage) ...[
+                    const Divider(height: 24),
+                    _DetailRow(label: 'Coal Shortage', value: '${breakdown.shortageMt.toStringAsFixed(3)} MT', valueColor: ErpColors.error, isBold: true),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (showBalances) ...[
+            const SizedBox(height: 16),
+            ErpMetricGrid(metrics: [
+              ErpMetric('Remaining to Pay', settlement?.supplierRemainingBalance.format() ?? '—', LucideIcons.arrowUpRight, subtitle: supplierName),
+              ErpMetric('Remaining to Receive', breakdown.saleRevenue == null ? 'Not sold yet' : (settlement?.customerRemainingBalance.format() ?? '—'), LucideIcons.arrowDownLeft, subtitle: customerName),
+            ]),
+          ],
+          const SizedBox(height: 20),
           // Direct Landed Costs Card (CT-051)
           Card(
             elevation: 0,
@@ -417,7 +500,7 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                           ),
                           const SizedBox(width: 8),
                           const Text(
-                            'Itemized Direct Landed Costs',
+                            'Expenses',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 16,
@@ -451,7 +534,7 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                           !aggregate.deal.isReversed)
                         OutlinedButton.icon(
                           icon: const Icon(LucideIcons.plus, size: 14),
-                          label: const Text('Add Direct Expense'),
+                          label: const Text('Add Expense'),
                           onPressed: () {
                             AddDirectExpenseScreen.open(
                               context,
@@ -463,6 +546,8 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
+                  _DetailRow(label: 'Coal Purchase', value: breakdown.purchaseCost.format()),
+                  const Divider(height: 20),
                   if (directExpenses.isEmpty)
                     Container(
                       width: double.infinity,
@@ -475,7 +560,7 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(ErpRadii.small),
                       ),
                       child: const Text(
-                        'No direct landed expenses recorded for this deal yet.',
+                        'No expenses added yet.',
                         style: TextStyle(fontSize: 13, color: ErpColors.muted),
                       ),
                     )
@@ -517,31 +602,6 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                                       fontSize: 13,
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: ErpColors.surfaceLow,
-                                      borderRadius: BorderRadius.circular(
-                                        ErpRadii.small,
-                                      ),
-                                      border: Border.all(
-                                        color: ErpColors.border,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      aggregate.deal.isCompleted
-                                          ? 'COGS Adjusted'
-                                          : 'Capitalized (Inventory)',
-                                      style: const TextStyle(
-                                        fontSize: 10,
-                                        color: ErpColors.slate,
-                                      ),
-                                    ),
-                                  ),
                                 ],
                               ),
                             ],
@@ -549,68 +609,8 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                         );
                       }).toList(),
                     ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          // Detailed Ledger Classification Card
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(ErpRadii.card),
-              side: const BorderSide(color: ErpColors.border),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Financial Ledger Posting Summary',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-                  ),
-                  const SizedBox(height: 16),
-                  _DetailRow(
-                    label: 'Virtual Coal Inventory (Asset)',
-                    value: aggregate.deal.isCompleted
-                        ? 'Released to COGS (Rs 0.00 in stock)'
-                        : (aggregate.deal.isPendingSale
-                              ? '${breakdown.purchaseCost.format()} (Active Virtual Inventory)'
-                              : 'Unposted (Draft)'),
-                  ),
                   const Divider(height: 24),
-                  _DetailRow(
-                    label: 'Supplier Payable Control (Liability)',
-                    value:
-                        aggregate.purchase != null &&
-                            !aggregate.purchase!.isDraft
-                        ? '${breakdown.purchaseCost.format()} (Dealer Obligation)'
-                        : 'Unposted',
-                  ),
-                  const Divider(height: 24),
-                  _DetailRow(
-                    label: 'Customer Receivable (Asset)',
-                    value: breakdown.saleRevenue != null
-                        ? '${breakdown.saleRevenue!.format()} (Customer Asset)'
-                        : 'Pending Sale Finalization',
-                  ),
-                  const Divider(height: 24),
-                  _DetailRow(
-                    label: 'Cost of Goods Sold (COGS - Expense)',
-                    value: aggregate.deal.isCompleted
-                        ? '${breakdown.purchaseCost.format()} (Recognized)'
-                        : 'None (Unsold inventory remains asset)',
-                  ),
-                  if (breakdown.hasShortage) ...[
-                    const Divider(height: 24),
-                    _DetailRow(
-                      label: 'Delivery Shortage (Transit Loss)',
-                      value:
-                          '-${breakdown.shortageMt.toStringAsFixed(3)} MT (-${breakdown.weightVarianceKg! < 0 ? -breakdown.weightVarianceKg! : 0} kg)',
-                      valueColor: ErpColors.error,
-                    ),
-                  ],
+                  _DetailRow(label: 'Total Cost', value: totalCostBasis.format(), isBold: true),
                 ],
               ),
             ),
@@ -667,7 +667,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
-                              'Purchase Record (Inbound)',
+                              'Purchase Details',
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 16,
@@ -677,7 +677,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                               label: purchase?.isReversed == true
                                   ? 'Reversed'
                                   : purchase?.isDraft == false
-                                  ? 'Committed'
+                                  ? 'Recorded'
                                   : 'Draft',
                               color: purchase?.isReversed == true
                                   ? ErpColors.error
@@ -694,7 +694,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                         ),
                         const SizedBox(height: 16),
                         _DetailRow(
-                          label: 'Supplier Party',
+                          label: 'Bought From',
                           value: supplierName ?? 'Not set',
                         ),
                         const Divider(height: 20),
@@ -705,21 +705,21 @@ class _PurchaseSaleTab extends StatelessWidget {
                         ),
                         const Divider(height: 20),
                         _DetailRow(
-                          label: 'Purchased Weight',
+                          label: 'Weight Bought',
                           value: purchase != null
                               ? '${purchase.purchasedWeight.format()} (${purchase.purchasedWeight.inKg} kg)'
                               : '—',
                         ),
                         const Divider(height: 20),
                         _DetailRow(
-                          label: 'Purchase Rate',
+                          label: 'Price per Ton',
                           value: purchase != null
                               ? breakdown.purchaseRate.format()
                               : '—',
                         ),
                         const Divider(height: 20),
                         _DetailRow(
-                          label: 'Total Purchase Cost',
+                          label: 'Total Purchase',
                           value: purchase != null
                               ? purchase.totalAmount.format()
                               : '—',
@@ -727,7 +727,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                         ),
                         const Divider(height: 20),
                         _DetailRow(
-                          label: 'Mine Name / Source',
+                          label: 'Mine / Source',
                           value: purchase?.mineName ?? '—',
                         ),
                       ],
@@ -753,7 +753,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
-                              'Sale Record (Outbound)',
+                              'Sale Details',
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 16,
@@ -763,7 +763,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                               label: sale?.isReversed == true
                                   ? 'Reversed'
                                   : sale?.isFinalized == true
-                                  ? 'Finalized'
+                                  ? 'Sold'
                                   : 'Pending Sale',
                               color: sale?.isReversed == true
                                   ? ErpColors.error
@@ -782,7 +782,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                         if (sale != null &&
                             (sale.isFinalized || sale.isReversed)) ...[
                           _DetailRow(
-                            label: 'Customer Party',
+                            label: 'Sold To',
                             value: customerName ?? 'Not set',
                           ),
                           const Divider(height: 20),
@@ -792,18 +792,18 @@ class _PurchaseSaleTab extends StatelessWidget {
                           ),
                           const Divider(height: 20),
                           _DetailRow(
-                            label: 'Sold Weight (Billed)',
+                            label: 'Weight Sold',
                             value:
                                 '${sale.soldWeight.format()} (${sale.soldWeight.inKg} kg)',
                           ),
                           const Divider(height: 20),
                           _DetailRow(
-                            label: 'Sale Rate',
+                            label: 'Price per Ton',
                             value: breakdown.saleRate!.format(),
                           ),
                           const Divider(height: 20),
                           _DetailRow(
-                            label: 'Total Billable Revenue',
+                            label: 'Total Sale',
                             value: sale.totalAmount.format(),
                             isBold: true,
                           ),
@@ -834,7 +834,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                                     ),
                                     SizedBox(width: 8),
                                     Text(
-                                      'Awaiting Customer Finalization',
+                                      'Not sold yet',
                                       style: TextStyle(
                                         fontWeight: FontWeight.w700,
                                         color: ErpColors.navy,
@@ -844,8 +844,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                                 ),
                                 SizedBox(height: 8),
                                 Text(
-                                  'Purchased and sold quantities are recorded separately. '
-                                  'Customer, Mine No., and sold weight must be manually entered and confirmed upon sale.',
+                                  'Record the customer and sold weight when the coal is sold.',
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: ErpColors.slate,
@@ -925,33 +924,6 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Hard Acceptance Criterion Notice
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.blue.shade50,
-              borderRadius: BorderRadius.circular(ErpRadii.small),
-              border: Border.all(color: Colors.blue.shade300),
-            ),
-            child: const ErpResponsiveRow(
-              children: [
-                Icon(LucideIcons.shieldCheck, color: ErpColors.navy, size: 20),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Independent Ledger Invariant: Customer collection status is determined exclusively from '
-                    'linked customer receipts and is separate from supplier payments.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: ErpColors.navy,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
           ErpResponsiveRow(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -969,7 +941,7 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Supplier Payable Position',
+                          'Money to Pay',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
@@ -977,7 +949,7 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Obligation owed to: ${supplierName ?? "Supplier"}',
+                          'Supplier: ${supplierName ?? "Not set"}',
                           style: const TextStyle(
                             fontSize: 13,
                             color: ErpColors.slate,
@@ -985,18 +957,18 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                         ),
                         const SizedBox(height: 16),
                         _DetailRow(
-                          label: 'Total Purchase Payable',
+                          label: 'Total Purchase',
                           value: breakdown.purchaseCost.format(),
                           isBold: true,
                         ),
                         const Divider(height: 20),
                         _DetailRow(
-                          label: 'Linked Payments Made',
+                          label: 'Already Paid',
                           value: supplierPaid.format(),
                         ),
                         const Divider(height: 20),
                         _DetailRow(
-                          label: 'Outstanding Supplier Balance',
+                          label: 'Remaining to Pay',
                           value: supplierRemaining.format(),
                           valueColor: isSupplierPaid
                               ? ErpColors.success
@@ -1004,7 +976,7 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                         ),
                         const Divider(height: 20),
                         _DetailRow(
-                          label: 'Supplier Payment Status',
+                          label: 'Payment Status',
                           value: supplierStatus.displayName,
                           valueColor: isSupplierPaid
                               ? ErpColors.success
@@ -1021,7 +993,7 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                               LucideIcons.arrowUpRight,
                               size: 16,
                             ),
-                            label: const Text('Make Payment to Supplier'),
+                            label: const Text('Pay Supplier'),
                             onPressed:
                                 aggregate.deal.status == DealStatus.reversed ||
                                     aggregate.deal.isReversed
@@ -1056,7 +1028,7 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Customer Collection Position',
+                          'Money to Receive',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
@@ -1064,7 +1036,7 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Receivable owed by: ${customerName ?? "Customer"}',
+                          'Customer: ${customerName ?? "Not set"}',
                           style: const TextStyle(
                             fontSize: 13,
                             color: ErpColors.slate,
@@ -1072,7 +1044,7 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                         ),
                         const SizedBox(height: 16),
                         _DetailRow(
-                          label: 'Total Sale Receivable',
+                          label: 'Total Sale',
                           value: breakdown.saleRevenue != null
                               ? breakdown.saleRevenue!.format()
                               : 'Pending Sale',
@@ -1080,12 +1052,12 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                         ),
                         const Divider(height: 20),
                         _DetailRow(
-                          label: 'Linked Receipts Collected',
+                          label: 'Already Received',
                           value: customerCollected.format(),
                         ),
                         const Divider(height: 20),
                         _DetailRow(
-                          label: 'Outstanding Customer Receivable',
+                          label: 'Remaining to Receive',
                           value: breakdown.saleRevenue != null
                               ? customerRemaining.format()
                               : '—',
@@ -1097,7 +1069,7 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                         ),
                         const Divider(height: 20),
                         _DetailRow(
-                          label: 'Customer Collection Status',
+                          label: 'Payment Status',
                           value: customerStatus.displayName,
                           valueColor: isCustomerPaid
                               ? ErpColors.success
@@ -1114,7 +1086,7 @@ class _PaymentsCollectionsTab extends ConsumerWidget {
                               LucideIcons.arrowDownLeft,
                               size: 16,
                             ),
-                            label: const Text('Receive Customer Payment'),
+                            label: const Text('Receive Payment'),
                             onPressed:
                                 aggregate.sale?.isFinalized != true ||
                                     aggregate.deal.status ==
@@ -1193,32 +1165,32 @@ class _OperationsTab extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Logistics, Transport & Mine References',
+                    'Truck & Driver',
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                   const SizedBox(height: 16),
                   _DetailRow(
-                    label: 'Assigned Truck Plate',
+                    label: 'Truck Number',
                     value: truckPlate ?? 'Unassigned',
                   ),
                   const Divider(height: 20),
                   _DetailRow(
-                    label: 'Assigned Driver',
+                    label: 'Driver',
                     value: driverName ?? 'Unassigned',
                   ),
                   const Divider(height: 20),
                   _DetailRow(
-                    label: 'Purchase Mine Source',
+                    label: 'Purchase Mine',
                     value: purchase?.mineName ?? '—',
                   ),
                   const Divider(height: 20),
                   _DetailRow(
-                    label: 'Customer Delivery Mine No.',
+                    label: 'Sale Mine',
                     value: sale?.mineNo ?? '—',
                   ),
                   const Divider(height: 20),
                   _DetailRow(
-                    label: 'Purchased Loading Weight',
+                    label: 'Loaded Weight',
                     value: purchase != null
                         ? '${purchase.purchasedWeight.format()} (${purchase.purchasedWeight.inKg} kg)'
                         : '—',
@@ -1228,14 +1200,14 @@ class _OperationsTab extends ConsumerWidget {
                     label: 'Delivered Weight',
                     value: delivery != null
                         ? '${delivery.deliveredWeight.format()} (${delivery.deliveredWeight.inKg} kg)'
-                        : 'Awaiting delivery confirmation',
+                        : 'Not confirmed yet',
                   ),
                   if (breakdown.weightVarianceKg != null) ...[
                     const Divider(height: 20),
                     _DetailRow(
-                      label: 'Weight Variance',
+                      label: 'Weight Difference',
                       value: breakdown.hasShortage
-                          ? 'Transit Shortage: -${breakdown.shortageMt.toStringAsFixed(3)} MT (-${breakdown.weightVarianceKg! < 0 ? -breakdown.weightVarianceKg! : 0} kg)'
+                          ? 'Coal Shortage: -${breakdown.shortageMt.toStringAsFixed(3)} MT (-${breakdown.weightVarianceKg! < 0 ? -breakdown.weightVarianceKg! : 0} kg)'
                           : '+${(breakdown.weightVarianceKg! / 1000.0).toStringAsFixed(3)} MT',
                       valueColor: breakdown.hasShortage
                           ? ErpColors.error
@@ -1268,7 +1240,7 @@ class _OperationsTab extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Destination Delivery Confirmation',
+                            'Delivery Details',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 16,
@@ -1276,7 +1248,7 @@ class _OperationsTab extends ConsumerWidget {
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Dealer-confirmed physical arrival and destination weight',
+                            'Delivery date and weight',
                             style: TextStyle(
                               fontSize: 12,
                               color: ErpColors.muted,
@@ -1323,7 +1295,7 @@ class _OperationsTab extends ConsumerWidget {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                'Awaiting Destination Delivery Confirmation',
+                                'Delivery not confirmed',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13,
@@ -1334,7 +1306,7 @@ class _OperationsTab extends ConsumerWidget {
                           ),
                           const SizedBox(height: 6),
                           const Text(
-                            'Confirm delivery here before the sale, or enter the delivered weight when finalizing the sale. Sale finalization records delivery and reviews any shortage.',
+                            'Confirm the delivered weight here or when recording the sale.',
                             style: TextStyle(
                               fontSize: 12,
                               color: ErpColors.slate,
@@ -1363,7 +1335,9 @@ class _OperationsTab extends ConsumerWidget {
                             ),
                           ),
                           child: Text(
-                            delivery.status.displayName,
+                            delivery.isShortageApproved
+                                ? 'Shortage Approved'
+                                : delivery.status.displayName,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -1385,28 +1359,20 @@ class _OperationsTab extends ConsumerWidget {
                     ),
                     const SizedBox(height: 16),
                     _DetailRow(
-                      label: 'Actual Delivery Date',
+                      label: 'Delivery Date',
                       value: delivery.deliveryDate.formatIso(),
                     ),
                     const Divider(height: 20),
                     _DetailRow(
-                      label: 'Confirmed Delivered Weight',
+                      label: 'Delivered Weight',
                       value:
                           '${delivery.deliveredWeight.format()} (${delivery.deliveredWeight.inKg} kg)',
                       isBold: true,
                     ),
-                    if (purchase != null) ...[
-                      const Divider(height: 20),
-                      _DetailRow(
-                        label: 'Loading vs Delivered Weight',
-                        value:
-                            '${purchase.purchasedWeight.format()}  →  ${delivery.deliveredWeight.format()}',
-                      ),
-                    ],
                     if (delivery.hasShortage) ...[
                       const Divider(height: 20),
                       _DetailRow(
-                        label: 'Transit Shortage',
+                        label: 'Coal Shortage',
                         value:
                             '-${delivery.shortage.format()} (-${delivery.shortage.inKg} kg)',
                         valueColor: ErpColors.error,
@@ -1435,7 +1401,7 @@ class _OperationsTab extends ConsumerWidget {
                               SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Shortage review approved. Accounting voucher posted at purchase cost basis.',
+                                  'Shortage approved.',
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     color: ErpColors.navy,
@@ -1462,8 +1428,7 @@ class _OperationsTab extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text(
-                                'Notice (OP-04): Shortage is logged as an operational variance borne by dealer. '
-                                'Financial ledgers are unchanged pending commercial review.',
+                                'Check the missing weight before approving the shortage. Accounts have not changed yet.',
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: ErpColors.navy,
@@ -1473,7 +1438,7 @@ class _OperationsTab extends ConsumerWidget {
                               ElevatedButton.icon(
                                 icon: const Icon(LucideIcons.scale, size: 14),
                                 label: const Text(
-                                  'Review & Approve Shortage',
+                                  'Review Shortage',
                                   style: TextStyle(fontSize: 11.5),
                                 ),
                                 style: ElevatedButton.styleFrom(
@@ -1504,29 +1469,24 @@ class _OperationsTab extends ConsumerWidget {
                           ),
                         ),
                     ],
-                    const Divider(height: 20),
-                    _DetailRow(
-                      label: 'Destination Location / Mill',
-                      value: delivery.destinationLocation ?? '—',
-                    ),
-                    const Divider(height: 20),
-                    _DetailRow(
-                      label: 'Receiving Officer / Gate Signee',
-                      value: delivery.receiverName ?? '—',
-                    ),
-                    const Divider(height: 20),
-                    _DetailRow(
-                      label: 'Customer Receiving Slip / GRN #',
-                      value: delivery.receivingSlipNumber ?? '—',
-                    ),
-                    if (delivery.notes != null &&
-                        delivery.notes!.isNotEmpty) ...[
-                      const Divider(height: 20),
-                      _DetailRow(
-                        label: 'Operational Notes',
-                        value: delivery.notes!,
+                    if (delivery.destinationLocation?.isNotEmpty == true ||
+                        delivery.receiverName?.isNotEmpty == true ||
+                        delivery.receivingSlipNumber?.isNotEmpty == true ||
+                        delivery.notes?.isNotEmpty == true)
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: const Text('More Delivery Details'),
+                        children: [
+                          if (delivery.destinationLocation?.isNotEmpty == true)
+                            _DetailRow(label: 'Delivery Location', value: delivery.destinationLocation!),
+                          if (delivery.receiverName?.isNotEmpty == true)
+                            _DetailRow(label: 'Received By', value: delivery.receiverName!),
+                          if (delivery.receivingSlipNumber?.isNotEmpty == true)
+                            _DetailRow(label: 'Receiving Slip No.', value: delivery.receivingSlipNumber!),
+                          if (delivery.notes?.isNotEmpty == true)
+                            _DetailRow(label: 'Notes', value: delivery.notes!),
+                        ],
                       ),
-                    ],
                   ],
                 ],
               ),
@@ -1553,7 +1513,7 @@ class _OperationsTab extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Physical Weighbridge Slips',
+                            'Weighbridge Slips',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 16,
@@ -1561,7 +1521,7 @@ class _OperationsTab extends ConsumerWidget {
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Verified origin and destination scale tickets',
+                            'Weight slips',
                             style: TextStyle(
                               fontSize: 12,
                               color: ErpColors.muted,
@@ -1608,7 +1568,7 @@ class _OperationsTab extends ConsumerWidget {
                               ),
                               SizedBox(height: 8),
                               Text(
-                                'No weighbridge scale slips recorded for this deal yet.',
+                                'No weight slips added yet.',
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: ErpColors.slate,
@@ -1736,7 +1696,7 @@ class _OperationsTab extends ConsumerWidget {
                       ),
                     ),
                     error: (err, _) => Text(
-                      'Error loading slips: $err',
+                      'Unable to load weight slips.',
                       style: const TextStyle(color: ErpColors.error),
                     ),
                   ),
@@ -1765,7 +1725,7 @@ class _OperationsTab extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Transport Freight Payments',
+                            'Transport Payments',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 16,
@@ -1773,7 +1733,7 @@ class _OperationsTab extends ConsumerWidget {
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Paid truck driver & transporter freight vouchers',
+                            'Payments for this truck',
                             style: TextStyle(
                               fontSize: 12,
                               color: ErpColors.muted,
@@ -1799,7 +1759,7 @@ class _OperationsTab extends ConsumerWidget {
                                 );
                               },
                         icon: const Icon(LucideIcons.banknote, size: 16),
-                        label: const Text('Pay Transport Freight'),
+                        label: const Text('Pay Transport'),
                       ),
                     ],
                   ),
@@ -1834,7 +1794,7 @@ class _OperationsTab extends ConsumerWidget {
                               ),
                               SizedBox(height: 8),
                               Text(
-                                'No transport freight payments recorded for this deal yet.',
+                                'No transport payments yet.',
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: ErpColors.slate,
@@ -1884,34 +1844,6 @@ class _OperationsTab extends ConsumerWidget {
                                       ),
                                     ),
                                   ],
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: aggregate.deal.isCompleted
-                                        ? ErpColors.success.withValues(
-                                            alpha: 0.15,
-                                          )
-                                        : ErpColors.navy.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(
-                                      ErpRadii.small,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    aggregate.deal.isCompleted
-                                        ? 'COGS Adjusted'
-                                        : 'Capitalized (Virtual Inventory)',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: aggregate.deal.isCompleted
-                                          ? ErpColors.success
-                                          : ErpColors.navy,
-                                    ),
-                                  ),
                                 ),
                               ],
                             ),
@@ -1994,7 +1926,7 @@ class _OperationsTab extends ConsumerWidget {
                       ),
                     ),
                     error: (err, _) => Text(
-                      'Error loading freight payments: $err',
+                      'Unable to load transport payments.',
                       style: const TextStyle(color: ErpColors.error),
                     ),
                   ),
@@ -2034,7 +1966,7 @@ class _AuditSystemTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'History and Status',
+                'Record Details',
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
               ),
               const SizedBox(height: 16),
@@ -2058,11 +1990,11 @@ class _AuditSystemTab extends StatelessWidget {
                 label: 'Completed',
                 value: deal.closedAt != null
                     ? deal.closedAt!.toLocal().toString().split('.').first
-                    : 'Active (Not Closed)',
+                    : 'Not completed',
               ),
               const Divider(height: 20),
               _DetailRow(
-                label: 'Correction Status',
+                label: 'Reversal Status',
                 value: deal.isReversed || deal.status == DealStatus.reversed
                     ? 'Reversed'
                     : 'Not reversed',
@@ -2138,7 +2070,7 @@ class _StateContextBanner extends StatelessWidget {
             SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Draft: You can edit or delete this deal. No balances have changed.',
+                'Draft — not recorded yet.',
                 style: TextStyle(fontSize: 13, color: ErpColors.slate),
               ),
             ),
@@ -2160,7 +2092,7 @@ class _StateContextBanner extends StatelessWidget {
             SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Pending sale: Purchase recorded. Coal is waiting to be sold.',
+                'Purchase recorded. Sale pending.',
                 style: TextStyle(fontSize: 13, color: ErpColors.navy),
               ),
             ),
@@ -2182,7 +2114,7 @@ class _StateContextBanner extends StatelessWidget {
             SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Completed Deal: Customer sale finalized. Revenue, customer receivable, and inventory COGS recognized.',
+                'Deal Completed',
                 style: TextStyle(fontSize: 13, color: ErpColors.navy),
               ),
             ),
@@ -2209,20 +2141,21 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ErpResponsiveRow(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            color: ErpColors.slate,
-            fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              color: ErpColors.slate,
+              fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+            ),
           ),
         ),
         const SizedBox(width: 16),
-        Flexible(
+        Expanded(
           child: Text(
             value,
             textAlign: TextAlign.right,
