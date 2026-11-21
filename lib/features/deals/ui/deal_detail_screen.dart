@@ -401,8 +401,17 @@ class _FinancialBreakdownTab extends ConsumerWidget {
         !aggregate.deal.isReversed &&
         aggregate.deal.status != DealStatus.reversed;
 
-    final adjustedGrossProfit = breakdown.saleRevenue != null
-        ? breakdown.saleRevenue! - totalCostBasis
+    final adjustedGrossProfit =
+        aggregate.deal.isCompleted &&
+            !aggregate.deal.isReversed &&
+            aggregate.purchase?.status == 'posted' &&
+            breakdown.saleRevenue != null &&
+            directExpensesAsync.hasValue
+        ? DealProfitabilityProjection.calculateTradingProfit(
+            revenue: breakdown.saleRevenue!,
+            purchaseCost: breakdown.purchaseCost,
+            directExpenses: directTotal,
+          )
         : null;
 
     final adjustedMarginPercent =
