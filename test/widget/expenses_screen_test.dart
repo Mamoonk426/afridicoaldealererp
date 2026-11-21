@@ -1,3 +1,4 @@
+import 'package:afridicoaldealererp/core/accounting/financial_reversal_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,6 +114,9 @@ void main() {
     final balance = availableBalance ?? PkrAmount.fromRupees(200000);
     return ProviderScope(
       overrides: [
+        reversibleJournalEntriesStreamProvider.overrideWith(
+          (ref) => Stream.value([]),
+        ),
         expenseServiceProvider.overrideWithValue(fakeService),
         ownedAccountsStreamProvider.overrideWith(
           (ref) => Stream.value([cashAccount]),
