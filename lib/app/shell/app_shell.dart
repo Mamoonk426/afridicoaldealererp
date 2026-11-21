@@ -290,11 +290,12 @@ class _AppShellState extends ConsumerState<AppShell> {
             );
           }
 
-          // Standard desktop layout: 1440x900 and 1366x768
+          // Desktop workspace fills the viewport vertically, even on short pages.
           return Scaffold(
             backgroundColor: ErpColors.canvas,
             body: SafeArea(
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   DesktopSidebar(
                     collapsed: _sidebarCollapsed,
