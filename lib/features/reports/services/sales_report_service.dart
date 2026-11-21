@@ -184,7 +184,7 @@ class SalesReportService {
           truckPlate: truckPlate,
           driverName: driver?.name,
           driverPhone: driver?.phone,
-          mineNo: sale.mineNo ?? purchase?.mineName,
+          mineNo: sale.mineNo ?? purchase.mineName,
           customerCollectedAmount: customerCollectedAmount,
           customerCollectionStatus: collectionStatus,
         ),
