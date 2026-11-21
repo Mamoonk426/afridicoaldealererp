@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
+import 'package:afridicoaldealererp/core/accounting/financial_reversal_providers.dart';
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
 import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
@@ -62,6 +63,9 @@ void main() {
   }) {
     return ProviderScope(
       overrides: [
+        reversibleJournalEntriesStreamProvider.overrideWith(
+          (ref) => Stream.value([]),
+        ),
         dealAggregateStreamProvider(dealId)
             .overrideWith((ref) => Stream.value(aggregate)),
         partiesStreamProvider.overrideWith(
@@ -138,43 +142,39 @@ void main() {
         // Verify Header & Context Banner
         expect(find.text('Deal: D-DSK-000001'), findsOneWidget);
         expect(
-          find.textContaining('Pending Sale: Purchase posted'),
+          find.textContaining('Purchase recorded. Sale pending.'),
           findsOneWidget,
         );
-        expect(find.text('Finalize Sale'), findsOneWidget);
+        expect(find.text('Record Sale'), findsOneWidget);
 
         // Verify Tab 1: Financial Breakdown
-        expect(find.text('Purchase Cost Basis'), findsOneWidget);
+        expect(find.text('Total Cost'), findsWidgets);
         expect(find.text('Rs 1,417,500.00'), findsWidgets);
         // Hard Invariant: strictly NO fabricated sale revenue or profit
-        expect(find.text('Pending Finalization'), findsOneWidget);
+        expect(find.text('Not sold yet'), findsWidgets);
         expect(find.text('Pending Sale'), findsOneWidget);
 
         // Switch to Tab 2: Purchase & Sale
-        await tester.tap(find.text('Purchase & Sale'));
+        await tester.tap(find.widgetWithText(Tab, 'Buy & Sell'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Purchase Record (Inbound)'), findsOneWidget);
+        expect(find.text('Purchase Details'), findsOneWidget);
         expect(find.text('Balochistan Mines Corp'), findsOneWidget);
         expect(find.text('40.500 MT (40500 kg)'), findsOneWidget);
-        expect(find.text('Awaiting Customer Finalization'), findsOneWidget);
+        expect(find.text('Not sold yet'), findsOneWidget);
 
         // Switch to Tab 3: Payments & Collections
-        await tester.tap(find.text('Payments & Collections'));
+        await tester.tap(find.widgetWithText(Tab, 'Payments'));
         await tester.pumpAndSettle();
 
-        // Verify Acceptance Hard Rule Notice
-        expect(
-          find.textContaining(
-            'Customer collection status is determined exclusively from linked customer receipts and is separate from supplier payments',
-          ),
-          findsOneWidget,
-        );
-        expect(find.text('Supplier Payable Position'), findsOneWidget);
-        expect(find.text('Customer Collection Position'), findsOneWidget);
+        // Payment amounts remain separate for the supplier and customer.
+        expect(find.text('Remaining to Pay'), findsOneWidget);
+        expect(find.text('Remaining to Receive'), findsOneWidget);
+        expect(find.text('Money to Pay'), findsOneWidget);
+        expect(find.text('Money to Receive'), findsOneWidget);
 
         // Switch to Tab 4: Operations & Logistics
-        await tester.tap(find.text('Operations & Logistics'));
+        await tester.tap(find.widgetWithText(Tab, 'Transport'));
         await tester.pumpAndSettle();
 
         expect(find.text('TK-7744'), findsOneWidget);
@@ -182,6 +182,8 @@ void main() {
         expect(find.text('Pit 7 Chamalang'), findsOneWidget);
 
         // Switch to Tab 5: Deal History
+        await tester.tap(find.byTooltip('More options'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Deal History'));
         await tester.pumpAndSettle();
 
@@ -256,11 +258,11 @@ void main() {
 
         // Verify Completed state context
         expect(
-          find.textContaining('Completed Deal: Customer sale finalized'),
+          find.textContaining('Deal Completed'),
           findsOneWidget,
         );
         // Finalize Sale button should not be present since already finalized
-        expect(find.text('Finalize Sale'), findsNothing);
+        expect(find.text('Record Sale'), findsNothing);
 
         // Verify Financial Breakdown Tab
         expect(find.text('Rs 1,417,500.00'), findsWidgets); // Purchase Cost
@@ -272,11 +274,11 @@ void main() {
         expect(find.text('Margin: 16.0%'), findsOneWidget);
 
         // Switch to Operations Tab to check Shortage
-        await tester.tap(find.text('Operations & Logistics'));
+        await tester.tap(find.widgetWithText(Tab, 'Transport'));
         await tester.pumpAndSettle();
 
         expect(
-          find.textContaining('Transit Shortage: -0.300 MT (-300 kg)'),
+          find.textContaining('Coal Shortage: -0.300 MT (-300 kg)'),
           findsOneWidget,
         );
       },
@@ -340,13 +342,15 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.textContaining('Reversed Deal:'), findsOneWidget);
+          expect(find.textContaining('Reversed deal:'), findsOneWidget);
           expect(
             find.textContaining('Customer sale cancelled by agreement'),
             findsOneWidget,
           );
-          expect(find.text('Finalize Sale'), findsNothing);
+          expect(find.text('Record Sale'), findsNothing);
+          expect(find.byTooltip('Record Sale'), findsNothing);
           expect(find.text('Edit Draft'), findsNothing);
+          expect(find.byTooltip('Edit Draft'), findsNothing);
         },
       );
     }
@@ -377,7 +381,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('Draft State: Zero financial ledger postings'),
+        find.textContaining('Draft — not recorded yet.'),
         findsOneWidget,
       );
       expect(find.text('Edit Draft'), findsOneWidget);
@@ -454,22 +458,20 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tap on Tab 3: Payments & Collections
-        await tester.tap(find.text('Payments & Collections'));
+        await tester.tap(find.widgetWithText(Tab, 'Payments'));
         await tester.pumpAndSettle();
 
-        // Verify invariant banner
-        expect(
-          find.textContaining('Independent Ledger Invariant'),
-          findsOneWidget,
-        );
+        // Verify the independent supplier and customer payment sections.
+        expect(find.text('Already Paid'), findsOneWidget);
+        expect(find.text('Already Received'), findsOneWidget);
 
         // Verify Supplier Payable Position
-        expect(find.text('Supplier Payable Position'), findsOneWidget);
-        expect(find.text('Make Payment to Supplier'), findsOneWidget);
+        expect(find.text('Money to Pay'), findsOneWidget);
+        expect(find.text('Pay Supplier'), findsOneWidget);
 
         // Verify Customer Collection Position
-        expect(find.text('Customer Collection Position'), findsOneWidget);
-        expect(find.text('Receive Customer Payment'), findsOneWidget);
+        expect(find.text('Money to Receive'), findsOneWidget);
+        expect(find.text('Receive Payment'), findsOneWidget);
 
         // Verify projected amounts
         expect(
@@ -538,13 +540,13 @@ void main() {
         await tester.pumpAndSettle();
 
         // Switch to Operations & Logistics tab
-        await tester.tap(find.text('Operations & Logistics'));
+        await tester.tap(find.widgetWithText(Tab, 'Transport'));
         await tester.pumpAndSettle();
 
         // Check Destination Delivery Confirmation Card
-        expect(find.text('Destination Delivery Confirmation'), findsOneWidget);
+        expect(find.text('Delivery Details'), findsOneWidget);
         expect(
-          find.text('Awaiting Destination Delivery Confirmation'),
+          find.text('Delivery not confirmed'),
           findsOneWidget,
         );
         expect(find.text('Confirm Delivery'), findsOneWidget);
