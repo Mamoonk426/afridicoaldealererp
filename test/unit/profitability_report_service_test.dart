@@ -336,7 +336,10 @@ void main() {
         expect(csv, contains('Coal Purchase Cost Basis'));
         expect(csv, contains('Direct Landed Expenses'));
         expect(csv, contains('Total Cost of Goods Sold'));
-        expect(csv, contains('Realized Gross Profit'));
+        expect(csv, contains('Realized Gross Profit (Accounting)'));
+        expect(csv, contains('Trading Profit'));
+        expect(csv, contains('Other Loss Adjustment'));
+        expect(csv, contains('Shortage COGS Adjustment'));
         expect(csv, contains('General Operating Expenses'));
         expect(csv, contains('Net Operating Profit'));
         expect(csv, contains('Owner Drawings (Equity Distribution)'));
