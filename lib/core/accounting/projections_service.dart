@@ -689,7 +689,11 @@ class ProjectionsService {
     }
 
     final revenue = PkrAmount.fromPaisa(sale.totalAmountPaisa);
-    final grossProfit = revenue - totalLandedCogs;
+    final grossProfit = DealProfitabilityProjection.calculateTradingProfit(
+      revenue: revenue,
+      purchaseCost: purchaseCost,
+      directExpenses: directExpenses,
+    );
     final grossMarginPercent = revenue.paisa > 0
         ? (grossProfit.paisa / revenue.paisa) * 100.0
         : 0.0;
