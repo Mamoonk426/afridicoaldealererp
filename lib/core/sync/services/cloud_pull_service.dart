@@ -138,7 +138,7 @@ class CloudPullService {
       )..where((p) => p.dealId.equals(deal.id))).getSingleOrNull();
       final sale = await (db.select(
         db.sales,
-      )..where((s) => s.dealId.equals(deal.id))).getSingleOrNull();
+      )..where((s) => s.dealId.equals(deal.id) & s.status.equals('finalized'))).getSingleOrNull();
       final missing = <String>{};
       if (purchase == null || purchase.status == 'draft') {
         missing.add('PURCHASE_CONFIRMED');
@@ -925,7 +925,7 @@ class CloudPullService {
         )..where((tbl) => tbl.id.equals(saleId))).getSingleOrNull();
         final saleForDeal = await (db.select(
           db.sales,
-        )..where((tbl) => tbl.dealId.equals(dealId))).getSingleOrNull();
+        )..where((tbl) => tbl.dealId.equals(dealId) & tbl.status.equals('finalized'))).getSingleOrNull();
         if (saleForDeal != null && saleForDeal.id != saleId) {
           throw StateError('Cloud sale UUID differs from the deal sale.');
         }
@@ -1133,7 +1133,31 @@ class CloudPullService {
             cogsAmountPaisa: Value(null),
           ),
         );
-        await _markReplayedDealReversed(dealId, reason, event.createdAt);
+        if (payload['reopen_sale'] == true) {
+          final purchase = await (db.select(db.purchases)
+                ..where((row) => row.dealId.equals(dealId) &
+                    row.status.equals('posted'))).getSingleOrNull();
+          if (purchase == null) {
+            throw StateError('Cannot reopen sale without an active purchase.');
+          }
+          final activeSale = await (db.select(db.sales)
+                ..where((row) => row.dealId.equals(dealId) &
+                    row.status.equals('finalized'))).getSingleOrNull();
+          if (activeSale != null) {
+            throw StateError('Cannot reopen a deal with another active sale.');
+          }
+          await (db.update(db.deals)..where((row) => row.id.equals(dealId))).write(
+            DealsCompanion(
+              status: const Value('pending_sale'),
+              isReversed: const Value(false),
+              reversalReason: const Value(null),
+              closedAt: const Value(null),
+              updatedAt: Value(event.createdAt),
+            ),
+          );
+        } else {
+          await _markReplayedDealReversed(dealId, reason, event.createdAt);
+        }
         break;
       case 'paymentVoucher':
         await (db.update(
