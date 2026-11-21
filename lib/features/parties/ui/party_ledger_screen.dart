@@ -10,6 +10,7 @@ import '../../deals/ui/deal_ledger_details_dialog.dart';
 import '../../payments/ui/make_payment_screen.dart';
 import '../../payments/ui/receive_payment_screen.dart';
 import '../models/party.dart';
+import '../../settings/ui/financial_reversal_screen.dart';
 
 /// Workspace page displaying the authoritative unified signed ledger statement for a party (CT-043 / FN-01).
 ///
@@ -423,6 +424,7 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                         ),
                         numeric: true,
                       ),
+                      DataColumn(label: Text('Actions')),
                     ],
                     rows: visibleEntries.map((entry) {
                       final effect = entry.signedEffect;
@@ -555,6 +557,7 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                               ),
                             ),
                           ),
+                          DataCell(ReverseTransactionAction(entryId: entry.entryId, compact: true)),
                         ],
                       );
                     }).toList(),
@@ -654,6 +657,7 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                 ),
               ],
               actions: [
+                ReverseTransactionAction(entryId: entry.entryId),
                 if (entry.linkedDealId != null)
                   OutlinedButton.icon(
                     key: ValueKey(
