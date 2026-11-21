@@ -811,7 +811,9 @@ class _FinancialReversalScreenState
 
 /// Separate, simple-English workflow for cancelling the entire recorded deal.
 class CompleteDealReversalScreen extends ConsumerStatefulWidget {
-  const CompleteDealReversalScreen({super.key});
+  const CompleteDealReversalScreen({super.key, this.initialDealId});
+
+  final DealId? initialDealId;
 
   @override
   ConsumerState<CompleteDealReversalScreen> createState() =>
@@ -822,7 +824,7 @@ class _CompleteDealReversalScreenState
     extends ConsumerState<CompleteDealReversalScreen> {
   final _reason = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  String? _dealId;
+  late String? _dealId = widget.initialDealId?.value;
   BusinessDate _date = BusinessDate.today();
   bool _cashConfirmed = false;
   bool _saving = false;
@@ -1025,6 +1027,191 @@ class _CompleteDealReversalScreenState
           ),
         ),
       ),
+    );
+  }
+}
+
+
+/// Contextual whole-deal action, available only while a posted purchase remains.
+class ReverseDealAction extends ConsumerWidget {
+  const ReverseDealAction({super.key, required this.dealId, this.compact = false});
+
+  final DealId dealId;
+  final bool compact;
+
+  static Future<void> open(BuildContext context, DealId dealId) async {
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => CompleteDealReversalScreen(initialDealId: dealId)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final deals = ref.watch(completeDealReversalCandidatesProvider).valueOrNull;
+    if (deals == null || !deals.any((deal) => deal.id == dealId.value)) {
+      return const SizedBox.shrink();
+    }
+    void onPressed() => open(context, dealId);
+    if (compact) {
+      return IconButton(
+        tooltip: 'Reverse Complete Deal',
+        icon: const Icon(LucideIcons.rotateCcw, size: 18, color: ErpColors.error),
+        onPressed: onPressed,
+      );
+    }
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(LucideIcons.rotateCcw, size: 16),
+      style: OutlinedButton.styleFrom(foregroundColor: ErpColors.error),
+      label: const Text('Reverse Deal'),
+    );
+  }
+}
+
+/// The same journal reversal service is used from both ledgers and vouchers.
+/// Exact journal/operation IDs are used, never a memo or amount search.
+class ReverseTransactionAction extends ConsumerWidget {
+  const ReverseTransactionAction({
+    super.key,
+    this.entryId,
+    this.operationId,
+    this.compact = false,
+  }) : assert(entryId != null || operationId != null);
+
+  final String? entryId;
+  final String? operationId;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final entries = ref.watch(reversibleJournalEntriesStreamProvider).valueOrNull;
+    final entry = entries?.where((row) =>
+        entryId != null ? row.id == entryId : row.operationId == operationId).firstOrNull;
+    if (entry == null) return const SizedBox.shrink();
+    final impact = ref.watch(contextualReversalImpactProvider(entry.id)).valueOrNull;
+    if (impact == null) return const SizedBox.shrink();
+    // Purchase/sale corrections must use the complete deal workflow rather
+    // than inadvertently stranding inventory on a reversed deal.
+    if (impact.affectsDeal && impact.dealId != null) {
+      return ReverseDealAction(dealId: DealId(impact.dealId!), compact: compact);
+    }
+    // Never expose unclassified journals (opening balances, shortage etc.)
+    // as casual cash reversal actions.
+    if (impact.type == ReversalDomainType.journalOnly) {
+      return const SizedBox.shrink();
+    }
+    void onPressed() => showDialog<void>(
+      context: context,
+      builder: (_) => _ContextualReversalDialog(entry: entry),
+    );
+    if (compact) {
+      return IconButton(
+        tooltip: 'Reverse Transaction',
+        icon: const Icon(LucideIcons.rotateCcw, size: 18, color: ErpColors.error),
+        onPressed: onPressed,
+      );
+    }
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(LucideIcons.rotateCcw, size: 16),
+      style: OutlinedButton.styleFrom(foregroundColor: ErpColors.error),
+      label: const Text('Reverse Transaction'),
+    );
+  }
+}
+
+class _ContextualReversalDialog extends ConsumerStatefulWidget {
+  const _ContextualReversalDialog({required this.entry});
+  final JournalEntry entry;
+
+  @override
+  ConsumerState<_ContextualReversalDialog> createState() =>
+      _ContextualReversalDialogState();
+}
+
+class _ContextualReversalDialogState extends ConsumerState<_ContextualReversalDialog> {
+  final _reason = TextEditingController();
+  bool _confirmed = false;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_saving || !_confirmed || _reason.text.trim().length < 5) return;
+    setState(() { _saving = true; _error = null; });
+    try {
+      await ref.read(financialReversalServiceProvider).reverseAndReissue(
+        FinancialReversalRequest(
+          originalEntryId: JournalEntryId(widget.entry.id),
+          reason: _reason.text.trim(),
+        ),
+      );
+      if (!mounted) return;
+      ref.invalidate(reversibleJournalEntriesStreamProvider);
+      ref.invalidate(completeDealReversalCandidatesProvider);
+      Navigator.of(context).pop();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = error is AppFailure ? error.message : 'Could not reverse this transaction.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Reverse Transaction?'),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(widget.entry.memo ?? 'Selected transaction'),
+              Text('Date: ${widget.entry.accountingDate}'),
+              const SizedBox(height: 12),
+              const Text('The original record will stay in history. The accounts will be corrected.'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _reason,
+                enabled: !_saving,
+                maxLines: 2,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(labelText: 'Reason for Reversal'),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _confirmed,
+                onChanged: _saving ? null : (value) =>
+                    setState(() => _confirmed = value == true),
+                title: const Text('The money was returned or this transaction was entered by mistake.'),
+                subtitle: const Text('This does not move real money.'),
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
+              if (_error != null) Text(_error!, style: const TextStyle(color: ErpColors.error)),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _saving || !_confirmed || _reason.text.trim().length < 5 ? null : _submit,
+          style: FilledButton.styleFrom(backgroundColor: ErpColors.error),
+          child: Text(_saving ? 'Reversing...' : 'Reverse'),
+        ),
+      ],
     );
   }
 }
