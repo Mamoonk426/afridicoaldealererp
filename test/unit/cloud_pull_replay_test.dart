@@ -602,6 +602,205 @@ void main() {
       expect(lot.cogsAmountPaisa, isNull);
     });
 
+    test('repairs a previously processed legacy reversal without new journals', () async {
+      const dealId = 'legacy-deal';
+      const saleId = 'legacy-sale';
+      const originalOp = 'legacy-sale-op';
+      const reversalOp = 'legacy-reversal-op';
+      const localOriginal = 'local-original-journal';
+      const localReversal = 'local-reversal-journal';
+      final now = DateTime(2026, 11, 10);
+      await dbDevice2.into(dbDevice2.deals).insert(
+        DealsCompanion.insert(
+          id: dealId,
+          dealerId: dealerId,
+          dealNumber: 'D-DSK-000012',
+          devicePrefix: 'DSK',
+          localSequence: 12,
+          status: 'completed',
+          createdAt: now,
+          updatedAt: now,
+          closedAt: Value(now),
+        ),
+      );
+      await dbDevice2.into(dbDevice2.purchases).insert(
+        PurchasesCompanion.insert(
+          id: 'legacy-purchase',
+          dealId: dealId,
+          supplierPartyId: supplierPartyId.value,
+          purchaseDate: '2026-11-10',
+          purchasedWeightKg: 20000,
+          ratePaisaPerMt: 3500000,
+          totalAmountPaisa: 70000000,
+          status: 'posted',
+          createdAt: now,
+        ),
+      );
+      await dbDevice2.into(dbDevice2.sales).insert(
+        SalesCompanion.insert(
+          id: saleId,
+          operationId: const Value(originalOp),
+          dealId: dealId,
+          customerPartyId: customerPartyId.value,
+          saleDate: '2026-11-10',
+          soldWeightKg: 18200,
+          ratePaisaPerMt: 4800000,
+          totalAmountPaisa: 87360000,
+          status: 'finalized',
+          paymentStatus: 'unpaid',
+          createdAt: now,
+        ),
+      );
+      await dbDevice2.into(dbDevice2.virtualInventoryLots).insert(
+        VirtualInventoryLotsCompanion.insert(
+          id: 'legacy-lot',
+          dealId: dealId,
+          weightKg: 20000,
+          costBasisPaisa: 70000000,
+          isReleased: const Value(true),
+          releasedAt: Value(now),
+          cogsAmountPaisa: const Value(70000000),
+          createdAt: now,
+        ),
+      );
+
+      final originalLines = [
+        CloudJournalLineDto(
+          id: 'remote-original-1',
+          partyId: customerPartyId.value,
+          accountType: 'asset',
+          debitPaisa: 87360000,
+          creditPaisa: 0,
+        ),
+        const CloudJournalLineDto(
+          id: 'remote-original-2',
+          accountType: 'revenue',
+          debitPaisa: 0,
+          creditPaisa: 87360000,
+        ),
+        const CloudJournalLineDto(
+          id: 'remote-original-3',
+          accountType: 'expense',
+          debitPaisa: 70000000,
+          creditPaisa: 0,
+        ),
+        const CloudJournalLineDto(
+          id: 'remote-original-4',
+          accountType: 'asset',
+          debitPaisa: 0,
+          creditPaisa: 70000000,
+        ),
+      ];
+      final inverseLines = [
+        for (final line in originalLines)
+          CloudJournalLineDto(
+            id: 'inverse-${line.id}',
+            accountId: line.accountId,
+            partyId: line.partyId,
+            accountType: line.accountType,
+            debitPaisa: line.creditPaisa,
+            creditPaisa: line.debitPaisa,
+          ),
+      ];
+      for (final (id, op, lines, parent) in [
+        (localOriginal, originalOp, originalLines, null),
+        (localReversal, reversalOp, inverseLines, localOriginal),
+      ]) {
+        await dbDevice2.into(dbDevice2.journalEntries).insert(
+          JournalEntriesCompanion.insert(
+            id: id,
+            operationId: op,
+            accountingDate: '2026-11-10',
+            reversalOfEntryId: Value(parent),
+            createdAt: now,
+          ),
+        );
+        for (final line in lines) {
+          await dbDevice2.into(dbDevice2.journalLines).insert(
+            JournalLinesCompanion.insert(
+              id: 'local-${line.id}',
+              entryId: id,
+              accountId: Value(line.accountId),
+              partyId: Value(line.partyId),
+              accountType: line.accountType,
+              debitPaisa: Value(line.debitPaisa),
+              creditPaisa: Value(line.creditPaisa),
+            ),
+          );
+        }
+        await dbDevice2.into(dbDevice2.inboxDedup).insert(
+          InboxDedupCompanion.insert(operationId: op, processedAt: now),
+        );
+      }
+
+      mockCloud.cloudStream.addAll([
+        CloudSyncEvent(
+          id: 'legacy-original-event',
+          operationId: originalOp,
+          dealerId: dealerId,
+          aggregateType: 'deal',
+          aggregateId: dealId,
+          eventType: 'SALE_FINALIZED',
+          payload: const {'deal_id': dealId, 'sale_id': saleId},
+          createdAt: now,
+          cursor: 'legacy-original-cursor',
+          journalEntry: CloudJournalEntryDto(
+            id: 'remote-original-journal',
+            operationId: originalOp,
+            accountingDate: '2026-11-10',
+            lines: originalLines,
+          ),
+        ),
+        CloudSyncEvent(
+          id: 'legacy-reversal-event',
+          operationId: reversalOp,
+          dealerId: dealerId,
+          aggregateType: 'journal_entry',
+          aggregateId: localOriginal,
+          eventType: 'FINANCIAL_REVERSAL_POSTED',
+          payload: const {
+            'original_operation_id': originalOp,
+            'original_entry_id': localOriginal,
+            'has_replacement': false,
+            'reason': 'Wrong data entry',
+          },
+          createdAt: now,
+          cursor: 'legacy-reversal-cursor',
+          journalEntry: CloudJournalEntryDto(
+            id: 'remote-reversal-journal',
+            operationId: reversalOp,
+            accountingDate: '2026-11-10',
+            reversalOfEntryId: 'remote-original-journal',
+            lines: inverseLines,
+          ),
+        ),
+      ]);
+      await dbDevice2.into(dbDevice2.syncWatermarks).insert(
+        SyncWatermarksCompanion.insert(
+          streamName: 'cloud_pull',
+          lastCursor: const Value('legacy-reversal-cursor'),
+          updatedAt: now,
+        ),
+      );
+
+      expect(
+        (await projectionsDevice2.getBusinessProfitAndLoss()).grossProfit.paisa,
+        17360000,
+      );
+      final journalBefore = await dbDevice2.select(dbDevice2.journalEntries).get();
+      final linesBefore = await dbDevice2.select(dbDevice2.journalLines).get();
+      final result = await pullServiceDevice2.pullAndReplay(dealerId: dealerId);
+      expect(result.isSuccess, isTrue, reason: result.errorMessage);
+      expect(result.eventsApplied, 0);
+      expect((await dbDevice2.select(dbDevice2.sales).getSingle()).status, 'reversed');
+      expect((await dbDevice2.select(dbDevice2.deals).getSingle()).status, 'reversed');
+      expect((await dbDevice2.select(dbDevice2.virtualInventoryLots).getSingle()).isReleased, isFalse);
+      expect((await projectionsDevice2.getBusinessProfitAndLoss()).grossProfit.paisa, 0);
+      expect(await dbDevice2.select(dbDevice2.journalEntries).get(), journalBefore);
+      expect(await dbDevice2.select(dbDevice2.journalLines).get(), linesBefore);
+      expect(await pullServiceDevice2.repairHistoricalDealReversals(dealerId: dealerId), 0);
+    });
+
     test(
       'offline pull returns offline status without mutating watermark',
       () async {
