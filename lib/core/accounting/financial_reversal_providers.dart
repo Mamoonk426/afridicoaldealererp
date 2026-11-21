@@ -36,6 +36,7 @@ final journalLinesStreamProvider =
 
 /// Read-only complete deal cancellation review.
 final completeDealReversalCandidatesProvider = FutureProvider.autoDispose<List<Deal>>((ref) {
+  ref.watch(reversibleJournalEntriesStreamProvider);
   return ref.watch(financialReversalServiceProvider).getCompleteDealReversalCandidates();
 });
 
@@ -48,5 +49,5 @@ final contextualReversalImpactProvider =
       final service = ref.watch(financialReversalServiceProvider);
       final entries = await service.getReversibleJournalEntries();
       final entry = entries.where((row) => row.id == id).firstOrNull;
-      return entry == null ? null : service.getReversalImpact(entry);
+      return entry == null ? null : await service.getContextualReversalImpact(entry);
     });
