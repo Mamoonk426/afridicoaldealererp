@@ -11,6 +11,7 @@ import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/weight_mt.dart';
 import '../providers/deal_providers.dart';
 import '../../sales/ui/finalize_sale_screen.dart';
+import '../../settings/ui/financial_reversal_screen.dart';
 
 /// Screen listing committed purchases awaiting finalized customer sale (CT-035).
 ///
@@ -461,13 +462,16 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                                 Text(deal.purchasedWeight?.format() ?? '—'),
                                 Text(deal.purchaseTotal?.formatPkr() ?? '—'),
                                 const Text('Not assigned'),
-                                ElevatedButton.icon(
+                                Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [ElevatedButton.icon(
                                   onPressed: () => _handleFinalizeSale(deal),
                                   icon: const Icon(
                                     LucideIcons.arrowRight,
                                     size: 16,
                                   ),
                                   label: const Text('Finalize Sale'),
+                                ), ReverseDealAction(dealId: deal.id, compact: true)],
                                 ),
                               ],
                           ],
@@ -580,6 +584,7 @@ class _PendingSaleCard extends StatelessWidget {
               ),
             ],
             actions: [
+              ReverseDealAction(dealId: deal.id),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ErpColors.navy,
