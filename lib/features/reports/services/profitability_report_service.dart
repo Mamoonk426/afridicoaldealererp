@@ -33,6 +33,7 @@ class ProfitabilityReportService {
     })
   >
   getProfitabilityReport(PeriodDateFilter filter) async {
+    return db.transaction(() async {
     final pnl = await projectionsService.getBusinessProfitAndLoss(
       fromDate: filter.fromDate,
       toDate: filter.toDate,
@@ -42,6 +43,7 @@ class ProfitabilityReportService {
       toDate: filter.toDate,
     );
     return (pnl: pnl, deals: deals);
+    });
   }
 
   /// Streams reactive updates to the profitability report.
@@ -53,7 +55,20 @@ class ProfitabilityReportService {
   >
   watchProfitabilityReport(PeriodDateFilter filter) {
     return db
-        .select(db.deals)
+        .customSelect(
+          'SELECT 1',
+          readsFrom: {
+            db.deals,
+            db.purchases,
+            db.sales,
+            db.expenseVouchers,
+            db.expenseLines,
+            db.journalEntries,
+            db.journalLines,
+            db.virtualInventoryLots,
+            db.paymentVouchers,
+          },
+        )
         .watch()
         .asyncMap((_) => getProfitabilityReport(filter));
   }
@@ -81,6 +96,15 @@ class ProfitabilityReportService {
       '2. COGS,Total Cost of Goods Sold,${pnl.totalCogs.paisa ~/ 100},Total Landed COGS recognized upon sale',
     );
     buffer.writeln(
+      '2. Trading Cost,Full Trading Cost,${pnl.fullTradingCost.paisa ~/ 100},Full purchase cost plus direct expenses',
+    );
+    buffer.writeln(
+      '3. Trading Profit,Trading Profit,${pnl.tradingProfit.paisa ~/ 100},Sum of completed deal profits',
+    );
+    buffer.writeln(
+      '3. Reconciliation,Shortage COGS Adjustment,${pnl.shortageCogsAdjustment.paisa ~/ 100},Already absorbed in full trading costs',
+    );
+    buffer.writeln(
       '3. Gross Profit,Realized Gross Profit,${pnl.grossProfit.paisa ~/ 100},Gross Margin: ${pnl.grossMarginPercent.toStringAsFixed(2)}%',
     );
     buffer.writeln(
@@ -88,6 +112,9 @@ class ProfitabilityReportService {
     );
     buffer.writeln(
       '4. Overhead,Recognized Shortage Loss,${pnl.recognizedShortageLoss.paisa ~/ 100},Attributable weighbridge shortage losses',
+    );
+    buffer.writeln(
+      '4. Reconciliation,Other Loss Adjustment,${pnl.otherRecognizedLosses.paisa ~/ 100},Recognized shortage loss less shortage COGS adjustment',
     );
     buffer.writeln(
       '5. Net Profit,Net Operating Profit,${pnl.netOperatingProfit.paisa ~/ 100},Net Margin: ${pnl.netMarginPercent.toStringAsFixed(2)}%',
@@ -104,7 +131,7 @@ class ProfitabilityReportService {
     buffer.writeln('=== ITEMIZED DEAL PROFITABILITY LEDGER ===');
     buffer.writeln(
       'Deal Number,Status,Purchase Date,Sale Date,Purchased Weight (MT),Sold Weight (MT),'
-      'Landed COGS (PKR),Sales Revenue (PKR),Gross Profit (PKR),Gross Margin (%)',
+      'Landed COGS (PKR),Sales Revenue (PKR),Trading Profit (PKR),Trading Margin (%)',
     );
 
     for (final d in deals) {
@@ -262,9 +289,9 @@ class ProfitabilityReportService {
                   'Purchase + Landed Direct Costs',
                 ),
                 _buildPdfKpiItem(
-                  'GROSS PROFIT',
-                  pnl.grossProfit.format(),
-                  'Margin: ${pnl.grossMarginPercent.toStringAsFixed(1)}%',
+                  'TRADING PROFIT',
+                  pnl.tradingProfit.format(),
+                  'Margin: ${pnl.tradingMarginPercent.toStringAsFixed(1)}%',
                 ),
                 _buildPdfKpiItem(
                   'OPERATING OVERHEAD',
@@ -344,6 +371,24 @@ class ProfitabilityReportService {
                 'Total landed cost recognized in period',
               ],
               [
+                'Full Trading Cost',
+                'Trading Cost',
+                pnl.fullTradingCost.format(),
+                'Full purchase and direct expenses',
+              ],
+              [
+                'Trading Profit',
+                'Trading Result',
+                pnl.tradingProfit.format(),
+                'Sum of completed deal profits',
+              ],
+              [
+                'Shortage COGS Adjustment',
+                'Reconciliation',
+                pnl.shortageCogsAdjustment.format(),
+                'Already absorbed in full trading cost',
+              ],
+              [
                 'Realized Gross Profit',
                 'Gross Margin',
                 pnl.grossProfit.format(),
@@ -360,6 +405,12 @@ class ProfitabilityReportService {
                 'Period Loss',
                 '(${pnl.recognizedShortageLoss.format()})',
                 'Dealer-borne weighbridge transit shortages',
+              ],
+              [
+                'Other Loss Adjustment',
+                'Reconciliation',
+                pnl.otherRecognizedLosses.format(),
+                'Shortage loss less shortage COGS adjustment',
               ],
               [
                 'Net Operating Profit',
