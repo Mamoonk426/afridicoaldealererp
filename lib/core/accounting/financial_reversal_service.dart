@@ -365,10 +365,10 @@ class FinancialReversalService {
       await collect(shortage.operationId, 'Coal shortage adjustment');
     }
 
-    final sale = await (_db.select(_db.sales)
+    final sales = await (_db.select(_db.sales)
           ..where((row) => row.dealId.equals(id)))
-        .getSingleOrNull();
-    if (sale != null && sale.status != 'draft') {
+        .get();
+    for (final sale in sales.where((sale) => sale.status != 'draft')) {
       await collect(sale.operationId, 'Coal sale',
           alreadyReversed: sale.status == 'reversed');
     }
@@ -572,6 +572,29 @@ class FinancialReversalService {
         request.replacement != null && request.replacement!.lines.isNotEmpty;
 
     final target = await _resolveDomainTarget(original.operationId);
+    final reopenSale = target.type == ReversalDomainType.sale &&
+        completeDealId == null;
+    if (reopenSale) {
+      await _validateSaleReopening(target.dealId!, target.entityId);
+    }
+    if (target.type == ReversalDomainType.purchase && completeDealId == null) {
+      final linkedPayments = await (_db.select(_db.paymentVouchers)
+            ..where((row) => row.dealId.equals(target.dealId!) &
+                row.isReversed.equals(false))).get();
+      final linkedExpenses = await (_db.select(_db.expenseLines).join([
+        innerJoin(_db.expenseVouchers,
+            _db.expenseVouchers.id.equalsExp(_db.expenseLines.expenseVoucherId)),
+      ])..where(_db.expenseLines.dealId.equals(target.dealId!) &
+          _db.expenseVouchers.isReversed.equals(false))).get();
+      final shortages = await (_db.select(_db.deliveries)
+            ..where((row) => row.dealId.equals(target.dealId!) &
+                row.status.equals('shortage_approved'))).get();
+      if (linkedPayments.isNotEmpty || linkedExpenses.isNotEmpty || shortages.isNotEmpty) {
+        throw const ValidationFailure(
+          message: 'This purchase has linked payments, expenses or shortage adjustments. Use Reverse Complete Deal.',
+        );
+      }
+    }
     if (hasReplacement && target.affectsDeal) {
       throw const ValidationFailure(
         message: 'Purchase and sale corrections require corrected deal terms. Use a full cancellation here, then post the corrected deal through its approved workflow.',
@@ -628,6 +651,7 @@ class FinancialReversalService {
         'has_replacement': hasReplacement,
         'domain_target_type': target.type.name,
         'domain_target_id': target.entityId,
+        if (reopenSale) 'reopen_sale': true,
         if (completeDealId != null) 'complete_deal_id': completeDealId.value,
         if (previousReversalOperationId != null)
           'previous_reversal_operation_id': previousReversalOperationId.value,
@@ -640,6 +664,7 @@ class FinancialReversalService {
           reason: request.reason.trim(),
           originalEntryId: original.id,
           reversedAt: DateTime.now(),
+          reopenSale: reopenSale,
         );
       },
     );
@@ -739,11 +764,54 @@ class FinancialReversalService {
         _ => 'journal_entry',
       };
 
+  /// Avoid reopening a deal whose associated cash movements or cost
+  /// adjustments have not yet been resolved.
+  Future<void> _validateSaleReopening(String dealId, String saleId) async {
+    final deal = await (_db.select(_db.deals)
+          ..where((row) => row.id.equals(dealId))).getSingleOrNull();
+    final purchase = await (_db.select(_db.purchases)
+          ..where((row) => row.dealId.equals(dealId))).getSingleOrNull();
+    final sale = await (_db.select(_db.sales)
+          ..where((row) => row.id.equals(saleId))).getSingleOrNull();
+    final lots = await (_db.select(_db.virtualInventoryLots)
+          ..where((row) => row.dealId.equals(dealId))).get();
+    if (deal?.status != 'completed' || deal?.isReversed != false ||
+        purchase?.status != 'posted' || sale?.status != 'finalized' ||
+        lots.length != 1 || !lots.single.isReleased) {
+      throw const ValidationFailure(
+        message: 'This sale cannot be reopened safely. Review the deal first.',
+      );
+    }
+    final receipts = await (_db.select(_db.paymentVouchers)
+          ..where((row) => row.dealId.equals(dealId) &
+              row.voucherType.equals('party_receipt_received') &
+              row.isReversed.equals(false))).get();
+    if (receipts.isNotEmpty) {
+      throw const ValidationFailure(
+        message: 'Reverse the linked customer payments first, if the money was returned or recorded by mistake.',
+      );
+    }
+    final shortages = await (_db.select(_db.deliveries)
+          ..where((row) => row.dealId.equals(dealId) &
+              row.status.equals('shortage_approved'))).get();
+    final expenses = await (_db.select(_db.expenseLines).join([
+      innerJoin(_db.expenseVouchers,
+          _db.expenseVouchers.id.equalsExp(_db.expenseLines.expenseVoucherId)),
+    ])..where(_db.expenseLines.dealId.equals(dealId) &
+        _db.expenseVouchers.isReversed.equals(false))).get();
+    if (shortages.isNotEmpty || expenses.isNotEmpty) {
+      throw const ValidationFailure(
+        message: 'This sale has approved shortages or linked expenses that need accounting review. Use Reverse Complete Deal only if the whole deal is being cancelled.',
+      );
+    }
+  }
+
   Future<void> _applyDomainReversal(
     FinancialReversalImpact target, {
     required String reason,
     required String originalEntryId,
     required DateTime reversedAt,
+    required bool reopenSale,
   }) async {
     switch (target.type) {
       case ReversalDomainType.purchase:
@@ -761,6 +829,9 @@ class FinancialReversalService {
         );
         await _markDealReversed(target.dealId!, reason, reversedAt);
       case ReversalDomainType.sale:
+        if (reopenSale) {
+          await _validateSaleReopening(target.dealId!, target.entityId);
+        }
         await (_db.update(_db.sales)
               ..where((row) => row.id.equals(target.entityId)))
             .write(const SalesCompanion(status: Value('reversed')));
@@ -773,7 +844,20 @@ class FinancialReversalService {
             cogsAmountPaisa: Value(null),
           ),
         );
-        await _markDealReversed(target.dealId!, reason, reversedAt);
+        if (reopenSale) {
+          await (_db.update(_db.deals)
+                ..where((row) => row.id.equals(target.dealId!))).write(
+            DealsCompanion(
+              status: const Value('pending_sale'),
+              isReversed: const Value(false),
+              reversalReason: const Value(null),
+              closedAt: const Value(null),
+              updatedAt: Value(reversedAt),
+            ),
+          );
+        } else {
+          await _markDealReversed(target.dealId!, reason, reversedAt);
+        }
       case ReversalDomainType.paymentVoucher:
         await (_db.update(
           _db.paymentVouchers,
