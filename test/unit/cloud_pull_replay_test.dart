@@ -605,10 +605,12 @@ void main() {
     test(
       'repairs a previously processed legacy reversal without new journals',
       () async {
-        const dealId = 'legacy-deal';
-        const saleId = 'legacy-sale';
-        const originalOp = 'legacy-sale-op';
-        const reversalOp = 'legacy-reversal-op';
+        // Historical replay still uses valid domain UUIDs. Local/cloud
+        // journal IDs intentionally differ to verify operation-based matching.
+        const dealId = 'e0000000-0000-4000-8000-000000000012';
+        const saleId = 'e0000000-0000-4000-8000-000000000013';
+        const originalOp = 'e0000000-0000-4000-8000-000000000014';
+        const reversalOp = 'e0000000-0000-4000-8000-000000000015';
         const localOriginal = 'local-original-journal';
         const localReversal = 'local-reversal-journal';
         final now = DateTime(2026, 11, 10);
