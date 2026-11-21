@@ -238,7 +238,7 @@ class _FinancialReversalScreenState
                             builder: (_) => const CompleteDealReversalScreen(),
                           ),
                         );
-                        if (changed == true && mounted) {
+                        if (changed == true && context.mounted && mounted) {
                           ref.invalidate(reversibleJournalEntriesStreamProvider);
                           Navigator.of(context).pop(true);
                         }
@@ -840,7 +840,9 @@ class _CompleteDealReversalScreenState
 
   Future<void> _confirm(CompleteDealReversalPreview preview) async {
     if (_saving || !_formKey.currentState!.validate() ||
-        (preview.hasCashMovements && !_cashConfirmed)) return;
+        (preview.hasCashMovements && !_cashConfirmed)) {
+      return;
+    }
     final id = _dealId;
     if (id == null) return;
     final confirmed = await showDialog<bool>(
@@ -1147,7 +1149,9 @@ class _ContextualReversalDialogState extends ConsumerState<_ContextualReversalDi
   }
 
   Future<void> _submit() async {
-    if (_saving || (!widget.isSale && !_confirmed) || _reason.text.trim().length < 5) return;
+    if (_saving || (!widget.isSale && !_confirmed) || _reason.text.trim().length < 5) {
+      return;
+    }
     setState(() { _saving = true; _error = null; });
     try {
       await ref.read(financialReversalServiceProvider).reverseAndReissue(
