@@ -258,28 +258,32 @@ void main() {
 
     test('allows historical sales but rejects a second active sale', () async {
       final now = DateTime.now();
-      await db.into(db.parties).insert(
-        PartiesCompanion.insert(
-          id: 'sale-customer',
-          dealerId: 'dealer-1',
-          name: 'Customer',
-          normalizedName: 'customer',
-          createdAt: now,
-          updatedAt: now,
-        ),
-      );
-      await db.into(db.deals).insert(
-        DealsCompanion.insert(
-          id: 'resale-deal',
-          dealerId: 'dealer-1',
-          dealNumber: 'D-TST-000001',
-          devicePrefix: 'TST',
-          localSequence: 1,
-          status: 'completed',
-          createdAt: now,
-          updatedAt: now,
-        ),
-      );
+      await db
+          .into(db.parties)
+          .insert(
+            PartiesCompanion.insert(
+              id: 'sale-customer',
+              dealerId: 'dealer-1',
+              name: 'Customer',
+              normalizedName: 'customer',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      await db
+          .into(db.deals)
+          .insert(
+            DealsCompanion.insert(
+              id: 'resale-deal',
+              dealerId: 'dealer-1',
+              dealNumber: 'D-TST-000001',
+              devicePrefix: 'TST',
+              localSequence: 1,
+              status: 'completed',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
 
       SalesCompanion sale(String id, String status) => SalesCompanion.insert(
         id: id,

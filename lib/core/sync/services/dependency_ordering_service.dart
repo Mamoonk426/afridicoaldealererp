@@ -42,9 +42,13 @@ class DependencyOrderingService {
     if (priorReversals is List) {
       for (final operationId in priorReversals) {
         final id = operationId.toString().toLowerCase();
-        final reversal = await (db.select(db.journalEntries)
-              ..where((row) => row.operationId.equals(id) &
-                  row.reversalOfEntryId.isNotNull())).getSingleOrNull();
+        final reversal =
+            await (db.select(db.journalEntries)..where(
+                  (row) =>
+                      row.operationId.equals(id) &
+                      row.reversalOfEntryId.isNotNull(),
+                ))
+                .getSingleOrNull();
         if (reversal == null) {
           return DependencyCheckResult.missingParent(
             missingAggregateType: 'OPERATION',
@@ -55,9 +59,11 @@ class DependencyOrderingService {
     }
     final previous = payload['previous_reversal_operation_id']?.toString();
     if (previous != null && previous.isNotEmpty) {
-      final parent = await (db.select(db.journalEntries)
-            ..where((row) => row.operationId.equals(previous.toLowerCase())))
-          .getSingleOrNull();
+      final parent =
+          await (db.select(
+                db.journalEntries,
+              )..where((row) => row.operationId.equals(previous.toLowerCase())))
+              .getSingleOrNull();
       if (parent == null) {
         return DependencyCheckResult.missingParent(
           missingAggregateType: 'OPERATION',
@@ -65,7 +71,6 @@ class DependencyOrderingService {
         );
       }
     }
-
 
     if (event.eventType == 'EXPENSE_LINES_SNAPSHOT') {
       final voucherId = payload['voucher_id']?.toString();

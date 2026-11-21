@@ -239,7 +239,9 @@ class _FinancialReversalScreenState
                           ),
                         );
                         if (changed == true && context.mounted && mounted) {
-                          ref.invalidate(reversibleJournalEntriesStreamProvider);
+                          ref.invalidate(
+                            reversibleJournalEntriesStreamProvider,
+                          );
                           Navigator.of(context).pop(true);
                         }
                       },
@@ -252,8 +254,10 @@ class _FinancialReversalScreenState
                 style: TextStyle(fontSize: 13, color: ErpColors.muted),
               ),
               const Divider(height: 32),
-              const Text('Reverse Single Transaction',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              const Text(
+                'Reverse Single Transaction',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 12),
 
               if (_errorMessage != null) ...[
@@ -810,7 +814,6 @@ class _FinancialReversalScreenState
   }
 }
 
-
 /// Separate, simple-English workflow for cancelling the entire recorded deal.
 class CompleteDealReversalScreen extends ConsumerStatefulWidget {
   const CompleteDealReversalScreen({super.key, this.initialDealId});
@@ -839,7 +842,8 @@ class _CompleteDealReversalScreenState
   }
 
   Future<void> _confirm(CompleteDealReversalPreview preview) async {
-    if (_saving || !_formKey.currentState!.validate() ||
+    if (_saving ||
+        !_formKey.currentState!.validate() ||
         (preview.hasCashMovements && !_cashConfirmed)) {
       return;
     }
@@ -867,25 +871,35 @@ class _CompleteDealReversalScreenState
       ),
     );
     if (!mounted || confirmed != true || _saving) return;
-    setState(() { _saving = true; _error = null; });
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
-      await ref.read(financialReversalServiceProvider).reverseCompleteDeal(
-        dealId: DealId(id),
-        reason: _reason.text.trim(),
-        postingDate: _date,
-        reviewedEntryIds: preview.entries.map((entry) => entry.id).toSet(),
-        cashMovementsConfirmed: _cashConfirmed,
-      );
+      await ref
+          .read(financialReversalServiceProvider)
+          .reverseCompleteDeal(
+            dealId: DealId(id),
+            reason: _reason.text.trim(),
+            postingDate: _date,
+            reviewedEntryIds: preview.entries.map((entry) => entry.id).toSet(),
+            cashMovementsConfirmed: _cashConfirmed,
+          );
       if (!mounted) return;
       ref.invalidate(completeDealReversalCandidatesProvider);
-      ErpToast.success(context, title: 'Deal Reversed',
-          message: 'The complete deal was cancelled.');
+      ErpToast.success(
+        context,
+        title: 'Deal Reversed',
+        message: 'The complete deal was cancelled.',
+      );
       Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = error is AppFailure ? error.message : 'Could not reverse this deal: $error';
+        _error = error is AppFailure
+            ? error.message
+            : 'Could not reverse this deal: $error';
       });
       ref.invalidate(completeDealReversalPreviewProvider(DealId(id)));
     }
@@ -895,8 +909,9 @@ class _CompleteDealReversalScreenState
   Widget build(BuildContext context) {
     final candidates = ref.watch(completeDealReversalCandidatesProvider);
     final id = _dealId;
-    final previewAsync = id == null ? null :
-        ref.watch(completeDealReversalPreviewProvider(DealId(id)));
+    final previewAsync = id == null
+        ? null
+        : ref.watch(completeDealReversalPreviewProvider(DealId(id)));
     final preview = previewAsync?.valueOrNull;
     return ErpWorkflowScreen(
       title: 'Reverse Complete Deal',
@@ -907,36 +922,52 @@ class _CompleteDealReversalScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Cancel the whole deal. Purchase, sale, linked payments and expenses will be checked.'),
+              const Text(
+                'Cancel the whole deal. Purchase, sale, linked payments and expenses will be checked.',
+              ),
               const SizedBox(height: 20),
               candidates.when(
                 data: (deals) => deals.isEmpty
                     ? const Text('No deals available to cancel.')
                     : DropdownButtonFormField<String>(
                         key: const ValueKey('complete_reversal_deal_selector'),
-                        initialValue: deals.any((deal) => deal.id == id) ? id : null,
+                        initialValue: deals.any((deal) => deal.id == id)
+                            ? id
+                            : null,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Select Deal'),
+                        decoration: const InputDecoration(
+                          labelText: 'Select Deal',
+                        ),
                         items: [
                           for (final deal in deals)
                             DropdownMenuItem(
                               value: deal.id,
                               child: Text(
-                                '${deal.dealNumber} — ${deal.status == "reversed" ? "Previously corrected" : deal.status == "completed" ? "Completed" : "Sale pending"}',
+                                '${deal.dealNumber} — ${deal.status == "reversed"
+                                    ? "Previously corrected"
+                                    : deal.status == "completed"
+                                    ? "Completed"
+                                    : "Sale pending"}',
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                         ],
-                        onChanged: _saving ? null : (value) {
-                          setState(() {
-                            _dealId = value;
-                            _cashConfirmed = false;
-                            _error = null;
-                          });
-                          if (value != null) {
-                            ref.invalidate(completeDealReversalPreviewProvider(DealId(value)));
-                          }
-                        },
+                        onChanged: _saving
+                            ? null
+                            : (value) {
+                                setState(() {
+                                  _dealId = value;
+                                  _cashConfirmed = false;
+                                  _error = null;
+                                });
+                                if (value != null) {
+                                  ref.invalidate(
+                                    completeDealReversalPreviewProvider(
+                                      DealId(value),
+                                    ),
+                                  );
+                                }
+                              },
                       ),
                 loading: () => const LinearProgressIndicator(),
                 error: (error, _) => const Text('Could not load deals.'),
@@ -950,8 +981,13 @@ class _CompleteDealReversalScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Transactions to Reverse',
-                              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                          const Text(
+                            'Transactions to Reverse',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
+                          ),
                           const SizedBox(height: 8),
                           for (final description in plan.descriptions)
                             Padding(
@@ -959,14 +995,18 @@ class _CompleteDealReversalScreenState
                               child: Text('• $description'),
                             ),
                           const Divider(),
-                          const Text('The deal will be marked Reversed and removed from unsold coal.'),
+                          const Text(
+                            'The deal will be marked Reversed and removed from unsold coal.',
+                          ),
                         ],
                       ),
                     ),
                   ),
                   loading: () => const LinearProgressIndicator(),
                   error: (error, _) => Text(
-                    error is AppFailure ? error.message : 'Unable to review this deal.',
+                    error is AppFailure
+                        ? error.message
+                        : 'Unable to review this deal.',
                     style: const TextStyle(color: ErpColors.error),
                   ),
                 ),
@@ -981,21 +1021,26 @@ class _CompleteDealReversalScreenState
                 ),
                 maxLines: 2,
                 validator: (value) => (value ?? '').trim().length < 5
-                    ? 'Enter a clear reason.' : null,
+                    ? 'Enter a clear reason.'
+                    : null,
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: _saving ? null : () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: _date.toDateTime(),
-                    firstDate: DateTime(2020),
-                    lastDate: DateTime(2100),
-                  );
-                  if (picked != null && mounted) {
-                    setState(() => _date = BusinessDate.fromDateTime(picked));
-                  }
-                },
+                onPressed: _saving
+                    ? null
+                    : () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: _date.toDateTime(),
+                          firstDate: DateTime(2020),
+                          lastDate: DateTime(2100),
+                        );
+                        if (picked != null && mounted) {
+                          setState(
+                            () => _date = BusinessDate.fromDateTime(picked),
+                          );
+                        }
+                      },
                 icon: const Icon(LucideIcons.calendar),
                 label: Text('Correction Date: ${_date.formatHuman()}'),
               ),
@@ -1003,28 +1048,45 @@ class _CompleteDealReversalScreenState
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: _cashConfirmed,
-                  onChanged: _saving ? null : (value) =>
-                      setState(() => _cashConfirmed = value == true),
-                  title: const Text('Linked payments were entered by mistake or the money was returned.'),
-                  subtitle: const Text('This action does not actually send or return money.'),
+                  onChanged: _saving
+                      ? null
+                      : (value) =>
+                            setState(() => _cashConfirmed = value == true),
+                  title: const Text(
+                    'Linked payments were entered by mistake or the money was returned.',
+                  ),
+                  subtitle: const Text(
+                    'This action does not actually send or return money.',
+                  ),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: Text(_error!, style: const TextStyle(color: ErpColors.error)),
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: ErpColors.error),
+                  ),
                 ),
               const SizedBox(height: 24),
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton.icon(
                   key: const ValueKey('confirm_complete_deal_reversal'),
-                  onPressed: _saving || preview == null || previewAsync!.isLoading ||
+                  onPressed:
+                      _saving ||
+                          preview == null ||
+                          previewAsync!.isLoading ||
                           (preview.hasCashMovements && !_cashConfirmed)
-                      ? null : () => _confirm(preview),
-                  style: FilledButton.styleFrom(backgroundColor: ErpColors.error),
+                      ? null
+                      : () => _confirm(preview),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ErpColors.error,
+                  ),
                   icon: const Icon(LucideIcons.rotateCcw),
-                  label: Text(_saving ? 'Reversing...' : 'Reverse Complete Deal'),
+                  label: Text(
+                    _saving ? 'Reversing...' : 'Reverse Complete Deal',
+                  ),
                 ),
               ),
             ],
@@ -1035,17 +1097,22 @@ class _CompleteDealReversalScreenState
   }
 }
 
-
 /// Contextual whole-deal action, available only while a posted purchase remains.
 class ReverseDealAction extends ConsumerWidget {
-  const ReverseDealAction({super.key, required this.dealId, this.compact = false});
+  const ReverseDealAction({
+    super.key,
+    required this.dealId,
+    this.compact = false,
+  });
 
   final DealId dealId;
   final bool compact;
 
   static Future<void> open(BuildContext context, DealId dealId) async {
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => CompleteDealReversalScreen(initialDealId: dealId)),
+      MaterialPageRoute(
+        builder: (_) => CompleteDealReversalScreen(initialDealId: dealId),
+      ),
     );
   }
 
@@ -1059,7 +1126,11 @@ class ReverseDealAction extends ConsumerWidget {
     if (compact) {
       return IconButton(
         tooltip: 'Reverse Complete Deal',
-        icon: const Icon(LucideIcons.rotateCcw, size: 18, color: ErpColors.error),
+        icon: const Icon(
+          LucideIcons.rotateCcw,
+          size: 18,
+          color: ErpColors.error,
+        ),
         onPressed: onPressed,
       );
     }
@@ -1088,17 +1159,30 @@ class ReverseTransactionAction extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final entries = ref.watch(reversibleJournalEntriesStreamProvider).valueOrNull;
-    final entry = entries?.where((row) =>
-        entryId != null ? row.id == entryId : row.operationId == operationId).firstOrNull;
+    final entries = ref
+        .watch(reversibleJournalEntriesStreamProvider)
+        .valueOrNull;
+    final entry = entries
+        ?.where(
+          (row) => entryId != null
+              ? row.id == entryId
+              : row.operationId == operationId,
+        )
+        .firstOrNull;
     if (entry == null) return const SizedBox.shrink();
-    final impact = ref.watch(contextualReversalImpactProvider(entry.id)).valueOrNull;
+    final impact = ref
+        .watch(contextualReversalImpactProvider(entry.id))
+        .valueOrNull;
     if (impact == null) return const SizedBox.shrink();
     // Purchase/sale corrections must use the complete deal workflow rather
     // than inadvertently stranding inventory on a reversed deal.
     if ((impact.type == ReversalDomainType.purchase ||
-        impact.type == ReversalDomainType.expenseVoucher) && impact.dealId != null) {
-      return ReverseDealAction(dealId: DealId(impact.dealId!), compact: compact);
+            impact.type == ReversalDomainType.expenseVoucher) &&
+        impact.dealId != null) {
+      return ReverseDealAction(
+        dealId: DealId(impact.dealId!),
+        compact: compact,
+      );
     }
     // Never expose unclassified journals (opening balances, shortage etc.)
     // as casual cash reversal actions.
@@ -1113,7 +1197,11 @@ class ReverseTransactionAction extends ConsumerWidget {
     if (compact) {
       return IconButton(
         tooltip: isSale ? 'Cancel Sale' : 'Reverse Transaction',
-        icon: const Icon(LucideIcons.rotateCcw, size: 18, color: ErpColors.error),
+        icon: const Icon(
+          LucideIcons.rotateCcw,
+          size: 18,
+          color: ErpColors.error,
+        ),
         onPressed: onPressed,
       );
     }
@@ -1136,7 +1224,8 @@ class _ContextualReversalDialog extends ConsumerStatefulWidget {
       _ContextualReversalDialogState();
 }
 
-class _ContextualReversalDialogState extends ConsumerState<_ContextualReversalDialog> {
+class _ContextualReversalDialogState
+    extends ConsumerState<_ContextualReversalDialog> {
   final _reason = TextEditingController();
   bool _confirmed = false;
   bool _saving = false;
@@ -1149,17 +1238,24 @@ class _ContextualReversalDialogState extends ConsumerState<_ContextualReversalDi
   }
 
   Future<void> _submit() async {
-    if (_saving || (!widget.isSale && !_confirmed) || _reason.text.trim().length < 5) {
+    if (_saving ||
+        (!widget.isSale && !_confirmed) ||
+        _reason.text.trim().length < 5) {
       return;
     }
-    setState(() { _saving = true; _error = null; });
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
-      await ref.read(financialReversalServiceProvider).reverseAndReissue(
-        FinancialReversalRequest(
-          originalEntryId: JournalEntryId(widget.entry.id),
-          reason: _reason.text.trim(),
-        ),
-      );
+      await ref
+          .read(financialReversalServiceProvider)
+          .reverseAndReissue(
+            FinancialReversalRequest(
+              originalEntryId: JournalEntryId(widget.entry.id),
+              reason: _reason.text.trim(),
+            ),
+          );
       if (!mounted) return;
       ref.invalidate(reversibleJournalEntriesStreamProvider);
       ref.invalidate(completeDealReversalCandidatesProvider);
@@ -1168,7 +1264,9 @@ class _ContextualReversalDialogState extends ConsumerState<_ContextualReversalDi
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = error is AppFailure ? error.message : 'Could not reverse this transaction.';
+        _error = error is AppFailure
+            ? error.message
+            : 'Could not reverse this transaction.';
       });
     }
   }
@@ -1187,27 +1285,36 @@ class _ContextualReversalDialogState extends ConsumerState<_ContextualReversalDi
               Text(widget.entry.memo ?? 'Selected transaction'),
               Text('Date: ${widget.entry.accountingDate}'),
               const SizedBox(height: 12),
-              Text(widget.isSale
-                  ? 'The coal will return to Pending Sales. The purchase and supplier balance will remain unchanged.'
-                  : 'The original record will stay in history. The accounts will be corrected.'),
+              Text(
+                widget.isSale
+                    ? 'The coal will return to Pending Sales. The purchase and supplier balance will remain unchanged.'
+                    : 'The original record will stay in history. The accounts will be corrected.',
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: _reason,
                 enabled: !_saving,
                 maxLines: 2,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(labelText: 'Reason for Reversal'),
+                decoration: const InputDecoration(
+                  labelText: 'Reason for Reversal',
+                ),
               ),
-              if (!widget.isSale) CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _confirmed,
-                onChanged: _saving ? null : (value) =>
-                    setState(() => _confirmed = value == true),
-                title: const Text('The money was returned or this transaction was entered by mistake.'),
-                subtitle: const Text('This does not move real money.'),
-                controlAffinity: ListTileControlAffinity.leading,
-              ),
-              if (_error != null) Text(_error!, style: const TextStyle(color: ErpColors.error)),
+              if (!widget.isSale)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _confirmed,
+                  onChanged: _saving
+                      ? null
+                      : (value) => setState(() => _confirmed = value == true),
+                  title: const Text(
+                    'The money was returned or this transaction was entered by mistake.',
+                  ),
+                  subtitle: const Text('This does not move real money.'),
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+              if (_error != null)
+                Text(_error!, style: const TextStyle(color: ErpColors.error)),
             ],
           ),
         ),
@@ -1218,15 +1325,25 @@ class _ContextualReversalDialogState extends ConsumerState<_ContextualReversalDi
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: _saving || (!widget.isSale && !_confirmed) || _reason.text.trim().length < 5 ? null : _submit,
+          onPressed:
+              _saving ||
+                  (!widget.isSale && !_confirmed) ||
+                  _reason.text.trim().length < 5
+              ? null
+              : _submit,
           style: FilledButton.styleFrom(backgroundColor: ErpColors.error),
-          child: Text(_saving ? 'Reversing...' : widget.isSale ? 'Cancel Sale' : 'Reverse'),
+          child: Text(
+            _saving
+                ? 'Reversing...'
+                : widget.isSale
+                ? 'Cancel Sale'
+                : 'Reverse',
+          ),
         ),
       ],
     );
   }
 }
-
 
 /// Sale-specific entry point for the Buy & Sell tab, using the exact sale ID.
 class CancelSaleAction extends ConsumerWidget {

@@ -35,32 +35,43 @@ final journalLinesStreamProvider =
     });
 
 /// Read-only complete deal cancellation review.
-final completeDealReversalCandidatesProvider = FutureProvider.autoDispose<List<Deal>>((ref) {
-  ref.watch(reversibleJournalEntriesStreamProvider);
-  return ref.watch(financialReversalServiceProvider).getCompleteDealReversalCandidates();
-});
+final completeDealReversalCandidatesProvider =
+    FutureProvider.autoDispose<List<Deal>>((ref) {
+      ref.watch(reversibleJournalEntriesStreamProvider);
+      return ref
+          .watch(financialReversalServiceProvider)
+          .getCompleteDealReversalCandidates();
+    });
 
-final completeDealReversalPreviewProvider = FutureProvider.autoDispose.family<CompleteDealReversalPreview, DealId>((ref, dealId) {
-  return ref.watch(financialReversalServiceProvider).previewCompleteDealReversal(dealId);
-});
+final completeDealReversalPreviewProvider = FutureProvider.autoDispose
+    .family<CompleteDealReversalPreview, DealId>((ref, dealId) {
+      return ref
+          .watch(financialReversalServiceProvider)
+          .previewCompleteDealReversal(dealId);
+    });
 
-final contextualReversalImpactProvider =
-    FutureProvider.autoDispose.family<FinancialReversalImpact?, String>((ref, id) async {
+final contextualReversalImpactProvider = FutureProvider.autoDispose
+    .family<FinancialReversalImpact?, String>((ref, id) async {
       final service = ref.watch(financialReversalServiceProvider);
       final entries = await service.getReversibleJournalEntries();
       final entry = entries.where((row) => row.id == id).firstOrNull;
-      return entry == null ? null : await service.getContextualReversalImpact(entry);
+      return entry == null
+          ? null
+          : await service.getContextualReversalImpact(entry);
     });
 
-
-final saleReversalEntryIdProvider = FutureProvider.autoDispose.family<String?, SaleId>((ref, saleId) async {
-  final entries = await ref.watch(reversibleJournalEntriesStreamProvider.future);
-  final service = ref.watch(financialReversalServiceProvider);
-  for (final entry in entries) {
-    final impact = await service.getReversalImpact(entry);
-    if (impact.type == ReversalDomainType.sale && impact.entityId == saleId.value) {
-      return entry.id;
-    }
-  }
-  return null;
-});
+final saleReversalEntryIdProvider = FutureProvider.autoDispose
+    .family<String?, SaleId>((ref, saleId) async {
+      final entries = await ref.watch(
+        reversibleJournalEntriesStreamProvider.future,
+      );
+      final service = ref.watch(financialReversalServiceProvider);
+      for (final entry in entries) {
+        final impact = await service.getReversalImpact(entry);
+        if (impact.type == ReversalDomainType.sale &&
+            impact.entityId == saleId.value) {
+          return entry.id;
+        }
+      }
+      return null;
+    });

@@ -464,14 +464,21 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                                 const Text('Not assigned'),
                                 Wrap(
                                   crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [ElevatedButton.icon(
-                                  onPressed: () => _handleFinalizeSale(deal),
-                                  icon: const Icon(
-                                    LucideIcons.arrowRight,
-                                    size: 16,
-                                  ),
-                                  label: const Text('Finalize Sale'),
-                                ), ReverseDealAction(dealId: deal.id, compact: true)],
+                                  children: [
+                                    ElevatedButton.icon(
+                                      onPressed: () =>
+                                          _handleFinalizeSale(deal),
+                                      icon: const Icon(
+                                        LucideIcons.arrowRight,
+                                        size: 16,
+                                      ),
+                                      label: const Text('Finalize Sale'),
+                                    ),
+                                    ReverseDealAction(
+                                      dealId: deal.id,
+                                      compact: true,
+                                    ),
+                                  ],
                                 ),
                               ],
                           ],

@@ -217,9 +217,18 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                   tooltip: 'More options',
                   icon: const Icon(Icons.more_vert),
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'history', child: Text('Deal History')),
+                    const PopupMenuItem(
+                      value: 'history',
+                      child: Text('Deal History'),
+                    ),
                     if (agg.purchase?.status == 'posted')
-                      const PopupMenuItem(value: 'reverse', child: Text('Reverse Complete Deal', style: TextStyle(color: ErpColors.error))),
+                      const PopupMenuItem(
+                        value: 'reverse',
+                        child: Text(
+                          'Reverse Complete Deal',
+                          style: TextStyle(color: ErpColors.error),
+                        ),
+                      ),
                   ],
                   onSelected: (value) async {
                     if (value == 'reverse') {
@@ -228,28 +237,46 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                     }
                     if (!context.mounted) return;
                     await showDialog<void>(
-                    context: context,
-                    builder: (_) => Dialog(
-                      child: SizedBox(
-                        width: 680,
-                        height: 440,
-                        child: Column(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(24, 12, 8, 0),
-                              child: Row(
-                                children: [
-                                  const Expanded(child: Text('Deal History', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
-                                  CloseButton(onPressed: () => Navigator.of(context, rootNavigator: true).pop()),
-                                ],
+                      context: context,
+                      builder: (_) => Dialog(
+                        child: SizedBox(
+                          width: 680,
+                          height: 440,
+                          child: Column(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  24,
+                                  12,
+                                  8,
+                                  0,
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Expanded(
+                                      child: Text(
+                                        'Deal History',
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    CloseButton(
+                                      onPressed: () => Navigator.of(
+                                        context,
+                                        rootNavigator: true,
+                                      ).pop(),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            Expanded(child: _AuditSystemTab(aggregate: agg)),
-                          ],
+                              Expanded(child: _AuditSystemTab(aggregate: agg)),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  );
+                    );
                   },
                 ),
           orElse: () => const SizedBox.shrink(),
@@ -263,22 +290,10 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
         indicatorColor: ErpColors.navy,
         indicatorWeight: 3,
         tabs: const [
-          Tab(
-            icon: Icon(LucideIcons.chartColumn, size: 16),
-            text: 'Overview',
-          ),
-          Tab(
-            icon: Icon(LucideIcons.receipt, size: 16),
-            text: 'Buy & Sell',
-          ),
-          Tab(
-            icon: Icon(LucideIcons.wallet, size: 16),
-            text: 'Payments',
-          ),
-          Tab(
-            icon: Icon(LucideIcons.truck, size: 16),
-            text: 'Transport',
-          ),
+          Tab(icon: Icon(LucideIcons.chartColumn, size: 16), text: 'Overview'),
+          Tab(icon: Icon(LucideIcons.receipt, size: 16), text: 'Buy & Sell'),
+          Tab(icon: Icon(LucideIcons.wallet, size: 16), text: 'Payments'),
+          Tab(icon: Icon(LucideIcons.truck, size: 16), text: 'Transport'),
         ],
       ),
       body: aggregateAsync.when(
@@ -378,10 +393,11 @@ class _FinancialBreakdownTab extends ConsumerWidget {
     }
     final directTotal = PkrAmount.fromPaisa(directTotalPaisa);
     final totalCostBasis = breakdown.purchaseCost + directTotal;
-    final settlement = ref.watch(
-      dealSettlementStreamProvider(aggregate.deal.id),
-    ).valueOrNull;
-    final showBalances = !aggregate.deal.isDraft &&
+    final settlement = ref
+        .watch(dealSettlementStreamProvider(aggregate.deal.id))
+        .valueOrNull;
+    final showBalances =
+        !aggregate.deal.isDraft &&
         !aggregate.deal.isReversed &&
         aggregate.deal.status != DealStatus.reversed;
 
@@ -452,27 +468,58 @@ class _FinancialBreakdownTab extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Deal Summary', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  const Text(
+                    'Deal Summary',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
                   const SizedBox(height: 16),
                   ErpResponsiveRow(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(child: Column(children: [
-                        _DetailRow(label: 'Bought From', value: supplierName ?? 'Not set'),
-                        const Divider(height: 20),
-                        _DetailRow(label: 'Weight Bought', value: aggregate.purchase?.purchasedWeight.format() ?? '—'),
-                      ])),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            _DetailRow(
+                              label: 'Bought From',
+                              value: supplierName ?? 'Not set',
+                            ),
+                            const Divider(height: 20),
+                            _DetailRow(
+                              label: 'Weight Bought',
+                              value:
+                                  aggregate.purchase?.purchasedWeight
+                                      .format() ??
+                                  '—',
+                            ),
+                          ],
+                        ),
+                      ),
                       const SizedBox(width: 24),
-                      Expanded(child: Column(children: [
-                        _DetailRow(label: 'Sold To', value: customerName ?? 'Not sold yet'),
-                        const Divider(height: 20),
-                        _DetailRow(label: 'Weight Sold', value: breakdown.soldWeight?.format() ?? '—'),
-                      ])),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            _DetailRow(
+                              label: 'Sold To',
+                              value: customerName ?? 'Not sold yet',
+                            ),
+                            const Divider(height: 20),
+                            _DetailRow(
+                              label: 'Weight Sold',
+                              value: breakdown.soldWeight?.format() ?? '—',
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                   if (breakdown.hasShortage) ...[
                     const Divider(height: 24),
-                    _DetailRow(label: 'Coal Shortage', value: '${breakdown.shortageMt.toStringAsFixed(3)} MT', valueColor: ErpColors.error, isBold: true),
+                    _DetailRow(
+                      label: 'Coal Shortage',
+                      value: '${breakdown.shortageMt.toStringAsFixed(3)} MT',
+                      valueColor: ErpColors.error,
+                      isBold: true,
+                    ),
                   ],
                 ],
               ),
@@ -480,10 +527,24 @@ class _FinancialBreakdownTab extends ConsumerWidget {
           ),
           if (showBalances) ...[
             const SizedBox(height: 16),
-            ErpMetricGrid(metrics: [
-              ErpMetric('Remaining to Pay', settlement?.supplierRemainingBalance.format() ?? '—', LucideIcons.arrowUpRight, subtitle: supplierName),
-              ErpMetric('Remaining to Receive', breakdown.saleRevenue == null ? 'Not sold yet' : (settlement?.customerRemainingBalance.format() ?? '—'), LucideIcons.arrowDownLeft, subtitle: customerName),
-            ]),
+            ErpMetricGrid(
+              metrics: [
+                ErpMetric(
+                  'Remaining to Pay',
+                  settlement?.supplierRemainingBalance.format() ?? '—',
+                  LucideIcons.arrowUpRight,
+                  subtitle: supplierName,
+                ),
+                ErpMetric(
+                  'Remaining to Receive',
+                  breakdown.saleRevenue == null
+                      ? 'Not sold yet'
+                      : (settlement?.customerRemainingBalance.format() ?? '—'),
+                  LucideIcons.arrowDownLeft,
+                  subtitle: customerName,
+                ),
+              ],
+            ),
           ],
           const SizedBox(height: 20),
           // Direct Landed Costs Card (CT-051)
@@ -556,7 +617,10 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  _DetailRow(label: 'Coal Purchase', value: breakdown.purchaseCost.format()),
+                  _DetailRow(
+                    label: 'Coal Purchase',
+                    value: breakdown.purchaseCost.format(),
+                  ),
                   const Divider(height: 20),
                   if (directExpenses.isEmpty)
                     Container(
@@ -620,7 +684,11 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                       }).toList(),
                     ),
                   const Divider(height: 24),
-                  _DetailRow(label: 'Total Cost', value: totalCostBasis.format(), isBold: true),
+                  _DetailRow(
+                    label: 'Total Cost',
+                    value: totalCostBasis.format(),
+                    isBold: true,
+                  ),
                 ],
               ),
             ),
@@ -824,7 +892,10 @@ class _PurchaseSaleTab extends StatelessWidget {
                           ),
                           if (sale.isFinalized) ...[
                             const SizedBox(height: 12),
-                            Align(alignment: Alignment.centerRight, child: CancelSaleAction(saleId: sale.id)),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: CancelSaleAction(saleId: sale.id),
+                            ),
                           ],
                         ] else ...[
                           Container(
@@ -1198,10 +1269,7 @@ class _OperationsTab extends ConsumerWidget {
                     value: purchase?.mineName ?? '—',
                   ),
                   const Divider(height: 20),
-                  _DetailRow(
-                    label: 'Sale Mine',
-                    value: sale?.mineNo ?? '—',
-                  ),
+                  _DetailRow(label: 'Sale Mine', value: sale?.mineNo ?? '—'),
                   const Divider(height: 20),
                   _DetailRow(
                     label: 'Loaded Weight',
@@ -1492,11 +1560,20 @@ class _OperationsTab extends ConsumerWidget {
                         title: const Text('More Delivery Details'),
                         children: [
                           if (delivery.destinationLocation?.isNotEmpty == true)
-                            _DetailRow(label: 'Delivery Location', value: delivery.destinationLocation!),
+                            _DetailRow(
+                              label: 'Delivery Location',
+                              value: delivery.destinationLocation!,
+                            ),
                           if (delivery.receiverName?.isNotEmpty == true)
-                            _DetailRow(label: 'Received By', value: delivery.receiverName!),
+                            _DetailRow(
+                              label: 'Received By',
+                              value: delivery.receiverName!,
+                            ),
                           if (delivery.receivingSlipNumber?.isNotEmpty == true)
-                            _DetailRow(label: 'Receiving Slip No.', value: delivery.receivingSlipNumber!),
+                            _DetailRow(
+                              label: 'Receiving Slip No.',
+                              value: delivery.receivingSlipNumber!,
+                            ),
                           if (delivery.notes?.isNotEmpty == true)
                             _DetailRow(label: 'Notes', value: delivery.notes!),
                         ],

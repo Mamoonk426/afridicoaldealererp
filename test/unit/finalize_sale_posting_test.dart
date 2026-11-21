@@ -102,52 +102,104 @@ void main() {
   tearDown(() => db.close());
 
   group('Finalize Sale Revenue and COGS Posting (CT-037)', () {
-    test('cancel and resell preserves original sale and restores inventory once', () async {
-      final deal = await dealService.createDraftDeal(
-        devicePrefix: 'DSK', localSequence: 1, dealNumber: 'D-DSK-000001',
-      );
-      await dealService.recordPurchase(
-        dealId: deal.id, supplierPartyId: supplierPartyId,
-        truckId: truckId, driverId: driverId,
-        purchaseDate: const BusinessDate(2026, 10, 25),
-        purchasedWeight: WeightMt.fromMt(20), ratePaisaPerMt: 3500000,
-      );
-      await dealService.confirmPurchasePosting(dealId: deal.id);
-      final first = await dealService.finalizeSalePosting(
-        dealId: deal.id, customerPartyId: customerPartyId,
-        saleDate: const BusinessDate(2026, 10, 27),
-        soldWeight: WeightMt.fromMt(20), ratePaisaPerMt: 4000000,
-      );
-      final firstId = first.sale!.id.value;
-      final originalSale = await (db.select(db.sales)
-            ..where((row) => row.id.equals(firstId))).getSingle();
-      final journal = await (db.select(db.journalEntries)
-            ..where((row) => row.operationId.equals(originalSale.operationId!))).getSingle();
-      final reversalService = FinancialReversalService(db: db);
-      await reversalService.reverseAndReissue(FinancialReversalRequest(
-        originalEntryId: JournalEntryId(journal.id),
-        reason: 'Sale entered in error',
-      ));
-      expect((await dealService.getDealById(deal.id))!.status, DealStatus.pendingSale);
-      expect((await dealService.getDealAggregate(deal.id))!.sale, isNull);
-      expect((await projectionsService.getVirtualInventoryPosition()).totalWeight.inMt, 20);
-      expect((await projectionsService.getPartyBalance(customerPartyId)).signedNetBalance.paisa, 0);
-      expect((await projectionsService.getPartyBalance(supplierPartyId)).signedNetBalance.paisa, -70000000);
-      final next = await dealService.finalizeSalePosting(
-        dealId: deal.id, customerPartyId: customerPartyId,
-        saleDate: const BusinessDate(2026, 10, 28),
-        soldWeight: WeightMt.fromMt(20), ratePaisaPerMt: 4500000,
-      );
-      expect(next.sale!.id.value, isNot(firstId));
-      final rows = await db.select(db.sales).get();
-      expect(rows.length, 2);
-      expect(rows.singleWhere((row) => row.id == firstId).status, 'reversed');
-      expect(rows.singleWhere((row) => row.id == firstId).totalAmountPaisa, 80000000);
-      expect(rows.singleWhere((row) => row.status == 'finalized').totalAmountPaisa, 90000000);
-      expect((await db.select(db.purchases).get()).length, 1);
-      expect((await projectionsService.getVirtualInventoryPosition()).totalWeight.inMt, 0);
-      expect((await projectionsService.getPartyBalance(customerPartyId)).signedNetBalance.paisa, 90000000);
-    });
+    test(
+      'cancel and resell preserves original sale and restores inventory once',
+      () async {
+        final deal = await dealService.createDraftDeal(
+          devicePrefix: 'DSK',
+          localSequence: 1,
+          dealNumber: 'D-DSK-000001',
+        );
+        await dealService.recordPurchase(
+          dealId: deal.id,
+          supplierPartyId: supplierPartyId,
+          truckId: truckId,
+          driverId: driverId,
+          purchaseDate: const BusinessDate(2026, 10, 25),
+          purchasedWeight: WeightMt.fromMt(20),
+          ratePaisaPerMt: 3500000,
+        );
+        await dealService.confirmPurchasePosting(dealId: deal.id);
+        final first = await dealService.finalizeSalePosting(
+          dealId: deal.id,
+          customerPartyId: customerPartyId,
+          saleDate: const BusinessDate(2026, 10, 27),
+          soldWeight: WeightMt.fromMt(20),
+          ratePaisaPerMt: 4000000,
+        );
+        final firstId = first.sale!.id.value;
+        final originalSale = await (db.select(
+          db.sales,
+        )..where((row) => row.id.equals(firstId))).getSingle();
+        final journal =
+            await (db.select(db.journalEntries)..where(
+                  (row) => row.operationId.equals(originalSale.operationId!),
+                ))
+                .getSingle();
+        final reversalService = FinancialReversalService(db: db);
+        await reversalService.reverseAndReissue(
+          FinancialReversalRequest(
+            originalEntryId: JournalEntryId(journal.id),
+            reason: 'Sale entered in error',
+          ),
+        );
+        expect(
+          (await dealService.getDealById(deal.id))!.status,
+          DealStatus.pendingSale,
+        );
+        expect((await dealService.getDealAggregate(deal.id))!.sale, isNull);
+        expect(
+          (await projectionsService.getVirtualInventoryPosition())
+              .totalWeight
+              .inMt,
+          20,
+        );
+        expect(
+          (await projectionsService.getPartyBalance(customerPartyId))
+              .signedNetBalance
+              .paisa,
+          0,
+        );
+        expect(
+          (await projectionsService.getPartyBalance(supplierPartyId))
+              .signedNetBalance
+              .paisa,
+          -70000000,
+        );
+        final next = await dealService.finalizeSalePosting(
+          dealId: deal.id,
+          customerPartyId: customerPartyId,
+          saleDate: const BusinessDate(2026, 10, 28),
+          soldWeight: WeightMt.fromMt(20),
+          ratePaisaPerMt: 4500000,
+        );
+        expect(next.sale!.id.value, isNot(firstId));
+        final rows = await db.select(db.sales).get();
+        expect(rows.length, 2);
+        expect(rows.singleWhere((row) => row.id == firstId).status, 'reversed');
+        expect(
+          rows.singleWhere((row) => row.id == firstId).totalAmountPaisa,
+          80000000,
+        );
+        expect(
+          rows.singleWhere((row) => row.status == 'finalized').totalAmountPaisa,
+          90000000,
+        );
+        expect((await db.select(db.purchases).get()).length, 1);
+        expect(
+          (await projectionsService.getVirtualInventoryPosition())
+              .totalWeight
+              .inMt,
+          0,
+        );
+        expect(
+          (await projectionsService.getPartyBalance(customerPartyId))
+              .signedNetBalance
+              .paisa,
+          90000000,
+        );
+      },
+    );
 
     test('rejects the supplier as customer before any sale or financial writes, including retry', () async {
       final deal = await dealService.createDraftDeal(

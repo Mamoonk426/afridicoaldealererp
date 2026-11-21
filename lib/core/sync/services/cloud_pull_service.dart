@@ -136,9 +136,11 @@ class CloudPullService {
       final purchase = await (db.select(
         db.purchases,
       )..where((p) => p.dealId.equals(deal.id))).getSingleOrNull();
-      final sale = await (db.select(
-        db.sales,
-      )..where((s) => s.dealId.equals(deal.id) & s.status.equals('finalized'))).getSingleOrNull();
+      final sale =
+          await (db.select(db.sales)..where(
+                (s) => s.dealId.equals(deal.id) & s.status.equals('finalized'),
+              ))
+              .getSingleOrNull();
       final missing = <String>{};
       if (purchase == null || purchase.status == 'draft') {
         missing.add('PURCHASE_CONFIRMED');
@@ -240,9 +242,7 @@ class CloudPullService {
   /// Repair previously processed pure purchase/sale reversals produced by
   /// older clients. Only mutable domain projections are corrected; neither
   /// financial journal entries nor their lines are rewritten.
-  Future<int> repairHistoricalDealReversals({
-    required String dealerId,
-  }) async {
+  Future<int> repairHistoricalDealReversals({required String dealerId}) async {
     final events = <CloudSyncEvent>[];
     String? cursor;
     while (true) {
@@ -268,7 +268,10 @@ class CloudPullService {
         if (event.journalEntry != null) event.journalEntry!.id: event,
     };
 
-    List<String> cloudLegs(CloudJournalEntryDto journal, {bool inverse = false}) {
+    List<String> cloudLegs(
+      CloudJournalEntryDto journal, {
+      bool inverse = false,
+    }) {
       return [
         for (final line in journal.lines)
           jsonEncode([
@@ -282,9 +285,9 @@ class CloudPullService {
     }
 
     Future<List<String>> localLegs(String id) async {
-      final lines = await (db.select(db.journalLines)
-            ..where((line) => line.entryId.equals(id)))
-          .get();
+      final lines = await (db.select(
+        db.journalLines,
+      )..where((line) => line.entryId.equals(id))).get();
       return [
         for (final line in lines)
           jsonEncode([
@@ -307,10 +310,12 @@ class CloudPullService {
         }
         // Do not repair events that arrived after this pull's watermark.
         // Their normal replay will apply both the posting and its projection.
-        final processed = await (db.select(db.inboxDedup)
-              ..where((row) =>
-                  row.operationId.equals(event.operationId.toLowerCase())))
-            .getSingleOrNull();
+        final processed =
+            await (db.select(db.inboxDedup)..where(
+                  (row) =>
+                      row.operationId.equals(event.operationId.toLowerCase()),
+                ))
+                .getSingleOrNull();
         if (processed == null) continue;
         final incoming = event.journalEntry;
         final originalOp = event.payload['original_operation_id']
@@ -333,22 +338,25 @@ class CloudPullService {
         if (targetId == null || dealId == null) {
           throw StateError('Historical reversal is missing its original deal.');
         }
-        final deal = await (db.select(db.deals)
-              ..where((row) => row.id.equals(dealId) &
-                  row.dealerId.equals(dealerId)))
-            .getSingleOrNull();
+        final deal =
+            await (db.select(db.deals)..where(
+                  (row) =>
+                      row.id.equals(dealId) & row.dealerId.equals(dealerId),
+                ))
+                .getSingleOrNull();
         if (deal == null) {
           throw StateError('Historical reversal deal is missing locally.');
         }
         final sale = isSale
-            ? await (db.select(db.sales)
-                  ..where((row) => row.id.equals(targetId) &
-                      row.dealId.equals(dealId)))
-                .getSingleOrNull()
+            ? await (db.select(db.sales)..where(
+                    (row) =>
+                        row.id.equals(targetId) & row.dealId.equals(dealId),
+                  ))
+                  .getSingleOrNull()
             : null;
-        final purchase = await (db.select(db.purchases)
-              ..where((row) => row.dealId.equals(dealId)))
-            .getSingleOrNull();
+        final purchase = await (db.select(
+          db.purchases,
+        )..where((row) => row.dealId.equals(dealId))).getSingleOrNull();
         if (purchase == null ||
             (isSale && sale == null) ||
             (!isSale && purchase.id != targetId)) {
@@ -358,14 +366,19 @@ class CloudPullService {
         if (status == 'reversed') continue;
         final source = original.journalEntry;
         final expectedOperation = original.operationId.toLowerCase();
-        final recordOperation = isSale ? sale!.operationId : purchase.operationId;
-        final localOriginal = await (db.select(db.journalEntries)
-              ..where((row) => row.operationId.equals(expectedOperation)))
-            .getSingleOrNull();
-        final localReversal = await (db.select(db.journalEntries)
-              ..where((row) =>
-                  row.operationId.equals(event.operationId.toLowerCase())))
-            .getSingleOrNull();
+        final recordOperation = isSale
+            ? sale!.operationId
+            : purchase.operationId;
+        final localOriginal =
+            await (db.select(db.journalEntries)
+                  ..where((row) => row.operationId.equals(expectedOperation)))
+                .getSingleOrNull();
+        final localReversal =
+            await (db.select(db.journalEntries)..where(
+                  (row) =>
+                      row.operationId.equals(event.operationId.toLowerCase()),
+                ))
+                .getSingleOrNull();
 
         // Local journal UUIDs may differ from server UUIDs on the authoring
         // device. Match operations, then compare every financial leg.
@@ -386,36 +399,50 @@ class CloudPullService {
             localReversal == null ||
             (localReversal.reversalOfEntryId != null &&
                 localReversal.reversalOfEntryId != localOriginal.id) ||
-            !listEquals(cloudLegs(source, inverse: true), cloudLegs(incoming)) ||
+            !listEquals(
+              cloudLegs(source, inverse: true),
+              cloudLegs(incoming),
+            ) ||
             !listEquals(await localLegs(localOriginal.id), cloudLegs(source)) ||
-            !listEquals(await localLegs(localReversal.id), cloudLegs(incoming))) {
+            !listEquals(
+              await localLegs(localReversal.id),
+              cloudLegs(incoming),
+            )) {
           throw StateError(
             'Financial review required for deal ${deal.dealNumber}. '
             'The original and reversal records do not agree.',
           );
         }
-        final linkedReversals = await (db.select(db.journalEntries)
-              ..where((row) => row.reversalOfEntryId.equals(localOriginal.id)))
-            .get();
+        final linkedReversals =
+            await (db.select(db.journalEntries)..where(
+                  (row) => row.reversalOfEntryId.equals(localOriginal.id),
+                ))
+                .get();
         if (linkedReversals.any((row) => row.id != localReversal.id)) {
           throw StateError('Duplicate reversal for deal ${deal.dealNumber}.');
         }
-        if ((isSale && (status != 'finalized' || purchase.status != 'posted')) ||
+        if ((isSale &&
+                (status != 'finalized' || purchase.status != 'posted')) ||
             (!isSale && status != 'posted')) {
           throw StateError('Unexpected status for deal ${deal.dealNumber}.');
         }
-        final active = await (db.select(db.sales)
-              ..where((row) => row.dealId.equals(dealId) &
-                  row.status.equals('finalized')))
-            .get();
+        final active =
+            await (db.select(db.sales)..where(
+                  (row) =>
+                      row.dealId.equals(dealId) &
+                      row.status.equals('finalized'),
+                ))
+                .get();
         if (isSale
             ? active.length != 1 || active.single.id != targetId
             : active.isNotEmpty) {
-          throw StateError('Conflicting active sale for deal ${deal.dealNumber}.');
+          throw StateError(
+            'Conflicting active sale for deal ${deal.dealNumber}.',
+          );
         }
-        final lots = await (db.select(db.virtualInventoryLots)
-              ..where((row) => row.dealId.equals(dealId)))
-            .get();
+        final lots = await (db.select(
+          db.virtualInventoryLots,
+        )..where((row) => row.dealId.equals(dealId))).get();
         if (lots.length != 1) {
           throw StateError('Inventory review required for ${deal.dealNumber}.');
         }
@@ -1141,9 +1168,13 @@ class CloudPullService {
         final existingSale = await (db.select(
           db.sales,
         )..where((tbl) => tbl.id.equals(saleId))).getSingleOrNull();
-        final saleForDeal = await (db.select(
-          db.sales,
-        )..where((tbl) => tbl.dealId.equals(dealId) & tbl.status.equals('finalized'))).getSingleOrNull();
+        final saleForDeal =
+            await (db.select(db.sales)..where(
+                  (tbl) =>
+                      tbl.dealId.equals(dealId) &
+                      tbl.status.equals('finalized'),
+                ))
+                .getSingleOrNull();
         if (saleForDeal != null && saleForDeal.id != saleId) {
           throw StateError('Cloud sale UUID differs from the deal sale.');
         }
@@ -1352,19 +1383,28 @@ class CloudPullService {
           ),
         );
         if (payload['reopen_sale'] == true) {
-          final purchase = await (db.select(db.purchases)
-                ..where((row) => row.dealId.equals(dealId) &
-                    row.status.equals('posted'))).getSingleOrNull();
+          final purchase =
+              await (db.select(db.purchases)..where(
+                    (row) =>
+                        row.dealId.equals(dealId) & row.status.equals('posted'),
+                  ))
+                  .getSingleOrNull();
           if (purchase == null) {
             throw StateError('Cannot reopen sale without an active purchase.');
           }
-          final activeSale = await (db.select(db.sales)
-                ..where((row) => row.dealId.equals(dealId) &
-                    row.status.equals('finalized'))).getSingleOrNull();
+          final activeSale =
+              await (db.select(db.sales)..where(
+                    (row) =>
+                        row.dealId.equals(dealId) &
+                        row.status.equals('finalized'),
+                  ))
+                  .getSingleOrNull();
           if (activeSale != null) {
             throw StateError('Cannot reopen a deal with another active sale.');
           }
-          await (db.update(db.deals)..where((row) => row.id.equals(dealId))).write(
+          await (db.update(
+            db.deals,
+          )..where((row) => row.id.equals(dealId))).write(
             DealsCompanion(
               status: const Value('pending_sale'),
               isReversed: const Value(false),

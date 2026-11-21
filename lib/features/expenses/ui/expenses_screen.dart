@@ -453,9 +453,17 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                 ),
 
                 if (voucher.isReversed)
-                  const Text('Reversed', style: TextStyle(color: ErpColors.error))
+                  const Text(
+                    'Reversed',
+                    style: TextStyle(color: ErpColors.error),
+                  )
                 else
-                  Align(alignment: Alignment.centerRight, child: ReverseTransactionAction(operationId: voucher.operationId.value)),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: ReverseTransactionAction(
+                      operationId: voucher.operationId.value,
+                    ),
+                  ),
 
                 if (voucher.description != null &&
                     voucher.description!.isNotEmpty) ...[

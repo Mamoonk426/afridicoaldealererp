@@ -621,7 +621,10 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                                       ? 'Draft (Unposted)'
                                       : 'Reversed',
                                 ),
-                                ReverseDealAction(dealId: deal.id, compact: true),
+                                ReverseDealAction(
+                                  dealId: deal.id,
+                                  compact: true,
+                                ),
                               ],
                           ],
                         );

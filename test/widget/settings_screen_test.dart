@@ -93,7 +93,10 @@ void main() {
 
         // Verify active device installation details
         expect(find.text('Device: DSK'), findsOneWidget);
-        expect(find.textContaining('Deal numbers start with D-DSK-'), findsOneWidget);
+        expect(
+          find.textContaining('Deal numbers start with D-DSK-'),
+          findsOneWidget,
+        );
 
         // Verify Local Security PIN section
         expect(find.text('Local Security PIN'), findsOneWidget);

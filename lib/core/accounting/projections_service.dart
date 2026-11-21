@@ -464,9 +464,12 @@ class ProjectionsService {
     final dealIdStr = dealId.value.toLowerCase();
 
     // 1. Get billable sale total
-    final sale = await (_db.select(
-      _db.sales,
-    )..where((tbl) => tbl.dealId.equals(dealIdStr) & tbl.status.equals('finalized'))).getSingleOrNull();
+    final sale =
+        await (_db.select(_db.sales)..where(
+              (tbl) =>
+                  tbl.dealId.equals(dealIdStr) & tbl.status.equals('finalized'),
+            ))
+            .getSingleOrNull();
     final billablePaisa = sale?.totalAmountPaisa ?? 0;
 
     // 2. Sum explicitly linked unreversed receipts
@@ -528,9 +531,12 @@ class ProjectionsService {
     final purchasePaisa = purchase?.totalAmountPaisa ?? 0;
 
     // 2. Get finalized sale receivable
-    final sale = await (_db.select(
-      _db.sales,
-    )..where((tbl) => tbl.dealId.equals(dealIdStr) & tbl.status.equals('finalized'))).getSingleOrNull();
+    final sale =
+        await (_db.select(_db.sales)..where(
+              (tbl) =>
+                  tbl.dealId.equals(dealIdStr) & tbl.status.equals('finalized'),
+            ))
+            .getSingleOrNull();
     final isSaleFinalized = sale != null && sale.status == 'finalized';
     final salePaisa = isSaleFinalized ? sale.totalAmountPaisa : 0;
 
@@ -612,9 +618,12 @@ class ProjectionsService {
     final purchase = await (_db.select(
       _db.purchases,
     )..where((tbl) => tbl.dealId.equals(dealIdStr))).getSingleOrNull();
-    final sale = await (_db.select(
-      _db.sales,
-    )..where((tbl) => tbl.dealId.equals(dealIdStr) & tbl.status.equals('finalized'))).getSingleOrNull();
+    final sale =
+        await (_db.select(_db.sales)..where(
+              (tbl) =>
+                  tbl.dealId.equals(dealIdStr) & tbl.status.equals('finalized'),
+            ))
+            .getSingleOrNull();
 
     // Query itemized direct expenses for this deal (freight, loading, weighbridge)
     final expenseLines =

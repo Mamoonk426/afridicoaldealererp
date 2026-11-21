@@ -557,7 +557,12 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                               ),
                             ),
                           ),
-                          DataCell(ReverseTransactionAction(entryId: entry.entryId, compact: true)),
+                          DataCell(
+                            ReverseTransactionAction(
+                              entryId: entry.entryId,
+                              compact: true,
+                            ),
+                          ),
                         ],
                       );
                     }).toList(),

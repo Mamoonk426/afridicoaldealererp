@@ -781,8 +781,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               maxLines: 5,
               style: const TextStyle(fontFamily: 'Inter', fontSize: 12),
               decoration: const InputDecoration(
-                hintText:
-                    'Paste your copied backup here...',
+                hintText: 'Paste your copied backup here...',
                 border: OutlineInputBorder(),
               ),
             ),

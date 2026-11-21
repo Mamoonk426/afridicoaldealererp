@@ -257,10 +257,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify Completed state context
-        expect(
-          find.textContaining('Deal Completed'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('Deal Completed'), findsOneWidget);
         // Finalize Sale button should not be present since already finalized
         expect(find.text('Record Sale'), findsNothing);
 
@@ -380,10 +377,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(
-        find.textContaining('Draft — not recorded yet.'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Draft — not recorded yet.'), findsOneWidget);
       expect(find.text('Edit Draft'), findsOneWidget);
     });
 
@@ -545,10 +539,7 @@ void main() {
 
         // Check Destination Delivery Confirmation Card
         expect(find.text('Delivery Details'), findsOneWidget);
-        expect(
-          find.text('Delivery not confirmed'),
-          findsOneWidget,
-        );
+        expect(find.text('Delivery not confirmed'), findsOneWidget);
         expect(find.text('Confirm Delivery'), findsOneWidget);
       },
     );

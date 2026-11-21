@@ -157,14 +157,17 @@ class DealService {
     final purchase = purchaseRows.isEmpty
         ? null
         : _mapPurchase(purchaseRows.first);
-    final activeSales = saleRows.where((row) => row.status != 'reversed').toList();
-    final historicalSales = saleRows.where((row) => row.status == 'reversed').toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final activeSales = saleRows
+        .where((row) => row.status != 'reversed')
+        .toList();
+    final historicalSales =
+        saleRows.where((row) => row.status == 'reversed').toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final sale = activeSales.isNotEmpty
         ? _mapSale(activeSales.single)
         : deal.isReversed && historicalSales.isNotEmpty
-            ? _mapSale(historicalSales.first)
-            : null;
+        ? _mapSale(historicalSales.first)
+        : null;
 
     final aggregate = DealAggregate(deal: deal, purchase: purchase, sale: sale);
     aggregate.validateInvariants();
@@ -1221,9 +1224,13 @@ class DealService {
       ],
     );
 
-    final drafts = existingSales.where((sale) => sale.status == 'draft').toList();
+    final drafts = existingSales
+        .where((sale) => sale.status == 'draft')
+        .toList();
     if (drafts.length > 1) {
-      throw const ValidationFailure(message: 'More than one draft sale exists for this deal.');
+      throw const ValidationFailure(
+        message: 'More than one draft sale exists for this deal.',
+      );
     }
     final saleId = drafts.isNotEmpty
         ? SaleId(drafts.single.id)
@@ -1231,18 +1238,28 @@ class DealService {
 
     // A new sale must not reach the cloud ahead of the previous cancellation.
     final previousReversalIds = <String>[];
-    for (final prior in existingSales.where((sale) => sale.status == 'reversed')) {
-      final original = await (_db.select(_db.journalEntries)
-            ..where((row) => row.operationId.equals(prior.operationId ?? '')))
-          .getSingleOrNull();
+    for (final prior in existingSales.where(
+      (sale) => sale.status == 'reversed',
+    )) {
+      final original =
+          await (_db.select(_db.journalEntries)..where(
+                (row) => row.operationId.equals(prior.operationId ?? ''),
+              ))
+              .getSingleOrNull();
       if (original == null) {
-        throw const ValidationFailure(message: 'A cancelled sale is missing its original accounting record.');
+        throw const ValidationFailure(
+          message:
+              'A cancelled sale is missing its original accounting record.',
+        );
       }
-      final reversal = await (_db.select(_db.journalEntries)
-            ..where((row) => row.reversalOfEntryId.equals(original.id)))
-          .getSingleOrNull();
+      final reversal =
+          await (_db.select(_db.journalEntries)
+                ..where((row) => row.reversalOfEntryId.equals(original.id)))
+              .getSingleOrNull();
       if (reversal == null) {
-        throw const ValidationFailure(message: 'A cancelled sale is missing its reversal record.');
+        throw const ValidationFailure(
+          message: 'A cancelled sale is missing its reversal record.',
+        );
       }
       previousReversalIds.add(reversal.operationId);
     }
@@ -1519,8 +1536,11 @@ class DealService {
         _db.drivers,
         _db.drivers.id.equalsExp(_db.purchases.driverId),
       ),
-      leftOuterJoin(_db.sales, _db.sales.dealId.equalsExp(_db.deals.id) &
-          _db.sales.status.equals('finalized')),
+      leftOuterJoin(
+        _db.sales,
+        _db.sales.dealId.equalsExp(_db.deals.id) &
+            _db.sales.status.equals('finalized'),
+      ),
       leftOuterJoin(
         customerParties,
         customerParties.id.equalsExp(_db.sales.customerPartyId),

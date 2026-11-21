@@ -92,19 +92,18 @@ void main() {
       );
     }
 
-    testWidgets(
-      'renders "Offline" when offline with zero queued operations',
-      (tester) async {
-        await tester.pumpWidget(
-          buildTestIndicator(
-            stats: const SyncSummaryStats.empty(isOnline: false),
-          ),
-        );
-        await tester.pumpAndSettle();
+    testWidgets('renders "Offline" when offline with zero queued operations', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        buildTestIndicator(
+          stats: const SyncSummaryStats.empty(isOnline: false),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(find.text('Offline'), findsOneWidget);
-      },
-    );
+      expect(find.text('Offline'), findsOneWidget);
+    });
 
     testWidgets(
       'renders "Offline (3 Queued)" when offline with pending outbox records',

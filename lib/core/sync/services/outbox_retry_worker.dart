@@ -129,9 +129,11 @@ class OutboxRetryWorker {
               ? payload['previous_reversal_operation_id']?.toString()
               : null;
           if (previous != null && previous.isNotEmpty) {
-            final predecessor = await (db.select(db.syncOutbox)
-                  ..where((row) => row.operationId.equals(previous.toLowerCase())))
-                .getSingleOrNull();
+            final predecessor =
+                await (db.select(db.syncOutbox)..where(
+                      (row) => row.operationId.equals(previous.toLowerCase()),
+                    ))
+                    .getSingleOrNull();
             if (predecessor == null || predecessor.status != 'synced') {
               continue;
             }
@@ -150,13 +152,19 @@ class OutboxRetryWorker {
         }
         if (record.eventType == 'SALE_FINALIZED') {
           final payload = jsonDecode(record.payloadJson);
-          final prior = payload is Map ? payload['prior_sale_reversal_operation_ids'] : null;
+          final prior = payload is Map
+              ? payload['prior_sale_reversal_operation_ids']
+              : null;
           if (prior is List) {
             var ready = true;
             for (final operationId in prior) {
-              final previous = await (db.select(db.syncOutbox)
-                    ..where((row) => row.operationId.equals(operationId.toString().toLowerCase())))
-                  .getSingleOrNull();
+              final previous =
+                  await (db.select(db.syncOutbox)..where(
+                        (row) => row.operationId.equals(
+                          operationId.toString().toLowerCase(),
+                        ),
+                      ))
+                      .getSingleOrNull();
               // Missing local outbox means the journal originated on another
               // device and was already received from the cloud.
               if (previous != null && previous.status != 'synced') {
