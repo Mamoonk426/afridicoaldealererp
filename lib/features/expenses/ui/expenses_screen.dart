@@ -176,7 +176,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
               final totalPaisa = vouchers.fold<int>(
                 0,
-                (sum, v) => sum + v.totalAmount.paisa,
+                (sum, v) => sum + (v.isReversed ? 0 : v.totalAmount.paisa),
               );
               final totalExpense = PkrAmount.fromPaisa(totalPaisa);
 
@@ -186,7 +186,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                   // Summary cards
                   _buildSummaryCards(
                     totalExpense: totalExpense,
-                    voucherCount: vouchers.length,
+                    voucherCount: vouchers.where((v) => !v.isReversed).length,
                     accountsCount: accountsMap.length,
                   ),
                   const SizedBox(height: 20),
