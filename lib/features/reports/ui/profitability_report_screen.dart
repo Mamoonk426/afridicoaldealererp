@@ -437,21 +437,21 @@ class _ProfitabilityReportScreenState
           subtitle: '${pnl.finalizedDealsCount} Finalized Deals',
         ),
         ErpMetric(
-          'Landed COGS',
-          pnl.totalCogs.formatPkr(),
+          'Full Trading Cost',
+          pnl.fullTradingCost.formatPkr(),
           LucideIcons.shoppingCart,
           color: ErpColors.slate,
           subtitle: 'Coal Cost + Direct Expenses',
         ),
         ErpMetric(
-          'Gross Profit',
-          pnl.grossProfit.formatPkr(),
+          'Trading Profit',
+          pnl.tradingProfit.formatPkr(),
           LucideIcons.trendingUp,
-          color: pnl.grossProfit.isNegative
+          color: pnl.tradingProfit.isNegative
               ? ErpColors.error
               : ErpColors.success,
           subtitle:
-              'Gross Margin: ${pnl.grossMarginPercent.toStringAsFixed(1)}%',
+              'Trading Margin: ${pnl.tradingMarginPercent.toStringAsFixed(1)}%',
         ),
         ErpMetric(
           'Operating Overhead',
@@ -518,6 +518,15 @@ class _ProfitabilityReportScreenState
                 'Capitalized Direct Landed Costs (Freight, Loading, Weighbridge)',
                 pnl.directExpensesCogs.formatPkr(),
               ),
+              if (pnl.shortageCogsAdjustment.paisa != 0)
+                _buildScheduleRow(
+                  'Shortage cost already absorbed in trading profit',
+                  pnl.shortageCogsAdjustment.formatPkr(),
+                ),
+              _buildScheduleRow(
+                'Full trading cost (before shortage reclassification)',
+                pnl.fullTradingCost.formatPkr(),
+              ),
               const Divider(height: 16),
               _buildScheduleRow(
                 'Total Cost of Goods Sold (COGS)',
@@ -529,6 +538,12 @@ class _ProfitabilityReportScreenState
           ),
           const SizedBox(height: 20),
 
+          _buildScheduleRow(
+            'Trading Profit (full deal costs)',
+            pnl.tradingProfit.formatPkr(),
+            isBold: true,
+          ),
+          const SizedBox(height: 12),
           // Gross Profit Banner
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -564,7 +579,8 @@ class _ProfitabilityReportScreenState
               const Divider(height: 16),
               _buildScheduleRow(
                 'Total Operating Expenses',
-                pnl.generalOperatingExpenses.formatPkr(),
+                (pnl.generalOperatingExpenses + pnl.recognizedShortageLoss)
+                    .formatPkr(),
                 isBold: true,
                 color: ErpColors.charcoal,
               ),
@@ -572,6 +588,11 @@ class _ProfitabilityReportScreenState
           ),
           const SizedBox(height: 20),
 
+          _buildScheduleRow(
+            'Other loss adjustment after full trading costs',
+            pnl.otherRecognizedLosses.formatPkr(),
+          ),
+          const SizedBox(height: 12),
           // Net Operating Profit Banner
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -799,7 +820,7 @@ class _ProfitabilityReportScreenState
                     ),
                     DataColumn(
                       label: Text(
-                        'Gross Profit',
+                        'Trading Profit',
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
@@ -1026,7 +1047,7 @@ class _ProfitabilityReportScreenState
               value: d.revenue != null ? d.revenue!.formatPkr() : 'Pending',
             ),
             CardDetailField(
-              label: 'Gross Profit',
+              label: 'Trading Profit',
               value: grossProfitStr,
               valueColor: grossColor,
               isEmphasized: true,
