@@ -26,6 +26,7 @@ import '../../trucks_drivers/providers/truck_driver_providers.dart';
 import '../../weighbridge/providers/weighbridge_providers.dart';
 import '../../weighbridge/ui/record_weighment_screen.dart';
 import '../providers/deal_providers.dart';
+import '../../settings/ui/financial_reversal_screen.dart';
 
 /// Screen displaying complete read-only deal details, financial breakdown,
 /// purchase, sale, operational logistics, payment status, and audit references (CT-039).
@@ -215,10 +216,18 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
               : PopupMenuButton<String>(
                   tooltip: 'More options',
                   icon: const Icon(Icons.more_vert),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'history', child: Text('Deal History')),
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'history', child: Text('Deal History')),
+                    if (agg.purchase?.status == 'posted')
+                      const PopupMenuItem(value: 'reverse', child: Text('Reverse Complete Deal', style: TextStyle(color: ErpColors.error))),
                   ],
-                  onSelected: (_) => showDialog<void>(
+                  onSelected: (value) async {
+                    if (value == 'reverse') {
+                      await ReverseDealAction.open(context, agg.deal.id);
+                      return;
+                    }
+                    if (!context.mounted) return;
+                    await showDialog<void>(
                     context: context,
                     builder: (_) => Dialog(
                       child: SizedBox(
@@ -240,7 +249,8 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                         ),
                       ),
                     ),
-                  ),
+                  );
+                  },
                 ),
           orElse: () => const SizedBox.shrink(),
         ),
