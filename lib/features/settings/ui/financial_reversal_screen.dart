@@ -1092,7 +1092,7 @@ class ReverseTransactionAction extends ConsumerWidget {
     if (impact == null) return const SizedBox.shrink();
     // Purchase/sale corrections must use the complete deal workflow rather
     // than inadvertently stranding inventory on a reversed deal.
-    if (impact.affectsDeal && impact.dealId != null) {
+    if ((impact.affectsDeal || impact.type == ReversalDomainType.expenseVoucher) && impact.dealId != null) {
       return ReverseDealAction(dealId: DealId(impact.dealId!), compact: compact);
     }
     // Never expose unclassified journals (opening balances, shortage etc.)
