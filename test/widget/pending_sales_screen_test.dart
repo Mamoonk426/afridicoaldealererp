@@ -1,3 +1,4 @@
+import 'package:afridicoaldealererp/core/accounting/financial_reversal_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +60,7 @@ void main() {
 
     return ProviderScope(
       overrides: [
+        completeDealReversalCandidatesProvider.overrideWith((ref) async => []),
         pendingSalesStreamProvider.overrideWith((ref) => Stream.value(list)),
       ],
       child: MaterialApp(
