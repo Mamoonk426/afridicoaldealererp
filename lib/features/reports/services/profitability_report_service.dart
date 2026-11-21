@@ -34,15 +34,15 @@ class ProfitabilityReportService {
   >
   getProfitabilityReport(PeriodDateFilter filter) async {
     return db.transaction(() async {
-    final pnl = await projectionsService.getBusinessProfitAndLoss(
-      fromDate: filter.fromDate,
-      toDate: filter.toDate,
-    );
-    final deals = await projectionsService.getDealsProfitability(
-      fromDate: filter.fromDate,
-      toDate: filter.toDate,
-    );
-    return (pnl: pnl, deals: deals);
+      final pnl = await projectionsService.getBusinessProfitAndLoss(
+        fromDate: filter.fromDate,
+        toDate: filter.toDate,
+      );
+      final deals = await projectionsService.getDealsProfitability(
+        fromDate: filter.fromDate,
+        toDate: filter.toDate,
+      );
+      return (pnl: pnl, deals: deals);
     });
   }
 
@@ -105,7 +105,7 @@ class ProfitabilityReportService {
       '3. Reconciliation,Shortage COGS Adjustment,${pnl.shortageCogsAdjustment.paisa ~/ 100},Already absorbed in full trading costs',
     );
     buffer.writeln(
-      '3. Gross Profit,Realized Gross Profit,${pnl.grossProfit.paisa ~/ 100},Gross Margin: ${pnl.grossMarginPercent.toStringAsFixed(2)}%',
+      '3. Gross Profit,Realized Gross Profit (Accounting),${pnl.grossProfit.paisa ~/ 100},Gross Margin: ${pnl.grossMarginPercent.toStringAsFixed(2)}%',
     );
     buffer.writeln(
       '4. Overhead,General Operating Expenses,${pnl.generalOperatingExpenses.paisa ~/ 100},Rent utilities office and general overhead',
@@ -284,8 +284,8 @@ class ProfitabilityReportService {
                   '${pnl.finalizedDealsCount} Finalized Sales',
                 ),
                 _buildPdfKpiItem(
-                  'LANDED COGS',
-                  pnl.totalCogs.format(),
+                  'FULL TRADING COST',
+                  pnl.fullTradingCost.format(),
                   'Purchase + Landed Direct Costs',
                 ),
                 _buildPdfKpiItem(
@@ -389,7 +389,7 @@ class ProfitabilityReportService {
                 'Already absorbed in full trading cost',
               ],
               [
-                'Realized Gross Profit',
+                'Realized Gross Profit (Accounting)',
                 'Gross Margin',
                 pnl.grossProfit.format(),
                 'Gross Margin: ${pnl.grossMarginPercent.toStringAsFixed(2)}%',
@@ -455,7 +455,7 @@ class ProfitabilityReportService {
                 'Sold (MT)',
                 'Landed COGS',
                 'Revenue',
-                'Gross Profit',
+                'Trading Profit',
                 'Margin %',
               ],
               headerStyle: pw.TextStyle(
