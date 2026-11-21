@@ -1,3 +1,4 @@
+import 'package:afridicoaldealererp/core/accounting/financial_reversal_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +29,9 @@ void main() {
   Widget createWidget({required AccountStatement statement}) {
     return ProviderScope(
       overrides: [
+        reversibleJournalEntriesStreamProvider.overrideWith(
+          (ref) => Stream.value([]),
+        ),
         accountStatementStreamProvider.overrideWith(
           (ref, filter) => Stream.value(statement),
         ),
