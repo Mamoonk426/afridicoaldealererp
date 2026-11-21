@@ -310,7 +310,7 @@ void main() {
           ),
           'extra_truck_form' => find.text('Add Truck'),
           'extra_driver_form' => find.text('Add Driver'),
-          'extra_sync_operation' => find.byTooltip('View Event Payload').first,
+          'extra_sync_operation' => find.byTooltip('View change details').first,
           _ => null,
         };
         if (openControl != null) {
@@ -319,16 +319,26 @@ void main() {
           await tester.pumpAndSettle();
         }
         final tab = switch (entry.key) {
-          'extra_deal_purchase' => 'Purchase & Sale',
-          'extra_deal_payments' => 'Payments & Collections',
-          'extra_deal_operations' => 'Operations & Logistics',
-          'extra_deal_audit' => 'Audit & System',
+          'extra_deal_purchase' => 'Buy & Sell',
+          'extra_deal_payments' => 'Payments',
+          'extra_deal_operations' => 'Transport',
           _ => null,
         };
         if (tab != null) {
-          await tester.ensureVisible(find.text(tab));
-          await tester.tap(find.text(tab));
+          final tabFinder = find.widgetWithText(Tab, tab);
+          expect(tabFinder, findsOneWidget);
+          await tester.ensureVisible(tabFinder);
+          await tester.tap(tabFinder);
           await tester.pumpAndSettle();
+        }
+        if (entry.key == 'extra_deal_audit') {
+          final menu = find.byTooltip('More options');
+          expect(menu, findsOneWidget);
+          await tester.tap(menu);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Deal History'));
+          await tester.pumpAndSettle();
+          expect(find.text('Record Details'), findsOneWidget);
         }
         // Exercise content below the first viewport, including stacked previews.
         for (final scroll
