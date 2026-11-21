@@ -499,6 +499,14 @@ class ReconciliationReport {
 /// - Pending sales strictly omit revenue and gross profit (DL-06: No guessing net profit on pending sales).
 @immutable
 class DealProfitabilityProjection {
+  /// Full-cost trading result, with shortage already absorbed in purchase cost.
+  static PkrAmount calculateTradingProfit({
+    required PkrAmount revenue,
+    required PkrAmount purchaseCost,
+    required PkrAmount directExpenses,
+  }) => revenue - purchaseCost - directExpenses;
+
+
   const DealProfitabilityProjection({
     required this.dealId,
     required this.dealNumber,
@@ -639,7 +647,11 @@ class BusinessProfitAndLossProjection {
   PkrAmount get fullTradingCost => soldCoalCost + directExpensesCogs;
 
   /// Same full-cost result as the sum of the individual completed deals.
-  PkrAmount get tradingProfit => totalRevenue - fullTradingCost;
+  PkrAmount get tradingProfit => DealProfitabilityProjection.calculateTradingProfit(
+    revenue: totalRevenue,
+    purchaseCost: soldCoalCost,
+    directExpenses: directExpensesCogs,
+  );
 
   double get tradingMarginPercent => totalRevenue.paisa > 0
       ? tradingProfit.paisa / totalRevenue.paisa * 100.0
