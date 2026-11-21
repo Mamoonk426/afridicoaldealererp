@@ -1,5 +1,6 @@
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
+import 'package:afridicoaldealererp/core/accounting/financial_reversal_providers.dart';
 import 'package:afridicoaldealererp/core/database/app_database.dart'
     show AppDatabase, appDatabaseProvider;
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
@@ -73,6 +74,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            reversibleJournalEntriesStreamProvider.overrideWith(
+              (ref) => Stream.value([]),
+            ),
             partyLedgerStatementStreamProvider.overrideWith(
               (ref, id) => Stream.value(statement),
             ),
@@ -111,8 +115,21 @@ void main() {
         tester.getTopLeft(find.text('Newer receipt')).dy,
         lessThan(tester.getTopLeft(find.text('Older sale')).dy),
       );
-      final rows = tester.widget<DataTable>(find.byType(DataTable)).rows;
-      expect((rows.first.cells.last.child as Text).data, '+Rs 600.00');
+      final table = tester.widget<DataTable>(find.byType(DataTable));
+      final runningBalanceIndex = table.columns.indexWhere(
+        (column) =>
+            column.label is Text &&
+            (column.label as Text).data == 'Running Balance',
+      );
+      expect(runningBalanceIndex, greaterThanOrEqualTo(0));
+      expect(
+        (table.rows.first.cells[runningBalanceIndex].child as Text).data,
+        '+Rs 600.00',
+      );
+      expect(
+        (table.rows.last.cells[runningBalanceIndex].child as Text).data,
+        '+Rs 1,000.00',
+      );
     },
   );
 
@@ -157,6 +174,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          reversibleJournalEntriesStreamProvider.overrideWith(
+            (ref) => Stream.value([]),
+          ),
           partyLedgerStatementStreamProvider.overrideWith(
             (ref, id) => Stream.value(statement),
           ),
@@ -284,6 +304,9 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
+          reversibleJournalEntriesStreamProvider.overrideWith(
+            (ref) => Stream.value([]),
+          ),
           partyLedgerStatementStreamProvider.overrideWith(
             (ref, id) => Stream.value(statement),
           ),
@@ -422,6 +445,9 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
+          reversibleJournalEntriesStreamProvider.overrideWith(
+            (ref) => Stream.value([]),
+          ),
           partyLedgerStatementStreamProvider.overrideWith(
             (ref, id) => Stream.value(statement),
           ),
