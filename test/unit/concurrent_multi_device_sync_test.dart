@@ -182,6 +182,7 @@ class DeviceTerminal {
       database: db,
       uuidService: uuidService,
       unitOfWork: unitOfWork,
+      dealerId: dealerId,
     );
     paymentService = PaymentService(
       db: db,
@@ -502,6 +503,8 @@ void main() {
           dealerId: dealerId,
         );
 
+        expect(pullResult1.isSuccess, isTrue, reason: pullResult1.errorMessage);
+        expect(pullResult2.isSuccess, isTrue, reason: pullResult2.errorMessage);
         expect(pullResult1.eventsApplied, greaterThanOrEqualTo(1));
         expect(pullResult2.eventsApplied, greaterThanOrEqualTo(1));
 
