@@ -228,6 +228,33 @@ class _FinancialReversalScreenState
                 style: TextStyle(fontSize: 13, color: ErpColors.muted),
               ),
               const Divider(height: 24),
+              OutlinedButton.icon(
+                key: const ValueKey('reverse_complete_deal'),
+                onPressed: _isSubmitting
+                    ? null
+                    : () async {
+                        final changed = await Navigator.of(context).push<bool>(
+                          MaterialPageRoute(
+                            builder: (_) => const CompleteDealReversalScreen(),
+                          ),
+                        );
+                        if (changed == true && mounted) {
+                          ref.invalidate(reversibleJournalEntriesStreamProvider);
+                          Navigator.of(context).pop(true);
+                        }
+                      },
+                icon: const Icon(LucideIcons.rotateCcw),
+                label: const Text('Reverse Complete Deal'),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Cancel a whole deal, including its linked payments and expenses.',
+                style: TextStyle(fontSize: 13, color: ErpColors.muted),
+              ),
+              const Divider(height: 32),
+              const Text('Reverse Single Transaction',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 12),
 
               if (_errorMessage != null) ...[
                 Container(
@@ -778,5 +805,226 @@ class _FinancialReversalScreenState
         _postingDate = BusinessDate.fromDateTime(picked);
       });
     }
+  }
+}
+
+
+/// Separate, simple-English workflow for cancelling the entire recorded deal.
+class CompleteDealReversalScreen extends ConsumerStatefulWidget {
+  const CompleteDealReversalScreen({super.key});
+
+  @override
+  ConsumerState<CompleteDealReversalScreen> createState() =>
+      _CompleteDealReversalScreenState();
+}
+
+class _CompleteDealReversalScreenState
+    extends ConsumerState<CompleteDealReversalScreen> {
+  final _reason = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+  String? _dealId;
+  BusinessDate _date = BusinessDate.today();
+  bool _cashConfirmed = false;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirm(CompleteDealReversalPreview preview) async {
+    if (_saving || !_formKey.currentState!.validate() ||
+        (preview.hasCashMovements && !_cashConfirmed)) return;
+    final id = _dealId;
+    if (id == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cancel this entire deal?'),
+        content: Text(
+          '${preview.dealNumber}: ${preview.entries.length} transactions will be reversed. '
+          'The original records will stay in history.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Keep Deal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: ErpColors.error),
+            child: const Text('Reverse Deal'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || _saving) return;
+    setState(() { _saving = true; _error = null; });
+    try {
+      await ref.read(financialReversalServiceProvider).reverseCompleteDeal(
+        dealId: DealId(id),
+        reason: _reason.text.trim(),
+        postingDate: _date,
+        reviewedEntryIds: preview.entries.map((entry) => entry.id).toSet(),
+        cashMovementsConfirmed: _cashConfirmed,
+      );
+      if (!mounted) return;
+      ref.invalidate(completeDealReversalCandidatesProvider);
+      ErpToast.success(context, title: 'Deal Reversed',
+          message: 'The complete deal was cancelled.');
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = error is AppFailure ? error.message : 'Could not reverse this deal: $error';
+      });
+      ref.invalidate(completeDealReversalPreviewProvider(DealId(id)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final candidates = ref.watch(completeDealReversalCandidatesProvider);
+    final id = _dealId;
+    final previewAsync = id == null ? null :
+        ref.watch(completeDealReversalPreviewProvider(DealId(id)));
+    final preview = previewAsync?.valueOrNull;
+    return ErpWorkflowScreen(
+      title: 'Reverse Complete Deal',
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('Cancel the whole deal. Purchase, sale, linked payments and expenses will be checked.'),
+              const SizedBox(height: 20),
+              candidates.when(
+                data: (deals) => deals.isEmpty
+                    ? const Text('No deals available to cancel.')
+                    : DropdownButtonFormField<String>(
+                        key: const ValueKey('complete_reversal_deal_selector'),
+                        initialValue: deals.any((deal) => deal.id == id) ? id : null,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Select Deal'),
+                        items: [
+                          for (final deal in deals)
+                            DropdownMenuItem(
+                              value: deal.id,
+                              child: Text(
+                                '${deal.dealNumber} — ${deal.status == "reversed" ? "Previously corrected" : deal.status == "completed" ? "Completed" : "Sale pending"}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: _saving ? null : (value) {
+                          setState(() {
+                            _dealId = value;
+                            _cashConfirmed = false;
+                            _error = null;
+                          });
+                          if (value != null) {
+                            ref.invalidate(completeDealReversalPreviewProvider(DealId(value)));
+                          }
+                        },
+                      ),
+                loading: () => const LinearProgressIndicator(),
+                error: (error, _) => const Text('Could not load deals.'),
+              ),
+              if (previewAsync != null) ...[
+                const SizedBox(height: 20),
+                previewAsync.when(
+                  data: (plan) => Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Transactions to Reverse',
+                              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                          const SizedBox(height: 8),
+                          for (final description in plan.descriptions)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Text('• $description'),
+                            ),
+                          const Divider(),
+                          const Text('The deal will be marked Reversed and removed from unsold coal.'),
+                        ],
+                      ),
+                    ),
+                  ),
+                  loading: () => const LinearProgressIndicator(),
+                  error: (error, _) => Text(
+                    error is AppFailure ? error.message : 'Unable to review this deal.',
+                    style: const TextStyle(color: ErpColors.error),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _reason,
+                enabled: !_saving,
+                decoration: const InputDecoration(
+                  labelText: 'Reason for Cancellation',
+                  hintText: 'Why are you cancelling the deal?',
+                ),
+                maxLines: 2,
+                validator: (value) => (value ?? '').trim().length < 5
+                    ? 'Enter a clear reason.' : null,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _date.toDateTime(),
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime(2100),
+                  );
+                  if (picked != null && mounted) {
+                    setState(() => _date = BusinessDate.fromDateTime(picked));
+                  }
+                },
+                icon: const Icon(LucideIcons.calendar),
+                label: Text('Correction Date: ${_date.formatHuman()}'),
+              ),
+              if (preview?.hasCashMovements == true)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _cashConfirmed,
+                  onChanged: _saving ? null : (value) =>
+                      setState(() => _cashConfirmed = value == true),
+                  title: const Text('Linked payments were entered by mistake or the money was returned.'),
+                  subtitle: const Text('This action does not actually send or return money.'),
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(_error!, style: const TextStyle(color: ErpColors.error)),
+                ),
+              const SizedBox(height: 24),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  key: const ValueKey('confirm_complete_deal_reversal'),
+                  onPressed: _saving || preview == null || previewAsync!.isLoading ||
+                          (preview.hasCashMovements && !_cashConfirmed)
+                      ? null : () => _confirm(preview),
+                  style: FilledButton.styleFrom(backgroundColor: ErpColors.error),
+                  icon: const Icon(LucideIcons.rotateCcw),
+                  label: Text(_saving ? 'Reversing...' : 'Reverse Complete Deal'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
