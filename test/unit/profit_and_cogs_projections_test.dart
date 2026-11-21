@@ -22,6 +22,40 @@ import 'package:afridicoaldealererp/features/payments/models/owner_drawing_draft
 import 'package:afridicoaldealererp/features/payments/services/payment_service.dart';
 
 void main() {
+  test('full trading cost bridges positive and negative shortage adjustments', () {
+    for (final recognized in [976450, 0]) {
+      final pnl = BusinessProfitAndLossProjection(
+        totalRevenue: PkrAmount.fromRupees(21686990),
+        coalPurchaseCogs: PkrAmount.fromRupees(17183280),
+        directExpensesCogs: PkrAmount.fromRupees(752000),
+        totalCogs: PkrAmount.fromRupees(17935280),
+        grossProfit: PkrAmount.fromRupees(3751710),
+        grossMarginPercent: 17.3,
+        generalOperatingExpenses: PkrAmount.fromRupees(205000),
+        recognizedShortageLoss: PkrAmount.fromRupees(recognized),
+        shortageCogsAdjustment: PkrAmount.fromRupees(865850),
+        netOperatingProfit: PkrAmount.fromRupees(3546710 - recognized),
+        netMarginPercent: 0,
+        ownerDrawings: PkrAmount.fromRupees(140000),
+        unsoldInventoryCostBasis: const PkrAmount.zero(),
+        finalizedDealsCount: 15,
+        pendingDealsCount: 0,
+      );
+      expect(pnl.soldCoalCost, PkrAmount.fromRupees(18049130));
+      expect(pnl.tradingProfit, PkrAmount.fromRupees(2885860));
+      expect(
+        pnl.otherRecognizedLosses,
+        PkrAmount.fromRupees(recognized - 865850),
+      );
+      expect(
+        pnl.tradingProfit -
+            pnl.generalOperatingExpenses -
+            pnl.otherRecognizedLosses,
+        pnl.netOperatingProfit,
+      );
+    }
+  });
+
   group('CT-059: Profit and COGS Projections (DL-06 / FN-05 / Hard Business Rules)', () {
     late AppDatabase db;
     late UuidService uuidService;
