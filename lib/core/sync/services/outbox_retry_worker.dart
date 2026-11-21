@@ -121,6 +121,22 @@ class OutboxRetryWorker {
       int syncedCount = 0;
 
       for (final record in eligible) {
+        // A full reversal is a chain of ordinary reversal events. Do not
+        // publish a later member while its predecessor is awaiting retry.
+        if (record.eventType == 'FINANCIAL_REVERSAL_POSTED') {
+          final payload = jsonDecode(record.payloadJson);
+          final previous = payload is Map
+              ? payload['previous_reversal_operation_id']?.toString()
+              : null;
+          if (previous != null && previous.isNotEmpty) {
+            final predecessor = await (db.select(db.syncOutbox)
+                  ..where((row) => row.operationId.equals(previous.toLowerCase())))
+                .getSingleOrNull();
+            if (predecessor == null || predecessor.status != 'synced') {
+              continue;
+            }
+          }
+        }
         if (record.status == 'failed' &&
             record.eventType == 'MUTABLE_RECORD_CHANGED') {
           final openConflict =
