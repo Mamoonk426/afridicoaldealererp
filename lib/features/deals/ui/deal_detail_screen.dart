@@ -822,6 +822,10 @@ class _PurchaseSaleTab extends StatelessWidget {
                             label: 'Mine No.',
                             value: sale.mineNo ?? '—',
                           ),
+                          if (sale.isFinalized) ...[
+                            const SizedBox(height: 12),
+                            Align(alignment: Alignment.centerRight, child: CancelSaleAction(saleId: sale.id)),
+                          ],
                         ] else ...[
                           Container(
                             padding: const EdgeInsets.all(16),
