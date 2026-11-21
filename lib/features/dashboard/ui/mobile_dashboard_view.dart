@@ -222,7 +222,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
           const Text('FINANCIAL OVERVIEW', style: ErpTypography.eyebrow),
           const SizedBox(height: 10),
           // Section 4: Core Financial KPI Grid (2 Columns)
-          _buildCoreFinancialGrid(sales, purchases, parties, funds),
+          _buildCoreFinancialGrid(pnl, purchases, parties, funds),
           const SizedBox(height: 22),
 
           // Section 5: Sales & Purchases Trend Card
@@ -508,7 +508,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
   }
 
   Widget _buildCoreFinancialGrid(
-    dynamic sales,
+    BusinessProfitAndLossProjection? pnl,
     dynamic purchases,
     dynamic parties,
     dynamic funds,
@@ -525,7 +525,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
     kpis = [
       (
         label: 'TOTAL SALES',
-        value: (sales?.summary.totalRevenue.formatPkr() ?? '—') as String,
+        value: pnl?.totalRevenue.formatPkr() ?? '—',
         icon: LucideIcons.receipt,
         iconColor: ErpColors.amberDark,
         bgColor: ErpColors.amberSurface,
