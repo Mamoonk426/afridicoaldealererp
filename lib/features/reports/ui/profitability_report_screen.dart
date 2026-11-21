@@ -161,8 +161,9 @@ class _ProfitabilityReportScreenState
   @override
   Widget build(BuildContext context) {
     final filter = PeriodDateFilter(fromDate: _fromDate, toDate: _toDate);
-    final pnlAsync = ref.watch(businessProfitAndLossStreamProvider(filter));
-    final dealsAsync = ref.watch(dealsProfitabilityStreamProvider(filter));
+    final reportAsync = ref.watch(profitabilityReportStreamProvider(filter));
+    final pnlAsync = reportAsync.whenData((report) => report.pnl);
+    final dealsAsync = reportAsync.whenData((report) => report.deals);
 
     final pnlData = pnlAsync.asData?.value;
     final dealsData = dealsAsync.asData?.value;
@@ -554,7 +555,7 @@ class _ProfitabilityReportScreenState
               borderRadius: BorderRadius.circular(ErpRadii.small),
             ),
             child: _buildScheduleRow(
-              'GROSS PROFIT (${pnl.grossMarginPercent.toStringAsFixed(1)}% Gross Margin)',
+              'ACCOUNTING GROSS PROFIT (${pnl.grossMarginPercent.toStringAsFixed(1)}% Gross Margin)',
               pnl.grossProfit.formatPkr(),
               isBold: true,
               color: pnl.grossProfit.isNegative
