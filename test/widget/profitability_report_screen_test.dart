@@ -84,9 +84,8 @@ void main() {
           FakeProfitabilityReportService(),
         ),
         profitabilityReportStreamProvider.overrideWith(
-          (ref, filter) => Stream.value(
-            (pnl: pnl ?? testPnl, deals: deals ?? testDeals),
-          ),
+          (ref, filter) =>
+              Stream.value((pnl: pnl ?? testPnl, deals: deals ?? testDeals)),
         ),
       ],
       child: MaterialApp(

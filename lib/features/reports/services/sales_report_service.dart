@@ -35,7 +35,8 @@ class SalesReportService {
         await (db.select(db.deals)
               ..where(
                 (tbl) =>
-                    tbl.status.equals('completed') & tbl.isReversed.equals(false),
+                    tbl.status.equals('completed') &
+                    tbl.isReversed.equals(false),
               )
               ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
             .get();

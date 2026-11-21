@@ -40,9 +40,10 @@ void main() {
       overrides: [
         // The profitability screen consumes one atomic report stream.
         profitabilityReportStreamProvider.overrideWith(
-          (ref, filter) => Stream.value(
-            (pnl: emptyPnl, deals: const <DealProfitabilityProjection>[]),
-          ),
+          (ref, filter) => Stream.value((
+            pnl: emptyPnl,
+            deals: const <DealProfitabilityProjection>[],
+          )),
         ),
         dispatchReportStreamProvider.overrideWith(
           (ref, filter) => Stream.value((

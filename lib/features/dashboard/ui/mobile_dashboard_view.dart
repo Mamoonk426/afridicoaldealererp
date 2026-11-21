@@ -150,7 +150,8 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                     ),
                   ),
                   onTap: () {
-                    ref.read(dashboardDatePresetProvider.notifier).state = preset;
+                    ref.read(dashboardDatePresetProvider.notifier).state =
+                        preset;
                     Navigator.of(ctx).pop();
                   },
                 ),
@@ -477,7 +478,9 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                 children: [
                   Expanded(child: financialDetail('Sales', saleValue)),
                   const SizedBox(width: ErpSpacing.lg),
-                  Expanded(child: financialDetail('Sold coal cost', purchaseValue)),
+                  Expanded(
+                    child: financialDetail('Sold coal cost', purchaseValue),
+                  ),
                 ],
               );
             },

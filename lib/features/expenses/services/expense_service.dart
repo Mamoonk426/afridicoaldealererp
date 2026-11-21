@@ -494,39 +494,45 @@ class ExpenseService {
   // Active vouchers only; reversed expenses remain in history, not profit.
   Stream<List<ExpenseLine>> watchDirectExpensesForDeal(DealId dealId) {
     return (_db.select(_db.expenseLines).join([
-      innerJoin(
-        _db.expenseVouchers,
-        _db.expenseVouchers.id.equalsExp(_db.expenseLines.expenseVoucherId),
-      ),
-    ])..where(
-      _db.expenseLines.dealId.equals(dealId.value.toLowerCase()) &
-          _db.expenseVouchers.isReversed.equals(false),
-    )).watch().map((rows) {
-      return rows.map((row) {
-        final r = row.readTable(_db.expenseLines);
-        return ExpenseLine(
-          id: r.id,
-          expenseVoucherId: r.expenseVoucherId,
-          category: ExpenseCategory.parse(r.category),
-          dealId: dealId,
-          amount: PkrAmount.fromPaisa(r.amountPaisa),
-          notes: r.notes,
-        );
-      }).toList();
-    });
+          innerJoin(
+            _db.expenseVouchers,
+            _db.expenseVouchers.id.equalsExp(_db.expenseLines.expenseVoucherId),
+          ),
+        ])..where(
+          _db.expenseLines.dealId.equals(dealId.value.toLowerCase()) &
+              _db.expenseVouchers.isReversed.equals(false),
+        ))
+        .watch()
+        .map((rows) {
+          return rows.map((row) {
+            final r = row.readTable(_db.expenseLines);
+            return ExpenseLine(
+              id: r.id,
+              expenseVoucherId: r.expenseVoucherId,
+              category: ExpenseCategory.parse(r.category),
+              dealId: dealId,
+              amount: PkrAmount.fromPaisa(r.amountPaisa),
+              notes: r.notes,
+            );
+          }).toList();
+        });
   }
 
   /// Calculates active direct expenses attributed to a specific deal.
   Future<PkrAmount> getTotalDirectExpensesForDeal(DealId dealId) async {
-    final rows = await (_db.select(_db.expenseLines).join([
-      innerJoin(
-        _db.expenseVouchers,
-        _db.expenseVouchers.id.equalsExp(_db.expenseLines.expenseVoucherId),
-      ),
-    ])..where(
-      _db.expenseLines.dealId.equals(dealId.value.toLowerCase()) &
-          _db.expenseVouchers.isReversed.equals(false),
-    )).get();
+    final rows =
+        await (_db.select(_db.expenseLines).join([
+              innerJoin(
+                _db.expenseVouchers,
+                _db.expenseVouchers.id.equalsExp(
+                  _db.expenseLines.expenseVoucherId,
+                ),
+              ),
+            ])..where(
+              _db.expenseLines.dealId.equals(dealId.value.toLowerCase()) &
+                  _db.expenseVouchers.isReversed.equals(false),
+            ))
+            .get();
     var sumPaisa = 0;
     for (final row in rows) {
       sumPaisa += row.readTable(_db.expenseLines).amountPaisa;

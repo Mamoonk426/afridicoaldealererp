@@ -841,7 +841,9 @@ class ProjectionsService {
         final memo = r.readTable(_db.journalEntries).memo ?? '';
         if (memo.contains(deal.dealId.value) ||
             (dealNumber.isNotEmpty && memo.contains(dealNumber))) {
-          shortageCogsAdjustmentPaisa += r.readTable(_db.journalLines).creditPaisa;
+          shortageCogsAdjustmentPaisa += r
+              .readTable(_db.journalLines)
+              .creditPaisa;
         }
       }
       // When shortage was approved before sale, its voucher credited
@@ -863,8 +865,11 @@ class ProjectionsService {
               .get();
       for (final row in preSaleShortageRows) {
         if (dealNumber.isNotEmpty &&
-            row.readTable(_db.journalLines).memo?.endsWith(dealNumber) == true) {
-          shortageCogsAdjustmentPaisa += row.readTable(_db.journalLines).creditPaisa;
+            row.readTable(_db.journalLines).memo?.endsWith(dealNumber) ==
+                true) {
+          shortageCogsAdjustmentPaisa += row
+              .readTable(_db.journalLines)
+              .creditPaisa;
         }
       }
     }

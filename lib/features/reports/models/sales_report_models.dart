@@ -138,11 +138,12 @@ class SalesReportItem {
   PkrAmount get landedCogs => purchaseCost + directExpenses;
 
   /// Gross Profit = Revenue - Landed COGS.
-  PkrAmount get grossProfit => DealProfitabilityProjection.calculateTradingProfit(
-    revenue: revenue,
-    purchaseCost: purchaseCost,
-    directExpenses: directExpenses,
-  );
+  PkrAmount get grossProfit =>
+      DealProfitabilityProjection.calculateTradingProfit(
+        revenue: revenue,
+        purchaseCost: purchaseCost,
+        directExpenses: directExpenses,
+      );
 
   /// Gross Margin Percentage = Gross Profit / Revenue * 100.
   double get grossMarginPercent {
