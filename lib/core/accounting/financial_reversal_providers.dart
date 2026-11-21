@@ -51,3 +51,16 @@ final contextualReversalImpactProvider =
       final entry = entries.where((row) => row.id == id).firstOrNull;
       return entry == null ? null : await service.getContextualReversalImpact(entry);
     });
+
+
+final saleReversalEntryIdProvider = FutureProvider.autoDispose.family<String?, SaleId>((ref, saleId) async {
+  final entries = await ref.watch(reversibleJournalEntriesStreamProvider.future);
+  final service = ref.watch(financialReversalServiceProvider);
+  for (final entry in entries) {
+    final impact = await service.getReversalImpact(entry);
+    if (impact.type == ReversalDomainType.sale && impact.entityId == saleId.value) {
+      return entry.id;
+    }
+  }
+  return null;
+});
