@@ -658,6 +658,8 @@ class ProjectionsService {
     final status = DealStatus.fromDbValue(deal.status);
     final isFinalized =
         status == DealStatus.completed &&
+        !deal.isReversed &&
+        purchase?.status == 'posted' &&
         sale != null &&
         sale.status == 'finalized';
 
@@ -719,10 +721,9 @@ class ProjectionsService {
 
   /// Streams deal profitability for a deal, updating on deal/expense changes.
   Stream<DealProfitabilityProjection> watchDealProfitability(DealId dealId) {
-    final dealIdStr = dealId.value.toLowerCase();
-    return (_db.select(_db.deals)..where((tbl) => tbl.id.equals(dealIdStr)))
-        .watch()
-        .asyncMap((_) => getDealProfitability(dealId));
+    return _watchDealProfitInputs().asyncMap(
+      (_) => _db.transaction(() => getDealProfitability(dealId)),
+    );
   }
 
   /// Computes profitability projections for multiple deals with optional date filtering.
@@ -761,17 +762,29 @@ class ProjectionsService {
     BusinessDate? toDate,
     bool onlyFinalized = false,
   }) {
-    return _db
-        .select(_db.deals)
-        .watch()
-        .asyncMap(
-          (_) => getDealsProfitability(
-            fromDate: fromDate,
-            toDate: toDate,
-            onlyFinalized: onlyFinalized,
-          ),
-        );
+    return _watchDealProfitInputs().asyncMap(
+      (_) => _db.transaction(
+        () => getDealsProfitability(
+          fromDate: fromDate,
+          toDate: toDate,
+          onlyFinalized: onlyFinalized,
+        ),
+      ),
+    );
   }
+
+  Stream<List<QueryRow>> _watchDealProfitInputs() => _db
+      .customSelect(
+        'SELECT 1',
+        readsFrom: {
+          _db.deals,
+          _db.purchases,
+          _db.sales,
+          _db.expenseVouchers,
+          _db.expenseLines,
+        },
+      )
+      .watch();
 
   /// Computes period Profit & Loss / Income Statement projection (CT-059).
   ///
@@ -789,105 +802,71 @@ class ProjectionsService {
     final fromDateStr = fromDate?.formatIso();
     final toDateStr = toDate?.formatIso();
 
-    // 1. Finalized sales in the period
-    var salesQuery = _db.select(_db.sales)
-      ..where((tbl) => tbl.status.equals('finalized'));
-    if (fromDateStr != null) {
-      salesQuery = salesQuery
-        ..where((tbl) => tbl.saleDate.isBiggerOrEqualValue(fromDateStr));
-    }
-    if (toDateStr != null) {
-      salesQuery = salesQuery
-        ..where((tbl) => tbl.saleDate.isSmallerOrEqualValue(toDateStr));
-    }
-    final finalizedSales = await salesQuery.get();
-
+    // Use exactly the same eligible sales and full-cost amounts as deal reports.
+    final finalizedDeals = await getDealsProfitability(
+      fromDate: fromDate,
+      toDate: toDate,
+      onlyFinalized: true,
+    );
     var totalRevenuePaisa = 0;
-    var coalPurchaseCogsPaisa = 0;
+    var soldCoalCostPaisa = 0;
     var directExpensesCogsPaisa = 0;
+    var shortageCogsAdjustmentPaisa = 0;
 
-    for (final sale in finalizedSales) {
-      totalRevenuePaisa += sale.totalAmountPaisa;
-
-      // Find original purchase cost basis
-      final purchase = await (_db.select(
-        _db.purchases,
-      )..where((tbl) => tbl.dealId.equals(sale.dealId))).getSingleOrNull();
-      if (purchase != null) {
-        var baseCogsPaisa = purchase.totalAmountPaisa;
-        final deal = await (_db.select(
-          _db.deals,
-        )..where((tbl) => tbl.id.equals(sale.dealId))).getSingleOrNull();
-        final dealNumber = deal?.dealNumber ?? '';
-
-        // Check if shortage was recognized and reclassified out of COGS on this deal (OP-05)
-        final reclassedCogsRows =
-            await (_db.select(_db.journalLines).join([
-                  innerJoin(
-                    _db.journalEntries,
-                    _db.journalEntries.id.equalsExp(_db.journalLines.entryId),
-                  ),
-                ])..where(
-                  _db.journalEntries.isReversed.equals(false) &
-                      _db.journalLines.accountType.equals('expense') &
-                      _db.journalLines.creditPaisa.isBiggerThanValue(0) &
-                      (_db.journalEntries.memo.like('%shortage%') |
-                          _db.journalEntries.memo.like('%Shortage%')),
-                ))
-                .get();
-        for (final r in reclassedCogsRows) {
-          final memo = r.readTable(_db.journalEntries).memo ?? '';
-          if (memo.contains(sale.dealId) ||
-              (dealNumber.isNotEmpty && memo.contains(dealNumber))) {
-            baseCogsPaisa -= r.readTable(_db.journalLines).creditPaisa;
-          }
-        }
-        // When shortage was approved before sale, its voucher credited
-        // inventory instead of COGS. That cost was never part of sale COGS.
-        final preSaleShortageRows =
-            await (_db.select(_db.journalLines).join([
-                  innerJoin(
-                    _db.journalEntries,
-                    _db.journalEntries.id.equalsExp(_db.journalLines.entryId),
-                  ),
-                ])..where(
-                  _db.journalEntries.isReversed.equals(false) &
-                      _db.journalLines.accountType.equals('asset') &
-                      _db.journalLines.creditPaisa.isBiggerThanValue(0) &
-                      _db.journalLines.memo.like(
-                        'Reduce virtual inventory for transit shortage: %',
-                      ),
-                ))
-                .get();
-        for (final row in preSaleShortageRows) {
-          if (row.readTable(_db.journalLines).memo?.endsWith(dealNumber) ==
-              true) {
-            baseCogsPaisa -= row.readTable(_db.journalLines).creditPaisa;
-          }
-        }
-        coalPurchaseCogsPaisa += baseCogsPaisa;
-      }
-
-      // Find direct expenses allocated to this deal
-      final directLines =
-          await (_db.select(_db.expenseLines).join([
+    for (final deal in finalizedDeals) {
+      totalRevenuePaisa += deal.revenue!.paisa;
+      soldCoalCostPaisa += deal.purchaseCost.paisa;
+      directExpensesCogsPaisa += deal.directExpenses.paisa;
+      final dealNumber = deal.dealNumber;
+      // Check if shortage was recognized and reclassified out of COGS on this deal (OP-05)
+      final reclassedCogsRows =
+          await (_db.select(_db.journalLines).join([
                 innerJoin(
-                  _db.expenseVouchers,
-                  _db.expenseVouchers.id.equalsExp(
-                    _db.expenseLines.expenseVoucherId,
-                  ),
+                  _db.journalEntries,
+                  _db.journalEntries.id.equalsExp(_db.journalLines.entryId),
                 ),
               ])..where(
-                _db.expenseLines.dealId.equals(sale.dealId) &
-                    _db.expenseVouchers.isReversed.equals(false),
+                _db.journalEntries.isReversed.equals(false) &
+                    _db.journalLines.accountType.equals('expense') &
+                    _db.journalLines.creditPaisa.isBiggerThanValue(0) &
+                    (_db.journalEntries.memo.like('%shortage%') |
+                        _db.journalEntries.memo.like('%Shortage%')),
               ))
               .get();
-
-      for (final row in directLines) {
-        directExpensesCogsPaisa += row.readTable(_db.expenseLines).amountPaisa;
+      for (final r in reclassedCogsRows) {
+        final memo = r.readTable(_db.journalEntries).memo ?? '';
+        if (memo.contains(deal.dealId.value) ||
+            (dealNumber.isNotEmpty && memo.contains(dealNumber))) {
+          shortageCogsAdjustmentPaisa += r.readTable(_db.journalLines).creditPaisa;
+        }
+      }
+      // When shortage was approved before sale, its voucher credited
+      // inventory instead of COGS. That cost was never part of sale COGS.
+      final preSaleShortageRows =
+          await (_db.select(_db.journalLines).join([
+                innerJoin(
+                  _db.journalEntries,
+                  _db.journalEntries.id.equalsExp(_db.journalLines.entryId),
+                ),
+              ])..where(
+                _db.journalEntries.isReversed.equals(false) &
+                    _db.journalLines.accountType.equals('asset') &
+                    _db.journalLines.creditPaisa.isBiggerThanValue(0) &
+                    _db.journalLines.memo.like(
+                      'Reduce virtual inventory for transit shortage: %',
+                    ),
+              ))
+              .get();
+      for (final row in preSaleShortageRows) {
+        if (dealNumber.isNotEmpty &&
+            row.readTable(_db.journalLines).memo?.endsWith(dealNumber) == true) {
+          shortageCogsAdjustmentPaisa += row.readTable(_db.journalLines).creditPaisa;
+        }
       }
     }
 
+    final coalPurchaseCogsPaisa =
+        soldCoalCostPaisa - shortageCogsAdjustmentPaisa;
     final totalCogsPaisa = coalPurchaseCogsPaisa + directExpensesCogsPaisa;
     final grossProfitPaisa = totalRevenuePaisa - totalCogsPaisa;
     final grossMarginPercent = totalRevenuePaisa > 0
@@ -1022,7 +1001,8 @@ class ProjectionsService {
       netMarginPercent: netMarginPercent,
       ownerDrawings: PkrAmount.fromPaisa(ownerDrawingsPaisa),
       unsoldInventoryCostBasis: PkrAmount.fromPaisa(unsoldInventoryCostPaisa),
-      finalizedDealsCount: finalizedSales.length,
+      finalizedDealsCount: finalizedDeals.length,
+      shortageCogsAdjustment: PkrAmount.fromPaisa(shortageCogsAdjustmentPaisa),
       pendingDealsCount: pendingDeals.length,
     );
   }
