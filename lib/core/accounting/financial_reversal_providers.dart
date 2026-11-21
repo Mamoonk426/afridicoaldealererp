@@ -33,3 +33,12 @@ final journalLinesStreamProvider =
       final service = ref.watch(financialReversalServiceProvider);
       return service.watchJournalLines(entryId);
     });
+
+/// Read-only complete deal cancellation review.
+final completeDealReversalCandidatesProvider = FutureProvider.autoDispose<List<Deal>>((ref) {
+  return ref.watch(financialReversalServiceProvider).getCompleteDealReversalCandidates();
+});
+
+final completeDealReversalPreviewProvider = FutureProvider.autoDispose.family<CompleteDealReversalPreview, DealId>((ref, dealId) {
+  return ref.watch(financialReversalServiceProvider).previewCompleteDealReversal(dealId);
+});
