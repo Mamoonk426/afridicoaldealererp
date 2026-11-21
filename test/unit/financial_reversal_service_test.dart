@@ -369,7 +369,7 @@ void main() {
       },
     );
 
-    test('sale reversal atomically marks deal and sale reversed and queues replay metadata', () async {
+    test('sale reversal reopens the deal and preserves the cancelled sale', () async {
       final now = DateTime(2026, 10, 20);
       final saleOperationId = uuidService.generateOperationId();
       const dealerId = 'dealer-1';
@@ -501,9 +501,11 @@ void main() {
       final deal = await db.select(db.deals).getSingle();
       final sale = await db.select(db.sales).getSingle();
       final lot = await db.select(db.virtualInventoryLots).getSingle();
-      expect(deal.status, 'reversed');
-      expect(deal.isReversed, isTrue);
-      expect(deal.reversalReason, 'Customer sale cancelled by agreement');
+      expect(deal.status, 'pending_sale');
+      expect(deal.isReversed, isFalse);
+      expect(deal.closedAt, isNull);
+      expect(deal.reversalReason, isNull);
+      expect((await db.select(db.purchases).getSingle()).status, 'posted');
       expect(sale.status, 'reversed');
       expect(lot.isReleased, isFalse);
       expect(lot.releasedAt, isNull);
@@ -519,6 +521,7 @@ void main() {
       final payload = jsonDecode(reversalOutbox.payloadJson) as Map;
       expect(payload['domain_target_type'], 'sale');
       expect(payload['domain_target_id'], saleId);
+      expect(payload['reopen_sale'], isTrue);
       expect(payload['deal_id'], dealId);
     });
 

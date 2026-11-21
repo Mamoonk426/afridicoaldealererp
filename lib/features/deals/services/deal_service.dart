@@ -157,7 +157,14 @@ class DealService {
     final purchase = purchaseRows.isEmpty
         ? null
         : _mapPurchase(purchaseRows.first);
-    final sale = saleRows.isEmpty ? null : _mapSale(saleRows.first);
+    final activeSales = saleRows.where((row) => row.status != 'reversed').toList();
+    final historicalSales = saleRows.where((row) => row.status == 'reversed').toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final sale = activeSales.isNotEmpty
+        ? _mapSale(activeSales.single)
+        : deal.isReversed && historicalSales.isNotEmpty
+            ? _mapSale(historicalSales.first)
+            : null;
 
     final aggregate = DealAggregate(deal: deal, purchase: purchase, sale: sale);
     aggregate.validateInvariants();
@@ -860,7 +867,7 @@ class DealService {
     final existingSales = await (_db.select(
       _db.sales,
     )..where((s) => s.dealId.equals(dealId.value))).get();
-    if (existingSales.isNotEmpty) {
+    if (existingSales.any((sale) => sale.status != 'reversed')) {
       throw const ValidationFailure(
         message: 'A sale is already linked to this deal. Splitting a deal across multiple customers is strictly prohibited (DL-07).',
       );
@@ -1214,9 +1221,31 @@ class DealService {
       ],
     );
 
-    final saleId = existingSales.isNotEmpty
-        ? SaleId(existingSales.first.id)
+    final drafts = existingSales.where((sale) => sale.status == 'draft').toList();
+    if (drafts.length > 1) {
+      throw const ValidationFailure(message: 'More than one draft sale exists for this deal.');
+    }
+    final saleId = drafts.isNotEmpty
+        ? SaleId(drafts.single.id)
         : uuidService.generateSaleId();
+
+    // A new sale must not reach the cloud ahead of the previous cancellation.
+    final previousReversalIds = <String>[];
+    for (final prior in existingSales.where((sale) => sale.status == 'reversed')) {
+      final original = await (_db.select(_db.journalEntries)
+            ..where((row) => row.operationId.equals(prior.operationId ?? '')))
+          .getSingleOrNull();
+      if (original == null) {
+        throw const ValidationFailure(message: 'A cancelled sale is missing its original accounting record.');
+      }
+      final reversal = await (_db.select(_db.journalEntries)
+            ..where((row) => row.reversalOfEntryId.equals(original.id)))
+          .getSingleOrNull();
+      if (reversal == null) {
+        throw const ValidationFailure(message: 'A cancelled sale is missing its reversal record.');
+      }
+      previousReversalIds.add(reversal.operationId);
+    }
 
     // 8. Execute atomically under SQLite transaction via UnitOfWork
     await _unitOfWork.executeCommand(
@@ -1232,6 +1261,8 @@ class DealService {
         'deal_number': aggregate.deal.dealNumber,
         'dealer_id': dealerId,
         'sale_id': saleId.value,
+        if (previousReversalIds.isNotEmpty)
+          'prior_sale_reversal_operation_ids': previousReversalIds,
         'customer_party_id': customerPartyId.value,
         'sale_date': saleDate.toIsoDate(),
         'sold_weight_kg': soldWeight.inKg,
@@ -1249,7 +1280,7 @@ class DealService {
         final now = DateTime.now();
 
         // Step A: Insert or update sale record to 'finalized'
-        if (existingSales.isEmpty) {
+        if (drafts.isEmpty) {
           await context.db
               .into(context.db.sales)
               .insert(
@@ -1488,7 +1519,8 @@ class DealService {
         _db.drivers,
         _db.drivers.id.equalsExp(_db.purchases.driverId),
       ),
-      leftOuterJoin(_db.sales, _db.sales.dealId.equalsExp(_db.deals.id)),
+      leftOuterJoin(_db.sales, _db.sales.dealId.equalsExp(_db.deals.id) &
+          _db.sales.status.equals('finalized')),
       leftOuterJoin(
         customerParties,
         customerParties.id.equalsExp(_db.sales.customerPartyId),

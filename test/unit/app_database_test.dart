@@ -256,6 +256,63 @@ void main() {
       }, throwsA(isA<SqliteException>()));
     });
 
+    test('allows historical sales but rejects a second active sale', () async {
+      final now = DateTime.now();
+      await db.into(db.parties).insert(
+        PartiesCompanion.insert(
+          id: 'sale-customer',
+          dealerId: 'dealer-1',
+          name: 'Customer',
+          normalizedName: 'customer',
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      await db.into(db.deals).insert(
+        DealsCompanion.insert(
+          id: 'resale-deal',
+          dealerId: 'dealer-1',
+          dealNumber: 'D-TST-000001',
+          devicePrefix: 'TST',
+          localSequence: 1,
+          status: 'completed',
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      SalesCompanion sale(String id, String status) => SalesCompanion.insert(
+        id: id,
+        dealId: 'resale-deal',
+        customerPartyId: 'sale-customer',
+        saleDate: '2026-11-20',
+        soldWeightKg: 20000,
+        ratePaisaPerMt: 4000000,
+        totalAmountPaisa: 80000000,
+        status: status,
+        paymentStatus: 'unpaid',
+        createdAt: now,
+      );
+
+      await db.into(db.sales).insert(sale('first-sale', 'finalized'));
+      await expectLater(
+        db.into(db.sales).insert(sale('duplicate-sale', 'finalized')),
+        throwsA(isA<SqliteException>()),
+      );
+      await (db.update(db.sales)..where((s) => s.id.equals('first-sale')))
+          .write(const SalesCompanion(status: Value('reversed')));
+      await db.into(db.sales).insert(sale('second-sale', 'finalized'));
+      await db.into(db.sales).insert(sale('older-sale', 'reversed'));
+      await expectLater(
+        db.into(db.sales).insert(sale('duplicate-draft', 'draft')),
+        throwsA(isA<SqliteException>()),
+      );
+      final rows = await db.select(db.sales).get();
+      expect(rows.length, 3);
+      expect(rows.where((s) => s.status == 'finalized').length, 1);
+      expect(rows.where((s) => s.status == 'reversed').length, 2);
+    });
+
     test('enforces unique constraint on deals.deal_number', () async {
       final now = DateTime.now();
 

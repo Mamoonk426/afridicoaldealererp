@@ -148,6 +148,25 @@ class OutboxRetryWorker {
                   .getSingleOrNull();
           if (openConflict != null) continue;
         }
+        if (record.eventType == 'SALE_FINALIZED') {
+          final payload = jsonDecode(record.payloadJson);
+          final prior = payload is Map ? payload['prior_sale_reversal_operation_ids'] : null;
+          if (prior is List) {
+            var ready = true;
+            for (final operationId in prior) {
+              final previous = await (db.select(db.syncOutbox)
+                    ..where((row) => row.operationId.equals(operationId.toString().toLowerCase())))
+                  .getSingleOrNull();
+              // Missing local outbox means the journal originated on another
+              // device and was already received from the cloud.
+              if (previous != null && previous.status != 'synced') {
+                ready = false;
+                break;
+              }
+            }
+            if (!ready) continue;
+          }
+        }
         // Re-check connectivity before each dispatch
         if (!_connectivity.isOnline) {
           break;

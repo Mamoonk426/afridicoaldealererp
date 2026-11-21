@@ -389,7 +389,9 @@ class _FinancialReversalScreenState
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'This cancels the ${_impact!.type == ReversalDomainType.sale ? 'sale' : 'purchase'} for deal ${_impact!.dealNumber ?? _impact!.dealId}. The deal and linked record will be marked Reversed on every synced device.',
+                            _impact!.type == ReversalDomainType.sale
+                                ? 'Cancel this sale and return the coal to Pending Sales. The original purchase stays active.'
+                                : 'Cancel this purchase and mark the deal Reversed. Linked records may require Complete Deal Reversal.',
                             style: const TextStyle(
                               color: ErpColors.error,
                               fontSize: 13,
@@ -1092,7 +1094,8 @@ class ReverseTransactionAction extends ConsumerWidget {
     if (impact == null) return const SizedBox.shrink();
     // Purchase/sale corrections must use the complete deal workflow rather
     // than inadvertently stranding inventory on a reversed deal.
-    if ((impact.affectsDeal || impact.type == ReversalDomainType.expenseVoucher) && impact.dealId != null) {
+    if ((impact.type == ReversalDomainType.purchase ||
+        impact.type == ReversalDomainType.expenseVoucher) && impact.dealId != null) {
       return ReverseDealAction(dealId: DealId(impact.dealId!), compact: compact);
     }
     // Never expose unclassified journals (opening balances, shortage etc.)
@@ -1100,13 +1103,14 @@ class ReverseTransactionAction extends ConsumerWidget {
     if (impact.type == ReversalDomainType.journalOnly) {
       return const SizedBox.shrink();
     }
+    final isSale = impact.type == ReversalDomainType.sale;
     void onPressed() => showDialog<void>(
       context: context,
-      builder: (_) => _ContextualReversalDialog(entry: entry),
+      builder: (_) => _ContextualReversalDialog(entry: entry, isSale: isSale),
     );
     if (compact) {
       return IconButton(
-        tooltip: 'Reverse Transaction',
+        tooltip: isSale ? 'Cancel Sale' : 'Reverse Transaction',
         icon: const Icon(LucideIcons.rotateCcw, size: 18, color: ErpColors.error),
         onPressed: onPressed,
       );
@@ -1115,14 +1119,15 @@ class ReverseTransactionAction extends ConsumerWidget {
       onPressed: onPressed,
       icon: const Icon(LucideIcons.rotateCcw, size: 16),
       style: OutlinedButton.styleFrom(foregroundColor: ErpColors.error),
-      label: const Text('Reverse Transaction'),
+      label: Text(isSale ? 'Cancel Sale' : 'Reverse Transaction'),
     );
   }
 }
 
 class _ContextualReversalDialog extends ConsumerStatefulWidget {
-  const _ContextualReversalDialog({required this.entry});
+  const _ContextualReversalDialog({required this.entry, this.isSale = false});
   final JournalEntry entry;
+  final bool isSale;
 
   @override
   ConsumerState<_ContextualReversalDialog> createState() =>
@@ -1142,7 +1147,7 @@ class _ContextualReversalDialogState extends ConsumerState<_ContextualReversalDi
   }
 
   Future<void> _submit() async {
-    if (_saving || !_confirmed || _reason.text.trim().length < 5) return;
+    if (_saving || (!widget.isSale && !_confirmed) || _reason.text.trim().length < 5) return;
     setState(() { _saving = true; _error = null; });
     try {
       await ref.read(financialReversalServiceProvider).reverseAndReissue(
@@ -1167,7 +1172,7 @@ class _ContextualReversalDialogState extends ConsumerState<_ContextualReversalDi
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Reverse Transaction?'),
+      title: Text(widget.isSale ? 'Cancel Sale?' : 'Reverse Transaction?'),
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -1178,7 +1183,9 @@ class _ContextualReversalDialogState extends ConsumerState<_ContextualReversalDi
               Text(widget.entry.memo ?? 'Selected transaction'),
               Text('Date: ${widget.entry.accountingDate}'),
               const SizedBox(height: 12),
-              const Text('The original record will stay in history. The accounts will be corrected.'),
+              Text(widget.isSale
+                  ? 'The coal will return to Pending Sales. The purchase and supplier balance will remain unchanged.'
+                  : 'The original record will stay in history. The accounts will be corrected.'),
               const SizedBox(height: 12),
               TextField(
                 controller: _reason,
@@ -1187,7 +1194,7 @@ class _ContextualReversalDialogState extends ConsumerState<_ContextualReversalDi
                 onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(labelText: 'Reason for Reversal'),
               ),
-              CheckboxListTile(
+              if (!widget.isSale) CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _confirmed,
                 onChanged: _saving ? null : (value) =>
@@ -1207,11 +1214,25 @@ class _ContextualReversalDialogState extends ConsumerState<_ContextualReversalDi
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: _saving || !_confirmed || _reason.text.trim().length < 5 ? null : _submit,
+          onPressed: _saving || (!widget.isSale && !_confirmed) || _reason.text.trim().length < 5 ? null : _submit,
           style: FilledButton.styleFrom(backgroundColor: ErpColors.error),
-          child: Text(_saving ? 'Reversing...' : 'Reverse'),
+          child: Text(_saving ? 'Reversing...' : widget.isSale ? 'Cancel Sale' : 'Reverse'),
         ),
       ],
     );
+  }
+}
+
+
+/// Sale-specific entry point for the Buy & Sell tab, using the exact sale ID.
+class CancelSaleAction extends ConsumerWidget {
+  const CancelSaleAction({super.key, required this.saleId});
+  final SaleId saleId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final entryId = ref.watch(saleReversalEntryIdProvider(saleId)).valueOrNull;
+    if (entryId == null) return const SizedBox.shrink();
+    return ReverseTransactionAction(entryId: entryId);
   }
 }

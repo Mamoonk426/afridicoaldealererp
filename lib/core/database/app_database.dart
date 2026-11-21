@@ -66,6 +66,13 @@ class AppDatabase extends _$AppDatabase {
         'CREATE UNIQUE INDEX IF NOT EXISTS idx_bank_accounts_one_cash_per_dealer '
         'ON bank_accounts (dealer_id) WHERE is_system_cash = 1;',
       );
+      // Keep sale history but prevent more than one active sale (including
+      // drafts) for a deal, even when a write bypasses the service layer.
+      // beforeOpen installs the index for fresh and existing databases.
+      await customStatement(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_sales_one_active_per_deal '
+        "ON sales (deal_id) WHERE status <> 'reversed';",
+      );
       // CT-042: posted journals are append-only. Corrections must be
       // represented by a linked reversal journal, never by mutating or
       // deleting the original entry or its lines.
