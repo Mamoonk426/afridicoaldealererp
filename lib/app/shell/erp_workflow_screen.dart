@@ -126,7 +126,12 @@ class ErpContentScaffold extends StatelessWidget {
                               ? Row(
                                   children: [
                                     Expanded(child: navigation),
-                                    Flexible(child: controls),
+                                    Flexible(
+                                      child: Align(
+                                        alignment: Alignment.centerRight,
+                                        child: controls,
+                                      ),
+                                    ),
                                   ],
                                 )
                               : Column(
