@@ -233,6 +233,217 @@ class CloudPullService {
     return needed.length;
   }
 
+  // Scan historical events once per service instance/dealer, after the
+  // normal pull has drained. A failed audit is retried on the next sync.
+  final _reconciledDealers = <String>{};
+
+  /// Repair previously processed pure purchase/sale reversals produced by
+  /// older clients. Only mutable domain projections are corrected; neither
+  /// financial journal entries nor their lines are rewritten.
+  Future<int> repairHistoricalDealReversals({
+    required String dealerId,
+  }) async {
+    final events = <CloudSyncEvent>[];
+    String? cursor;
+    while (true) {
+      final page = await pullClient.pullEvents(
+        dealerId: dealerId,
+        afterCursor: cursor,
+        limit: 100,
+      );
+      if (page.isEmpty) break;
+      if (page.any((event) => event.dealerId != dealerId) ||
+          page.last.cursor == cursor) {
+        throw StateError('Invalid cloud history during financial review.');
+      }
+      events.addAll(page);
+      cursor = page.last.cursor;
+      if (page.length < 100) break;
+    }
+    final byOperation = {
+      for (final event in events) event.operationId.toLowerCase(): event,
+    };
+    final byJournal = {
+      for (final event in events)
+        if (event.journalEntry != null) event.journalEntry!.id: event,
+    };
+
+    List<String> cloudLegs(CloudJournalEntryDto journal, {bool inverse = false}) {
+      return [
+        for (final line in journal.lines)
+          jsonEncode([
+            line.accountId?.toLowerCase(),
+            line.partyId?.toLowerCase(),
+            line.accountType,
+            inverse ? line.creditPaisa : line.debitPaisa,
+            inverse ? line.debitPaisa : line.creditPaisa,
+          ]),
+      ]..sort();
+    }
+
+    Future<List<String>> localLegs(String id) async {
+      final lines = await (db.select(db.journalLines)
+            ..where((line) => line.entryId.equals(id)))
+          .get();
+      return [
+        for (final line in lines)
+          jsonEncode([
+            line.accountId?.toLowerCase(),
+            line.partyId?.toLowerCase(),
+            line.accountType,
+            line.debitPaisa,
+            line.creditPaisa,
+          ]),
+      ]..sort();
+    }
+
+    return db.transaction(() async {
+      var repaired = 0;
+      for (final event in events) {
+        if (event.eventType != 'FINANCIAL_REVERSAL_POSTED' ||
+            event.payload['has_replacement'] == true ||
+            event.payload['reopen_sale'] == true) {
+          continue;
+        }
+        // Do not repair events that arrived after this pull's watermark.
+        // Their normal replay will apply both the posting and its projection.
+        final processed = await (db.select(db.inboxDedup)
+              ..where((row) =>
+                  row.operationId.equals(event.operationId.toLowerCase())))
+            .getSingleOrNull();
+        if (processed == null) continue;
+        final incoming = event.journalEntry;
+        final originalOp = event.payload['original_operation_id']
+            ?.toString()
+            .toLowerCase();
+        final linkedId = incoming?.reversalOfEntryId;
+        final original = originalOp == null
+            ? byJournal[linkedId]
+            : byOperation[originalOp];
+        if (original == null ||
+            (original.eventType != 'SALE_FINALIZED' &&
+                original.eventType != 'PURCHASE_CONFIRMED')) {
+          continue;
+        }
+        final isSale = original.eventType == 'SALE_FINALIZED';
+        final targetType = isSale ? 'sale' : 'purchase';
+        final targetId = original.payload[isSale ? 'sale_id' : 'purchase_id']
+            ?.toString();
+        final dealId = original.payload['deal_id']?.toString();
+        if (targetId == null || dealId == null) {
+          throw StateError('Historical reversal is missing its original deal.');
+        }
+        final deal = await (db.select(db.deals)
+              ..where((row) => row.id.equals(dealId) &
+                  row.dealerId.equals(dealerId)))
+            .getSingleOrNull();
+        if (deal == null) {
+          throw StateError('Historical reversal deal is missing locally.');
+        }
+        final sale = isSale
+            ? await (db.select(db.sales)
+                  ..where((row) => row.id.equals(targetId) &
+                      row.dealId.equals(dealId)))
+                .getSingleOrNull()
+            : null;
+        final purchase = await (db.select(db.purchases)
+              ..where((row) => row.dealId.equals(dealId)))
+            .getSingleOrNull();
+        if (purchase == null ||
+            (isSale && sale == null) ||
+            (!isSale && purchase.id != targetId)) {
+          throw StateError('Historical reversal record is missing locally.');
+        }
+        final status = isSale ? sale!.status : purchase.status;
+        if (status == 'reversed') continue;
+        final source = original.journalEntry;
+        final expectedOperation = original.operationId.toLowerCase();
+        final recordOperation = isSale ? sale!.operationId : purchase.operationId;
+        final localOriginal = await (db.select(db.journalEntries)
+              ..where((row) => row.operationId.equals(expectedOperation)))
+            .getSingleOrNull();
+        final localReversal = await (db.select(db.journalEntries)
+              ..where((row) =>
+                  row.operationId.equals(event.operationId.toLowerCase())))
+            .getSingleOrNull();
+
+        // Local journal UUIDs may differ from server UUIDs on the authoring
+        // device. Match operations, then compare every financial leg.
+        if (source == null ||
+            incoming == null ||
+            source.lines.isEmpty ||
+            incoming.lines.isEmpty ||
+            source.reversalOfEntryId != null ||
+            (linkedId != null && linkedId != source.id) ||
+            (event.payload['domain_target_type'] != null &&
+                event.payload['domain_target_type'] != targetType) ||
+            (event.payload['domain_target_id'] != null &&
+                event.payload['domain_target_id'] != targetId) ||
+            (event.payload['deal_id'] != null &&
+                event.payload['deal_id'] != dealId) ||
+            recordOperation != expectedOperation ||
+            localOriginal == null ||
+            localReversal == null ||
+            (localReversal.reversalOfEntryId != null &&
+                localReversal.reversalOfEntryId != localOriginal.id) ||
+            !listEquals(cloudLegs(source, inverse: true), cloudLegs(incoming)) ||
+            !listEquals(await localLegs(localOriginal.id), cloudLegs(source)) ||
+            !listEquals(await localLegs(localReversal.id), cloudLegs(incoming))) {
+          throw StateError(
+            'Financial review required for deal ${deal.dealNumber}. '
+            'The original and reversal records do not agree.',
+          );
+        }
+        final linkedReversals = await (db.select(db.journalEntries)
+              ..where((row) => row.reversalOfEntryId.equals(localOriginal.id)))
+            .get();
+        if (linkedReversals.any((row) => row.id != localReversal.id)) {
+          throw StateError('Duplicate reversal for deal ${deal.dealNumber}.');
+        }
+        if ((isSale && (status != 'finalized' || purchase.status != 'posted')) ||
+            (!isSale && status != 'posted')) {
+          throw StateError('Unexpected status for deal ${deal.dealNumber}.');
+        }
+        final active = await (db.select(db.sales)
+              ..where((row) => row.dealId.equals(dealId) &
+                  row.status.equals('finalized')))
+            .get();
+        if (isSale
+            ? active.length != 1 || active.single.id != targetId
+            : active.isNotEmpty) {
+          throw StateError('Conflicting active sale for deal ${deal.dealNumber}.');
+        }
+        final lots = await (db.select(db.virtualInventoryLots)
+              ..where((row) => row.dealId.equals(dealId)))
+            .get();
+        if (lots.length != 1) {
+          throw StateError('Inventory review required for ${deal.dealNumber}.');
+        }
+        await _applyReversalDomainPayload(
+          CloudSyncEvent(
+            id: event.id,
+            operationId: event.operationId,
+            dealerId: event.dealerId,
+            aggregateType: event.aggregateType,
+            aggregateId: event.aggregateId,
+            eventType: event.eventType,
+            payload: {
+              ...event.payload,
+              'domain_target_type': targetType,
+              'domain_target_id': targetId,
+              'deal_id': dealId,
+            },
+            createdAt: event.createdAt,
+            cursor: event.cursor,
+            journalEntry: incoming,
+          ),
+        );
+        repaired++;
+      }
+      return repaired;
+    });
+  }
+
   Future<CloudPullResult> _pullAndReplay({
     required String dealerId,
     required int limit,
@@ -459,6 +670,13 @@ class CloudPullService {
       }
 
       final unresolved = await db.select(db.syncDependencyQueue).get();
+      if (!hasMore &&
+          unresolved.isEmpty &&
+          totalConflicts == 0 &&
+          !_reconciledDealers.contains(dealerId)) {
+        await repairHistoricalDealReversals(dealerId: dealerId);
+        _reconciledDealers.add(dealerId);
+      }
       return CloudPullResult(
         eventsPulled: totalPulled,
         eventsApplied: totalApplied,
