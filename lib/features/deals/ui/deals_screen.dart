@@ -10,6 +10,7 @@ import '../../../core/widgets/erp_motion.dart';
 import '../../purchases/ui/purchase_draft_screen.dart';
 import '../providers/deal_providers.dart';
 import 'deal_detail_screen.dart';
+import '../../settings/ui/financial_reversal_screen.dart';
 
 /// Screen listing and filtering Coal Deals (CT-029, CT-034).
 ///
@@ -588,6 +589,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                             'Purchase Amount',
                             'Sale Amount',
                             'Status',
+                            'Actions',
                           ],
                           numericColumns: const {5, 6, 7},
                           rows: [
@@ -619,6 +621,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                                       ? 'Draft (Unposted)'
                                       : 'Reversed',
                                 ),
+                                ReverseDealAction(dealId: deal.id, compact: true),
                               ],
                           ],
                         );
@@ -761,6 +764,7 @@ class _DealRow extends StatelessWidget {
         ),
       ],
       actions: [
+        ReverseDealAction(dealId: deal.id),
         OutlinedButton.icon(
           onPressed: openDeal,
           icon: const Icon(LucideIcons.eye, size: 14),
