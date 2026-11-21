@@ -13,6 +13,7 @@ import 'package:afridicoaldealererp/app/shell/widgets/mobile_tab_sub_bar.dart';
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
 import 'package:afridicoaldealererp/core/identity/identity_providers.dart';
+import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
 import 'package:afridicoaldealererp/features/authentication/ui/pin_unlock_screen.dart';
 import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_providers.dart';
 import 'package:afridicoaldealererp/features/dashboard/ui/mobile_dashboard_view.dart';
@@ -70,6 +71,7 @@ void main() {
   Widget createTestApp({
     Size size = const Size(390, 844),
     AppNavDestination initialNav = AppNavDestination.dashboard,
+    BusinessProfitAndLossProjection? pnl,
   }) {
     return ProviderScope(
       overrides: [
@@ -86,7 +88,7 @@ void main() {
           (ref, filter) => const Stream.empty(),
         ),
         businessProfitAndLossStreamProvider.overrideWith(
-          (ref, filter) => const Stream.empty(),
+          (ref, filter) => pnl == null ? const Stream.empty() : Stream.value(pnl),
         ),
         dispatchReportStreamProvider.overrideWith(
           (ref, filter) => const Stream.empty(),
@@ -118,6 +120,39 @@ void main() {
   }
 
   group('Mobile Navigation & Dashboard Redesign', () {
+    for (final size in [const Size(390, 844), const Size(1440, 900)]) {
+      testWidgets('shows identical full-cost trading and net profit at ${size.width}', (
+        tester,
+      ) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        final pnl = BusinessProfitAndLossProjection(
+          totalRevenue: PkrAmount.fromRupees(1000000),
+          coalPurchaseCogs: PkrAmount.fromRupees(620000),
+          directExpensesCogs: PkrAmount.fromRupees(50000),
+          totalCogs: PkrAmount.fromRupees(670000),
+          grossProfit: PkrAmount.fromRupees(330000),
+          grossMarginPercent: 33,
+          generalOperatingExpenses: PkrAmount.fromRupees(20000),
+          recognizedShortageLoss: PkrAmount.fromRupees(100000),
+          shortageCogsAdjustment: PkrAmount.fromRupees(80000),
+          netOperatingProfit: PkrAmount.fromRupees(210000),
+          netMarginPercent: 21,
+          ownerDrawings: const PkrAmount.zero(),
+          unsoldInventoryCostBasis: const PkrAmount.zero(),
+          finalizedDealsCount: 2,
+          pendingDealsCount: 0,
+        );
+        await tester.pumpWidget(createTestApp(size: size, pnl: pnl));
+        await tester.pumpAndSettle();
+        expect(find.text(pnl.tradingProfit.formatPkr()), findsWidgets);
+        expect(find.text(pnl.netOperatingProfit.formatPkr()), findsWidgets);
+        expect(find.text(pnl.grossProfit.formatPkr()), findsNothing);
+      });
+    }
+
+
     testWidgets('renders 5-tab MobileBottomNavigation on mobile (<600px)', (
       tester,
     ) async {
