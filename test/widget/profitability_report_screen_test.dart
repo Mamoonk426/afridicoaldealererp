@@ -83,11 +83,10 @@ void main() {
         profitabilityReportServiceProvider.overrideWithValue(
           FakeProfitabilityReportService(),
         ),
-        businessProfitAndLossStreamProvider.overrideWith(
-          (ref, filter) => Stream.value(pnl ?? testPnl),
-        ),
-        dealsProfitabilityStreamProvider.overrideWith(
-          (ref, filter) => Stream.value(deals ?? testDeals),
+        profitabilityReportStreamProvider.overrideWith(
+          (ref, filter) => Stream.value(
+            (pnl: pnl ?? testPnl, deals: deals ?? testDeals),
+          ),
         ),
       ],
       child: MaterialApp(
@@ -141,11 +140,11 @@ void main() {
           findsOneWidget,
         );
         await tester.scrollUntilVisible(
-          find.textContaining('GROSS PROFIT (26.7% Gross Margin)'),
+          find.textContaining('ACCOUNTING GROSS PROFIT (26.7% Gross Margin)'),
           200,
         );
         expect(
-          find.textContaining('GROSS PROFIT (26.7% Gross Margin)'),
+          find.textContaining('ACCOUNTING GROSS PROFIT (26.7% Gross Margin)'),
           findsOneWidget,
         );
 
