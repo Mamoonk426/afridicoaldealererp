@@ -125,8 +125,8 @@ void main() {
 
         // Verify Executive KPI Cards
         expect(find.text('Realized Revenue'), findsOneWidget);
-        expect(find.text('Landed COGS'), findsOneWidget);
-        expect(find.text('Gross Profit'), findsWidgets);
+        expect(find.text('Full Trading Cost'), findsOneWidget);
+        expect(find.text('Trading Profit'), findsWidgets);
         expect(find.text('Operating Overhead'), findsOneWidget);
         expect(find.text('Net Operating Profit'), findsWidgets);
 
@@ -184,7 +184,7 @@ void main() {
         expect(find.text('Deal #'), findsOneWidget);
         expect(find.text('Purchased MT'), findsOneWidget);
         expect(find.text('Sold MT'), findsOneWidget);
-        expect(find.text('Gross Profit'), findsWidgets);
+        expect(find.text('Trading Profit'), findsWidgets);
 
         // Table Data
         expect(find.text('D-DSK-000001'), findsOneWidget);
