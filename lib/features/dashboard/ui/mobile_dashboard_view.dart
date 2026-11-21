@@ -20,7 +20,7 @@ import '../../reports/providers/party_ledger_report_providers.dart';
 import '../../reports/providers/purchase_report_providers.dart';
 import '../../reports/providers/sales_report_providers.dart';
 
-/// Pre-configured mobile date scope filter presets.
+/// Shared dashboard date scope filter presets.
 enum MobileDateFilterPreset {
   allTime(label: 'All time'),
   thisMonth(label: 'This Month'),
@@ -56,6 +56,10 @@ enum MobileDateFilterPreset {
   }
 }
 
+final dashboardDatePresetProvider = StateProvider<MobileDateFilterPreset>(
+  (ref) => MobileDateFilterPreset.allTime,
+);
+
 /// Dedicated, high-hierarchy mobile dashboard view for Afridi Coal ERP.
 class MobileDashboardView extends ConsumerStatefulWidget {
   const MobileDashboardView({super.key});
@@ -66,7 +70,8 @@ class MobileDashboardView extends ConsumerStatefulWidget {
 }
 
 class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
-  MobileDateFilterPreset _selectedPreset = MobileDateFilterPreset.allTime;
+  MobileDateFilterPreset get _selectedPreset =>
+      ref.read(dashboardDatePresetProvider);
   int _trendMonths = 6;
 
   void _openNewDeal() {
@@ -78,6 +83,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
   }
 
   void _showDateFilterSheet() {
+    final selected = ref.read(dashboardDatePresetProvider);
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: ErpColors.surface,
@@ -122,10 +128,10 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(
-                    preset == _selectedPreset
+                    preset == selected
                         ? LucideIcons.circleDot
                         : LucideIcons.circle,
-                    color: preset == _selectedPreset
+                    color: preset == selected
                         ? ErpColors.amberDark
                         : ErpColors.muted,
                     size: 20,
@@ -135,16 +141,16 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 14.5,
-                      fontWeight: preset == _selectedPreset
+                      fontWeight: preset == selected
                           ? FontWeight.w700
                           : FontWeight.w500,
-                      color: preset == _selectedPreset
+                      color: preset == selected
                           ? ErpColors.charcoal
                           : ErpColors.slate,
                     ),
                   ),
                   onTap: () {
-                    setState(() => _selectedPreset = preset);
+                    ref.read(dashboardDatePresetProvider.notifier).state = preset;
                     Navigator.of(ctx).pop();
                   },
                 ),
@@ -157,7 +163,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
 
   @override
   Widget build(BuildContext context) {
-    final dates = _selectedPreset.dates;
+    final dates = ref.watch(dashboardDatePresetProvider).dates;
     final pnlFilter = PeriodDateFilter(
       fromDate: dates.fromDate,
       toDate: dates.toDate,
@@ -210,7 +216,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
           const SizedBox(height: 18),
 
           // Section 3: Primary KPI: Trading Profit Card
-          _buildTradingProfitCard(pnl, sales, purchases),
+          _buildTradingProfitCard(pnl),
           const SizedBox(height: 16),
 
           const Text('FINANCIAL OVERVIEW', style: ErpTypography.eyebrow),
@@ -334,18 +340,12 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
     );
   }
 
-  Widget _buildTradingProfitCard(
-    dynamic pnl,
-    dynamic sales,
-    dynamic purchases,
-  ) {
-    final profit = pnl?.grossProfit;
+  Widget _buildTradingProfitCard(BusinessProfitAndLossProjection? pnl) {
+    final profit = pnl?.tradingProfit;
     final isNegative = profit != null && profit.isNegative;
-    final formattedProfit = (profit?.formatPkr() ?? '—') as String;
-    final saleValue =
-        (sales?.summary.totalRevenue.formatPkr() ?? '—') as String;
-    final purchaseValue =
-        (purchases?.summary.totalPurchaseCost.formatPkr() ?? '—') as String;
+    final formattedProfit = profit?.formatPkr() ?? '—';
+    final saleValue = pnl?.totalRevenue.formatPkr() ?? '—';
+    final purchaseValue = pnl?.soldCoalCost.formatPkr() ?? '—';
 
     Widget financialDetail(String label, String value) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -444,7 +444,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                     borderRadius: BorderRadius.circular(ErpRadii.pill),
                   ),
                   child: Text(
-                    isNegative ? 'Loss' : 'Gross Margin',
+                    '${pnl.tradingMarginPercent.toStringAsFixed(1)}% Trading Margin',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -468,7 +468,7 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                   children: [
                     financialDetail('Sales', saleValue),
                     const SizedBox(height: ErpSpacing.md),
-                    financialDetail('Purchases', purchaseValue),
+                    financialDetail('Sold coal cost', purchaseValue),
                   ],
                 );
               }
@@ -477,10 +477,30 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
                 children: [
                   Expanded(child: financialDetail('Sales', saleValue)),
                   const SizedBox(width: ErpSpacing.lg),
-                  Expanded(child: financialDetail('Purchases', purchaseValue)),
+                  Expanded(child: financialDetail('Sold coal cost', purchaseValue)),
                 ],
               );
             },
+          ),
+          const SizedBox(height: ErpSpacing.md),
+          financialDetail(
+            'Direct expenses',
+            pnl?.directExpensesCogs.formatPkr() ?? '—',
+          ),
+          const SizedBox(height: ErpSpacing.md),
+          financialDetail(
+            'General expenses',
+            pnl?.generalOperatingExpenses.formatPkr() ?? '—',
+          ),
+          const SizedBox(height: ErpSpacing.md),
+          financialDetail(
+            'Other loss adjustment',
+            pnl?.otherRecognizedLosses.formatPkr() ?? '—',
+          ),
+          const Divider(color: ErpColors.border),
+          financialDetail(
+            'NET OPERATING PROFIT',
+            pnl?.netOperatingProfit.formatPkr() ?? '—',
           ),
         ],
       ),
