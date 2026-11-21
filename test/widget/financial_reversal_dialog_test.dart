@@ -60,6 +60,8 @@ class MockFinancialReversalService extends FinancialReversalService {
   Future<FinancialReversalResult> reverseAndReissue(
     FinancialReversalRequest request, {
     OperationId? operationId,
+    DealId? completeDealId,
+    OperationId? previousReversalOperationId,
   }) async {
     if (shouldThrowLockedPeriod) {
       throw const LockedPeriodFailure(
