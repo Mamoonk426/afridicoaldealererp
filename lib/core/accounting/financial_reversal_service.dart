@@ -453,6 +453,23 @@ class FinancialReversalService {
     });
   }
 
+  /// Contextual actions must not independently reverse deal-linked costs
+  /// that may have been capitalized before the sale.
+  Future<FinancialReversalImpact?> getContextualReversalImpact(JournalEntry entry) async {
+    final target = await getReversalImpact(entry);
+    if (target.type != ReversalDomainType.expenseVoucher) return target;
+    final lines = await (_db.select(_db.expenseLines)
+          ..where((row) => row.expenseVoucherId.equals(target.entityId))).get();
+    final dealIds = lines.map((line) => line.dealId).toSet();
+    if (dealIds.isEmpty || (dealIds.length == 1 && dealIds.single == null)) return target;
+    if (dealIds.length != 1 || dealIds.single == null) return null;
+    return FinancialReversalImpact(
+      type: target.type,
+      entityId: target.entityId,
+      dealId: dealIds.single,
+    );
+  }
+
   /// Executes an immutable reversal or reversal-and-reissue workflow (CT-056).
   Future<FinancialReversalResult> reverseAndReissue(
     FinancialReversalRequest request, {
