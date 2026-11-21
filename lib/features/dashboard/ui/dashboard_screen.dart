@@ -36,16 +36,21 @@ class DashboardScreen extends ConsumerWidget {
     final preset = ref.watch(dashboardDatePresetProvider);
     final dates = preset.dates;
     final purchases = ref
-        .watch(purchaseReportStreamProvider(PurchaseReportFilter(
-          fromDate: dates.fromDate,
-          toDate: dates.toDate,
-        )))
+        .watch(
+          purchaseReportStreamProvider(
+            PurchaseReportFilter(
+              fromDate: dates.fromDate,
+              toDate: dates.toDate,
+            ),
+          ),
+        )
         .valueOrNull;
     final sales = ref
-        .watch(salesReportStreamProvider(SalesReportFilter(
-          fromDate: dates.fromDate,
-          toDate: dates.toDate,
-        )))
+        .watch(
+          salesReportStreamProvider(
+            SalesReportFilter(fromDate: dates.fromDate, toDate: dates.toDate),
+          ),
+        )
         .valueOrNull;
     final parties = ref
         .watch(allPartiesSummaryStreamProvider(const PartyLedgerReportFilter()))
@@ -56,10 +61,11 @@ class DashboardScreen extends ConsumerWidget {
         )
         .valueOrNull;
     final pnl = ref
-        .watch(businessProfitAndLossStreamProvider(PeriodDateFilter(
-          fromDate: dates.fromDate,
-          toDate: dates.toDate,
-        )))
+        .watch(
+          businessProfitAndLossStreamProvider(
+            PeriodDateFilter(fromDate: dates.fromDate, toDate: dates.toDate),
+          ),
+        )
         .valueOrNull;
     final dispatch = ref
         .watch(dispatchReportStreamProvider(const DispatchReportFilter()))
@@ -145,7 +151,7 @@ class DashboardScreen extends ConsumerWidget {
                   for (final item in [
                     tile(
                       'TOTAL SALES',
-                      sales?.summary.totalRevenue.formatPkr(),
+                      pnl?.totalRevenue.formatPkr(),
                       LucideIcons.receipt,
                     ),
                     tile(
