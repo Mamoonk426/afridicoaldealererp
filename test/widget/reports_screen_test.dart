@@ -13,6 +13,7 @@ import 'package:afridicoaldealererp/features/reports/providers/party_ledger_repo
 import 'package:afridicoaldealererp/features/reports/providers/pending_sale_report_providers.dart';
 import 'package:afridicoaldealererp/features/reports/providers/purchase_report_providers.dart';
 import 'package:afridicoaldealererp/features/reports/providers/sales_report_providers.dart';
+import 'package:afridicoaldealererp/features/reports/providers/profitability_report_providers.dart';
 import 'package:afridicoaldealererp/features/reports/ui/reports_screen.dart';
 
 void main() {
@@ -38,11 +39,11 @@ void main() {
   Widget createWidget() {
     return ProviderScope(
       overrides: [
-        businessProfitAndLossStreamProvider.overrideWith(
-          (ref, filter) => Stream.value(emptyPnl),
-        ),
-        dealsProfitabilityStreamProvider.overrideWith(
-          (ref, filter) => Stream.value(const []),
+        // The profitability screen consumes one atomic report stream.
+        profitabilityReportStreamProvider.overrideWith(
+          (ref, filter) => Stream.value(
+            (pnl: emptyPnl, deals: const <DealProfitabilityProjection>[]),
+          ),
         ),
         dispatchReportStreamProvider.overrideWith(
           (ref, filter) => Stream.value((
