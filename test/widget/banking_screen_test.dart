@@ -126,7 +126,7 @@ void main() {
       expect(find.text('IBAN'), findsNWidgets(2));
     });
 
-    testWidgets('invalid Pakistani IBAN stays on account form and shows error', (
+    testWidgets('invalid IBAN stays on form and shows error', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1440, 900);
