@@ -9,34 +9,25 @@ import 'package:afridicoaldealererp/features/bank_cash/services/pakistan_iban_va
 
 void main() {
   group('Pakistan IBAN (ISO 13616 / SWIFT PK2!n4!a16!c)', () {
+    final isValid = PakistanIbanValidator.isValid;
+    final validate = PakistanIbanValidator.validate;
+
     test('accepts documented Pakistani IBAN examples', () {
-      expect(
-        PakistanIbanValidator.isValid('PK36SCBL0000001123456702'),
-        isTrue,
-      );
-      expect(
-        PakistanIbanValidator.isValid('PK24MUCB0646609971000177'),
-        isTrue,
-      );
-      expect(
-        PakistanIbanValidator.validate('pk36 scbl 0000 0011 2345 6702'),
-        isNull,
-      );
+      expect(isValid('PK36SCBL0000001123456702'), isTrue);
+      expect(isValid('PK24MUCB0646609971000177'), isTrue);
+      expect(validate('pk36 scbl 0000 0011 2345 6702'), isNull);
       expect(
         PakistanIbanValidator.normalize('pk36 scbl 0000 0011 2345 6702'),
         'PK36SCBL0000001123456702',
       );
     });
 
-    test('supports sixteen alphanumeric account characters per SWIFT registry', () {
+    test('supports alphanumeric account sections', () {
       // Synthetic checksum-valid specimen, not a real account identifier.
-      expect(
-        PakistanIbanValidator.isValid('PK52SCBLABC1234567890123'),
-        isTrue,
-      );
+      expect(isValid('PK52SCBLABC1234567890123'), isTrue);
     });
 
-    test('rejects other countries, invalid bank codes and non-24 lengths', () {
+    test('rejects invalid country, length and bank-code characters', () {
       for (final value in [
         '',
         'PK36SCBL000000112345670',
@@ -47,35 +38,19 @@ void main() {
         'PK36SCBL000000112345670-',
         'PK36SCBL00000011234567!2',
       ]) {
-        expect(
-          PakistanIbanValidator.isValid(value),
-          isFalse,
-          reason: 'Should reject $value',
-        );
-        expect(PakistanIbanValidator.validate(value), isNotNull);
+        expect(isValid(value), isFalse, reason: 'Should reject $value');
+        expect(validate(value), isNotNull);
       }
     });
 
-    test('rejects checksum failure even when Pakistan structure is valid', () {
-      expect(
-        PakistanIbanValidator.validate('PK37SCBL0000001123456702'),
-        contains('check digits'),
-      );
-      expect(
-        PakistanIbanValidator.validate('PK36SCBL0000001123456703'),
-        contains('check digits'),
-      );
+    test('rejects invalid checksums', () {
+      expect(validate('PK37SCBL0000001123456702'), contains('check digits'));
+      expect(validate('PK36SCBL0000001123456703'), contains('check digits'));
     });
 
-    test('distinguishes format errors from invalid checksum', () {
-      expect(
-        PakistanIbanValidator.validate('  '),
-        'IBAN is required.',
-      );
-      expect(
-        PakistanIbanValidator.validate('PK00MEZN0001011234567890'),
-        contains('check digits'),
-      );
+    test('distinguishes required field and checksum errors', () {
+      expect(validate('  '), 'IBAN is required.');
+      expect(validate('PK00MEZN0001011234567890'), contains('check digits'));
     });
   });
 
