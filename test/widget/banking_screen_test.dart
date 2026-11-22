@@ -126,9 +126,7 @@ void main() {
       expect(find.text('IBAN'), findsNWidgets(2));
     });
 
-    testWidgets('invalid IBAN stays on form and shows error', (
-      tester,
-    ) async {
+    testWidgets('invalid IBAN stays on form and shows error', (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
