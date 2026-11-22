@@ -599,6 +599,11 @@ class _BankEntryScreenState extends State<_BankEntryScreen> {
   late final List<TextEditingController> _controllers;
   String? _ibanError;
 
+  void _onIbanChanged(String value) {
+    if (_ibanError == null) return;
+    setState(() => _ibanError = PakistanIbanValidator.validate(value));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -642,21 +647,12 @@ class _BankEntryScreenState extends State<_BankEntryScreen> {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: TextField(
                       controller: _controllers[i],
-                      onChanged: i == 3
-                          ? (value) {
-                              if (_ibanError != null) {
-                                setState(() {
-                                  _ibanError =
-                                      PakistanIbanValidator.validate(value);
-                                });
-                              }
-                            }
-                          : null,
+                      onChanged: i == 3 ? _onIbanChanged : null,
                       decoration: InputDecoration(
                         labelText: _labels[i],
                         hintText: i == 3 ? 'PK36SCBL0000001123456702' : null,
                         helperText: i == 3
-                            ? 'Pakistan: 24 characters (PK + check digits + bank code + account)'
+                            ? 'Pakistani IBAN: 24 characters'
                             : null,
                         helperMaxLines: 2,
                         errorText: i == 3 ? _ibanError : null,
@@ -678,9 +674,7 @@ class _BankEntryScreenState extends State<_BankEntryScreen> {
                 ),
                 ElevatedButton(
                   onPressed: () {
-                    if (_controllers
-                        .take(3)
-                        .any((c) => c.text.trim().isEmpty)) {
+                    if (_controllers.take(3).any((c) => c.text.trim().isEmpty)) {
                       return;
                     }
                     final ibanError = PakistanIbanValidator.validate(
