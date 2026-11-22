@@ -83,11 +83,9 @@ void main() {
         profitabilityReportServiceProvider.overrideWithValue(
           FakeProfitabilityReportService(),
         ),
-        businessProfitAndLossStreamProvider.overrideWith(
-          (ref, filter) => Stream.value(pnl ?? testPnl),
-        ),
-        dealsProfitabilityStreamProvider.overrideWith(
-          (ref, filter) => Stream.value(deals ?? testDeals),
+        profitabilityReportStreamProvider.overrideWith(
+          (ref, filter) =>
+              Stream.value((pnl: pnl ?? testPnl, deals: deals ?? testDeals)),
         ),
       ],
       child: MaterialApp(
@@ -125,8 +123,8 @@ void main() {
 
         // Verify Executive KPI Cards
         expect(find.text('Realized Revenue'), findsOneWidget);
-        expect(find.text('Landed COGS'), findsOneWidget);
-        expect(find.text('Gross Profit'), findsWidgets);
+        expect(find.text('Full Trading Cost'), findsOneWidget);
+        expect(find.text('Trading Profit'), findsWidgets);
         expect(find.text('Operating Overhead'), findsOneWidget);
         expect(find.text('Net Operating Profit'), findsWidgets);
 
@@ -141,11 +139,11 @@ void main() {
           findsOneWidget,
         );
         await tester.scrollUntilVisible(
-          find.textContaining('GROSS PROFIT (26.7% Gross Margin)'),
+          find.textContaining('ACCOUNTING GROSS PROFIT (26.7% Gross Margin)'),
           200,
         );
         expect(
-          find.textContaining('GROSS PROFIT (26.7% Gross Margin)'),
+          find.textContaining('ACCOUNTING GROSS PROFIT (26.7% Gross Margin)'),
           findsOneWidget,
         );
 
@@ -184,7 +182,7 @@ void main() {
         expect(find.text('Deal #'), findsOneWidget);
         expect(find.text('Purchased MT'), findsOneWidget);
         expect(find.text('Sold MT'), findsOneWidget);
-        expect(find.text('Gross Profit'), findsWidgets);
+        expect(find.text('Trading Profit'), findsWidgets);
 
         // Table Data
         expect(find.text('D-DSK-000001'), findsOneWidget);

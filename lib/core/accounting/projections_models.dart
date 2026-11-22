@@ -499,6 +499,13 @@ class ReconciliationReport {
 /// - Pending sales strictly omit revenue and gross profit (DL-06: No guessing net profit on pending sales).
 @immutable
 class DealProfitabilityProjection {
+  /// Full-cost trading result, with shortage already absorbed in purchase cost.
+  static PkrAmount calculateTradingProfit({
+    required PkrAmount revenue,
+    required PkrAmount purchaseCost,
+    required PkrAmount directExpenses,
+  }) => revenue - purchaseCost - directExpenses;
+
   const DealProfitabilityProjection({
     required this.dealId,
     required this.dealNumber,
@@ -594,6 +601,7 @@ class BusinessProfitAndLossProjection {
     required this.grossMarginPercent,
     required this.generalOperatingExpenses,
     required this.recognizedShortageLoss,
+    this.shortageCogsAdjustment = const PkrAmount.zero(),
     required this.netOperatingProfit,
     required this.netMarginPercent,
     required this.ownerDrawings,
@@ -629,6 +637,31 @@ class BusinessProfitAndLossProjection {
   /// Attributable recognized physical shortage losses.
   final PkrAmount recognizedShortageLoss;
 
+  /// Shortage cost already reclassified out of the sold coal's accounting COGS.
+  final PkrAmount shortageCogsAdjustment;
+
+  /// Original full purchase cost for completed sales (before reclassification).
+  PkrAmount get soldCoalCost => coalPurchaseCogs + shortageCogsAdjustment;
+
+  PkrAmount get fullTradingCost => soldCoalCost + directExpensesCogs;
+
+  /// Same full-cost result as the sum of the individual completed deals.
+  PkrAmount get tradingProfit =>
+      DealProfitabilityProjection.calculateTradingProfit(
+        revenue: totalRevenue,
+        purchaseCost: soldCoalCost,
+        directExpenses: directExpensesCogs,
+      );
+
+  double get tradingMarginPercent => totalRevenue.paisa > 0
+      ? tradingProfit.paisa / totalRevenue.paisa * 100.0
+      : 0.0;
+
+  /// Signed bridge to the period's accounting net profit. Can be negative
+  /// when shortages were recognized in a different reporting period.
+  PkrAmount get otherRecognizedLosses =>
+      recognizedShortageLoss - shortageCogsAdjustment;
+
   /// Net Operating Profit = grossProfit - generalOperatingExpenses - recognizedShortageLoss.
   final PkrAmount netOperatingProfit;
 
@@ -659,6 +692,8 @@ class BusinessProfitAndLossProjection {
           totalRevenue == other.totalRevenue &&
           totalCogs == other.totalCogs &&
           grossProfit == other.grossProfit &&
+          shortageCogsAdjustment == other.shortageCogsAdjustment &&
+          recognizedShortageLoss == other.recognizedShortageLoss &&
           generalOperatingExpenses == other.generalOperatingExpenses &&
           netOperatingProfit == other.netOperatingProfit &&
           ownerDrawings == other.ownerDrawings;
@@ -670,6 +705,8 @@ class BusinessProfitAndLossProjection {
     totalRevenue,
     totalCogs,
     grossProfit,
+    shortageCogsAdjustment,
+    recognizedShortageLoss,
     generalOperatingExpenses,
     netOperatingProfit,
     ownerDrawings,

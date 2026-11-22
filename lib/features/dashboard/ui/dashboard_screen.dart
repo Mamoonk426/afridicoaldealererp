@@ -33,11 +33,24 @@ class DashboardScreen extends ConsumerWidget {
     if (isMobile) {
       return const MobileDashboardView();
     }
+    final preset = ref.watch(dashboardDatePresetProvider);
+    final dates = preset.dates;
     final purchases = ref
-        .watch(purchaseReportStreamProvider(const PurchaseReportFilter()))
+        .watch(
+          purchaseReportStreamProvider(
+            PurchaseReportFilter(
+              fromDate: dates.fromDate,
+              toDate: dates.toDate,
+            ),
+          ),
+        )
         .valueOrNull;
     final sales = ref
-        .watch(salesReportStreamProvider(const SalesReportFilter()))
+        .watch(
+          salesReportStreamProvider(
+            SalesReportFilter(fromDate: dates.fromDate, toDate: dates.toDate),
+          ),
+        )
         .valueOrNull;
     final parties = ref
         .watch(allPartiesSummaryStreamProvider(const PartyLedgerReportFilter()))
@@ -48,7 +61,11 @@ class DashboardScreen extends ConsumerWidget {
         )
         .valueOrNull;
     final pnl = ref
-        .watch(businessProfitAndLossStreamProvider(const PeriodDateFilter()))
+        .watch(
+          businessProfitAndLossStreamProvider(
+            PeriodDateFilter(fromDate: dates.fromDate, toDate: dates.toDate),
+          ),
+        )
         .valueOrNull;
     final dispatch = ref
         .watch(dispatchReportStreamProvider(const DispatchReportFilter()))
@@ -89,9 +106,21 @@ class DashboardScreen extends ConsumerWidget {
             subtitle: 'Overview of your coal trading business',
             breadcrumb: 'Dashboard / Overview',
             actions: [
-              const Chip(
-                avatar: Icon(LucideIcons.calendar, size: 16),
-                label: Text('All time'),
+              PopupMenuButton<MobileDateFilterPreset>(
+                key: const ValueKey('dashboard-period-filter'),
+                tooltip: 'Select Reporting Period',
+                initialValue: preset,
+                onSelected: (value) {
+                  ref.read(dashboardDatePresetProvider.notifier).state = value;
+                },
+                itemBuilder: (_) => [
+                  for (final option in MobileDateFilterPreset.values)
+                    PopupMenuItem(value: option, child: Text(option.label)),
+                ],
+                child: Chip(
+                  avatar: const Icon(LucideIcons.calendar, size: 16),
+                  label: Text(preset.label),
+                ),
               ),
               ErpPressable(
                 child: ElevatedButton.icon(
@@ -122,7 +151,7 @@ class DashboardScreen extends ConsumerWidget {
                   for (final item in [
                     tile(
                       'TOTAL SALES',
-                      sales?.summary.totalRevenue.formatPkr(),
+                      pnl?.totalRevenue.formatPkr(),
                       LucideIcons.receipt,
                     ),
                     tile(
@@ -132,9 +161,37 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                     tile(
                       'TRADING PROFIT',
-                      pnl?.grossProfit.formatPkr(),
+                      pnl?.tradingProfit.formatPkr(),
                       LucideIcons.trendingUp,
-                      color: pnl?.grossProfit.isNegative == true
+                      color: pnl?.tradingProfit.isNegative == true
+                          ? ErpColors.error
+                          : ErpColors.success,
+                    ),
+                    tile(
+                      'SOLD COAL COST',
+                      pnl?.soldCoalCost.formatPkr(),
+                      LucideIcons.shoppingCart,
+                    ),
+                    tile(
+                      'DIRECT EXPENSES',
+                      pnl?.directExpensesCogs.formatPkr(),
+                      LucideIcons.receipt,
+                    ),
+                    tile(
+                      'GENERAL EXPENSES',
+                      pnl?.generalOperatingExpenses.formatPkr(),
+                      LucideIcons.receipt,
+                    ),
+                    tile(
+                      'OTHER LOSS ADJUSTMENT',
+                      pnl?.otherRecognizedLosses.formatPkr(),
+                      LucideIcons.scale,
+                    ),
+                    tile(
+                      'NET OPERATING PROFIT',
+                      pnl?.netOperatingProfit.formatPkr(),
+                      LucideIcons.trendingUp,
+                      color: pnl?.netOperatingProfit.isNegative == true
                           ? ErpColors.error
                           : ErpColors.success,
                     ),

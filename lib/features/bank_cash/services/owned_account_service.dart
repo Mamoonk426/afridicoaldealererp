@@ -7,6 +7,7 @@ import '../../../core/identity/identifiers.dart';
 import '../../../core/identity/uuid_service.dart';
 import '../../../core/sync/services/mutable_record_sync.dart';
 import '../models/owned_account.dart';
+import 'pakistan_iban_validator.dart';
 
 class OwnedAccountService {
   OwnedAccountService({
@@ -95,7 +96,7 @@ class OwnedAccountService {
     final cleanLabel = label.trim();
     final cleanBank = bankName.trim();
     final cleanNumber = accountNumber.trim();
-    final cleanIban = iban.replaceAll(' ', '').toUpperCase();
+    final cleanIban = PakistanIbanValidator.normalize(iban);
     if (cleanLabel.isEmpty ||
         cleanBank.isEmpty ||
         cleanNumber.isEmpty ||
@@ -105,10 +106,9 @@ class OwnedAccountService {
             'Bank name, account label, account number, and IBAN are required.',
       );
     }
-    if (!_isValidIban(cleanIban)) {
-      throw const ValidationFailure(
-        message: 'Enter a valid IBAN with country code, check digits, and account details.',
-      );
+    final ibanError = PakistanIbanValidator.validate(cleanIban);
+    if (ibanError != null) {
+      throw ValidationFailure(message: ibanError);
     }
     final now = DateTime.now();
     final account = OwnedAccount(
@@ -212,23 +212,6 @@ class OwnedAccountService {
         deleted: true,
       );
     });
-  }
-
-  bool _isValidIban(String value) {
-    if (!RegExp(r'^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$').hasMatch(value)) {
-      return false;
-    }
-    final rearranged = '${value.substring(4)}${value.substring(0, 4)}';
-    var remainder = 0;
-    for (final char in rearranged.split('')) {
-      final digits = RegExp(r'[A-Z]').hasMatch(char)
-          ? (char.codeUnitAt(0) - 55).toString()
-          : char;
-      for (final digit in digits.split('')) {
-        remainder = (remainder * 10 + int.parse(digit)) % 97;
-      }
-    }
-    return remainder == 1;
   }
 
   Future<void> _queueAccount(AccountId id) async {

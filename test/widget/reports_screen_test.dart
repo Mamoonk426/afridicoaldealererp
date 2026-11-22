@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
-import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
 import 'package:afridicoaldealererp/core/types/pkr_amount.dart';
 import 'package:afridicoaldealererp/features/parties/providers/party_providers.dart';
 import 'package:afridicoaldealererp/features/reports/providers/bank_cash_report_providers.dart';
@@ -13,6 +12,7 @@ import 'package:afridicoaldealererp/features/reports/providers/party_ledger_repo
 import 'package:afridicoaldealererp/features/reports/providers/pending_sale_report_providers.dart';
 import 'package:afridicoaldealererp/features/reports/providers/purchase_report_providers.dart';
 import 'package:afridicoaldealererp/features/reports/providers/sales_report_providers.dart';
+import 'package:afridicoaldealererp/features/reports/providers/profitability_report_providers.dart';
 import 'package:afridicoaldealererp/features/reports/ui/reports_screen.dart';
 
 void main() {
@@ -38,11 +38,12 @@ void main() {
   Widget createWidget() {
     return ProviderScope(
       overrides: [
-        businessProfitAndLossStreamProvider.overrideWith(
-          (ref, filter) => Stream.value(emptyPnl),
-        ),
-        dealsProfitabilityStreamProvider.overrideWith(
-          (ref, filter) => Stream.value(const []),
+        // The profitability screen consumes one atomic report stream.
+        profitabilityReportStreamProvider.overrideWith(
+          (ref, filter) => Stream.value((
+            pnl: emptyPnl,
+            deals: const <DealProfitabilityProjection>[],
+          )),
         ),
         dispatchReportStreamProvider.overrideWith(
           (ref, filter) => Stream.value((

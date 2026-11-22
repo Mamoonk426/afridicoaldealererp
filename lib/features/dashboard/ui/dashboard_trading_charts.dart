@@ -39,8 +39,7 @@ class _DashboardTradingChartsState extends State<DashboardTradingCharts> {
       final i = index(item.saleDate.year, item.saleDate.month);
       if (i >= 0) {
         sales[i] += item.revenue.inRupees;
-        profit[i] +=
-            (item.revenue - item.purchaseCost - item.directExpenses).inRupees;
+        profit[i] += item.grossProfit.inRupees;
       }
     }
     final ready = widget.purchases != null && widget.sales != null;

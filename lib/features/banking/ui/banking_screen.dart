@@ -9,6 +9,7 @@ import '../../../core/widgets/erp_motion.dart';
 import '../../../core/accounting/projections_providers.dart';
 import '../../bank_cash/models/owned_account.dart';
 import '../../bank_cash/providers/owned_account_providers.dart';
+import '../../bank_cash/services/pakistan_iban_validator.dart';
 import '../../bank_cash/ui/account_statement_screen.dart';
 import '../../payments/ui/owner_drawing_screen.dart';
 import '../../payments/ui/transfer_funds_screen.dart';
@@ -596,6 +597,15 @@ class _BankEntryScreenState extends State<_BankEntryScreen> {
     'Branch (optional)',
   ];
   late final List<TextEditingController> _controllers;
+  String? _ibanError;
+
+  bool get _hasMissingFields =>
+      _controllers.take(3).any((c) => c.text.trim().isEmpty);
+
+  void _onIbanChanged(String value) {
+    if (_ibanError == null) return;
+    setState(() => _ibanError = PakistanIbanValidator.validate(value));
+  }
 
   @override
   void initState() {
@@ -640,7 +650,17 @@ class _BankEntryScreenState extends State<_BankEntryScreen> {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: TextField(
                       controller: _controllers[i],
-                      decoration: InputDecoration(labelText: _labels[i]),
+                      onChanged: i == 3 ? _onIbanChanged : null,
+                      decoration: InputDecoration(
+                        labelText: _labels[i],
+                        hintText: i == 3 ? 'PK36SCBL0000001123456702' : null,
+                        helperText: i == 3
+                            ? 'Pakistani IBAN: 24 characters'
+                            : null,
+                        helperMaxLines: 2,
+                        errorText: i == 3 ? _ibanError : null,
+                        errorMaxLines: 2,
+                      ),
                       autofocus: i == 0,
                     ),
                   ),
@@ -657,9 +677,12 @@ class _BankEntryScreenState extends State<_BankEntryScreen> {
                 ),
                 ElevatedButton(
                   onPressed: () {
-                    if (_controllers
-                        .take(4)
-                        .any((c) => c.text.trim().isEmpty)) {
+                    if (_hasMissingFields) return;
+                    final ibanError = PakistanIbanValidator.validate(
+                      _controllers[3].text,
+                    );
+                    if (ibanError != null) {
+                      setState(() => _ibanError = ibanError);
                       return;
                     }
                     Navigator.pop(

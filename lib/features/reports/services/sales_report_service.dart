@@ -33,7 +33,11 @@ class SalesReportService {
     // 1. Fetch completed deals only (strictly exclude draft, pending_sale, reversed)
     final deals =
         await (db.select(db.deals)
-              ..where((tbl) => tbl.status.equals('completed'))
+              ..where(
+                (tbl) =>
+                    tbl.status.equals('completed') &
+                    tbl.isReversed.equals(false),
+              )
               ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
             .get();
 
@@ -82,16 +86,22 @@ class SalesReportService {
     final driverMap = {for (final d in drivers) d.id: d};
 
     // 6. Fetch direct expenses / landed costs attributed to deals (CT-051 / CT-065)
-    final directExpenseLines =
-        await (db.select(db.expenseLines)..where(
-              (tbl) =>
-                  tbl.category.isNotValue('general') &
-                  tbl.dealId.isNotNull() &
-                  tbl.dealId.isIn(completedDealIds),
+    final directExpenseRows =
+        await (db.select(db.expenseLines).join([
+              innerJoin(
+                db.expenseVouchers,
+                db.expenseVouchers.id.equalsExp(
+                  db.expenseLines.expenseVoucherId,
+                ),
+              ),
+            ])..where(
+              db.expenseLines.dealId.isIn(completedDealIds) &
+                  db.expenseVouchers.isReversed.equals(false),
             ))
             .get();
     final directExpensesByDeal = <String, int>{};
-    for (final el in directExpenseLines) {
+    for (final row in directExpenseRows) {
+      final el = row.readTable(db.expenseLines);
       final dId = el.dealId!;
       directExpensesByDeal[dId] =
           (directExpensesByDeal[dId] ?? 0) + el.amountPaisa;
@@ -123,34 +133,23 @@ class SalesReportService {
       if (deal == null) continue;
 
       final purchase = purchaseMap[sale.dealId];
+      if (purchase == null || purchase.status != 'posted') continue;
       final customerName = partyMap[sale.customerPartyId] ?? 'Unknown Customer';
-      final supplierName = purchase != null
-          ? (partyMap[purchase.supplierPartyId] ?? 'Unknown Supplier')
-          : 'Unknown Supplier';
-
-      final truckPlate = purchase?.truckId != null
-          ? truckMap[purchase!.truckId]
-          : null;
-      final driver = purchase?.driverId != null
-          ? driverMap[purchase!.driverId]
-          : null;
+      final supplierName =
+          partyMap[purchase.supplierPartyId] ?? 'Unknown Supplier';
+      final truckPlate = truckMap[purchase.truckId];
+      final driver = driverMap[purchase.driverId];
 
       final saleDate = BusinessDate.parse(sale.saleDate);
-      final purchaseDate = purchase != null
-          ? BusinessDate.parse(purchase.purchaseDate)
-          : saleDate;
+      final purchaseDate = BusinessDate.parse(purchase.purchaseDate);
 
       final soldWeight = WeightMt.fromKg(sale.soldWeightKg);
-      final purchasedWeight = purchase != null
-          ? WeightMt.fromKg(purchase.purchasedWeightKg)
-          : soldWeight;
+      final purchasedWeight = WeightMt.fromKg(purchase.purchasedWeightKg);
 
       final saleRate = RatePerMt.fromPaisa(sale.ratePaisaPerMt);
       final revenue = PkrAmount.fromPaisa(sale.totalAmountPaisa);
 
-      final purchaseCost = purchase != null
-          ? PkrAmount.fromPaisa(purchase.totalAmountPaisa)
-          : const PkrAmount.zero();
+      final purchaseCost = PkrAmount.fromPaisa(purchase.totalAmountPaisa);
 
       final directExpensesPaisa = directExpensesByDeal[deal.id] ?? 0;
       final directExpenses = PkrAmount.fromPaisa(directExpensesPaisa);
@@ -186,7 +185,7 @@ class SalesReportService {
           truckPlate: truckPlate,
           driverName: driver?.name,
           driverPhone: driver?.phone,
-          mineNo: sale.mineNo ?? purchase?.mineName,
+          mineNo: sale.mineNo ?? purchase.mineName,
           customerCollectedAmount: customerCollectedAmount,
           customerCollectionStatus: collectionStatus,
         ),
@@ -257,7 +256,23 @@ class SalesReportService {
   /// Streams reactive updates to the sales report whenever deals or sales change.
   Stream<({List<SalesReportItem> items, SalesReportSummary summary})>
   watchSalesReport(SalesReportFilter filter) {
-    return db.select(db.sales).watch().asyncMap((_) => getSalesReport(filter));
+    return db
+        .customSelect(
+          'SELECT 1',
+          readsFrom: {
+            db.deals,
+            db.sales,
+            db.purchases,
+            db.expenseVouchers,
+            db.expenseLines,
+            db.paymentVouchers,
+            db.parties,
+            db.trucks,
+            db.drivers,
+          },
+        )
+        .watch()
+        .asyncMap((_) => db.transaction(() => getSalesReport(filter)));
   }
 
   /// Generates pure-read CSV output for the sales report (CT-069 / CT-076).

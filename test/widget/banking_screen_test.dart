@@ -126,6 +126,30 @@ void main() {
       expect(find.text('IBAN'), findsNWidgets(2));
     });
 
+    testWidgets('invalid IBAN stays on form and shows error', (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createWidget());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add Bank Account'));
+      await tester.pumpAndSettle();
+
+      final fields = find.byType(TextField);
+      expect(fields, findsNWidgets(5));
+      await tester.enterText(fields.at(0), 'Company Business Account');
+      await tester.enterText(fields.at(1), 'Standard Chartered Bank');
+      await tester.enterText(fields.at(2), '1123456702');
+      await tester.enterText(fields.at(3), 'PK37SCBL0000001123456702');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Add Bank Account'), findsOneWidget);
+      expect(find.textContaining('Invalid IBAN check digits'), findsOneWidget);
+      expect(find.text('Company Business Account'), findsWidgets);
+    });
+
     testWidgets('clicking Transfer Funds opens TransferFundsScreen (CT-050)', (
       tester,
     ) async {

@@ -22,6 +22,43 @@ import 'package:afridicoaldealererp/features/payments/models/owner_drawing_draft
 import 'package:afridicoaldealererp/features/payments/services/payment_service.dart';
 
 void main() {
+  test(
+    'full trading cost bridges positive and negative shortage adjustments',
+    () {
+      for (final recognized in [100000, 0]) {
+        final pnl = BusinessProfitAndLossProjection(
+          totalRevenue: PkrAmount.fromRupees(1000000),
+          coalPurchaseCogs: PkrAmount.fromRupees(620000),
+          directExpensesCogs: PkrAmount.fromRupees(50000),
+          totalCogs: PkrAmount.fromRupees(670000),
+          grossProfit: PkrAmount.fromRupees(330000),
+          grossMarginPercent: 33,
+          generalOperatingExpenses: PkrAmount.fromRupees(20000),
+          recognizedShortageLoss: PkrAmount.fromRupees(recognized),
+          shortageCogsAdjustment: PkrAmount.fromRupees(80000),
+          netOperatingProfit: PkrAmount.fromRupees(310000 - recognized),
+          netMarginPercent: 0,
+          ownerDrawings: PkrAmount.fromRupees(10000),
+          unsoldInventoryCostBasis: const PkrAmount.zero(),
+          finalizedDealsCount: 2,
+          pendingDealsCount: 0,
+        );
+        expect(pnl.soldCoalCost, PkrAmount.fromRupees(700000));
+        expect(pnl.tradingProfit, PkrAmount.fromRupees(250000));
+        expect(
+          pnl.otherRecognizedLosses,
+          PkrAmount.fromRupees(recognized - 80000),
+        );
+        expect(
+          pnl.tradingProfit -
+              pnl.generalOperatingExpenses -
+              pnl.otherRecognizedLosses,
+          pnl.netOperatingProfit,
+        );
+      }
+    },
+  );
+
   group('CT-059: Profit and COGS Projections (DL-06 / FN-05 / Hard Business Rules)', () {
     late AppDatabase db;
     late UuidService uuidService;
@@ -453,6 +490,35 @@ void main() {
       expect(profit.hasShortage, isTrue);
       expect(profit.shortageMt, closeTo(1.5, 0.001));
       expect(profit.weightVarianceKg, -1500);
+
+      final pnl = await projections.getBusinessProfitAndLoss();
+      final completed = await projections.getDealsProfitability(
+        onlyFinalized: true,
+      );
+      expect(pnl.tradingProfit, profit.grossProfit);
+      expect(pnl.soldCoalCost, PkrAmount.fromRupees(1600000));
+      expect(pnl.fullTradingCost, PkrAmount.fromRupees(1750000));
+      expect(pnl.shortageCogsAdjustment, PkrAmount.fromRupees(60000));
+      expect(pnl.recognizedShortageLoss, PkrAmount.fromRupees(60000));
+      expect(pnl.otherRecognizedLosses, const PkrAmount.zero());
+      expect(pnl.grossProfit, PkrAmount.fromRupees(-227000));
+      expect(pnl.netOperatingProfit, PkrAmount.fromRupees(-287000));
+      expect(
+        pnl.tradingProfit.paisa,
+        completed.fold<int>(0, (sum, deal) => sum + deal.grossProfit!.paisa),
+      );
+      expect(
+        pnl.netOperatingProfit,
+        pnl.tradingProfit -
+            pnl.generalOperatingExpenses -
+            pnl.otherRecognizedLosses,
+      );
+
+      final beforeSale = await projections.getBusinessProfitAndLoss(
+        toDate: const BusinessDate(2026, 10, 5),
+      );
+      expect(beforeSale.tradingProfit, const PkrAmount.zero());
+      expect(beforeSale.finalizedDealsCount, 0);
     });
 
     test('getDealsProfitability lists all deals and respects date and finalized filters', () async {
