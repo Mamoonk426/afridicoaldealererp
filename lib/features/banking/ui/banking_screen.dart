@@ -599,6 +599,9 @@ class _BankEntryScreenState extends State<_BankEntryScreen> {
   late final List<TextEditingController> _controllers;
   String? _ibanError;
 
+  bool get _hasMissingFields =>
+      _controllers.take(3).any((c) => c.text.trim().isEmpty);
+
   void _onIbanChanged(String value) {
     if (_ibanError == null) return;
     setState(() => _ibanError = PakistanIbanValidator.validate(value));
@@ -674,9 +677,7 @@ class _BankEntryScreenState extends State<_BankEntryScreen> {
                 ),
                 ElevatedButton(
                   onPressed: () {
-                    if (_controllers.take(3).any((c) => c.text.trim().isEmpty)) {
-                      return;
-                    }
+                    if (_hasMissingFields) return;
                     final ibanError = PakistanIbanValidator.validate(
                       _controllers[3].text,
                     );
