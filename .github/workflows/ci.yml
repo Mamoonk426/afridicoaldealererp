@@ -90,7 +90,7 @@ jobs:
         with:
           name: android-release-apk
           path: build/app/outputs/flutter-apk/*.apk
-          retention-days: 14
+          retention-days: 3
 
   build-windows:
     name: Build Windows Desktop Release
@@ -127,4 +127,4 @@ jobs:
         with:
           name: windows-release-binaries
           path: build/windows/x64/runner/Release/
-          retention-days: 14
+          retention-days: 3

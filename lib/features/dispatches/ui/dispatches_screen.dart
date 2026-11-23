@@ -30,6 +30,100 @@ class DispatchesScreen extends ConsumerStatefulWidget {
   ConsumerState<DispatchesScreen> createState() => _DispatchesScreenState();
 }
 
+/// Compact, clearly selected tabs matching the dispatch search control.
+class _DispatchSegmentSwitcher extends StatelessWidget {
+  const _DispatchSegmentSwitcher({
+    required this.weighmentCount,
+    required this.deliveryCount,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final int weighmentCount;
+  final int deliveryCount;
+  final int selected;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget segment({
+      required int value,
+      required String label,
+      required IconData icon,
+    }) {
+      final active = selected == value;
+      return Material(
+        color: active ? ErpColors.amber.withValues(alpha: 0.13) : Colors.transparent,
+        borderRadius: BorderRadius.circular(ErpRadii.small),
+        child: InkWell(
+          key: ValueKey('dispatch_segment_$value'),
+          borderRadius: BorderRadius.circular(ErpRadii.small),
+          onTap: () => onChanged(value),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(ErpRadii.small),
+              border: Border.all(
+                color: active ? ErpColors.amber : Colors.transparent,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 16,
+                  color: active ? ErpColors.amberDark : ErpColors.slate,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                    color: active ? ErpColors.charcoal : ErpColors.slate,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: ErpColors.surface,
+          border: Border.all(color: ErpColors.border),
+          borderRadius: BorderRadius.circular(ErpRadii.control),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            segment(
+              value: 0,
+              label: 'Weighbridge Slips ($weighmentCount)',
+              icon: LucideIcons.scale,
+            ),
+            const SizedBox(width: 4),
+            segment(
+              value: 1,
+              label: 'Destination Deliveries ($deliveryCount)',
+              icon: LucideIcons.truck,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
@@ -337,32 +431,13 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                         ),
                       );
 
-                      final segmentButton = SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: SegmentedButton<int>(
-                          segments: [
-                            ButtonSegment<int>(
-                              value: 0,
-                              label: Text(
-                                'Weighbridge Slips (${weighments.length})',
-                              ),
-                              icon: const Icon(LucideIcons.scale, size: 16),
-                            ),
-                            ButtonSegment<int>(
-                              value: 1,
-                              label: Text(
-                                'Destination Deliveries (${deliveries.length})',
-                              ),
-                              icon: const Icon(LucideIcons.truck, size: 16),
-                            ),
-                          ],
-                          selected: {_selectedSegment},
-                          onSelectionChanged: (newSelection) {
-                            setState(() {
-                              _selectedSegment = newSelection.first;
-                            });
-                          },
-                        ),
+                      final segmentButton = _DispatchSegmentSwitcher(
+                        weighmentCount: weighments.length,
+                        deliveryCount: deliveries.length,
+                        selected: _selectedSegment,
+                        onChanged: (segment) {
+                          setState(() => _selectedSegment = segment);
+                        },
                       );
 
                       if (isNarrow) {

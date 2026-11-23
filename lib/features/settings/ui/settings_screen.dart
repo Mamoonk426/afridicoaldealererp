@@ -38,7 +38,7 @@ class SettingsScreen extends ConsumerWidget {
             breadcrumb: 'Dashboard / Settings',
           ),
           const SizedBox(height: 24),
-          ErpSectionGrid(
+          _SettingsLayout(
             children: [
               // 4. Local Security PIN Card (CT-014 / CT-015)
               Card(
@@ -603,6 +603,93 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SettingsLayout extends StatelessWidget {
+  const _SettingsLayout({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final businessCards = [children[1], children[0], children[4]];
+    final operationsCards = [
+      children[3],
+      children[2],
+      children[6],
+      children[5],
+    ];
+
+    Widget column(String title, String subtitle, List<Widget> cards) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: ErpColors.charcoal,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: ErpColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (final card in cards)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: card,
+            ),
+        ],
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final business = column(
+          'Business & Access',
+          'Profile, device identity, and PIN security',
+          businessCards,
+        );
+        final operations = column(
+          'Operations & Data',
+          'Synchronization, backup, and financial setup',
+          operationsCards,
+        );
+        if (constraints.maxWidth < 1000) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              business,
+              const SizedBox(height: 16),
+              operations,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: business),
+            const SizedBox(width: 24),
+            Expanded(child: operations),
+          ],
+        );
+      },
     );
   }
 }

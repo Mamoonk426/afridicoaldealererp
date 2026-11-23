@@ -143,6 +143,25 @@ void main() {
       },
     );
 
+    testWidgets('groups settings by business and operations at desktop', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createWidget());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Business & Access'), findsOneWidget);
+      expect(find.text('Operations & Data'), findsOneWidget);
+      expect(find.text('Business Information'), findsOneWidget);
+      expect(find.text('Security & Access'), findsOneWidget);
+      expect(find.text('Data Synchronization'), findsOneWidget);
+      expect(find.text('Backup & Recovery'), findsOneWidget);
+      expect(find.text('Financial Corrections'), findsOneWidget);
+    });
+
     testWidgets('does not show the transport directory in Settings', (
       tester,
     ) async {
