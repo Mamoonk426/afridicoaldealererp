@@ -53,10 +53,10 @@ class _DashboardMetricSection extends StatelessWidget {
             final count = width >= 1120
                 ? maxColumns
                 : width >= 700
-                    ? 3
-                    : width >= 440
-                        ? 2
-                        : 1;
+                ? 3
+                : width >= 440
+                ? 2
+                : 1;
             final columns = count > maxColumns ? maxColumns : count;
             final cardWidth = (width - (columns - 1) * 16) / columns;
             return Wrap(
