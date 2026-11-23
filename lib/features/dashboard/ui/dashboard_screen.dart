@@ -169,9 +169,38 @@ class DashboardScreen extends ConsumerWidget {
                   for (final option in MobileDateFilterPreset.values)
                     PopupMenuItem(value: option, child: Text(option.label)),
                 ],
-                child: Chip(
-                  avatar: const Icon(LucideIcons.calendar, size: 16),
-                  label: Text(preset.label),
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: ErpColors.surface,
+                    border: Border.all(color: ErpColors.border),
+                    borderRadius: BorderRadius.circular(ErpRadii.control),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        LucideIcons.calendar,
+                        size: 16,
+                        color: ErpColors.slate,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        preset.label,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: ErpColors.charcoal,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        LucideIcons.chevronDown,
+                        size: 16,
+                        color: ErpColors.slate,
+                      ),
+                    ],
+                  ),
                 ),
               ),
               ErpPressable(
@@ -179,6 +208,10 @@ class DashboardScreen extends ConsumerWidget {
                   onPressed: newDeal,
                   icon: const Icon(LucideIcons.plus, size: 18),
                   label: const Text('New Deal'),
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                  ),
                 ),
               ),
             ],
