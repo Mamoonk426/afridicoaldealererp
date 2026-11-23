@@ -190,30 +190,30 @@ class DashboardScreen extends ConsumerWidget {
             maxColumns: 4,
             metrics: [
               tile(
-              'TOTAL SALES',
-              pnl?.totalRevenue.formatPkr(),
-              LucideIcons.receipt,
+                'TOTAL SALES',
+                pnl?.totalRevenue.formatPkr(),
+                LucideIcons.receipt,
               ),
               tile(
-              'TOTAL PURCHASES',
-              purchases?.summary.totalPurchaseCost.formatPkr(),
-              LucideIcons.shoppingCart,
+                'TOTAL PURCHASES',
+                purchases?.summary.totalPurchaseCost.formatPkr(),
+                LucideIcons.shoppingCart,
               ),
               tile(
-              'TRADING PROFIT',
-              pnl?.tradingProfit.formatPkr(),
-              LucideIcons.trendingUp,
-              color: pnl?.tradingProfit.isNegative == true
-              ? ErpColors.error
-              : ErpColors.success,
+                'TRADING PROFIT',
+                pnl?.tradingProfit.formatPkr(),
+                LucideIcons.trendingUp,
+                color: pnl?.tradingProfit.isNegative == true
+                      ? ErpColors.error
+                      : ErpColors.success,
               ),
               tile(
-              'NET OPERATING PROFIT',
-              pnl?.netOperatingProfit.formatPkr(),
-              LucideIcons.trendingUp,
-              color: pnl?.netOperatingProfit.isNegative == true
-              ? ErpColors.error
-              : ErpColors.success,
+                'NET OPERATING PROFIT',
+                pnl?.netOperatingProfit.formatPkr(),
+                LucideIcons.trendingUp,
+                color: pnl?.netOperatingProfit.isNegative == true
+                      ? ErpColors.error
+                      : ErpColors.success,
               ),
             ],
           ),
@@ -224,24 +224,24 @@ class DashboardScreen extends ConsumerWidget {
             maxColumns: 4,
             metrics: [
               tile(
-              'SOLD COAL COST',
-              pnl?.soldCoalCost.formatPkr(),
-              LucideIcons.shoppingCart,
+                'SOLD COAL COST',
+                pnl?.soldCoalCost.formatPkr(),
+                LucideIcons.shoppingCart,
               ),
               tile(
-              'DIRECT EXPENSES',
-              pnl?.directExpensesCogs.formatPkr(),
-              LucideIcons.receipt,
+                'DIRECT EXPENSES',
+                pnl?.directExpensesCogs.formatPkr(),
+                LucideIcons.receipt,
               ),
               tile(
-              'GENERAL EXPENSES',
-              pnl?.generalOperatingExpenses.formatPkr(),
-              LucideIcons.receipt,
+                'GENERAL EXPENSES',
+                pnl?.generalOperatingExpenses.formatPkr(),
+                LucideIcons.receipt,
               ),
               tile(
-              'OTHER LOSS ADJUSTMENT',
-              pnl?.otherRecognizedLosses.formatPkr(),
-              LucideIcons.scale,
+                'OTHER LOSS ADJUSTMENT',
+                pnl?.otherRecognizedLosses.formatPkr(),
+                LucideIcons.scale,
               ),
             ],
           ),
@@ -252,21 +252,21 @@ class DashboardScreen extends ConsumerWidget {
             maxColumns: 3,
             metrics: [
               tile(
-              'TOTAL RECEIVABLES',
-              parties?.summary.totalReceivables.formatPkr(),
-              LucideIcons.arrowDownLeft,
-              color: ErpColors.success,
+                'TOTAL RECEIVABLES',
+                parties?.summary.totalReceivables.formatPkr(),
+                LucideIcons.arrowDownLeft,
+                color: ErpColors.success,
               ),
               tile(
-              'TOTAL PAYABLES',
-              parties?.summary.totalPayables.formatPkr(),
-              LucideIcons.arrowUpRight,
-              color: ErpColors.error,
+                'TOTAL PAYABLES',
+                parties?.summary.totalPayables.formatPkr(),
+                LucideIcons.arrowUpRight,
+                color: ErpColors.error,
               ),
               tile(
-              'BANK & CASH BALANCE',
-              funds?.summary.totalLiquidFunds.formatPkr(),
-              LucideIcons.wallet,
+                'BANK & CASH BALANCE',
+                funds?.summary.totalLiquidFunds.formatPkr(),
+                LucideIcons.wallet,
               ),
             ],
           ),
@@ -277,21 +277,21 @@ class DashboardScreen extends ConsumerWidget {
             maxColumns: 3,
             metrics: [
               tile(
-              'Virtual Inventory',
-              inventory?.totalWeight.format(),
-              LucideIcons.package,
+                'Virtual Inventory',
+                inventory?.totalWeight.format(),
+                LucideIcons.package,
               ),
               tile(
-              'Pending Sales',
-              pendingCount?.toString(),
-              LucideIcons.clock,
-              color: ErpColors.amberDark,
+                'Pending Sales',
+                pendingCount?.toString(),
+                LucideIcons.clock,
+                color: ErpColors.amberDark,
               ),
               tile(
-              'Completed Deliveries',
-              dispatch?.summary.deliveredCount.toString(),
-              LucideIcons.truck,
-              color: ErpColors.success,
+                'Completed Deliveries',
+                dispatch?.summary.deliveredCount.toString(),
+                LucideIcons.truck,
+                color: ErpColors.success,
               ),
             ],
           ),
