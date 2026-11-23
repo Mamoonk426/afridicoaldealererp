@@ -129,6 +129,31 @@ void main() {
       expect(find.text('+92 301 7778899'), findsOneWidget);
     });
 
+    testWidgets('empty fleet tabs offer actions without an oversized panel', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createWidget(trucks: [], drivers: []));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No trucks configured'), findsOneWidget);
+      expect(find.textContaining('Add your first truck'), findsOneWidget);
+      final truckAction = find.widgetWithText(
+        ElevatedButton,
+        'Add Truck',
+      );
+      expect(truckAction, findsWidgets);
+
+      await tester.tap(find.text('Drivers'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No drivers configured'), findsOneWidget);
+      expect(find.textContaining('Add a driver once'), findsOneWidget);
+    });
+
     testWidgets('renders expandable cards on mobile width (< 600px)', (
       tester,
     ) async {
