@@ -22,6 +22,58 @@ import '../../deals/ui/deal_detail_screen.dart';
 import 'dashboard_trading_charts.dart';
 import 'mobile_dashboard_view.dart';
 
+class _DashboardMetricSection extends StatelessWidget {
+  const _DashboardMetricSection({
+    required this.title,
+    required this.subtitle,
+    required this.metrics,
+    this.maxColumns = 3,
+  });
+
+  final String title;
+  final String subtitle;
+  final List<Widget> metrics;
+  final int maxColumns;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title.toUpperCase(), style: ErpTypography.eyebrow),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: const TextStyle(fontSize: 12, color: ErpColors.muted),
+        ),
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final count = width >= 1120
+                ? maxColumns
+                : width >= 700
+                    ? 3
+                    : width >= 440
+                        ? 2
+                        : 1;
+            final columns = count > maxColumns ? maxColumns : count;
+            final cardWidth = (width - (columns - 1) * 16) / columns;
+            return Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                for (final metric in metrics)
+                  SizedBox(width: cardWidth, child: metric),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
   @override
@@ -132,135 +184,118 @@ class DashboardScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 24),
-          const Text('FINANCIAL OVERVIEW', style: ErpTypography.eyebrow),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final count = compactKpis
-                  ? 2
-                  : constraints.maxWidth >= 900
-                  ? 3
-                  : constraints.maxWidth >= 540
-                  ? 2
-                  : 1;
-              final width = (constraints.maxWidth - (count - 1) * 16) / count;
-              return Wrap(
-                spacing: 16,
-                runSpacing: 16,
-                children: [
-                  for (final item in [
-                    tile(
-                      'TOTAL SALES',
-                      pnl?.totalRevenue.formatPkr(),
-                      LucideIcons.receipt,
-                    ),
-                    tile(
-                      'TOTAL PURCHASES',
-                      purchases?.summary.totalPurchaseCost.formatPkr(),
-                      LucideIcons.shoppingCart,
-                    ),
-                    tile(
-                      'TRADING PROFIT',
-                      pnl?.tradingProfit.formatPkr(),
-                      LucideIcons.trendingUp,
-                      color: pnl?.tradingProfit.isNegative == true
-                          ? ErpColors.error
-                          : ErpColors.success,
-                    ),
-                    tile(
-                      'SOLD COAL COST',
-                      pnl?.soldCoalCost.formatPkr(),
-                      LucideIcons.shoppingCart,
-                    ),
-                    tile(
-                      'DIRECT EXPENSES',
-                      pnl?.directExpensesCogs.formatPkr(),
-                      LucideIcons.receipt,
-                    ),
-                    tile(
-                      'GENERAL EXPENSES',
-                      pnl?.generalOperatingExpenses.formatPkr(),
-                      LucideIcons.receipt,
-                    ),
-                    tile(
-                      'OTHER LOSS ADJUSTMENT',
-                      pnl?.otherRecognizedLosses.formatPkr(),
-                      LucideIcons.scale,
-                    ),
-                    tile(
-                      'NET OPERATING PROFIT',
-                      pnl?.netOperatingProfit.formatPkr(),
-                      LucideIcons.trendingUp,
-                      color: pnl?.netOperatingProfit.isNegative == true
-                          ? ErpColors.error
-                          : ErpColors.success,
-                    ),
-                    tile(
-                      'TOTAL RECEIVABLES',
-                      parties?.summary.totalReceivables.formatPkr(),
-                      LucideIcons.arrowDownLeft,
-                      color: ErpColors.success,
-                    ),
-                    tile(
-                      'TOTAL PAYABLES',
-                      parties?.summary.totalPayables.formatPkr(),
-                      LucideIcons.arrowUpRight,
-                      color: ErpColors.error,
-                    ),
-                    tile(
-                      'BANK & CASH BALANCE',
-                      funds?.summary.totalLiquidFunds.formatPkr(),
-                      LucideIcons.wallet,
-                    ),
-                  ])
-                    SizedBox(width: width, child: item),
-                ],
-              );
-            },
+          _DashboardMetricSection(
+            title: 'Trading Performance',
+            subtitle: 'Results for the selected reporting period',
+            maxColumns: 4,
+            metrics: [
+              tile(
+              'TOTAL SALES',
+              pnl?.totalRevenue.formatPkr(),
+              LucideIcons.receipt,
+              ),
+              tile(
+              'TOTAL PURCHASES',
+              purchases?.summary.totalPurchaseCost.formatPkr(),
+              LucideIcons.shoppingCart,
+              ),
+              tile(
+              'TRADING PROFIT',
+              pnl?.tradingProfit.formatPkr(),
+              LucideIcons.trendingUp,
+              color: pnl?.tradingProfit.isNegative == true
+              ? ErpColors.error
+              : ErpColors.success,
+              ),
+              tile(
+              'NET OPERATING PROFIT',
+              pnl?.netOperatingProfit.formatPkr(),
+              LucideIcons.trendingUp,
+              color: pnl?.netOperatingProfit.isNegative == true
+              ? ErpColors.error
+              : ErpColors.success,
+              ),
+            ],
           ),
-          const SizedBox(height: 20),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final count = compactKpis
-                  ? 2
-                  : constraints.maxWidth >= 760
-                  ? 3
-                  : 1;
-              final width = (constraints.maxWidth - (count - 1) * 16) / count;
-              return Wrap(
-                spacing: 16,
-                runSpacing: 16,
-                children: [
-                  SizedBox(
-                    width: width,
-                    child: tile(
-                      'Virtual Inventory',
-                      inventory?.totalWeight.format(),
-                      LucideIcons.package,
-                    ),
-                  ),
-                  SizedBox(
-                    width: width,
-                    child: tile(
-                      'Pending Sales',
-                      pendingCount?.toString(),
-                      LucideIcons.clock,
-                      color: ErpColors.amberDark,
-                    ),
-                  ),
-                  SizedBox(
-                    width: width,
-                    child: tile(
-                      'Completed Deliveries',
-                      dispatch?.summary.deliveredCount.toString(),
-                      LucideIcons.truck,
-                      color: ErpColors.success,
-                    ),
-                  ),
-                ],
-              );
-            },
+          const SizedBox(height: 24),
+          _DashboardMetricSection(
+            title: 'Cost Breakdown',
+            subtitle: 'Costs and adjustments behind operating profit',
+            maxColumns: 4,
+            metrics: [
+              tile(
+              'SOLD COAL COST',
+              pnl?.soldCoalCost.formatPkr(),
+              LucideIcons.shoppingCart,
+              ),
+              tile(
+              'DIRECT EXPENSES',
+              pnl?.directExpensesCogs.formatPkr(),
+              LucideIcons.receipt,
+              ),
+              tile(
+              'GENERAL EXPENSES',
+              pnl?.generalOperatingExpenses.formatPkr(),
+              LucideIcons.receipt,
+              ),
+              tile(
+              'OTHER LOSS ADJUSTMENT',
+              pnl?.otherRecognizedLosses.formatPkr(),
+              LucideIcons.scale,
+              ),
+            ],
           ),
+          const SizedBox(height: 24),
+          _DashboardMetricSection(
+            title: 'Financial Position',
+            subtitle: 'Current receivables, payables and available funds',
+            maxColumns: 3,
+            metrics: [
+              tile(
+              'TOTAL RECEIVABLES',
+              parties?.summary.totalReceivables.formatPkr(),
+              LucideIcons.arrowDownLeft,
+              color: ErpColors.success,
+              ),
+              tile(
+              'TOTAL PAYABLES',
+              parties?.summary.totalPayables.formatPkr(),
+              LucideIcons.arrowUpRight,
+              color: ErpColors.error,
+              ),
+              tile(
+              'BANK & CASH BALANCE',
+              funds?.summary.totalLiquidFunds.formatPkr(),
+              LucideIcons.wallet,
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          _DashboardMetricSection(
+            title: 'Operations Overview',
+            subtitle: 'Inventory, pending sales and deliveries',
+            maxColumns: 3,
+            metrics: [
+              tile(
+              'Virtual Inventory',
+              inventory?.totalWeight.format(),
+              LucideIcons.package,
+              ),
+              tile(
+              'Pending Sales',
+              pendingCount?.toString(),
+              LucideIcons.clock,
+              color: ErpColors.amberDark,
+              ),
+              tile(
+              'Completed Deliveries',
+              dispatch?.summary.deliveredCount.toString(),
+              LucideIcons.truck,
+              color: ErpColors.success,
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
           const SizedBox(height: 24),
           Card(
             child: Padding(
