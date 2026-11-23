@@ -308,8 +308,8 @@ void main() {
           '29_drive_connection' => find.byKey(
             const ValueKey('connect_gdrive_button'),
           ),
-          'extra_truck_form' => find.text('Add Truck'),
-          'extra_driver_form' => find.text('Add Driver'),
+          'extra_truck_form' => find.text('Add Truck').first,
+          'extra_driver_form' => find.text('Add Driver').first,
           'extra_sync_operation' => find.byTooltip('View change details').first,
           _ => null,
         };
