@@ -122,39 +122,91 @@ class TrucksDriversScreen extends ConsumerWidget {
             ],
             const SizedBox(height: 20),
             Card(
-              child: Column(
-                children: [
-                  const TabBar(
-                    tabs: [
-                      Tab(text: 'Trucks'),
-                      Tab(text: 'Drivers'),
-                    ],
-                  ),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final screenHeight = MediaQuery.sizeOf(context).height;
-                      final adaptiveHeight = (screenHeight - 220).clamp(
-                        380.0,
-                        750.0,
-                      );
-                      return SizedBox(
-                        height: adaptiveHeight,
-                        child: TabBarView(
-                          children: [
-                            _TruckList(
-                              onEdit: _editTruck,
-                              onDelete: _deleteTruck,
-                            ),
-                            _DriverList(
-                              onEdit: _editDriver,
-                              onDelete: _deleteDriver,
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Builder(
+                      builder: (tabContext) => AnimatedBuilder(
+                        animation: DefaultTabController.of(tabContext),
+                        builder: (context, _) {
+                          final tabController = DefaultTabController.of(
+                            tabContext,
+                          );
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: ErpColors.surfaceLow,
+                                  borderRadius: BorderRadius.circular(
+                                    ErpRadii.control,
+                                  ),
+                                  border: Border.all(color: ErpColors.border),
+                                ),
+                                child: TabBar(
+                                  indicatorSize: TabBarIndicatorSize.tab,
+                                  dividerHeight: 0,
+                                  indicator: BoxDecoration(
+                                    color: ErpColors.surface,
+                                    borderRadius: BorderRadius.circular(
+                                      ErpRadii.small,
+                                    ),
+                                    border: Border.all(
+                                      color: ErpColors.amber.withValues(
+                                        alpha: 0.7,
+                                      ),
+                                    ),
+                                  ),
+                                  labelColor: ErpColors.charcoal,
+                                  unselectedLabelColor: ErpColors.slate,
+                                  labelStyle: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  unselectedLabelStyle: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  tabs: const [
+                                    Tab(
+                                      icon: Icon(LucideIcons.truck, size: 18),
+                                      text: 'Trucks',
+                                      iconMargin: EdgeInsets.only(bottom: 4),
+                                    ),
+                                    Tab(
+                                      icon: Icon(
+                                        LucideIcons.usersRound,
+                                        size: 18,
+                                      ),
+                                      text: 'Drivers',
+                                      iconMargin: EdgeInsets.only(bottom: 4),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              if (tabController.index == 0)
+                                _TruckList(
+                                  onEdit: _editTruck,
+                                  onDelete: _deleteTruck,
+                                  onAdd: () => _showCreateTruck(context, ref),
+                                )
+                              else
+                                _DriverList(
+                                  onEdit: _editDriver,
+                                  onDelete: _deleteDriver,
+                                  onAdd: () => _showCreateDriver(context, ref),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -346,10 +398,80 @@ class TrucksDriversScreen extends ConsumerWidget {
   }
 }
 
+class _FleetEmptyState extends StatelessWidget {
+  const _FleetEmptyState({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.actionLabel,
+    required this.onAdd,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+  final String actionLabel;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: ErpColors.amber.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(ErpRadii.control),
+            ),
+            child: Icon(icon, size: 28, color: ErpColors.amberDark),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: ErpColors.charcoal,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Text(
+              description,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 13,
+                color: ErpColors.muted,
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          ElevatedButton.icon(
+            onPressed: onAdd,
+            icon: const Icon(LucideIcons.plus, size: 16),
+            label: Text(actionLabel),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _TruckList extends ConsumerWidget {
-  const _TruckList({required this.onEdit, required this.onDelete});
+  const _TruckList({
+    required this.onEdit,
+    required this.onDelete,
+    required this.onAdd,
+  });
   final Future<void> Function(BuildContext, WidgetRef, Truck) onEdit;
   final Future<void> Function(BuildContext, WidgetRef, Truck) onDelete;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref
@@ -358,7 +480,14 @@ class _TruckList extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Unable to load trucks: $e')),
         data: (items) => items.isEmpty
-            ? const Center(child: Text('No trucks configured.'))
+            ? _FleetEmptyState(
+                icon: LucideIcons.truck,
+                title: 'No trucks configured',
+                description:
+                    'Add your first truck to reuse its plate number in purchases and dispatches.',
+                actionLabel: 'Add Truck',
+                onAdd: onAdd,
+              )
             : LayoutBuilder(
                 builder: (context, constraints) {
                   final isMobile = constraints.maxWidth < 600;
@@ -480,9 +609,14 @@ class _TruckList extends ConsumerWidget {
 }
 
 class _DriverList extends ConsumerWidget {
-  const _DriverList({required this.onEdit, required this.onDelete});
+  const _DriverList({
+    required this.onEdit,
+    required this.onDelete,
+    required this.onAdd,
+  });
   final Future<void> Function(BuildContext, WidgetRef, Driver) onEdit;
   final Future<void> Function(BuildContext, WidgetRef, Driver) onDelete;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref
@@ -491,7 +625,14 @@ class _DriverList extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Unable to load drivers: $e')),
         data: (items) => items.isEmpty
-            ? const Center(child: Text('No drivers configured.'))
+            ? _FleetEmptyState(
+                icon: LucideIcons.usersRound,
+                title: 'No drivers configured',
+                description:
+                    'Add a driver once to select them in future transport records.',
+                actionLabel: 'Add Driver',
+                onAdd: onAdd,
+              )
             : LayoutBuilder(
                 builder: (context, constraints) {
                   final isMobile = constraints.maxWidth < 600;
