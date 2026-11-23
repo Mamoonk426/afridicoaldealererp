@@ -204,16 +204,16 @@ class DashboardScreen extends ConsumerWidget {
                 pnl?.tradingProfit.formatPkr(),
                 LucideIcons.trendingUp,
                 color: pnl?.tradingProfit.isNegative == true
-                      ? ErpColors.error
-                      : ErpColors.success,
+                    ? ErpColors.error
+                    : ErpColors.success,
               ),
               tile(
                 'NET OPERATING PROFIT',
                 pnl?.netOperatingProfit.formatPkr(),
                 LucideIcons.trendingUp,
                 color: pnl?.netOperatingProfit.isNegative == true
-                      ? ErpColors.error
-                      : ErpColors.success,
+                    ? ErpColors.error
+                    : ErpColors.success,
               ),
             ],
           ),
