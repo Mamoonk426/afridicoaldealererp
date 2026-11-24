@@ -148,79 +148,12 @@ class _OwnerDrawingScreenState extends ConsumerState<OwnerDrawingScreen> {
 
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
-    final actionButtons = isMobile
-        ? SizedBox(
-            width: double.infinity,
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _isSubmitting
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: _isSubmitting ? null : _handleSubmit,
-                    icon: _isSubmitting
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(LucideIcons.arrowUpRight, size: 16),
-                    label: Text(
-                      _isSubmitting ? 'Recording...' : 'Record Drawing',
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ErpColors.navy,
-                      foregroundColor: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          )
-        : ErpResponsiveRow(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: _isSubmitting
-                    ? null
-                    : () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
-              ),
-              const SizedBox(width: 12),
-              ElevatedButton.icon(
-                onPressed: _isSubmitting ? null : _handleSubmit,
-                icon: _isSubmitting
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(LucideIcons.arrowUpRight, size: 16),
-                label: Text(_isSubmitting ? 'Recording...' : 'Record Drawing'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: ErpColors.navy,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 12,
-                  ),
-                ),
-              ),
-            ],
-          );
+    final actionButtons = ErpFormActions(
+      onCancel: () => Navigator.of(context).pop(),
+      onSubmit: _handleSubmit,
+      isSubmitting: _isSubmitting,
+      submitLabel: 'Record Drawing',
+    );
 
     return ErpWorkflowScreen(
       showTitle: false,
