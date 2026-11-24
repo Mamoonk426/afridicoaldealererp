@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
+import 'package:afridicoaldealererp/core/widgets/erp_components.dart';
 import 'package:afridicoaldealererp/core/database/app_database.dart'
     hide Driver, Truck;
 import 'package:afridicoaldealererp/core/identity/identifiers.dart';
@@ -110,6 +111,26 @@ void main() {
         expect(allTrucks.any((t) => t.plateNumber == 'QTA-999'), isTrue);
       },
     );
+
+    testWidgets('truck creation uses the shared form surface and actions', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createWidget());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add Truck'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ErpFormSurface), findsOneWidget);
+      expect(find.byType(ErpFormActions), findsOneWidget);
+      expect(find.text('Plate number'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ErpFormSurface), findsNothing);
+    });
 
     testWidgets('switches to Drivers tab and displays pre-seeded driver', (
       tester,
