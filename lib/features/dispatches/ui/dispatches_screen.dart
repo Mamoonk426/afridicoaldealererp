@@ -53,7 +53,9 @@ class _DispatchSegmentSwitcher extends StatelessWidget {
     }) {
       final active = selected == value;
       return Material(
-        color: active ? ErpColors.amber.withValues(alpha: 0.13) : Colors.transparent,
+        color: active
+            ? ErpColors.amber.withValues(alpha: 0.13)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(ErpRadii.small),
         child: InkWell(
           key: ValueKey('dispatch_segment_$value'),

@@ -162,10 +162,7 @@ void main() {
 
       expect(find.text('No trucks configured'), findsOneWidget);
       expect(find.textContaining('Add your first truck'), findsOneWidget);
-      final truckAction = find.widgetWithText(
-        ElevatedButton,
-        'Add Truck',
-      );
+      final truckAction = find.widgetWithText(ElevatedButton, 'Add Truck');
       expect(truckAction, findsWidgets);
 
       await tester.tap(find.text('Drivers'));

@@ -642,19 +642,13 @@ class _SettingsLayout extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: ErpColors.muted,
-                  ),
+                  style: const TextStyle(fontSize: 12, color: ErpColors.muted),
                 ),
               ],
             ),
           ),
           for (final card in cards)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: card,
-            ),
+            Padding(padding: const EdgeInsets.only(bottom: 16), child: card),
         ],
       );
     }
@@ -674,11 +668,7 @@ class _SettingsLayout extends StatelessWidget {
         if (constraints.maxWidth < 1000) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              business,
-              const SizedBox(height: 16),
-              operations,
-            ],
+            children: [business, const SizedBox(height: 16), operations],
           );
         }
         return Row(

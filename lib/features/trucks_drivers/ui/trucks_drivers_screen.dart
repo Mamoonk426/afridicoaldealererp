@@ -445,10 +445,7 @@ class _FleetEmptyState extends StatelessWidget {
             child: Text(
               description,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: ErpColors.muted,
-              ),
+              style: const TextStyle(fontSize: 13, color: ErpColors.muted),
             ),
           ),
           const SizedBox(height: 20),
@@ -483,8 +480,7 @@ class _TruckList extends ConsumerWidget {
             ? _FleetEmptyState(
                 icon: LucideIcons.truck,
                 title: 'No trucks configured',
-                description:
-                    'Add your first truck to reuse its plate number in purchases and dispatches.',
+                description: 'Add your first truck to reuse its plate number in purchases and dispatches.',
                 actionLabel: 'Add Truck',
                 onAdd: onAdd,
               )
@@ -628,8 +624,7 @@ class _DriverList extends ConsumerWidget {
             ? _FleetEmptyState(
                 icon: LucideIcons.usersRound,
                 title: 'No drivers configured',
-                description:
-                    'Add a driver once to select them in future transport records.',
+                description: 'Add a driver once to select them in future transport records.',
                 actionLabel: 'Add Driver',
                 onAdd: onAdd,
               )
@@ -866,18 +861,18 @@ class _TextEntryScreenState extends State<_TextEntryScreen> {
                   keyboardType: widget.fields[i].$1 == 'Phone'
                       ? TextInputType.phone
                       : widget.fields[i].$1 == 'CNIC'
-                          ? TextInputType.number
-                          : widget.fields[i].$1 == 'Notes'
-                              ? TextInputType.multiline
-                              : TextInputType.text,
+                      ? TextInputType.number
+                      : widget.fields[i].$1 == 'Notes'
+                      ? TextInputType.multiline
+                      : TextInputType.text,
                   maxLines: widget.fields[i].$1 == 'Notes' ? 3 : 1,
                   decoration: InputDecoration(
                     labelText: widget.fields[i].$1,
                     hintText: widget.fields[i].$1 == 'Phone'
                         ? 'e.g. 0300 1234567'
                         : widget.fields[i].$1 == 'CNIC'
-                            ? 'e.g. 54400-1234567-1'
-                            : null,
+                        ? 'e.g. 54400-1234567-1'
+                        : null,
                   ),
                   autofocus: i == 0,
                 ),

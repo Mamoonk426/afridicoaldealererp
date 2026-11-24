@@ -996,11 +996,7 @@ class ErpFormActions extends StatelessWidget {
       }
       return Row(
         mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          cancel,
-          const SizedBox(width: 12),
-          submit,
-        ],
+        children: [cancel, const SizedBox(width: 12), submit],
       );
     },
   );

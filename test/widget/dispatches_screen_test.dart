@@ -171,32 +171,36 @@ void main() {
       },
     );
 
-    testWidgets('dispatch segmented control exposes both tabs and switches back', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(const Size(1200, 900));
-      await tester.pumpWidget(
-        createSubject(weighments: [weighment1], deliveries: [delivery1]),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      'dispatch segmented control exposes both tabs and switches back',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1200, 900));
+        await tester.pumpWidget(
+          createSubject(weighments: [weighment1], deliveries: [delivery1]),
+        );
+        await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const ValueKey('dispatch_segment_0')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('dispatch_segment_1')),
-        findsOneWidget,
-      );
+        expect(
+          find.byKey(const ValueKey('dispatch_segment_0')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('dispatch_segment_1')),
+          findsOneWidget,
+        );
 
-      await tester.tap(find.text('Destination Deliveries (1)'));
-      await tester.pumpAndSettle();
-      expect(find.text('Destination Delivery Confirmations (1)'), findsOneWidget);
+        await tester.tap(find.text('Destination Deliveries (1)'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Destination Delivery Confirmations (1)'),
+          findsOneWidget,
+        );
 
-      await tester.tap(find.text('Weighbridge Slips (1)'));
-      await tester.pumpAndSettle();
-      expect(find.text('Recorded Weighbridge Slips (1)'), findsOneWidget);
-    });
+        await tester.tap(find.text('Weighbridge Slips (1)'));
+        await tester.pumpAndSettle();
+        expect(find.text('Recorded Weighbridge Slips (1)'), findsOneWidget);
+      },
+    );
 
     testWidgets('filters weighment records by search query', (tester) async {
       await tester.binding.setSurfaceSize(const Size(1200, 900));
