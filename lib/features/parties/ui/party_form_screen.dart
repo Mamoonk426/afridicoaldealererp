@@ -112,54 +112,12 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
     final isEditing = widget.party != null;
     final isCompact = MediaQuery.sizeOf(context).width < 600;
 
-    final actionButtons = isCompact
-        ? SizedBox(
-            width: double.infinity,
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: formState.isSubmitting
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: formState.isSubmitting ? null : _submit,
-                    child: Text(
-                      formState.isSubmitting
-                          ? 'Saving...'
-                          : (isEditing ? 'Save Changes' : 'Create Party'),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          )
-        : Wrap(
-            alignment: WrapAlignment.end,
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              TextButton(
-                onPressed: formState.isSubmitting
-                    ? null
-                    : () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                onPressed: formState.isSubmitting ? null : _submit,
-                child: Text(
-                  formState.isSubmitting
-                      ? 'Saving...'
-                      : (isEditing ? 'Save Changes' : 'Create Party'),
-                ),
-              ),
-            ],
-          );
+    final actionButtons = ErpFormActions(
+      onCancel: () => Navigator.of(context).pop(),
+      onSubmit: _submit,
+      isSubmitting: formState.isSubmitting,
+      submitLabel: isEditing ? 'Save Changes' : 'Create Party',
+    );
 
     return ErpWorkflowScreen(
       showTitle: false,
