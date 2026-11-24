@@ -271,7 +271,7 @@ void main() {
           find.text('Reusable transport records for purchases and dispatches.'),
           findsOneWidget,
         );
-        expect(find.text('No trucks configured.'), findsOneWidget);
+        expect(find.text('No trucks configured'), findsOneWidget);
         expect(find.byType(DesktopSidebar), findsOneWidget);
         expect(find.byType(BackButton), findsNothing);
 
