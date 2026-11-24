@@ -827,74 +827,63 @@ class _TextEntryScreenState extends State<_TextEntryScreen> {
     super.dispose();
   }
 
+  void _save() {
+    if (widget.fields.asMap().entries.any(
+      (entry) => entry.value.$2 && _controllers[entry.key].text.trim().isEmpty,
+    )) {
+      return;
+    }
+    Navigator.pop(context, _controllers.map((c) => c.text).toList());
+  }
+
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final isTruck = widget.title.contains('Truck');
     return ErpWorkflowScreen(
       title: widget.title,
+      showTitle: false,
       child: SingleChildScrollView(
         padding: EdgeInsets.all(isMobile ? 16 : 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < widget.fields.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: TextField(
-                      controller: _controllers[i],
-                      keyboardType: widget.fields[i].$1 == 'Phone'
-                          ? TextInputType.phone
-                          : widget.fields[i].$1 == 'CNIC'
+        child: ErpFormSurface(
+          maxWidth: 640,
+          title: widget.title,
+          description: isTruck
+              ? 'Keep truck details ready for the next dispatch.'
+              : 'Save driver details for future transport records.',
+          icon: isTruck ? LucideIcons.truck : LucideIcons.userRound,
+          actions: ErpFormActions(
+            onCancel: () => Navigator.pop(context),
+            onSubmit: _save,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < widget.fields.length; i++) ...[
+                if (i > 0) const SizedBox(height: ErpSpacing.lg),
+                TextField(
+                  controller: _controllers[i],
+                  keyboardType: widget.fields[i].$1 == 'Phone'
+                      ? TextInputType.phone
+                      : widget.fields[i].$1 == 'CNIC'
                           ? TextInputType.number
                           : widget.fields[i].$1 == 'Notes'
-                          ? TextInputType.multiline
-                          : TextInputType.text,
-                      maxLines: widget.fields[i].$1 == 'Notes' ? 3 : 1,
-                      decoration: InputDecoration(
-                        labelText: widget.fields[i].$1,
-                        hintText: widget.fields[i].$1 == 'Phone'
-                            ? 'e.g. 0300 1234567'
-                            : widget.fields[i].$1 == 'CNIC'
+                              ? TextInputType.multiline
+                              : TextInputType.text,
+                  maxLines: widget.fields[i].$1 == 'Notes' ? 3 : 1,
+                  decoration: InputDecoration(
+                    labelText: widget.fields[i].$1,
+                    hintText: widget.fields[i].$1 == 'Phone'
+                        ? 'e.g. 0300 1234567'
+                        : widget.fields[i].$1 == 'CNIC'
                             ? 'e.g. 54400-1234567-1'
                             : null,
-                      ),
-                      autofocus: i == 0,
-                    ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              alignment: WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    if (widget.fields.asMap().entries.any(
-                      (e) =>
-                          e.value.$2 && _controllers[e.key].text.trim().isEmpty,
-                    )) {
-                      return;
-                    }
-                    Navigator.pop(
-                      context,
-                      _controllers.map((c) => c.text).toList(),
-                    );
-                  },
-                  child: const Text('Save'),
+                  autofocus: i == 0,
                 ),
               ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
