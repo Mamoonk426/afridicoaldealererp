@@ -836,6 +836,176 @@ class _ErpDataGridState extends State<ErpDataGrid> {
   );
 }
 
+/// Consistent lightweight surface for editing and creation forms.
+///
+/// Presentation only: callers own their controllers, validators and submissions.
+class ErpFormSurface extends StatelessWidget {
+  const ErpFormSurface({
+    super.key,
+    required this.title,
+    required this.child,
+    this.description,
+    this.icon,
+    this.actions,
+    this.maxWidth = ErpDimensions.formMaxWidth,
+  });
+
+  final String title;
+  final String? description;
+  final IconData? icon;
+  final Widget child;
+  final Widget? actions;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: Card(
+        child: Padding(
+          padding: EdgeInsets.all(
+            MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  if (icon != null) ...[
+                    Container(
+                      height: 40,
+                      width: 40,
+                      decoration: BoxDecoration(
+                        color: ErpColors.amberSurface,
+                        borderRadius: BorderRadius.circular(ErpRadii.control),
+                      ),
+                      child: Icon(icon, color: ErpColors.amberDark, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                ],
+              ),
+              if (description != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  description!,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+              const SizedBox(height: 24),
+              child,
+              if (actions != null) ...[
+                const SizedBox(height: 24),
+                const Divider(),
+                const SizedBox(height: 16),
+                actions!,
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Responsive field arrangement: two columns on desktop, stacked on phones.
+class ErpFormFieldRow extends StatelessWidget {
+  const ErpFormFieldRow({
+    super.key,
+    required this.children,
+    this.spacing = ErpSpacing.lg,
+  }) : assert(children.length > 0);
+
+  final List<Widget> children;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth < 600 || !constraints.hasBoundedWidth) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) SizedBox(height: spacing),
+              children[i],
+            ],
+          ],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) SizedBox(width: spacing),
+            Expanded(child: children[i]),
+          ],
+        ],
+      );
+    },
+  );
+}
+
+/// Reusable, accessible form actions; the parent decides how to submit.
+class ErpFormActions extends StatelessWidget {
+  const ErpFormActions({
+    super.key,
+    required this.onCancel,
+    required this.onSubmit,
+    this.submitLabel = 'Save',
+    this.isSubmitting = false,
+  });
+
+  final VoidCallback? onCancel;
+  final VoidCallback? onSubmit;
+  final String submitLabel;
+  final bool isSubmitting;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final cancel = OutlinedButton(
+        onPressed: isSubmitting ? null : onCancel,
+        child: const Text('Cancel'),
+      );
+      final submit = ElevatedButton(
+        onPressed: isSubmitting ? null : onSubmit,
+        child: isSubmitting
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Text(submitLabel),
+      );
+      if (constraints.maxWidth < 480) {
+        return Row(
+          children: [
+            Expanded(child: cancel),
+            const SizedBox(width: 12),
+            Expanded(child: submit),
+          ],
+        );
+      }
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          cancel,
+          const SizedBox(width: 12),
+          submit,
+        ],
+      );
+    },
+  );
+}
+
 /// Stitch's form + read-only preview layout, stacked on Android.
 class ErpFormColumns extends StatelessWidget {
   const ErpFormColumns({
