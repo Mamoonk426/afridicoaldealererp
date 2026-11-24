@@ -245,7 +245,9 @@ class _AddDirectExpenseScreenState
       onCancel: () => Navigator.of(context).pop(),
       onSubmit: _handleSubmit,
       isSubmitting: _isSubmitting,
-      submitLabel: widget.stageForPurchase ? 'Add to Purchase' : 'Post Direct Expense',
+      submitLabel: widget.stageForPurchase
+          ? 'Add to Purchase'
+          : 'Post Direct Expense',
     );
 
     return ErpWorkflowScreen(
