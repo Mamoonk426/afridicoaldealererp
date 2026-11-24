@@ -224,23 +224,11 @@ class _EditBusinessProfileScreenState
                 ),
               ),
               const SizedBox(height: 24),
-              Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  TextButton(
-                    onPressed: _isSaving
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
-                  ),
-                  ElevatedButton(
-                    onPressed: _isSaving ? null : _save,
-                    child: Text(_isSaving ? 'Saving...' : 'Save Changes'),
-                  ),
-                ],
+              ErpFormActions(
+                onCancel: () => Navigator.of(context).pop(),
+                onSubmit: _save,
+                isSubmitting: _isSaving,
+                submitLabel: 'Save Changes',
               ),
             ],
           ),

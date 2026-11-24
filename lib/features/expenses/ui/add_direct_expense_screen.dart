@@ -241,91 +241,14 @@ class _AddDirectExpenseScreenState
     final accountsAsync = ref.watch(ownedAccountsStreamProvider);
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
-    final actionButtons = isMobile
-        ? SizedBox(
-            width: double.infinity,
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _isSubmitting
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: _isSubmitting ? null : _handleSubmit,
-                    icon: _isSubmitting
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(LucideIcons.check, size: 16),
-                    label: Text(
-                      _isSubmitting
-                          ? (widget.stageForPurchase
-                                ? 'Adding...'
-                                : 'Posting...')
-                          : (widget.stageForPurchase
-                                ? 'Add to Purchase'
-                                : 'Post Direct Expense'),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ErpColors.navy,
-                      foregroundColor: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          )
-        : Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              TextButton(
-                onPressed: _isSubmitting
-                    ? null
-                    : () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton.icon(
-                onPressed: _isSubmitting ? null : _handleSubmit,
-                icon: _isSubmitting
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(LucideIcons.check, size: 16),
-                label: Text(
-                  _isSubmitting
-                      ? (widget.stageForPurchase ? 'Adding...' : 'Posting...')
-                      : (widget.stageForPurchase
-                            ? 'Add to Purchase'
-                            : 'Post Direct Expense'),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: ErpColors.navy,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                ),
-              ),
-            ],
-          );
+    final actionButtons = ErpFormActions(
+      onCancel: () => Navigator.of(context).pop(),
+      onSubmit: _handleSubmit,
+      isSubmitting: _isSubmitting,
+      submitLabel: widget.stageForPurchase
+          ? 'Add to Purchase'
+          : 'Post Direct Expense',
+    );
 
     return ErpWorkflowScreen(
       showTitle: false,
