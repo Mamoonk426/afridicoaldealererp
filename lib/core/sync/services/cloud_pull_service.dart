@@ -105,6 +105,9 @@ class CloudPullService {
   final NetworkConnectivityService _connectivity;
   Future<CloudPullResult>? _activePull;
 
+  /// Whether a pull-and-replay run is currently in flight.
+  bool get isPulling => _activePull != null;
+
   /// Pulls all events after the current local watermark cursor and replays them into local SQLite.
   Future<CloudPullResult> pullAndReplay({
     required String dealerId,
@@ -113,13 +116,15 @@ class CloudPullService {
   }) {
     final active = _activePull;
     if (active != null) return active;
-    final pull = _pullAndReplay(
-      dealerId: dealerId,
-      limit: limit,
-      maxPages: maxPages,
-    );
+    late final Future<CloudPullResult> pull;
+    pull = _pullAndReplay(dealerId: dealerId, limit: limit, maxPages: maxPages)
+        .whenComplete(() {
+          if (identical(_activePull, pull)) {
+            _activePull = null;
+          }
+        });
     _activePull = pull;
-    return pull.whenComplete(() => _activePull = null);
+    return pull;
   }
 
   /// Repairs draft rows left behind by older replay code after their posted

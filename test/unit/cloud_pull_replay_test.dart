@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:afridicoaldealererp/core/accounting/projections_service.dart';
 import 'package:afridicoaldealererp/core/database/app_database.dart';
 import 'package:afridicoaldealererp/core/identity/uuid_service.dart';
@@ -871,5 +873,72 @@ void main() {
         expect(watermark, isNull);
       },
     );
+
+    test('overlapping pullAndReplay call during in-flight pull does not start another', () async {
+      final firstStarted = Completer<void>();
+      final releaseFirst = Completer<List<CloudSyncEvent>>();
+      var pullClientCalls = 0;
+      var blockNextCall = false;
+
+      final blockingClient = _BlockingPullClient(
+        onPull: () {
+          pullClientCalls++;
+          if (blockNextCall) {
+            blockNextCall = false;
+            firstStarted.complete();
+            return releaseFirst.future;
+          }
+          return Future.value(const []);
+        },
+      );
+
+      final guardedPullService = CloudPullService(
+        db: dbDevice2,
+        pullClient: blockingClient,
+        projectionsService: projectionsDevice2,
+        connectivityService: connectivity2,
+      );
+
+      // Warm up initial dealer reconciliation audit so subsequent pulls perform 1 pullEvents call
+      await guardedPullService.pullAndReplay(dealerId: dealerId);
+      pullClientCalls = 0;
+      blockNextCall = true;
+
+      final firstPull = guardedPullService.pullAndReplay(dealerId: dealerId);
+      await firstStarted.future;
+      expect(guardedPullService.isPulling, isTrue);
+
+      // Second call while first pull is still in flight must reuse without starting another pull
+      final secondPull = guardedPullService.pullAndReplay(dealerId: dealerId);
+      expect(identical(firstPull, secondPull), isTrue);
+      expect(pullClientCalls, equals(1));
+
+      releaseFirst.complete(const []);
+      final results = await Future.wait([firstPull, secondPull]);
+      expect(results[0].isSuccess, isTrue);
+      expect(results[1].isSuccess, isTrue);
+      expect(pullClientCalls, equals(1));
+      expect(guardedPullService.isPulling, isFalse);
+
+      // Once completed, a subsequent call runs normally
+      final thirdResult = await guardedPullService.pullAndReplay(
+        dealerId: dealerId,
+      );
+      expect(thirdResult.isSuccess, isTrue);
+      expect(pullClientCalls, equals(2));
+    });
   });
+}
+
+class _BlockingPullClient implements CloudPullClient {
+  _BlockingPullClient({required this.onPull});
+
+  final Future<List<CloudSyncEvent>> Function() onPull;
+
+  @override
+  Future<List<CloudSyncEvent>> pullEvents({
+    required String dealerId,
+    String? afterCursor,
+    int limit = 100,
+  }) => onPull();
 }

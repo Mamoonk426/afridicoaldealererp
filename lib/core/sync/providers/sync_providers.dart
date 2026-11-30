@@ -197,7 +197,10 @@ final syncAutoStartProvider = Provider<void>((ref) {
       final user = authState.user;
       if (user != null) {
         final pullService = ref.read(cloudPullServiceProvider);
+        var isPulling = false;
         Future<void> pull() async {
+          if (disposed || isPulling || pullService.isPulling) return;
+          isPulling = true;
           try {
             final result = await pullService.pullAndReplay(dealerId: user.id);
             if (disposed) return;
@@ -226,6 +229,8 @@ final syncAutoStartProvider = Provider<void>((ref) {
               stackTrace: st,
             );
             reportRuntimeIssue(stalled: false, message: sanitized);
+          } finally {
+            isPulling = false;
           }
         }
 
