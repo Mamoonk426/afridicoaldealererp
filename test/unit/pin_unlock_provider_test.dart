@@ -356,60 +356,54 @@ void main() {
       expect(stateAfterRecovery.errorMessage, isNull);
     });
 
-    test(
-      'corrupt verifier sets needsRecovery without incrementing failedAttempts and recovery resets it',
-      () async {
-        final notifier = container.read(pinUnlockProvider.notifier);
-        await Future<void>.delayed(Duration.zero);
+    test('corrupt verifier sets needsRecovery without incrementing failedAttempts and recovery resets it', () async {
+      final notifier = container.read(pinUnlockProvider.notifier);
+      await Future<void>.delayed(Duration.zero);
 
-        // One legitimate wrong attempt first so failedAttempts == 1
-        for (final ch in '000000'.split('')) {
-          notifier.addDigit(ch);
-        }
-        expect(await notifier.verify(), equals(PinVerificationResult.incorrect));
-        expect(container.read(pinUnlockProvider).failedAttempts, equals(1));
+      // One legitimate wrong attempt first so failedAttempts == 1
+      for (final ch in '000000'.split('')) {
+        notifier.addDigit(ch);
+      }
+      expect(await notifier.verify(), equals(PinVerificationResult.incorrect));
+      expect(container.read(pinUnlockProvider).failedAttempts, equals(1));
 
-        // Corrupt the stored verifier in storage
-        inMemoryStorage['local_pin_hash'] = 'v2:pbkdf2_sha256:50000:badhex';
+      // Corrupt the stored verifier in storage
+      inMemoryStorage['local_pin_hash'] = 'v2:pbkdf2_sha256:50000:badhex';
 
-        for (final ch in '654321'.split('')) {
-          notifier.addDigit(ch);
-        }
-        final result = await notifier.verify();
-        expect(result, equals(PinVerificationResult.notEnrolled));
+      for (final ch in '654321'.split('')) {
+        notifier.addDigit(ch);
+      }
+      final result = await notifier.verify();
+      expect(result, equals(PinVerificationResult.notEnrolled));
 
-        final stateAfterCorrupt = container.read(pinUnlockProvider);
-        expect(stateAfterCorrupt.needsRecovery, isTrue);
-        expect(stateAfterCorrupt.isVerifying, isFalse);
-        expect(stateAfterCorrupt.enteredPin, isEmpty);
-        expect(stateAfterCorrupt.failedAttempts, equals(1));
-        expect(
-          stateAfterCorrupt.errorMessage,
-          equals(
-            'Saved PIN data could not be read. Please recover your PIN with your account password.',
-          ),
-        );
-        expect(
-          stateAfterCorrupt.errorMessage,
-          isNot(contains('Incorrect PIN')),
-        );
+      final stateAfterCorrupt = container.read(pinUnlockProvider);
+      expect(stateAfterCorrupt.needsRecovery, isTrue);
+      expect(stateAfterCorrupt.isVerifying, isFalse);
+      expect(stateAfterCorrupt.enteredPin, isEmpty);
+      expect(stateAfterCorrupt.failedAttempts, equals(1));
+      expect(
+        stateAfterCorrupt.errorMessage,
+        equals(
+          'Saved PIN data could not be read. Please recover your PIN with your account password.',
+        ),
+      );
+      expect(stateAfterCorrupt.errorMessage, isNot(contains('Incorrect PIN')));
 
-        // Keypad input should be ignored while needsRecovery is true
-        notifier.addDigit('1');
-        expect(container.read(pinUnlockProvider).enteredPin, isEmpty);
+      // Keypad input should be ignored while needsRecovery is true
+      notifier.addDigit('1');
+      expect(container.read(pinUnlockProvider).enteredPin, isEmpty);
 
-        // Successful online credential recovery clears needsRecovery
-        final recovered = await notifier.recoverWithOnlineCredentials(
-          email: 'owner@afridicoal.com',
-          password: 'correct-password',
-        );
-        expect(recovered, isTrue);
-        final stateAfterRecovery = container.read(pinUnlockProvider);
-        expect(stateAfterRecovery.needsRecovery, isFalse);
-        expect(stateAfterRecovery.failedAttempts, equals(0));
-        expect(stateAfterRecovery.errorMessage, isNull);
-      },
-    );
+      // Successful online credential recovery clears needsRecovery
+      final recovered = await notifier.recoverWithOnlineCredentials(
+        email: 'owner@afridicoal.com',
+        password: 'correct-password',
+      );
+      expect(recovered, isTrue);
+      final stateAfterRecovery = container.read(pinUnlockProvider);
+      expect(stateAfterRecovery.needsRecovery, isFalse);
+      expect(stateAfterRecovery.failedAttempts, equals(0));
+      expect(stateAfterRecovery.errorMessage, isNull);
+    });
   });
 }
 

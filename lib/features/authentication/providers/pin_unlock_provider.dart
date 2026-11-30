@@ -122,14 +122,12 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
         return PinVerificationResult.notEnrolled;
       }
 
-
       if (result == PinVerificationResult.notEnrolled) {
         state = state.copyWith(
           isVerifying: false,
           enteredPin: '',
           needsRecovery: true,
-          errorMessage:
-              'Saved PIN data could not be read. Please recover your PIN with your account password.',
+          errorMessage: 'Saved PIN data could not be read. Please recover your PIN with your account password.',
         );
         return PinVerificationResult.notEnrolled;
       }
