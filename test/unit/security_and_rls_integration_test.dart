@@ -642,12 +642,11 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
           );
           await pinService.savePin('456123');
 
-          // Check values saved in underlying storage
+          // Check values saved in underlying storage (single-write 5-part v2 format)
           final salt = secureStorageMemory['local_pin_salt'];
           final hash = secureStorageMemory['local_pin_hash'];
 
-          expect(salt, isNotNull);
-          expect(salt, hasLength(32)); // 16 bytes = 32 hex chars
+          expect(salt, isNull);
           expect(hash, isNotNull);
           expect(PinStorageService.isVersionedHash(hash!), isTrue);
           expect(
@@ -656,7 +655,10 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
               'v2:pbkdf2_sha256:${PinStorageService.pbkdf2Iterations}:',
             ),
           );
-          expect(hash.split(':').last, hasLength(64)); // 256-bit PBKDF2 key
+          final parts = hash.split(':');
+          expect(parts, hasLength(5));
+          expect(parts[3], hasLength(32)); // 16-byte salt in hex
+          expect(parts[4], hasLength(64)); // 256-bit PBKDF2 key in hex
 
           // Raw PIN '456123' is NEVER stored as a value in any key
           for (final entry in secureStorageMemory.entries) {

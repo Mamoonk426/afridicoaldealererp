@@ -86,11 +86,20 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Save PIN'));
+      await tester.pump();
+      await tester.runAsync(() async {
+        for (var i = 0; i < 150; i++) {
+          if (await pinService.hasEnrolledPin()) break;
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
       await tester.pumpAndSettle();
 
       // Verify PIN was saved in secure storage
-      expect(await pinService.hasEnrolledPin(), isTrue);
-      final verify = await pinService.verifyPin('987654');
+      expect(await tester.runAsync(() => pinService.hasEnrolledPin()), isTrue);
+      final verify = await tester.runAsync(
+        () => pinService.verifyPin('987654'),
+      );
       expect(verify, equals(PinVerificationResult.success));
 
       // Verify success snackbar appears

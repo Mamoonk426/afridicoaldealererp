@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:developer' as developer;
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
@@ -13,14 +14,14 @@ import 'security_log_sanitizer.dart';
 /// How the salt and key derivation work:
 /// - During PIN setup/enrollment, a cryptographically secure random 16-byte salt
 ///   is generated once.
-/// - The verifier is derived using PBKDF2-HMAC-SHA256 with [pbkdf2Iterations]
-///   iterations and stored with a version marker (`v2:pbkdf2_sha256:<iter>:<hex>`).
-/// - Both the salt (hex-encoded) and the versioned hash are saved in
-///   the OS Keychain / Keystore / DPAPI via [FlutterSecureStorage].
-/// - The salt does NOT change randomly on each verification. It remains fixed
-///   for this enrolled PIN until the user enrolls a new PIN or resets it.
-/// - Legacy bare SHA-256 hashes are verified once on unlock and transparently
-///   upgraded in-place to PBKDF2-HMAC-SHA256 with a fresh 16-byte salt.
+/// - The verifier is derived using PBKDF2-HMAC-SHA256 in a background isolate
+///   with [pbkdf2Iterations] iterations and stored with its salt in a single
+///   versioned record (`v2:pbkdf2_sha256:<iter>:<saltHex>:<hashHex>`).
+/// - Storing the salt and hash in one `local_pin_hash` write ensures a crash
+///   between writes can never leave a mismatched salt/hash pair.
+/// - Legacy bare SHA-256 hashes (and legacy 4-part v2 hashes) read `local_pin_salt`
+///   and, on successful unlock, transparently upgrade in-place to the 5-part v2
+///   format in a single write before removing `local_pin_salt`.
 class PinStorageService {
   PinStorageService({FlutterSecureStorage? storage})
     : _storage =
@@ -40,6 +41,8 @@ class PinStorageService {
   static const String _keyFailedAttempts = 'local_pin_failed_attempts';
   static const String _keyLockoutUntil = 'local_pin_lockout_until';
   static const String _hashVersionPrefix = 'v2:pbkdf2_sha256';
+  static const int minPbkdf2Iterations = 100000;
+  static const int maxPbkdf2Iterations = 1000000;
   static const int pbkdf2Iterations = 210000;
   static const int _pbkdf2KeyLengthBytes = 32;
   static const int _saltLengthBytes = 16;
@@ -118,8 +121,9 @@ class PinStorageService {
   }
 
   /// Sets up a new 6-digit PIN.
-  /// Generates a random 16-byte salt and stores a versioned PBKDF2-HMAC-SHA256
-  /// verifier into secure storage.
+  /// Generates a random 16-byte salt and stores a single-record versioned
+  /// PBKDF2-HMAC-SHA256 verifier (`v2:pbkdf2_sha256:<iter>:<saltHex>:<hashHex>`)
+  /// into secure storage.
   ///
   /// Invariants (CT-014 / SEC-AUTH-02):
   /// - PIN must be exactly 6 numeric digits (0-9).
@@ -133,20 +137,17 @@ class PinStorageService {
       throw ArgumentError('PIN must be exactly 6 numeric digits (0-9).');
     }
 
-    // 1. Generate a new cryptographically secure 16-byte salt
+    // 1. Generate a new cryptographically secure 16-byte salt and derive verifier in Isolate
     final saltBytes = _generateSalt();
-    final saltHex = _toHex(saltBytes);
-
-    // 2. Derive versioned PBKDF2-HMAC-SHA256 verifier
-    final versionedHash = _deriveVersionedHash(
+    final versionedHash = await _deriveVersionedHash(
       pin: pin,
       saltBytes: saltBytes,
       iterations: pbkdf2Iterations,
     );
 
-    // 3. Persist salt, hash, and reset failed attempts counter and lockout
-    await _write(_keyPinSalt, saltHex);
+    // 2. Persist combined salt+hash with a single write, then clear legacy salt key and lockout
     await _write(_keyPinHash, versionedHash);
+    await _delete(_keyPinSalt);
     await _write(_keyFailedAttempts, '0');
     await _delete(_keyLockoutUntil);
   }
@@ -154,10 +155,16 @@ class PinStorageService {
   /// Verifies the entered PIN against the stored hash.
   /// Returns [PinVerificationResult]: success, incorrect, or lockedOut.
   Future<PinVerificationResult> verifyPin(String enteredPin) async {
-    final saltHex = await _read(_keyPinSalt);
     final storedHash = await _read(_keyPinHash);
+    if (storedHash == null) {
+      return PinVerificationResult.notEnrolled;
+    }
 
-    if (saltHex == null || storedHash == null) {
+    final isV2 = isVersionedHash(storedHash);
+    final parts = isV2 ? storedHash.split(':') : const <String>[];
+    final needsLegacySalt = !isV2 || parts.length == 4;
+    final legacySaltHex = needsLegacySalt ? await _read(_keyPinSalt) : null;
+    if (needsLegacySalt && legacySaltHex == null) {
       return PinVerificationResult.notEnrolled;
     }
 
@@ -175,31 +182,35 @@ class PinStorageService {
     }
 
     var isValid = false;
-    var needsMigration = false;
+    var needsUpgrade = false;
 
-    if (isVersionedHash(storedHash)) {
-      isValid = _verifyVersionedHash(
+    if (isV2) {
+      final result = await _verifyVersionedHash(
         enteredPin: enteredPin,
-        saltHex: saltHex,
         storedHash: storedHash,
+        legacySaltHex: legacySaltHex,
       );
+      isValid = result.isValid;
+      needsUpgrade = result.isValid && result.needsUpgrade;
     } else {
-      final legacyHash = _hashLegacySha256(pin: enteredPin, saltHex: saltHex);
+      final legacyHash = _hashLegacySha256(
+        pin: enteredPin,
+        saltHex: legacySaltHex!,
+      );
       isValid = constantTimeEquals(legacyHash, storedHash);
-      needsMigration = isValid;
+      needsUpgrade = isValid;
     }
 
     if (isValid) {
-      if (needsMigration) {
+      if (needsUpgrade) {
         final newSaltBytes = _generateSalt();
-        final newSaltHex = _toHex(newSaltBytes);
-        final newVersionedHash = _deriveVersionedHash(
+        final newVersionedHash = await _deriveVersionedHash(
           pin: enteredPin,
           saltBytes: newSaltBytes,
           iterations: pbkdf2Iterations,
         );
-        await _write(_keyPinSalt, newSaltHex);
         await _write(_keyPinHash, newVersionedHash);
+        await _delete(_keyPinSalt);
       }
       // Reset failed attempts and lockout on success
       await _write(_keyFailedAttempts, '0');
@@ -314,43 +325,80 @@ class PinStorageService {
     );
   }
 
-  String _deriveVersionedHash({
+  Future<String> _deriveVersionedHash({
     required String pin,
-    required List<int> saltBytes,
+    required Uint8List saltBytes,
     required int iterations,
-  }) {
-    final derived = pbkdf2HmacSha256(
-      passwordBytes: utf8.encode(pin),
-      saltBytes: saltBytes,
-      iterations: iterations,
+  }) async {
+    final passwordBytes = Uint8List.fromList(utf8.encode(pin));
+    final saltCopy = Uint8List.fromList(saltBytes);
+    const keyLength = _pbkdf2KeyLengthBytes;
+    final derived = await Isolate.run(
+      () => pbkdf2HmacSha256(
+        passwordBytes: passwordBytes,
+        saltBytes: saltCopy,
+        iterations: iterations,
+        keyLengthBytes: keyLength,
+      ),
     );
-    return '$_hashVersionPrefix:$iterations:${_toHex(derived)}';
+    return '$_hashVersionPrefix:$iterations:${_toHex(saltBytes)}:${_toHex(derived)}';
   }
 
-  bool _verifyVersionedHash({
+  Future<({bool isValid, bool needsUpgrade})> _verifyVersionedHash({
     required String enteredPin,
-    required String saltHex,
     required String storedHash,
-  }) {
+    required String? legacySaltHex,
+  }) async {
     final parts = storedHash.split(':');
-    if (parts.length != 4 || '${parts[0]}:${parts[1]}' != _hashVersionPrefix) {
-      return false;
+    final isFivePart = parts.length == 5;
+    final isFourPart = parts.length == 4;
+    if ((!isFivePart && !isFourPart) ||
+        '${parts[0]}:${parts[1]}' != _hashVersionPrefix) {
+      return (isValid: false, needsUpgrade: false);
     }
+
     final iterations = int.tryParse(parts[2]);
-    if (iterations == null || iterations <= 0) {
-      return false;
+    if (iterations == null ||
+        iterations < minPbkdf2Iterations ||
+        iterations > maxPbkdf2Iterations) {
+      return (isValid: false, needsUpgrade: false);
     }
-    final expectedHex = parts[3];
+
+    final String saltHex;
+    final String expectedHex;
+    if (isFivePart) {
+      saltHex = parts[3];
+      expectedHex = parts[4];
+      if (_tryFromHex(saltHex) == null || saltHex.isEmpty) {
+        return (isValid: false, needsUpgrade: false);
+      }
+    } else {
+      if (legacySaltHex == null || legacySaltHex.isEmpty) {
+        return (isValid: false, needsUpgrade: false);
+      }
+      saltHex = legacySaltHex;
+      expectedHex = parts[3];
+    }
+
     if (expectedHex.isEmpty) {
-      return false;
+      return (isValid: false, needsUpgrade: false);
     }
-    final saltBytes = _tryFromHex(saltHex) ?? utf8.encode(saltHex);
-    final computed = pbkdf2HmacSha256(
-      passwordBytes: utf8.encode(enteredPin),
-      saltBytes: saltBytes,
-      iterations: iterations,
+
+    final passwordBytes = Uint8List.fromList(utf8.encode(enteredPin));
+    final saltBytes = Uint8List.fromList(
+      _tryFromHex(saltHex) ?? utf8.encode(saltHex),
     );
-    return constantTimeEquals(_toHex(computed), expectedHex);
+    const keyLength = _pbkdf2KeyLengthBytes;
+    final computed = await Isolate.run(
+      () => pbkdf2HmacSha256(
+        passwordBytes: passwordBytes,
+        saltBytes: saltBytes,
+        iterations: iterations,
+        keyLengthBytes: keyLength,
+      ),
+    );
+    final isValid = constantTimeEquals(_toHex(computed), expectedHex);
+    return (isValid: isValid, needsUpgrade: isFourPart);
   }
 
   /// Legacy SHA-256(salt + pin) verifier kept strictly for one-time migration.
