@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
 import '../../identity/uuid_service.dart';
+import '../../security/security_log_sanitizer.dart';
 import '../models/cloud_sync_event.dart';
 
 /// Result of checking parent dependencies for a sync event (CT-081).
@@ -245,8 +247,15 @@ class DependencyOrderingService {
       try {
         final map = jsonDecode(r.eventJson) as Map<String, dynamic>;
         result.add(CloudSyncEvent.fromJson(map));
-      } catch (_) {
-        // Skip malformed queued entries
+      } catch (e, st) {
+        developer.log(
+          SecurityLogSanitizer.sanitize(
+            'Skipping malformed dependency queue entry ${r.operationId}: $e',
+          ),
+          name: 'DependencyOrderingService',
+          error: SecurityLogSanitizer.sanitize('$e'),
+          stackTrace: st,
+        );
       }
     }
     return result;

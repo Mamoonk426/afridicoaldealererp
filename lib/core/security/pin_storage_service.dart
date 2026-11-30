@@ -93,10 +93,20 @@ class PinStorageService {
   Future<void> _delete(String key) async {
     try {
       await _storage.delete(key: key);
-    } on PlatformException catch (_) {
-      // ignore
-    } catch (_) {
-      // ignore
+    } on PlatformException catch (e) {
+      developer.log(
+        SecurityLogSanitizer.sanitize(
+          'FlutterSecureStorage delete failed ($e). Clearing in-memory fallback.',
+        ),
+        name: 'PinStorageService',
+      );
+    } catch (e) {
+      developer.log(
+        SecurityLogSanitizer.sanitize(
+          'Unexpected storage delete failure ($e). Clearing in-memory fallback.',
+        ),
+        name: 'PinStorageService',
+      );
     }
     _memoryFallback.remove(key);
   }

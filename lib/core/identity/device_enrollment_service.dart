@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../database/app_database.dart';
+import '../security/security_log_sanitizer.dart';
 import 'deal_number.dart';
 import 'device_installation.dart';
 import 'identifiers.dart';
@@ -375,9 +376,21 @@ class DeviceEnrollmentService {
   Future<void> _writeStorage(String key, String value) async {
     try {
       await _storage.write(key: key, value: value);
-    } on PlatformException catch (_) {
+    } on PlatformException catch (e) {
+      developer.log(
+        SecurityLogSanitizer.sanitize(
+          'FlutterSecureStorage write failed ($e). Using in-memory fallback.',
+        ),
+        name: 'DeviceEnrollmentService',
+      );
       _memoryFallback[key] = value;
-    } catch (_) {
+    } catch (e) {
+      developer.log(
+        SecurityLogSanitizer.sanitize(
+          'Unexpected storage write failure ($e). Using in-memory fallback.',
+        ),
+        name: 'DeviceEnrollmentService',
+      );
       _memoryFallback[key] = value;
     }
   }
@@ -386,10 +399,20 @@ class DeviceEnrollmentService {
     try {
       final val = await _storage.read(key: key);
       if (val != null) return val;
-    } on PlatformException catch (_) {
-      // fallback
-    } catch (_) {
-      // fallback
+    } on PlatformException catch (e) {
+      developer.log(
+        SecurityLogSanitizer.sanitize(
+          'FlutterSecureStorage read failed ($e). Reading from in-memory fallback.',
+        ),
+        name: 'DeviceEnrollmentService',
+      );
+    } catch (e) {
+      developer.log(
+        SecurityLogSanitizer.sanitize(
+          'Unexpected storage read failure ($e). Reading from in-memory fallback.',
+        ),
+        name: 'DeviceEnrollmentService',
+      );
     }
     return _memoryFallback[key];
   }

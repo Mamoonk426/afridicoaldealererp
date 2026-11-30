@@ -84,6 +84,10 @@ class _DataSynchronizationScreenState
             ] else if (syncControllerState.hasError) ...[
               _buildErrorBanner(syncControllerState.error.toString()),
               const SizedBox(height: 16),
+            ] else if (stats.syncErrorMessage != null &&
+                stats.syncErrorMessage!.isNotEmpty) ...[
+              _buildErrorBanner(stats.syncErrorMessage!),
+              const SizedBox(height: 16),
             ],
 
             // KPI Summary Row

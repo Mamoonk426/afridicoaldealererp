@@ -1,9 +1,12 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../accounting/journal_draft.dart';
 import '../../identity/identifiers.dart';
+import '../../security/security_log_sanitizer.dart';
 import '../../types/business_date.dart';
 import '../providers/supabase_providers.dart';
 
@@ -167,8 +170,15 @@ class FinancialOperationRpcService {
         if (resById != null && resById['id'] != null) {
           return resById['id'].toString();
         }
-      } catch (_) {
-        // Fallback to operationId if lookup by entry id fails (e.g. invalid UUID format or not found)
+      } catch (e, st) {
+        developer.log(
+          SecurityLogSanitizer.sanitize(
+            'Journal entry lookup by id failed; falling back to operationId: $e',
+          ),
+          name: 'FinancialOperationRpcService',
+          error: SecurityLogSanitizer.sanitize('$e'),
+          stackTrace: st,
+        );
       }
     }
     if (operationId != null && operationId.isNotEmpty) {
@@ -181,7 +191,15 @@ class FinancialOperationRpcService {
         if (resByOp != null && resByOp['id'] != null) {
           return resByOp['id'].toString();
         }
-      } catch (_) {
+      } catch (e, st) {
+        developer.log(
+          SecurityLogSanitizer.sanitize(
+            'Journal entry lookup by operationId failed: $e',
+          ),
+          name: 'FinancialOperationRpcService',
+          error: SecurityLogSanitizer.sanitize('$e'),
+          stackTrace: st,
+        );
         return null;
       }
     }

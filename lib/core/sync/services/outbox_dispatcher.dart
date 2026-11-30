@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../accounting/journal_draft.dart';
 import '../../database/app_database.dart';
 import '../../identity/identifiers.dart';
+import '../../security/security_log_sanitizer.dart';
 import '../../supabase_client/database/financial_operation_rpc_service.dart';
 import '../../types/business_date.dart';
 import '../../types/pkr_amount.dart';
@@ -109,7 +111,16 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
                   payloadJson: Value(jsonEncode(payload)),
                 ),
               );
-            } catch (_) {}
+            } catch (e, st) {
+              developer.log(
+                SecurityLogSanitizer.sanitize(
+                  'Failed to persist healed dealerId on outbox ${record.id}: $e',
+                ),
+                name: 'OutboxDispatcher',
+                error: SecurityLogSanitizer.sanitize('$e'),
+                stackTrace: st,
+              );
+            }
           }
         }
 
@@ -294,7 +305,15 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
   static Map<String, dynamic> _safeJsonMap(String jsonStr) {
     try {
       return jsonDecode(jsonStr) as Map<String, dynamic>;
-    } catch (_) {
+    } catch (e, st) {
+      developer.log(
+        SecurityLogSanitizer.sanitize(
+          'Malformed outbox payload JSON encountered during dispatch: $e',
+        ),
+        name: 'OutboxDispatcher',
+        error: SecurityLogSanitizer.sanitize('$e'),
+        stackTrace: st,
+      );
       return {};
     }
   }

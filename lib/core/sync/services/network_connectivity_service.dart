@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/services.dart';
+
+import '../../security/security_log_sanitizer.dart';
 
 /// Abstract connectivity service for offline-first sync workers (CT-078).
 abstract class NetworkConnectivityService {
@@ -28,20 +31,28 @@ class ProductionNetworkConnectivityService
     this.checkTimeout = const Duration(seconds: 4),
     this.periodicCheckInterval = const Duration(seconds: 60),
     bool initialOnline = true,
+    this.onConnectivityError,
+    this.onConnectivityRecovered,
+    Future<List<InternetAddress>> Function(String host)? dnsLookup,
   }) : _connectivity = connectivity ?? Connectivity(),
-       _isOnline = initialOnline {
+       _isOnline = initialOnline,
+       _dnsLookup = dnsLookup ?? InternetAddress.lookup {
     _init();
   }
 
   final Connectivity _connectivity;
   final Duration checkTimeout;
   final Duration periodicCheckInterval;
+  final void Function(String message)? onConnectivityError;
+  final void Function()? onConnectivityRecovered;
+  final Future<List<InternetAddress>> Function(String host) _dnsLookup;
 
   bool _isOnline;
   final _controller = StreamController<bool>.broadcast();
   StreamSubscription<List<ConnectivityResult>>? _subscription;
   Timer? _periodicTimer;
   bool _isChecking = false;
+  bool _disposed = false;
 
   @override
   bool get isOnline => _isOnline;
@@ -55,14 +66,31 @@ class ProductionNetworkConnectivityService
       await _handleConnectivityChange(results);
       _subscription = _connectivity.onConnectivityChanged.listen(
         _handleConnectivityChange,
+        onError: (Object error, StackTrace stackTrace) {
+          _logSanitized(
+            'Connectivity stream error ($error). Sync may be stalled.',
+            error: error,
+            stackTrace: stackTrace,
+          );
+          onConnectivityError?.call('Connectivity stream error: $error');
+        },
       );
     } on MissingPluginException {
       // In headless test environments without native channels, perform active reachability
       unawaited(_verifyActiveReachability());
-    } catch (_) {
+    } catch (e, st) {
+      _logSanitized(
+        'Connectivity initialization failed ($e). Falling back to reachability check.',
+        error: e,
+        stackTrace: st,
+      );
+      onConnectivityError?.call(
+        'Connectivity monitor initialization failed: $e',
+      );
       unawaited(_verifyActiveReachability());
     }
 
+    if (_disposed) return;
     _periodicTimer = Timer.periodic(periodicCheckInterval, (_) {
       unawaited(_verifyActiveReachability());
     });
@@ -83,13 +111,25 @@ class ProductionNetworkConnectivityService
 
   /// Probes DNS / internet connectivity to confirm external reachability.
   Future<bool> _verifyActiveReachability() async {
-    if (_isChecking) return _isOnline;
+    if (_disposed || _isChecking) return _isOnline;
     _isChecking = true;
 
     try {
       final isReachable = await _checkDnsReachability();
       _setOnline(isReachable);
+      if (isReachable) {
+        onConnectivityRecovered?.call();
+      }
       return isReachable;
+    } catch (e, st) {
+      _logSanitized(
+        'Unexpected reachability probe failure ($e).',
+        error: e,
+        stackTrace: st,
+      );
+      onConnectivityError?.call('Connectivity reachability check failed: $e');
+      _setOnline(false);
+      return false;
     } finally {
       _isChecking = false;
     }
@@ -97,23 +137,42 @@ class ProductionNetworkConnectivityService
 
   Future<bool> _checkDnsReachability() async {
     try {
-      final primary = await InternetAddress.lookup('dns.google')
-          .timeout(checkTimeout);
+      final primary = await _dnsLookup('dns.google').timeout(checkTimeout);
       if (primary.isNotEmpty && primary[0].rawAddress.isNotEmpty) {
         return true;
       }
-    } catch (_) {}
+    } catch (e, st) {
+      _logSanitized(
+        'Primary DNS reachability check failed: $e',
+        error: e,
+        stackTrace: st,
+      );
+    }
 
     try {
-      final backup = await InternetAddress.lookup('one.one.one.one')
-          .timeout(checkTimeout);
+      final backup = await _dnsLookup('one.one.one.one').timeout(checkTimeout);
       return backup.isNotEmpty && backup[0].rawAddress.isNotEmpty;
-    } catch (_) {
+    } catch (e, st) {
+      _logSanitized(
+        'Backup DNS reachability check failed: $e',
+        error: e,
+        stackTrace: st,
+      );
       return false;
     }
   }
 
+  void _logSanitized(String message, {Object? error, StackTrace? stackTrace}) {
+    developer.log(
+      SecurityLogSanitizer.sanitize(message),
+      name: 'NetworkConnectivityService',
+      error: error != null ? SecurityLogSanitizer.sanitize('$error') : null,
+      stackTrace: stackTrace,
+    );
+  }
+
   void _setOnline(bool online) {
+    if (_disposed || _controller.isClosed) return;
     if (_isOnline != online) {
       _isOnline = online;
       _controller.add(online);
@@ -122,6 +181,7 @@ class ProductionNetworkConnectivityService
 
   @override
   void dispose() {
+    _disposed = true;
     _subscription?.cancel();
     _subscription = null;
     _periodicTimer?.cancel();

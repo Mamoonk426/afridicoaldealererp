@@ -15,6 +15,7 @@ class SyncSummaryStats {
     required this.dependencyQueueCount,
     this.lastSyncedAt,
     required this.isOnline,
+    this.syncErrorMessage,
   });
 
   const SyncSummaryStats.empty({this.isOnline = true})
@@ -24,7 +25,8 @@ class SyncSummaryStats {
       failedCount = 0,
       openConflictsCount = 0,
       dependencyQueueCount = 0,
-      lastSyncedAt = null;
+      lastSyncedAt = null,
+      syncErrorMessage = null;
 
   final int pendingCount;
   final int inFlightCount;
@@ -34,17 +36,20 @@ class SyncSummaryStats {
   final int dependencyQueueCount;
   final DateTime? lastSyncedAt;
   final bool isOnline;
+  final String? syncErrorMessage;
 
   int get totalUnsynced => pendingCount + inFlightCount + failedCount;
   bool get hasConflicts => openConflictsCount > 0;
-  bool get hasErrors => failedCount > 0;
-  bool get isClean => totalUnsynced == 0 && !hasConflicts;
+  bool get hasErrors =>
+      failedCount > 0 ||
+      (syncErrorMessage != null && syncErrorMessage!.isNotEmpty);
+  bool get isClean => totalUnsynced == 0 && !hasConflicts && !hasErrors;
 
   SyncIndicatorState get indicatorState {
     if (!isOnline) return SyncIndicatorState.offline;
     if (inFlightCount > 0) return SyncIndicatorState.syncing;
     if (openConflictsCount > 0) return SyncIndicatorState.conflict;
-    if (failedCount > 0) return SyncIndicatorState.error;
+    if (hasErrors) return SyncIndicatorState.error;
     if (pendingCount > 0) return SyncIndicatorState.queued;
     return SyncIndicatorState.synced;
   }
@@ -60,7 +65,10 @@ class SyncSummaryStats {
       case SyncIndicatorState.conflict:
         return '$openConflictsCount Conflict${openConflictsCount > 1 ? 's' : ''}';
       case SyncIndicatorState.error:
-        return '$failedCount Failed ($totalUnsynced Queued)';
+        if (failedCount > 0) {
+          return '$failedCount Failed ($totalUnsynced Queued)';
+        }
+        return 'Sync Stalled';
       case SyncIndicatorState.queued:
         return '$pendingCount Queued';
       case SyncIndicatorState.synced:

@@ -43,6 +43,7 @@ final syncSummaryStatsProvider = Provider<SyncSummaryStats>((ref) {
   final dependencyList =
       ref.watch(syncDependencyQueueStreamProvider).valueOrNull ?? [];
   final isOnline = ref.watch(isOnlineProvider).valueOrNull ?? true;
+  final runtimeStatus = ref.watch(syncRuntimeStatusProvider);
 
   int pending = 0;
   int inFlight = 0;
@@ -82,6 +83,7 @@ final syncSummaryStatsProvider = Provider<SyncSummaryStats>((ref) {
     dependencyQueueCount: dependencyList.length,
     lastSyncedAt: lastSynced,
     isOnline: isOnline,
+    syncErrorMessage: runtimeStatus.errorMessage,
   );
 });
 
@@ -174,9 +176,18 @@ class ManualSyncController extends Notifier<AsyncValue<SyncExecutionResult?>> {
         isSuccess: pullResult.isSuccess && pullResult.isComplete && clean,
       );
 
+      if (executionResult.isSuccess) {
+        ref.read(syncRuntimeStatusProvider.notifier).reportHealthy();
+      } else if (executionResult.errorMessage != null) {
+        ref
+            .read(syncRuntimeStatusProvider.notifier)
+            .reportStalled(executionResult.errorMessage!);
+      }
+
       state = AsyncData(executionResult);
       return executionResult;
     } catch (e, st) {
+      ref.read(syncRuntimeStatusProvider.notifier).reportError(e.toString());
       final errorResult = SyncExecutionResult(
         pushedCount: 0,
         pulledCount: 0,
