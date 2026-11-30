@@ -24,21 +24,27 @@ class OperationDedupService {
     final opIdStr = operationId.value.toLowerCase();
 
     // 1. Check inbox dedup table
-    final inboxMatch = await (_db.select(
-      _db.inboxDedup,
-    )..where((tbl) => tbl.operationId.equals(opIdStr))).getSingleOrNull();
+    final inboxMatch =
+        await (_db.select(_db.inboxDedup)
+              ..where((tbl) => tbl.operationId.equals(opIdStr))
+              ..limit(1))
+            .getSingleOrNull();
     if (inboxMatch != null) return true;
 
     // 2. Check local sync outbox
-    final outboxMatch = await (_db.select(
-      _db.syncOutbox,
-    )..where((tbl) => tbl.operationId.equals(opIdStr))).getSingleOrNull();
+    final outboxMatch =
+        await (_db.select(_db.syncOutbox)
+              ..where((tbl) => tbl.operationId.equals(opIdStr))
+              ..limit(1))
+            .getSingleOrNull();
     if (outboxMatch != null) return true;
 
     // 3. Check committed journal entries
-    final journalMatch = await (_db.select(
-      _db.journalEntries,
-    )..where((tbl) => tbl.operationId.equals(opIdStr))).getSingleOrNull();
+    final journalMatch =
+        await (_db.select(_db.journalEntries)
+              ..where((tbl) => tbl.operationId.equals(opIdStr))
+              ..limit(1))
+            .getSingleOrNull();
     if (journalMatch != null) return true;
 
     return false;

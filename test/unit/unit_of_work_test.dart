@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:afridicoaldealererp/core/accounting/journal_draft.dart';
 import 'package:afridicoaldealererp/core/database/app_database.dart';
 import 'package:afridicoaldealererp/core/database/unit_of_work.dart';
@@ -284,6 +286,176 @@ void main() {
           action: (ctx) async {},
         );
       }, throwsA(isA<DuplicateOperationException>()));
+    });
+
+    test('two concurrent executeCommand calls with same operationId commit once and reject duplicate', () async {
+      final opId = uuidService.generateOperationId();
+      final dealId = uuidService.generateDealId();
+      final partyId = uuidService.generatePartyId();
+      final now = DateTime.now();
+
+      await db
+          .into(db.parties)
+          .insert(
+            PartiesCompanion.insert(
+              id: partyId.value,
+              dealerId: 'dealer-1',
+              name: 'Concurrent Supplier',
+              normalizedName: 'concurrent supplier',
+              isSupplier: const Value(true),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+
+      JournalEntryDraft buildJournal() => JournalEntryDraft(
+        memo: 'Concurrent test',
+        lines: [
+          JournalLineDraft.debit(
+            accountType: AccountType.asset,
+            amount: PkrAmount.fromRupees(10000),
+          ),
+          JournalLineDraft.credit(
+            partyId: partyId,
+            accountType: AccountType.liability,
+            amount: PkrAmount.fromRupees(10000),
+          ),
+        ],
+      );
+
+      final firstEnteredAction = Completer<void>();
+      final allowFirstToFinish = Completer<void>();
+
+      final firstCall = uow.executeCommand<String>(
+        operationId: opId,
+        aggregateType: 'DEAL',
+        aggregateId: dealId.value,
+        eventType: 'DEAL_PURCHASE_CONFIRMED',
+        accountingDate: const BusinessDate(2026, 10, 27),
+        journalEntry: buildJournal(),
+        payload: {'dealId': dealId.value},
+        action: (ctx) async {
+          if (!firstEnteredAction.isCompleted) {
+            firstEnteredAction.complete();
+          }
+          await allowFirstToFinish.future;
+          await ctx.db
+              .into(ctx.db.deals)
+              .insert(
+                DealsCompanion.insert(
+                  id: dealId.value,
+                  dealerId: 'dealer-1',
+                  dealNumber: 'D-DSK-000099',
+                  devicePrefix: 'DSK',
+                  localSequence: 99,
+                  status: 'pending_sale',
+                  createdAt: now,
+                  updatedAt: now,
+                ),
+              );
+          return 'first-committed';
+        },
+      );
+
+      await firstEnteredAction.future;
+
+      var actionRunCountForSecond = 0;
+      final secondCall = uow.executeCommand<String>(
+        operationId: opId,
+        aggregateType: 'DEAL',
+        aggregateId: dealId.value,
+        eventType: 'DEAL_PURCHASE_CONFIRMED',
+        accountingDate: const BusinessDate(2026, 10, 27),
+        journalEntry: buildJournal(),
+        payload: {'dealId': dealId.value},
+        action: (ctx) async {
+          actionRunCountForSecond++;
+          return 'second-should-not-commit';
+        },
+      );
+
+      // Let secondCall queue on the transaction lock before releasing firstCall
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      allowFirstToFinish.complete();
+
+      expect(await firstCall, equals('first-committed'));
+      await expectLater(
+        secondCall,
+        throwsA(isA<DuplicateOperationException>()),
+      );
+      expect(actionRunCountForSecond, equals(0));
+
+      final deals = await (db.select(
+        db.deals,
+      )..where((tbl) => tbl.id.equals(dealId.value))).get();
+      expect(deals, hasLength(1));
+
+      final journals = await (db.select(
+        db.journalEntries,
+      )..where((tbl) => tbl.operationId.equals(opId.value))).get();
+      expect(journals, hasLength(1));
+
+      final outboxRows = await (db.select(
+        db.syncOutbox,
+      )..where((tbl) => tbl.operationId.equals(opId.value))).get();
+      expect(outboxRows, hasLength(1));
+
+      final dedupRows = await (db.select(
+        db.inboxDedup,
+      )..where((tbl) => tbl.operationId.equals(opId.value))).get();
+      expect(dedupRows, hasLength(1));
+    });
+
+    test('converts UNIQUE operation_id insert violation into DuplicateOperationException and rolls back', () async {
+      final opId = uuidService.generateOperationId();
+      final dealId = uuidService.generateDealId();
+      final now = DateTime.now();
+
+      await expectLater(
+        uow.executeCommand<void>(
+          operationId: opId,
+          aggregateType: 'DEAL',
+          aggregateId: dealId.value,
+          eventType: 'DEAL_CREATED',
+          payload: {'dealId': dealId.value},
+          action: (ctx) async {
+            await ctx.db
+                .into(ctx.db.deals)
+                .insert(
+                  DealsCompanion.insert(
+                    id: dealId.value,
+                    dealerId: 'dealer-1',
+                    dealNumber: 'D-DSK-000100',
+                    devicePrefix: 'DSK',
+                    localSequence: 100,
+                    status: 'draft',
+                    createdAt: now,
+                    updatedAt: now,
+                  ),
+                );
+            // Simulate a racing insert into inbox_dedup before Step D executes
+            await ctx.db
+                .into(ctx.db.inboxDedup)
+                .insert(
+                  InboxDedupCompanion.insert(
+                    operationId: opId.value.toLowerCase(),
+                    processedAt: now,
+                  ),
+                );
+          },
+        ),
+        throwsA(isA<DuplicateOperationException>()),
+      );
+
+      final deals = await (db.select(
+        db.deals,
+      )..where((tbl) => tbl.id.equals(dealId.value))).get();
+      expect(deals, isEmpty);
+
+      final outboxRows = await (db.select(
+        db.syncOutbox,
+      )..where((tbl) => tbl.operationId.equals(opId.value))).get();
+      expect(outboxRows, isEmpty);
     });
   });
 }
