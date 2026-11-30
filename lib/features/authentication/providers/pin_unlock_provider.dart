@@ -15,6 +15,7 @@ class PinUnlockState {
     this.failedAttempts = 0,
     this.errorMessage,
     this.isVerifying = false,
+    this.needsRecovery = false,
   });
 
   final String enteredPin;
@@ -22,6 +23,7 @@ class PinUnlockState {
   final int failedAttempts;
   final String? errorMessage;
   final bool isVerifying;
+  final bool needsRecovery;
 
   bool get isLockedOut => lockoutRemaining > Duration.zero;
 
@@ -31,6 +33,7 @@ class PinUnlockState {
     int? failedAttempts,
     String? errorMessage,
     bool? isVerifying,
+    bool? needsRecovery,
     bool clearError = false,
   }) => PinUnlockState(
     enteredPin: enteredPin ?? this.enteredPin,
@@ -38,6 +41,7 @@ class PinUnlockState {
     failedAttempts: failedAttempts ?? this.failedAttempts,
     errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     isVerifying: isVerifying ?? this.isVerifying,
+    needsRecovery: needsRecovery ?? this.needsRecovery,
   );
 }
 
@@ -69,7 +73,11 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
   }
 
   void addDigit(String digit) {
-    if (state.isLockedOut || state.enteredPin.length >= 6) return;
+    if (state.isLockedOut ||
+        state.needsRecovery ||
+        state.enteredPin.length >= 6) {
+      return;
+    }
     state = state.copyWith(
       enteredPin: '${state.enteredPin}$digit',
       clearError: true,
@@ -77,7 +85,9 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
   }
 
   void removeDigit() {
-    if (state.isLockedOut || state.enteredPin.isEmpty) return;
+    if (state.isLockedOut || state.needsRecovery || state.enteredPin.isEmpty) {
+      return;
+    }
     state = state.copyWith(
       enteredPin: state.enteredPin.substring(0, state.enteredPin.length - 1),
       clearError: true,
@@ -89,42 +99,74 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
   }
 
   Future<PinVerificationResult> verify() async {
-    if (state.isLockedOut || state.enteredPin.length != 6) {
+    if (state.isVerifying) {
+      return PinVerificationResult.incorrect;
+    }
+    if (state.isLockedOut ||
+        state.needsRecovery ||
+        state.enteredPin.length != 6) {
       return PinVerificationResult.incorrect;
     }
     state = state.copyWith(isVerifying: true, clearError: true);
-    final service = ref.read(pinStorageServiceProvider);
-    final result = await service.verifyPin(state.enteredPin);
-    final attempts = await service.getFailedAttempts();
+    try {
+      final service = ref.read(pinStorageServiceProvider);
+      final result = await service.verifyPin(state.enteredPin);
 
-    if (result == PinVerificationResult.success) {
-      _countdownTimer?.cancel();
-      state = state.copyWith(
-        isVerifying: false,
-        enteredPin: '',
-        failedAttempts: 0,
-        lockoutRemaining: Duration.zero,
-      );
-      return PinVerificationResult.success;
-    } else if (result == PinVerificationResult.lockedOut) {
-      final remaining = await service.getRemainingLockout();
-      _startCountdown(remaining);
-      state = state.copyWith(
-        isVerifying: false,
-        enteredPin: '',
-        failedAttempts: 5,
-        errorMessage: 'Locked out after 5 incorrect attempts.',
-      );
-      return PinVerificationResult.lockedOut;
-    } else {
-      final remainingAttempts = 5 - attempts;
-      state = state.copyWith(
-        isVerifying: false,
-        enteredPin: '',
-        failedAttempts: attempts,
-        errorMessage: 'Incorrect PIN. $remainingAttempts attempts remaining.',
-      );
-      return PinVerificationResult.incorrect;
+      if (result == PinVerificationResult.notEnrolled) {
+        state = state.copyWith(
+          isVerifying: false,
+          enteredPin: '',
+          needsRecovery: true,
+          errorMessage: 'Saved PIN data could not be read. Please recover your PIN with your account password.',
+        );
+        return PinVerificationResult.notEnrolled;
+      }
+
+      if (result == PinVerificationResult.notEnrolled) {
+        state = state.copyWith(
+          isVerifying: false,
+          enteredPin: '',
+          needsRecovery: true,
+          errorMessage: 'Saved PIN data could not be read. Please recover your PIN with your account password.',
+        );
+        return PinVerificationResult.notEnrolled;
+      }
+
+      final attempts = await service.getFailedAttempts();
+
+      if (result == PinVerificationResult.success) {
+        _countdownTimer?.cancel();
+        state = state.copyWith(
+          isVerifying: false,
+          enteredPin: '',
+          failedAttempts: 0,
+          lockoutRemaining: Duration.zero,
+          needsRecovery: false,
+        );
+        return PinVerificationResult.success;
+      } else if (result == PinVerificationResult.lockedOut) {
+        final remaining = await service.getRemainingLockout();
+        _startCountdown(remaining);
+        state = state.copyWith(
+          isVerifying: false,
+          enteredPin: '',
+          failedAttempts: 5,
+          errorMessage: 'Locked out after 5 incorrect attempts.',
+        );
+        return PinVerificationResult.lockedOut;
+      } else {
+        final remainingAttempts = 5 - attempts;
+        state = state.copyWith(
+          isVerifying: false,
+          enteredPin: '',
+          failedAttempts: attempts,
+          errorMessage: 'Incorrect PIN. $remainingAttempts attempts remaining.',
+        );
+        return PinVerificationResult.incorrect;
+      }
+    } catch (_) {
+      state = state.copyWith(isVerifying: false);
+      rethrow;
     }
   }
 
@@ -150,6 +192,7 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
         enteredPin: '',
         failedAttempts: 0,
         lockoutRemaining: Duration.zero,
+        needsRecovery: false,
         clearError: true,
       );
 
