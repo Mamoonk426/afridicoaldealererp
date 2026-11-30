@@ -649,7 +649,14 @@ SUPABASE_PUBLISHABLE_KEY=sb_pub_valid_anon_client_key_12345
           expect(salt, isNotNull);
           expect(salt, hasLength(32)); // 16 bytes = 32 hex chars
           expect(hash, isNotNull);
-          expect(hash, hasLength(64)); // SHA-256 = 64 hex chars
+          expect(PinStorageService.isVersionedHash(hash!), isTrue);
+          expect(
+            hash,
+            startsWith(
+              'v2:pbkdf2_sha256:${PinStorageService.pbkdf2Iterations}:',
+            ),
+          );
+          expect(hash.split(':').last, hasLength(64)); // 256-bit PBKDF2 key
 
           // Raw PIN '456123' is NEVER stored as a value in any key
           for (final entry in secureStorageMemory.entries) {

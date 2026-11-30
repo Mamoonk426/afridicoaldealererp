@@ -8,19 +8,19 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'security_log_sanitizer.dart';
 
-/// Manages local device PIN storage with cryptographic salting and hashing.
+/// Manages local device PIN storage with cryptographic salting and PBKDF2 hashing.
 ///
-/// How the salt works:
+/// How the salt and key derivation work:
 /// - During PIN setup/enrollment, a cryptographically secure random 16-byte salt
 ///   is generated once.
-/// - The hash is computed as: SHA-256(salt + pin).
-/// - Both the salt (hex-encoded) and the hash (hex-encoded) are saved in
+/// - The verifier is derived using PBKDF2-HMAC-SHA256 with [pbkdf2Iterations]
+///   iterations and stored with a version marker (`v2:pbkdf2_sha256:<iter>:<hex>`).
+/// - Both the salt (hex-encoded) and the versioned hash are saved in
 ///   the OS Keychain / Keystore / DPAPI via [FlutterSecureStorage].
 /// - The salt does NOT change randomly on each verification. It remains fixed
 ///   for this enrolled PIN until the user enrolls a new PIN or resets it.
-/// - During unlock/verification, the saved salt is retrieved from secure storage,
-///   combined with the entered PIN, and hashed. If the result matches the stored
-///   hash, the PIN is valid.
+/// - Legacy bare SHA-256 hashes are verified once on unlock and transparently
+///   upgraded in-place to PBKDF2-HMAC-SHA256 with a fresh 16-byte salt.
 class PinStorageService {
   PinStorageService({FlutterSecureStorage? storage})
     : _storage =
@@ -39,6 +39,10 @@ class PinStorageService {
   static const String _keyPinHash = 'local_pin_hash';
   static const String _keyFailedAttempts = 'local_pin_failed_attempts';
   static const String _keyLockoutUntil = 'local_pin_lockout_until';
+  static const String _hashVersionPrefix = 'v2:pbkdf2_sha256';
+  static const int pbkdf2Iterations = 210000;
+  static const int _pbkdf2KeyLengthBytes = 32;
+  static const int _saltLengthBytes = 16;
   static const int maxFailedAttempts = 5;
   static const Duration lockoutDuration = Duration(minutes: 10);
 
@@ -104,11 +108,12 @@ class PinStorageService {
   }
 
   /// Sets up a new 6-digit PIN.
-  /// Generates a random salt and stores SHA-256(salt + pin) into secure storage.
+  /// Generates a random 16-byte salt and stores a versioned PBKDF2-HMAC-SHA256
+  /// verifier into secure storage.
   ///
   /// Invariants (CT-014 / SEC-AUTH-02):
   /// - PIN must be exactly 6 numeric digits (0-9).
-  /// - Stored verifier is protected using SHA-256 with a 16-byte cryptographically secure salt.
+  /// - Stored verifier is protected using PBKDF2-HMAC-SHA256 with a 16-byte cryptographically secure salt.
   /// - Plaintext PIN is never stored or logged.
   /// - PIN is non-expiring (remains valid indefinitely until explicitly changed or cleared).
   /// - PIN alone cannot authorize remote requests (no remote tokens or credentials issued).
@@ -119,18 +124,19 @@ class PinStorageService {
     }
 
     // 1. Generate a new cryptographically secure 16-byte salt
-    final random = Random.secure();
-    final saltBytes = Uint8List.fromList(
-      List<int>.generate(16, (_) => random.nextInt(256)),
-    );
+    final saltBytes = _generateSalt();
     final saltHex = _toHex(saltBytes);
 
-    // 2. Compute SHA-256(salt + pin)
-    final pinHashHex = _hashPinWithSalt(pin: pin, saltHex: saltHex);
+    // 2. Derive versioned PBKDF2-HMAC-SHA256 verifier
+    final versionedHash = _deriveVersionedHash(
+      pin: pin,
+      saltBytes: saltBytes,
+      iterations: pbkdf2Iterations,
+    );
 
     // 3. Persist salt, hash, and reset failed attempts counter and lockout
     await _write(_keyPinSalt, saltHex);
-    await _write(_keyPinHash, pinHashHex);
+    await _write(_keyPinHash, versionedHash);
     await _write(_keyFailedAttempts, '0');
     await _delete(_keyLockoutUntil);
   }
@@ -158,9 +164,33 @@ class PinStorageService {
       await _delete(_keyLockoutUntil);
     }
 
-    final computedHash = _hashPinWithSalt(pin: enteredPin, saltHex: saltHex);
+    var isValid = false;
+    var needsMigration = false;
 
-    if (computedHash == storedHash) {
+    if (isVersionedHash(storedHash)) {
+      isValid = _verifyVersionedHash(
+        enteredPin: enteredPin,
+        saltHex: saltHex,
+        storedHash: storedHash,
+      );
+    } else {
+      final legacyHash = _hashLegacySha256(pin: enteredPin, saltHex: saltHex);
+      isValid = constantTimeEquals(legacyHash, storedHash);
+      needsMigration = isValid;
+    }
+
+    if (isValid) {
+      if (needsMigration) {
+        final newSaltBytes = _generateSalt();
+        final newSaltHex = _toHex(newSaltBytes);
+        final newVersionedHash = _deriveVersionedHash(
+          pin: enteredPin,
+          saltBytes: newSaltBytes,
+          iterations: pbkdf2Iterations,
+        );
+        await _write(_keyPinSalt, newSaltHex);
+        await _write(_keyPinHash, newVersionedHash);
+      }
       // Reset failed attempts and lockout on success
       await _write(_keyFailedAttempts, '0');
       await _delete(_keyLockoutUntil);
@@ -212,10 +242,122 @@ class PinStorageService {
     await _delete(_keyLockoutUntil);
   }
 
-  /// Hashes PIN with salt using SHA-256.
-  String _hashPinWithSalt({required String pin, required String saltHex}) {
+  /// Returns `true` when [storedHash] uses the versioned PBKDF2 format.
+  static bool isVersionedHash(String storedHash) =>
+      storedHash.startsWith('$_hashVersionPrefix:');
+
+  /// Constant-time string comparison to prevent timing side-channel leaks.
+  static bool constantTimeEquals(String a, String b) {
+    final aBytes = utf8.encode(a);
+    final bBytes = utf8.encode(b);
+    final maxLen = aBytes.length > bBytes.length
+        ? aBytes.length
+        : bBytes.length;
+    var diff = aBytes.length ^ bBytes.length;
+    for (var i = 0; i < maxLen; i++) {
+      final x = i < aBytes.length ? aBytes[i] : 0;
+      final y = i < bBytes.length ? bBytes[i] : 0;
+      diff |= x ^ y;
+    }
+    return diff == 0;
+  }
+
+  /// Computes PBKDF2-HMAC-SHA256 derived bytes (RFC 8018).
+  static Uint8List pbkdf2HmacSha256({
+    required List<int> passwordBytes,
+    required List<int> saltBytes,
+    required int iterations,
+    int keyLengthBytes = _pbkdf2KeyLengthBytes,
+  }) {
+    const hashLen = 32; // SHA-256 digest length
+    final blockCount = (keyLengthBytes + hashLen - 1) ~/ hashLen;
+    final derivedKey = Uint8List(blockCount * hashLen);
+    final hmac = Hmac(sha256, passwordBytes);
+    final saltWithIndex = Uint8List(saltBytes.length + 4)..setAll(0, saltBytes);
+
+    for (var block = 1; block <= blockCount; block++) {
+      saltWithIndex[saltBytes.length] = (block >> 24) & 0xff;
+      saltWithIndex[saltBytes.length + 1] = (block >> 16) & 0xff;
+      saltWithIndex[saltBytes.length + 2] = (block >> 8) & 0xff;
+      saltWithIndex[saltBytes.length + 3] = block & 0xff;
+
+      var u = hmac.convert(saltWithIndex).bytes;
+      final t = Uint8List.fromList(u);
+
+      for (var round = 1; round < iterations; round++) {
+        u = hmac.convert(u).bytes;
+        for (var j = 0; j < hashLen; j++) {
+          t[j] ^= u[j];
+        }
+      }
+
+      derivedKey.setAll((block - 1) * hashLen, t);
+    }
+
+    return Uint8List.sublistView(derivedKey, 0, keyLengthBytes);
+  }
+
+  Uint8List _generateSalt() {
+    final random = Random.secure();
+    return Uint8List.fromList(
+      List<int>.generate(_saltLengthBytes, (_) => random.nextInt(256)),
+    );
+  }
+
+  String _deriveVersionedHash({
+    required String pin,
+    required List<int> saltBytes,
+    required int iterations,
+  }) {
+    final derived = pbkdf2HmacSha256(
+      passwordBytes: utf8.encode(pin),
+      saltBytes: saltBytes,
+      iterations: iterations,
+    );
+    return '$_hashVersionPrefix:$iterations:${_toHex(derived)}';
+  }
+
+  bool _verifyVersionedHash({
+    required String enteredPin,
+    required String saltHex,
+    required String storedHash,
+  }) {
+    final parts = storedHash.split(':');
+    if (parts.length != 4 || '${parts[0]}:${parts[1]}' != _hashVersionPrefix) {
+      return false;
+    }
+    final iterations = int.tryParse(parts[2]);
+    if (iterations == null || iterations <= 0) {
+      return false;
+    }
+    final expectedHex = parts[3];
+    if (expectedHex.isEmpty) {
+      return false;
+    }
+    final saltBytes = _tryFromHex(saltHex) ?? utf8.encode(saltHex);
+    final computed = pbkdf2HmacSha256(
+      passwordBytes: utf8.encode(enteredPin),
+      saltBytes: saltBytes,
+      iterations: iterations,
+    );
+    return constantTimeEquals(_toHex(computed), expectedHex);
+  }
+
+  /// Legacy SHA-256(salt + pin) verifier kept strictly for one-time migration.
+  String _hashLegacySha256({required String pin, required String saltHex}) {
     final combined = utf8.encode('$saltHex:$pin');
     return sha256.convert(combined).toString();
+  }
+
+  Uint8List? _tryFromHex(String hex) {
+    if (hex.length.isOdd) return null;
+    final bytes = Uint8List(hex.length ~/ 2);
+    for (var i = 0; i < bytes.length; i++) {
+      final parsed = int.tryParse(hex.substring(i * 2, i * 2 + 2), radix: 16);
+      if (parsed == null) return null;
+      bytes[i] = parsed;
+    }
+    return bytes;
   }
 
   String _toHex(Uint8List bytes) =>

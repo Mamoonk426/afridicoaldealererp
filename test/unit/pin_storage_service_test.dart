@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -191,6 +194,194 @@ void main() {
 
         final wrongResult = await failingService.verifyPin('111111');
         expect(wrongResult, equals(PinVerificationResult.incorrect));
+      },
+    );
+
+    test(
+      'savePin stores versioned PBKDF2-HMAC-SHA256 hash and round-trips',
+      () async {
+        await pinService.savePin('246810');
+
+        final storedHash = inMemoryStorage['local_pin_hash']!;
+        expect(PinStorageService.isVersionedHash(storedHash), isTrue);
+        expect(
+          storedHash,
+          startsWith('v2:pbkdf2_sha256:${PinStorageService.pbkdf2Iterations}:'),
+        );
+        final parts = storedHash.split(':');
+        expect(parts, hasLength(4));
+        expect(parts[3], hasLength(64)); // 32-byte derived key in hex
+
+        expect(
+          await pinService.verifyPin('246810'),
+          equals(PinVerificationResult.success),
+        );
+        expect(
+          await pinService.verifyPin('246811'),
+          equals(PinVerificationResult.incorrect),
+        );
+      },
+    );
+
+    test(
+      'migrates legacy SHA-256 hash to PBKDF2 on successful unlock',
+      () async {
+        const legacySaltHex = '00112233445566778899aabbccddeeff';
+        const pin = '739150';
+        final legacyHash = sha256
+            .convert(utf8.encode('$legacySaltHex:$pin'))
+            .toString();
+
+        inMemoryStorage['local_pin_salt'] = legacySaltHex;
+        inMemoryStorage['local_pin_hash'] = legacyHash;
+        expect(PinStorageService.isVersionedHash(legacyHash), isFalse);
+
+        // Wrong PIN must fail without migrating the legacy hash
+        expect(
+          await pinService.verifyPin('000000'),
+          equals(PinVerificationResult.incorrect),
+        );
+        expect(inMemoryStorage['local_pin_hash'], equals(legacyHash));
+        expect(inMemoryStorage['local_pin_salt'], equals(legacySaltHex));
+
+        // Successful unlock verifies legacy hash and upgrades in-place
+        expect(
+          await pinService.verifyPin(pin),
+          equals(PinVerificationResult.success),
+        );
+        final upgradedHash = inMemoryStorage['local_pin_hash']!;
+        final upgradedSalt = inMemoryStorage['local_pin_salt']!;
+        expect(PinStorageService.isVersionedHash(upgradedHash), isTrue);
+        expect(upgradedHash, isNot(equals(legacyHash)));
+        expect(upgradedSalt, isNot(equals(legacySaltHex)));
+        expect(upgradedSalt, hasLength(32));
+        expect(await pinService.getFailedAttempts(), equals(0));
+
+        // Subsequent unlocks work using the migrated PBKDF2 verifier
+        expect(
+          await pinService.verifyPin(pin),
+          equals(PinVerificationResult.success),
+        );
+        expect(
+          await pinService.verifyPin('111111'),
+          equals(PinVerificationResult.incorrect),
+        );
+      },
+    );
+
+    test(
+      'constantTimeEquals compares strings accurately across lengths and diffs',
+      () {
+        expect(PinStorageService.constantTimeEquals('', ''), isTrue);
+        expect(
+          PinStorageService.constantTimeEquals('abcdef', 'abcdef'),
+          isTrue,
+        );
+        expect(
+          PinStorageService.constantTimeEquals('abcdef', 'abcdeg'),
+          isFalse,
+        );
+        expect(
+          PinStorageService.constantTimeEquals('abcdef', 'bbcdef'),
+          isFalse,
+        );
+        expect(PinStorageService.constantTimeEquals('abc', 'abcd'), isFalse);
+        expect(PinStorageService.constantTimeEquals('abcd', 'abc'), isFalse);
+        expect(PinStorageService.constantTimeEquals('', 'a'), isFalse);
+      },
+    );
+
+    test(
+      'savePin stores versioned PBKDF2-HMAC-SHA256 hash and round-trips',
+      () async {
+        await pinService.savePin('246810');
+
+        final storedHash = inMemoryStorage['local_pin_hash']!;
+        expect(PinStorageService.isVersionedHash(storedHash), isTrue);
+        expect(
+          storedHash,
+          startsWith('v2:pbkdf2_sha256:${PinStorageService.pbkdf2Iterations}:'),
+        );
+        final parts = storedHash.split(':');
+        expect(parts, hasLength(4));
+        expect(parts[3], hasLength(64)); // 32-byte derived key in hex
+
+        expect(
+          await pinService.verifyPin('246810'),
+          equals(PinVerificationResult.success),
+        );
+        expect(
+          await pinService.verifyPin('246811'),
+          equals(PinVerificationResult.incorrect),
+        );
+      },
+    );
+
+    test(
+      'migrates legacy SHA-256 hash to PBKDF2 on successful unlock',
+      () async {
+        const legacySaltHex = '00112233445566778899aabbccddeeff';
+        const pin = '739150';
+        final legacyHash = sha256
+            .convert(utf8.encode('$legacySaltHex:$pin'))
+            .toString();
+
+        inMemoryStorage['local_pin_salt'] = legacySaltHex;
+        inMemoryStorage['local_pin_hash'] = legacyHash;
+        expect(PinStorageService.isVersionedHash(legacyHash), isFalse);
+
+        // Wrong PIN must fail without migrating the legacy hash
+        expect(
+          await pinService.verifyPin('000000'),
+          equals(PinVerificationResult.incorrect),
+        );
+        expect(inMemoryStorage['local_pin_hash'], equals(legacyHash));
+        expect(inMemoryStorage['local_pin_salt'], equals(legacySaltHex));
+
+        // Successful unlock verifies legacy hash and upgrades in-place
+        expect(
+          await pinService.verifyPin(pin),
+          equals(PinVerificationResult.success),
+        );
+        final upgradedHash = inMemoryStorage['local_pin_hash']!;
+        final upgradedSalt = inMemoryStorage['local_pin_salt']!;
+        expect(PinStorageService.isVersionedHash(upgradedHash), isTrue);
+        expect(upgradedHash, isNot(equals(legacyHash)));
+        expect(upgradedSalt, isNot(equals(legacySaltHex)));
+        expect(upgradedSalt, hasLength(32));
+        expect(await pinService.getFailedAttempts(), equals(0));
+
+        // Subsequent unlocks work using the migrated PBKDF2 verifier
+        expect(
+          await pinService.verifyPin(pin),
+          equals(PinVerificationResult.success),
+        );
+        expect(
+          await pinService.verifyPin('111111'),
+          equals(PinVerificationResult.incorrect),
+        );
+      },
+    );
+
+    test(
+      'constantTimeEquals compares strings accurately across lengths and diffs',
+      () {
+        expect(PinStorageService.constantTimeEquals('', ''), isTrue);
+        expect(
+          PinStorageService.constantTimeEquals('abcdef', 'abcdef'),
+          isTrue,
+        );
+        expect(
+          PinStorageService.constantTimeEquals('abcdef', 'abcdeg'),
+          isFalse,
+        );
+        expect(
+          PinStorageService.constantTimeEquals('abcdef', 'bbcdef'),
+          isFalse,
+        );
+        expect(PinStorageService.constantTimeEquals('abc', 'abcd'), isFalse);
+        expect(PinStorageService.constantTimeEquals('abcd', 'abc'), isFalse);
+        expect(PinStorageService.constantTimeEquals('', 'a'), isFalse);
       },
     );
   });
