@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -399,7 +400,7 @@ void main() {
       );
     });
 
-    test('rejects stored iteration counts outside 100000..1000000', () async {
+    test('corrupt or out-of-range verifier returns notEnrolled and leaves failed attempts unchanged', () async {
       await pinService.resetLockout();
       const saltHex = '00112233445566778899aabbccddeeff';
       const pin = '123456';
@@ -407,6 +408,9 @@ void main() {
         for (var i = 0; i < saltHex.length; i += 2)
           int.parse(saltHex.substring(i, i + 2), radix: 16),
       ]);
+
+      // Seed failed attempts to 2 to verify malformed/out-of-range checks never increment it
+      inMemoryStorage['local_pin_failed_attempts'] = '2';
 
       // Below minimum (99999) on 5-part format
       final lowDerived = PinStorageService.pbkdf2HmacSha256(
@@ -421,28 +425,170 @@ void main() {
           'v2:pbkdf2_sha256:99999:$saltHex:$lowHex';
       expect(
         await pinService.verifyPin(pin),
-        equals(PinVerificationResult.incorrect),
+        equals(PinVerificationResult.notEnrolled),
       );
+      expect(await pinService.getFailedAttempts(), equals(2));
 
-      // Above maximum (1000001) on 5-part format (must be rejected immediately)
+      // Above maximum (1000001) on 5-part format
       inMemoryStorage['local_pin_hash'] =
           'v2:pbkdf2_sha256:1000001:$saltHex:$lowHex';
       expect(
         await pinService.verifyPin(pin),
-        equals(PinVerificationResult.incorrect),
+        equals(PinVerificationResult.notEnrolled),
       );
+      expect(await pinService.getFailedAttempts(), equals(2));
 
       // Out-of-range on 4-part format
       inMemoryStorage['local_pin_salt'] = saltHex;
       inMemoryStorage['local_pin_hash'] = 'v2:pbkdf2_sha256:50000:$lowHex';
       expect(
         await pinService.verifyPin(pin),
-        equals(PinVerificationResult.incorrect),
+        equals(PinVerificationResult.notEnrolled),
       );
       inMemoryStorage['local_pin_hash'] = 'v2:pbkdf2_sha256:2000000:$lowHex';
       expect(
         await pinService.verifyPin(pin),
-        equals(PinVerificationResult.incorrect),
+        equals(PinVerificationResult.notEnrolled),
+      );
+
+      // Wrong part count (3 parts and 6 parts)
+      inMemoryStorage['local_pin_hash'] = 'v2:pbkdf2_sha256:210000';
+      expect(
+        await pinService.verifyPin(pin),
+        equals(PinVerificationResult.notEnrolled),
+      );
+      inMemoryStorage['local_pin_hash'] =
+          'v2:pbkdf2_sha256:210000:$saltHex:$lowHex:extra';
+      expect(
+        await pinService.verifyPin(pin),
+        equals(PinVerificationResult.notEnrolled),
+      );
+
+      // Bad hex in salt or hash (non-hex chars and odd-length hex)
+      inMemoryStorage['local_pin_hash'] =
+          'v2:pbkdf2_sha256:210000:zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz:$lowHex';
+      expect(
+        await pinService.verifyPin(pin),
+        equals(PinVerificationResult.notEnrolled),
+      );
+      inMemoryStorage['local_pin_hash'] =
+          'v2:pbkdf2_sha256:210000:$saltHex:notvalidhex';
+      expect(
+        await pinService.verifyPin(pin),
+        equals(PinVerificationResult.notEnrolled),
+      );
+      inMemoryStorage['local_pin_hash'] =
+          'v2:pbkdf2_sha256:210000:$saltHex:abc';
+      expect(
+        await pinService.verifyPin(pin),
+        equals(PinVerificationResult.notEnrolled),
+      );
+
+      expect(await pinService.getFailedAttempts(), equals(2));
+    });
+
+    test('concurrent wrong verifyPin calls serialize updates and lock out at 5 without evaluating 6th', () async {
+      await pinService.savePin('654321');
+
+      // Two concurrent wrong calls increment failed attempts by exactly 2
+      final twoResults = await Future.wait([
+        pinService.verifyPin('000000'),
+        pinService.verifyPin('111111'),
+      ]);
+      expect(
+        twoResults,
+        equals([
+          PinVerificationResult.incorrect,
+          PinVerificationResult.incorrect,
+        ]),
+      );
+      expect(await pinService.getFailedAttempts(), equals(2));
+
+      // Reset and fire 5 concurrent wrong calls followed immediately by a 6th correct call
+      await pinService.savePin('654321');
+      final sixResults = await Future.wait([
+        pinService.verifyPin('000000'),
+        pinService.verifyPin('111111'),
+        pinService.verifyPin('222222'),
+        pinService.verifyPin('333333'),
+        pinService.verifyPin('444444'),
+        pinService.verifyPin('654321'), // 6th attempt even with correct PIN
+      ]);
+
+      expect(
+        sixResults.sublist(0, 4),
+        everyElement(equals(PinVerificationResult.incorrect)),
+      );
+      expect(sixResults[4], equals(PinVerificationResult.lockedOut));
+      expect(sixResults[5], equals(PinVerificationResult.lockedOut));
+      expect(await pinService.getFailedAttempts(), equals(5));
+    });
+
+    test('concurrent verifyPin call during in-flight verification waits and does not run in parallel', () async {
+      await pinService.savePin('654321');
+      final events = <String>[];
+      final firstPaused = Completer<void>();
+      final releaseFirst = Completer<void>();
+
+      final orderedStorage = _OrderedPauseStorage(
+        backing: Map<String, String>.from(inMemoryStorage),
+        onHashRead: (readIndex) async {
+          events.add('hash_read_$readIndex:start');
+          if (readIndex == 1) {
+            firstPaused.complete();
+            await releaseFirst.future;
+          }
+          events.add('hash_read_$readIndex:end');
+        },
+        onAttemptsWrite: (value) {
+          events.add('attempts_write:$value');
+        },
+      );
+      final serializedService = PinStorageService(storage: orderedStorage);
+
+      final firstCall = serializedService.verifyPin('000000');
+      await firstPaused.future;
+
+      final secondCall = serializedService.verifyPin('111111');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      // Second call must not have started reading storage while first is in flight
+      expect(events, equals(['hash_read_1:start']));
+
+      releaseFirst.complete();
+      final results = await Future.wait([firstCall, secondCall]);
+      expect(
+        results,
+        equals([
+          PinVerificationResult.incorrect,
+          PinVerificationResult.incorrect,
+        ]),
+      );
+      expect(
+        events,
+        equals([
+          'hash_read_1:start',
+          'hash_read_1:end',
+          'attempts_write:1',
+          'hash_read_2:start',
+          'hash_read_2:end',
+          'attempts_write:2',
+        ]),
+      );
+    });
+
+    test('verifyPin still works after an exception inside an earlier verifyPin call', () async {
+      await pinService.savePin('654321');
+      final throwingService = _ThrowingOncePinStorageService(
+        storage: mockStorage,
+      );
+
+      await expectLater(throwingService.verifyPin('654321'), throwsStateError);
+
+      // Mutex must have been released in finally so subsequent verifyPin succeeds
+      expect(
+        await throwingService.verifyPin('654321'),
+        equals(PinVerificationResult.success),
       );
     });
 
@@ -579,6 +725,85 @@ class _CrashBeforeHashWriteStorage extends FlutterSecureStorage {
       return;
     }
     backing.remove(key);
+  }
+}
+
+class _OrderedPauseStorage extends FlutterSecureStorage {
+  _OrderedPauseStorage({
+    required this.backing,
+    required this.onHashRead,
+    required this.onAttemptsWrite,
+  });
+
+  final Map<String, String> backing;
+  final Future<void> Function(int readIndex) onHashRead;
+  final void Function(String value) onAttemptsWrite;
+  int _hashReadCount = 0;
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    if (key == 'local_pin_hash') {
+      _hashReadCount++;
+      await onHashRead(_hashReadCount);
+    }
+    return backing[key];
+  }
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    if (key == 'local_pin_failed_attempts' && value != null) {
+      onAttemptsWrite(value);
+    }
+    if (value == null) {
+      backing.remove(key);
+    } else {
+      backing[key] = value;
+    }
+  }
+
+  @override
+  Future<void> delete({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    backing.remove(key);
+  }
+}
+
+class _ThrowingOncePinStorageService extends PinStorageService {
+  _ThrowingOncePinStorageService({super.storage});
+
+  bool _threw = false;
+
+  @override
+  Future<Duration> getRemainingLockout() async {
+    if (!_threw) {
+      _threw = true;
+      throw StateError('Simulated failure inside verifyPin');
+    }
+    return super.getRemainingLockout();
   }
 }
 

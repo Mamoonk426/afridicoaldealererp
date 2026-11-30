@@ -89,42 +89,50 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
   }
 
   Future<PinVerificationResult> verify() async {
+    if (state.isVerifying) {
+      return PinVerificationResult.incorrect;
+    }
     if (state.isLockedOut || state.enteredPin.length != 6) {
       return PinVerificationResult.incorrect;
     }
     state = state.copyWith(isVerifying: true, clearError: true);
-    final service = ref.read(pinStorageServiceProvider);
-    final result = await service.verifyPin(state.enteredPin);
-    final attempts = await service.getFailedAttempts();
+    try {
+      final service = ref.read(pinStorageServiceProvider);
+      final result = await service.verifyPin(state.enteredPin);
+      final attempts = await service.getFailedAttempts();
 
-    if (result == PinVerificationResult.success) {
-      _countdownTimer?.cancel();
-      state = state.copyWith(
-        isVerifying: false,
-        enteredPin: '',
-        failedAttempts: 0,
-        lockoutRemaining: Duration.zero,
-      );
-      return PinVerificationResult.success;
-    } else if (result == PinVerificationResult.lockedOut) {
-      final remaining = await service.getRemainingLockout();
-      _startCountdown(remaining);
-      state = state.copyWith(
-        isVerifying: false,
-        enteredPin: '',
-        failedAttempts: 5,
-        errorMessage: 'Locked out after 5 incorrect attempts.',
-      );
-      return PinVerificationResult.lockedOut;
-    } else {
-      final remainingAttempts = 5 - attempts;
-      state = state.copyWith(
-        isVerifying: false,
-        enteredPin: '',
-        failedAttempts: attempts,
-        errorMessage: 'Incorrect PIN. $remainingAttempts attempts remaining.',
-      );
-      return PinVerificationResult.incorrect;
+      if (result == PinVerificationResult.success) {
+        _countdownTimer?.cancel();
+        state = state.copyWith(
+          isVerifying: false,
+          enteredPin: '',
+          failedAttempts: 0,
+          lockoutRemaining: Duration.zero,
+        );
+        return PinVerificationResult.success;
+      } else if (result == PinVerificationResult.lockedOut) {
+        final remaining = await service.getRemainingLockout();
+        _startCountdown(remaining);
+        state = state.copyWith(
+          isVerifying: false,
+          enteredPin: '',
+          failedAttempts: 5,
+          errorMessage: 'Locked out after 5 incorrect attempts.',
+        );
+        return PinVerificationResult.lockedOut;
+      } else {
+        final remainingAttempts = 5 - attempts;
+        state = state.copyWith(
+          isVerifying: false,
+          enteredPin: '',
+          failedAttempts: attempts,
+          errorMessage: 'Incorrect PIN. $remainingAttempts attempts remaining.',
+        );
+        return PinVerificationResult.incorrect;
+      }
+    } catch (_) {
+      state = state.copyWith(isVerifying: false);
+      rethrow;
     }
   }
 

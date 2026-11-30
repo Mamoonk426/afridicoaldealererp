@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:isolate';
@@ -32,6 +33,21 @@ class PinStorageService {
           );
 
   final FlutterSecureStorage _storage;
+
+  /// Serializes concurrent [verifyPin] calls so attempt counting and lockout checks are atomic.
+  Future<void> _verifyLock = Future<void>.value();
+
+  Future<T> _withVerifyLock<T>(Future<T> Function() action) async {
+    final previous = _verifyLock;
+    final current = Completer<void>();
+    _verifyLock = current.future;
+    try {
+      await previous;
+      return await action();
+    } finally {
+      current.complete();
+    }
+  }
 
   /// In-memory fallback in case the host environment restricts native keychain operations.
   static final Map<String, String> _memoryFallback = {};
@@ -153,8 +169,12 @@ class PinStorageService {
   }
 
   /// Verifies the entered PIN against the stored hash.
-  /// Returns [PinVerificationResult]: success, incorrect, or lockedOut.
-  Future<PinVerificationResult> verifyPin(String enteredPin) async {
+  /// Returns [PinVerificationResult]: success, incorrect, lockedOut, or notEnrolled.
+  Future<PinVerificationResult> verifyPin(String enteredPin) {
+    return _withVerifyLock(() => _verifyPinSerialized(enteredPin));
+  }
+
+  Future<PinVerificationResult> _verifyPinSerialized(String enteredPin) async {
     final storedHash = await _read(_keyPinHash);
     if (storedHash == null) {
       return PinVerificationResult.notEnrolled;
@@ -190,6 +210,9 @@ class PinStorageService {
         storedHash: storedHash,
         legacySaltHex: legacySaltHex,
       );
+      if (result.isMalformed) {
+        return PinVerificationResult.notEnrolled;
+      }
       isValid = result.isValid;
       needsUpgrade = result.isValid && result.needsUpgrade;
     } else {
@@ -344,7 +367,8 @@ class PinStorageService {
     return '$_hashVersionPrefix:$iterations:${_toHex(saltBytes)}:${_toHex(derived)}';
   }
 
-  Future<({bool isValid, bool needsUpgrade})> _verifyVersionedHash({
+  Future<({bool isValid, bool needsUpgrade, bool isMalformed})>
+  _verifyVersionedHash({
     required String enteredPin,
     required String storedHash,
     required String? legacySaltHex,
@@ -354,14 +378,14 @@ class PinStorageService {
     final isFourPart = parts.length == 4;
     if ((!isFivePart && !isFourPart) ||
         '${parts[0]}:${parts[1]}' != _hashVersionPrefix) {
-      return (isValid: false, needsUpgrade: false);
+      return (isValid: false, needsUpgrade: false, isMalformed: true);
     }
 
     final iterations = int.tryParse(parts[2]);
     if (iterations == null ||
         iterations < minPbkdf2Iterations ||
         iterations > maxPbkdf2Iterations) {
-      return (isValid: false, needsUpgrade: false);
+      return (isValid: false, needsUpgrade: false, isMalformed: true);
     }
 
     final String saltHex;
@@ -369,19 +393,19 @@ class PinStorageService {
     if (isFivePart) {
       saltHex = parts[3];
       expectedHex = parts[4];
-      if (_tryFromHex(saltHex) == null || saltHex.isEmpty) {
-        return (isValid: false, needsUpgrade: false);
+      if (saltHex.isEmpty || _tryFromHex(saltHex) == null) {
+        return (isValid: false, needsUpgrade: false, isMalformed: true);
       }
     } else {
       if (legacySaltHex == null || legacySaltHex.isEmpty) {
-        return (isValid: false, needsUpgrade: false);
+        return (isValid: false, needsUpgrade: false, isMalformed: true);
       }
       saltHex = legacySaltHex;
       expectedHex = parts[3];
     }
 
-    if (expectedHex.isEmpty) {
-      return (isValid: false, needsUpgrade: false);
+    if (expectedHex.isEmpty || _tryFromHex(expectedHex) == null) {
+      return (isValid: false, needsUpgrade: false, isMalformed: true);
     }
 
     final passwordBytes = Uint8List.fromList(utf8.encode(enteredPin));
@@ -398,7 +422,7 @@ class PinStorageService {
       ),
     );
     final isValid = constantTimeEquals(_toHex(computed), expectedHex);
-    return (isValid: isValid, needsUpgrade: isFourPart);
+    return (isValid: isValid, needsUpgrade: isFourPart, isMalformed: false);
   }
 
   /// Legacy SHA-256(salt + pin) verifier kept strictly for one-time migration.

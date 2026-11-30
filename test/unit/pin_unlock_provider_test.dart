@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -212,5 +214,117 @@ void main() {
         );
       },
     );
+
+    test('calling verify() twice quickly runs service once and second returns incorrect without changing failedAttempts', () async {
+      final started = Completer<void>();
+      final release = Completer<void>();
+      final spyPinService = _BlockingVerifyPinStorageService(
+        storage: const FlutterSecureStorage(),
+        onVerifyStarted: () {
+          if (!started.isCompleted) started.complete();
+          return release.future;
+        },
+      );
+
+      final raceContainer = ProviderContainer(
+        overrides: [
+          pinStorageServiceProvider.overrideWithValue(spyPinService),
+          authenticationServiceProvider.overrideWithValue(mockAuth),
+        ],
+      );
+      addTearDown(raceContainer.dispose);
+
+      final notifier = raceContainer.read(pinUnlockProvider.notifier);
+      // Let _initStatus complete
+      await Future<void>.delayed(Duration.zero);
+
+      for (final ch in '000000'.split('')) {
+        notifier.addDigit(ch);
+      }
+
+      final firstCall = notifier.verify();
+      await started.future;
+      expect(raceContainer.read(pinUnlockProvider).isVerifying, isTrue);
+
+      // Second rapid call while first is still verifying
+      final secondResult = await notifier.verify();
+      expect(secondResult, equals(PinVerificationResult.incorrect));
+      expect(spyPinService.verifyCalls, equals(1));
+      expect(raceContainer.read(pinUnlockProvider).failedAttempts, equals(0));
+      expect(raceContainer.read(pinUnlockProvider).isVerifying, isTrue);
+
+      release.complete();
+      final firstResult = await firstCall;
+      expect(firstResult, equals(PinVerificationResult.incorrect));
+      expect(spyPinService.verifyCalls, equals(1));
+      expect(raceContainer.read(pinUnlockProvider).failedAttempts, equals(1));
+      expect(raceContainer.read(pinUnlockProvider).isVerifying, isFalse);
+    });
+
+    test(
+      'calling verify() twice quickly runs service once and second returns incorrect without changing failedAttempts',
+      () async {
+        final started = Completer<void>();
+        final release = Completer<void>();
+        final spyPinService = _BlockingVerifyPinStorageService(
+          storage: const FlutterSecureStorage(),
+          onVerifyStarted: () {
+            if (!started.isCompleted) started.complete();
+            return release.future;
+          },
+        );
+
+        final raceContainer = ProviderContainer(
+          overrides: [
+            pinStorageServiceProvider.overrideWithValue(spyPinService),
+            authenticationServiceProvider.overrideWithValue(mockAuth),
+          ],
+        );
+        addTearDown(raceContainer.dispose);
+
+        final notifier = raceContainer.read(pinUnlockProvider.notifier);
+        // Let _initStatus complete
+        await Future<void>.delayed(Duration.zero);
+
+        for (final ch in '000000'.split('')) {
+          notifier.addDigit(ch);
+        }
+
+        final firstCall = notifier.verify();
+        await started.future;
+        expect(raceContainer.read(pinUnlockProvider).isVerifying, isTrue);
+
+        // Second rapid call while first is still verifying
+        final secondResult = await notifier.verify();
+        expect(secondResult, equals(PinVerificationResult.incorrect));
+        expect(spyPinService.verifyCalls, equals(1));
+        expect(raceContainer.read(pinUnlockProvider).failedAttempts, equals(0));
+        expect(raceContainer.read(pinUnlockProvider).isVerifying, isTrue);
+
+        release.complete();
+        final firstResult = await firstCall;
+        expect(firstResult, equals(PinVerificationResult.incorrect));
+        expect(spyPinService.verifyCalls, equals(1));
+        expect(raceContainer.read(pinUnlockProvider).failedAttempts, equals(1));
+        expect(raceContainer.read(pinUnlockProvider).isVerifying, isFalse);
+      },
+    );
   });
+}
+
+class _BlockingVerifyPinStorageService extends PinStorageService {
+  _BlockingVerifyPinStorageService({
+    super.storage,
+    required this.onVerifyStarted,
+  });
+
+  final Future<void> Function() onVerifyStarted;
+  int verifyCalls = 0;
+
+  @override
+  Future<PinVerificationResult> verifyPin(String enteredPin) async {
+    verifyCalls++;
+    await onVerifyStarted();
+    return super.verifyPin(enteredPin);
+  }
 }
