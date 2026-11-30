@@ -261,52 +261,153 @@ void main() {
       expect(raceContainer.read(pinUnlockProvider).isVerifying, isFalse);
     });
 
+    test('calling verify() twice quickly runs service once and second returns incorrect without changing failedAttempts', () async {
+      final started = Completer<void>();
+      final release = Completer<void>();
+      final spyPinService = _BlockingVerifyPinStorageService(
+        storage: const FlutterSecureStorage(),
+        onVerifyStarted: () {
+          if (!started.isCompleted) started.complete();
+          return release.future;
+        },
+      );
+
+      final raceContainer = ProviderContainer(
+        overrides: [
+          pinStorageServiceProvider.overrideWithValue(spyPinService),
+          authenticationServiceProvider.overrideWithValue(mockAuth),
+        ],
+      );
+      addTearDown(raceContainer.dispose);
+
+      final notifier = raceContainer.read(pinUnlockProvider.notifier);
+      // Let _initStatus complete
+      await Future<void>.delayed(Duration.zero);
+
+      for (final ch in '000000'.split('')) {
+        notifier.addDigit(ch);
+      }
+
+      final firstCall = notifier.verify();
+      await started.future;
+      expect(raceContainer.read(pinUnlockProvider).isVerifying, isTrue);
+
+      // Second rapid call while first is still verifying
+      final secondResult = await notifier.verify();
+      expect(secondResult, equals(PinVerificationResult.incorrect));
+      expect(spyPinService.verifyCalls, equals(1));
+      expect(raceContainer.read(pinUnlockProvider).failedAttempts, equals(0));
+      expect(raceContainer.read(pinUnlockProvider).isVerifying, isTrue);
+
+      release.complete();
+      final firstResult = await firstCall;
+      expect(firstResult, equals(PinVerificationResult.incorrect));
+      expect(spyPinService.verifyCalls, equals(1));
+      expect(raceContainer.read(pinUnlockProvider).failedAttempts, equals(1));
+      expect(raceContainer.read(pinUnlockProvider).isVerifying, isFalse);
+    });
+
+    test('corrupt verifier sets needsRecovery without incrementing failedAttempts and recovery resets it', () async {
+      final notifier = container.read(pinUnlockProvider.notifier);
+      await Future<void>.delayed(Duration.zero);
+
+      // One legitimate wrong attempt first so failedAttempts == 1
+      for (final ch in '000000'.split('')) {
+        notifier.addDigit(ch);
+      }
+      expect(await notifier.verify(), equals(PinVerificationResult.incorrect));
+      expect(container.read(pinUnlockProvider).failedAttempts, equals(1));
+
+      // Corrupt the stored verifier in storage
+      inMemoryStorage['local_pin_hash'] = 'v2:pbkdf2_sha256:50000:badhex';
+
+      for (final ch in '654321'.split('')) {
+        notifier.addDigit(ch);
+      }
+      final result = await notifier.verify();
+      expect(result, equals(PinVerificationResult.notEnrolled));
+
+      final stateAfterCorrupt = container.read(pinUnlockProvider);
+      expect(stateAfterCorrupt.needsRecovery, isTrue);
+      expect(stateAfterCorrupt.isVerifying, isFalse);
+      expect(stateAfterCorrupt.enteredPin, isEmpty);
+      expect(stateAfterCorrupt.failedAttempts, equals(1));
+      expect(
+        stateAfterCorrupt.errorMessage,
+        equals(
+          'Saved PIN data could not be read. Please recover your PIN with your account password.',
+        ),
+      );
+      expect(stateAfterCorrupt.errorMessage, isNot(contains('Incorrect PIN')));
+
+      // Keypad input should be ignored while needsRecovery is true
+      notifier.addDigit('1');
+      expect(container.read(pinUnlockProvider).enteredPin, isEmpty);
+
+      // Successful online credential recovery clears needsRecovery
+      final recovered = await notifier.recoverWithOnlineCredentials(
+        email: 'owner@afridicoal.com',
+        password: 'correct-password',
+      );
+      expect(recovered, isTrue);
+      final stateAfterRecovery = container.read(pinUnlockProvider);
+      expect(stateAfterRecovery.needsRecovery, isFalse);
+      expect(stateAfterRecovery.failedAttempts, equals(0));
+      expect(stateAfterRecovery.errorMessage, isNull);
+    });
+
     test(
-      'calling verify() twice quickly runs service once and second returns incorrect without changing failedAttempts',
+      'corrupt verifier sets needsRecovery without incrementing failedAttempts and recovery resets it',
       () async {
-        final started = Completer<void>();
-        final release = Completer<void>();
-        final spyPinService = _BlockingVerifyPinStorageService(
-          storage: const FlutterSecureStorage(),
-          onVerifyStarted: () {
-            if (!started.isCompleted) started.complete();
-            return release.future;
-          },
-        );
-
-        final raceContainer = ProviderContainer(
-          overrides: [
-            pinStorageServiceProvider.overrideWithValue(spyPinService),
-            authenticationServiceProvider.overrideWithValue(mockAuth),
-          ],
-        );
-        addTearDown(raceContainer.dispose);
-
-        final notifier = raceContainer.read(pinUnlockProvider.notifier);
-        // Let _initStatus complete
+        final notifier = container.read(pinUnlockProvider.notifier);
         await Future<void>.delayed(Duration.zero);
 
+        // One legitimate wrong attempt first so failedAttempts == 1
         for (final ch in '000000'.split('')) {
           notifier.addDigit(ch);
         }
+        expect(await notifier.verify(), equals(PinVerificationResult.incorrect));
+        expect(container.read(pinUnlockProvider).failedAttempts, equals(1));
 
-        final firstCall = notifier.verify();
-        await started.future;
-        expect(raceContainer.read(pinUnlockProvider).isVerifying, isTrue);
+        // Corrupt the stored verifier in storage
+        inMemoryStorage['local_pin_hash'] = 'v2:pbkdf2_sha256:50000:badhex';
 
-        // Second rapid call while first is still verifying
-        final secondResult = await notifier.verify();
-        expect(secondResult, equals(PinVerificationResult.incorrect));
-        expect(spyPinService.verifyCalls, equals(1));
-        expect(raceContainer.read(pinUnlockProvider).failedAttempts, equals(0));
-        expect(raceContainer.read(pinUnlockProvider).isVerifying, isTrue);
+        for (final ch in '654321'.split('')) {
+          notifier.addDigit(ch);
+        }
+        final result = await notifier.verify();
+        expect(result, equals(PinVerificationResult.notEnrolled));
 
-        release.complete();
-        final firstResult = await firstCall;
-        expect(firstResult, equals(PinVerificationResult.incorrect));
-        expect(spyPinService.verifyCalls, equals(1));
-        expect(raceContainer.read(pinUnlockProvider).failedAttempts, equals(1));
-        expect(raceContainer.read(pinUnlockProvider).isVerifying, isFalse);
+        final stateAfterCorrupt = container.read(pinUnlockProvider);
+        expect(stateAfterCorrupt.needsRecovery, isTrue);
+        expect(stateAfterCorrupt.isVerifying, isFalse);
+        expect(stateAfterCorrupt.enteredPin, isEmpty);
+        expect(stateAfterCorrupt.failedAttempts, equals(1));
+        expect(
+          stateAfterCorrupt.errorMessage,
+          equals(
+            'Saved PIN data could not be read. Please recover your PIN with your account password.',
+          ),
+        );
+        expect(
+          stateAfterCorrupt.errorMessage,
+          isNot(contains('Incorrect PIN')),
+        );
+
+        // Keypad input should be ignored while needsRecovery is true
+        notifier.addDigit('1');
+        expect(container.read(pinUnlockProvider).enteredPin, isEmpty);
+
+        // Successful online credential recovery clears needsRecovery
+        final recovered = await notifier.recoverWithOnlineCredentials(
+          email: 'owner@afridicoal.com',
+          password: 'correct-password',
+        );
+        expect(recovered, isTrue);
+        final stateAfterRecovery = container.read(pinUnlockProvider);
+        expect(stateAfterRecovery.needsRecovery, isFalse);
+        expect(stateAfterRecovery.failedAttempts, equals(0));
+        expect(stateAfterRecovery.errorMessage, isNull);
       },
     );
   });
