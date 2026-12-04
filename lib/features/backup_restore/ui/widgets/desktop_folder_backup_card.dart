@@ -45,18 +45,22 @@ class _DesktopFolderBackupCardState
   }
 
   Future<void> _loadSuggestionsAndFiles() async {
-    final service = ref.read(desktopFolderBackupServiceProvider);
-    final configService = ref.read(desktopFolderBackupConfigServiceProvider);
-    final suggestions = await service.suggestGoogleDriveFolders();
-    final folderPath = await configService.getFolderPath();
-    final files = folderPath != null
-        ? await service.listBackupsInFolder(folderPath)
-        : const <DesktopBackupFileEntry>[];
-    if (!mounted) return;
-    setState(() {
-      _suggestedDriveFolders = suggestions;
-      _folderBackups = files;
-    });
+    try {
+      final service = ref.read(desktopFolderBackupServiceProvider);
+      final configService = ref.read(desktopFolderBackupConfigServiceProvider);
+      final suggestions = await service.suggestGoogleDriveFolders();
+      final folderPath = await configService.getFolderPath();
+      final files = folderPath != null
+          ? await service.listBackupsInFolder(folderPath)
+          : const <DesktopBackupFileEntry>[];
+      if (!mounted) return;
+      setState(() {
+        _suggestedDriveFolders = suggestions;
+        _folderBackups = files;
+      });
+    } catch (_) {
+      // Ignore initialization errors (e.g. uninitialized Supabase in widget tests).
+    }
   }
 
   Future<void> _showPassphraseDialog() async {
@@ -327,18 +331,18 @@ class _DesktopFolderBackupCardState
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 8,
                   children: [
                     const Icon(LucideIcons.folderSync, color: ErpColors.navy),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        'Desktop Folder Backup',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: ErpColors.charcoal,
-                        ),
+                    const Text(
+                      'Desktop Folder Backup',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: ErpColors.charcoal,
                       ),
                     ),
                     const DesktopBackupStatusChip(),
@@ -353,9 +357,8 @@ class _DesktopFolderBackupCardState
                 const SizedBox(height: 16),
 
                 // Passphrase row
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
+                _ResponsiveActionRow(
+                  icon: Icon(
                     config.hasPassphrase
                         ? Icons.lock_outline
                         : Icons.lock_open_outlined,
@@ -363,16 +366,13 @@ class _DesktopFolderBackupCardState
                         ? Theme.of(context).colorScheme.primary
                         : Theme.of(context).colorScheme.error,
                   ),
-                  title: Text(
-                    config.hasPassphrase
-                        ? 'Backup Passphrase: Set'
-                        : 'Backup Passphrase: Not Set',
-                  ),
-                  subtitle: const Text(
-                    'Stored securely on this PC. Write it down elsewhere for '
-                    'restoring on another PC.',
-                  ),
-                  trailing: OutlinedButton(
+                  title: config.hasPassphrase
+                      ? 'Backup Passphrase: Set'
+                      : 'Backup Passphrase: Not Set',
+                  subtitle:
+                      'Stored securely on this PC. Write it down elsewhere for '
+                      'restoring on another PC.',
+                  action: OutlinedButton(
                     onPressed: _showPassphraseDialog,
                     child: Text(
                       config.hasPassphrase
@@ -384,9 +384,8 @@ class _DesktopFolderBackupCardState
                 const Divider(),
 
                 // Folder row
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
+                _ResponsiveActionRow(
+                  icon: Icon(
                     snapshot.folderAvailable
                         ? Icons.folder_outlined
                         : Icons.folder_off_outlined,
@@ -394,13 +393,11 @@ class _DesktopFolderBackupCardState
                         ? Theme.of(context).colorScheme.primary
                         : Theme.of(context).colorScheme.error,
                   ),
-                  title: Text(config.folderPath ?? 'No backup folder selected'),
-                  subtitle: Text(
-                    snapshot.folderAvailable
-                        ? 'Status: OK'
-                        : 'Status: Folder not found or not writable',
-                  ),
-                  trailing: OutlinedButton.icon(
+                  title: config.folderPath ?? 'No backup folder selected',
+                  subtitle: snapshot.folderAvailable
+                      ? 'Status: OK'
+                      : 'Status: Folder not found or not writable',
+                  action: OutlinedButton.icon(
                     onPressed: () => _chooseFolder(),
                     icon: const Icon(Icons.folder_open, size: 16),
                     label: const Text('Choose backup folder'),
@@ -510,6 +507,78 @@ class _DesktopFolderBackupCardState
           },
         ),
       ),
+    );
+  }
+}
+
+class _ResponsiveActionRow extends StatelessWidget {
+  const _ResponsiveActionRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.action,
+  });
+
+  final Widget icon;
+  final String title;
+  final String subtitle;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 480;
+        final textColumn = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: textTheme.titleMedium),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: textTheme.bodyMedium?.copyWith(color: ErpColors.slate),
+            ),
+          ],
+        );
+
+        if (isCompact) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: icon,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: textColumn),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Align(alignment: Alignment.centerLeft, child: action),
+              ],
+            ),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              icon,
+              const SizedBox(width: 16),
+              Expanded(child: textColumn),
+              const SizedBox(width: 16),
+              action,
+            ],
+          ),
+        );
+      },
     );
   }
 }

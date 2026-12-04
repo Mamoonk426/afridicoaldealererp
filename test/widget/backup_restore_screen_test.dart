@@ -159,7 +159,9 @@ void main() {
         );
         expect(
           find.byKey(const ValueKey('connect_gdrive_button')),
-          findsOneWidget,
+          BackupRestoreScreen.enableGoogleDriveOAuth
+              ? findsOneWidget
+              : findsNothing,
         );
       },
     );

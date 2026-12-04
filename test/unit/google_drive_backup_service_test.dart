@@ -166,9 +166,8 @@ void main() {
       expect(await preservedFile.exists(), isTrue);
 
       final contents = await preservedFile.readAsString();
-      expect(contents, contains('"manifest"'));
-      expect(contents, contains('"payload"'));
-      expect(contents, contains(testDealerId));
+      expect(contents, contains('cdeb-encrypted-v1'));
+      expect(contents, contains('ciphertextBase64'));
     });
 
     test('successful upload writes encrypted package to Google Drive and preserves local backup', () async {
@@ -212,8 +211,8 @@ void main() {
     test('listCloudBackups enumerates files in authorized directory', () async {
       await gdriveService.authorizeDesktopFolder(tempCloudDir.path);
 
-      await gdriveService.createAndUploadBackup(passphrase: 'Key-1');
-      await gdriveService.createAndUploadBackup(passphrase: 'Key-2');
+      await gdriveService.createAndUploadBackup(passphrase: 'TestKey-1111');
+      await gdriveService.createAndUploadBackup(passphrase: 'TestKey-2222');
 
       final backups = await gdriveService.listCloudBackups();
       expect(backups.length, equals(2));

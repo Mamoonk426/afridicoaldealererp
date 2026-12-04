@@ -12,8 +12,11 @@ import 'package:afridicoaldealererp/core/database/app_database.dart'
     hide DealerProfile;
 import 'package:afridicoaldealererp/core/identity/identity_providers.dart';
 import 'package:afridicoaldealererp/features/backup_restore/providers/backup_restore_providers.dart';
+import 'package:afridicoaldealererp/features/backup_restore/providers/desktop_folder_backup_providers.dart';
 import 'package:afridicoaldealererp/features/backup_restore/providers/google_drive_providers.dart';
 import 'package:afridicoaldealererp/features/backup_restore/providers/postgres_backup_providers.dart';
+import 'package:afridicoaldealererp/features/backup_restore/services/desktop_folder_backup_config_service.dart';
+import 'package:afridicoaldealererp/features/backup_restore/services/desktop_folder_backup_service.dart';
 import 'package:afridicoaldealererp/features/backup_restore/services/postgres_backup_storage_adapter.dart';
 import 'package:afridicoaldealererp/features/backup_restore/ui/backup_restore_screen.dart';
 import 'package:afridicoaldealererp/features/settings/providers/settings_providers.dart';
@@ -174,6 +177,15 @@ void main() {
           () => FakeDealerProfileNotifier(testProfile),
         ),
         postgresBackupStorageAdapterProvider.overrideWithValue(postgresStorage),
+        desktopBackupStatusProvider.overrideWith(
+          (ref) => Future.value(
+            const DesktopBackupStatusSnapshot(
+              config: DesktopFolderBackupConfig(),
+              folderAvailable: false,
+              level: BackupStatusLevel.red,
+            ),
+          ),
+        ),
         ...overrides,
       ],
       child: MaterialApp(
