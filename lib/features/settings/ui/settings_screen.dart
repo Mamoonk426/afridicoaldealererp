@@ -8,6 +8,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../../../core/identity/identity_providers.dart';
 import '../../authentication/ui/pin_setup_screen.dart';
+import '../../backup_restore/ui/widgets/desktop_backup_status_chip.dart';
 import '../../backup_restore/ui/backup_restore_screen.dart';
 import '../../opening_balances/providers/opening_balance_providers.dart';
 import '../../opening_balances/ui/go_live_wizard_screen.dart';
@@ -36,6 +37,7 @@ class SettingsScreen extends ConsumerWidget {
             title: 'Settings & Data Management',
             subtitle: 'Manage your account, business preferences, and application data.',
             breadcrumb: 'Dashboard / Settings',
+            actions: [DesktopBackupStatusChip()],
           ),
           const SizedBox(height: 24),
           _SettingsLayout(

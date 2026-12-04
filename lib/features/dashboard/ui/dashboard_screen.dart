@@ -1,4 +1,5 @@
 import '../../../app/shell/erp_workspace_route.dart';
+import '../../backup_restore/ui/widgets/desktop_backup_status_chip.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -158,6 +159,7 @@ class DashboardScreen extends ConsumerWidget {
             subtitle: 'Overview of your coal trading business',
             breadcrumb: 'Dashboard / Overview',
             actions: [
+              const DesktopBackupStatusChip(),
               PopupMenuButton<MobileDateFilterPreset>(
                 key: const ValueKey('dashboard-period-filter'),
                 tooltip: 'Select Reporting Period',

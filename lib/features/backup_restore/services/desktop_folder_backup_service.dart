@@ -359,4 +359,29 @@ class DesktopFolderBackupService {
     }
     return deletedCount;
   }
+
+  /// Computes the status color level for the last-backup status chip:
+  /// - [BackupStatusLevel.red] if [folderAvailable] is false, or
+  ///   [config.lastSuccessAt] is null, or older than 7 days.
+  /// - [BackupStatusLevel.green] if within 2 days.
+  /// - [BackupStatusLevel.amber] if 3-7 days old.
+  static BackupStatusLevel computeStatusLevel(
+    DesktopFolderBackupConfig config, {
+    required bool folderAvailable,
+    DateTime? now,
+  }) {
+    if (!folderAvailable || config.lastSuccessAt == null) {
+      return BackupStatusLevel.red;
+    }
+    final age = (now ?? DateTime.now())
+        .toUtc()
+        .difference(config.lastSuccessAt!.toUtc());
+    if (age <= const Duration(days: 2)) {
+      return BackupStatusLevel.green;
+    }
+    if (age <= const Duration(days: 7)) {
+      return BackupStatusLevel.amber;
+    }
+    return BackupStatusLevel.red;
+  }
 }
