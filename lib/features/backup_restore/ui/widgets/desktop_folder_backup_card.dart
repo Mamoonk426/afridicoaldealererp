@@ -9,7 +9,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../models/backup_encryption_models.dart';
-import '../../models/backup_package.dart';
 import '../../providers/backup_restore_providers.dart';
 import '../../providers/desktop_folder_backup_providers.dart';
 import '../../providers/restore_providers.dart';
@@ -76,13 +75,13 @@ class _DesktopFolderBackupCardState
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Important: Write this passphrase down in a safe place. '
                   'Without it, your backups cannot be restored on another PC.',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: ErpColors.crimson,
+                    color: Theme.of(ctx).colorScheme.error,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -164,8 +163,9 @@ class _DesktopFolderBackupCardState
     if (_isBackingUp) return;
     setState(() => _isBackingUp = true);
     try {
-      final result =
-          await ref.read(desktopFolderBackupServiceProvider).runBackup();
+      final result = await ref
+          .read(desktopFolderBackupServiceProvider)
+          .runBackup();
       ref.invalidate(desktopBackupStatusProvider);
       await _loadSuggestionsAndFiles();
       if (!mounted) return;
@@ -253,33 +253,38 @@ class _DesktopFolderBackupCardState
         return BackupPackage.fromJsonString(rawString);
       });
 
-      final validation = await ref
+      final validation = ref
           .read(backupValidationServiceProvider)
-          .validateBackupPackage(package);
+          .validatePackage(package);
       if (!validation.isValid) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Backup validation failed: ${validation.errors.join(', ')}',
+              'Backup validation failed: ${validation.issues.map((e) => e.message).join(', ')}',
             ),
           ),
         );
         return;
       }
 
+      final impact = await ref.read(restoreImpactProvider(package).future);
       if (!mounted) return;
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (_) => RestoreImpactDialog(package: package),
+        builder: (_) => RestoreImpactDialog(package: package, impact: impact),
       );
       if (confirmed != true) return;
 
-      await ref.read(restoreControllerProvider.notifier).executeRestore(package);
+      await ref
+          .read(restoreExecutionStateProvider.notifier)
+          .executeRestore(package: package, userConfirmed: true);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Database restored successfully (safety backup taken).'),
+          content: Text(
+            'Database restored successfully (safety backup taken).',
+          ),
         ),
       );
     } on BackupDecryptionException {
@@ -355,8 +360,8 @@ class _DesktopFolderBackupCardState
                         ? Icons.lock_outline
                         : Icons.lock_open_outlined,
                     color: config.hasPassphrase
-                        ? ErpColors.emerald
-                        : ErpColors.crimson,
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.error,
                   ),
                   title: Text(
                     config.hasPassphrase
@@ -370,7 +375,9 @@ class _DesktopFolderBackupCardState
                   trailing: OutlinedButton(
                     onPressed: _showPassphraseDialog,
                     child: Text(
-                      config.hasPassphrase ? 'Change Passphrase' : 'Set Passphrase',
+                      config.hasPassphrase
+                          ? 'Change Passphrase'
+                          : 'Set Passphrase',
                     ),
                   ),
                 ),
@@ -384,8 +391,8 @@ class _DesktopFolderBackupCardState
                         ? Icons.folder_outlined
                         : Icons.folder_off_outlined,
                     color: snapshot.folderAvailable
-                        ? ErpColors.emerald
-                        : ErpColors.crimson,
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.error,
                   ),
                   title: Text(config.folderPath ?? 'No backup folder selected'),
                   subtitle: Text(
@@ -437,8 +444,8 @@ class _DesktopFolderBackupCardState
                   const SizedBox(height: 4),
                   Text(
                     'Last error: ${config.lastError}',
-                    style: const TextStyle(
-                      color: ErpColors.crimson,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
                       fontSize: 12,
                     ),
                   ),
@@ -457,7 +464,9 @@ class _DesktopFolderBackupCardState
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.backup_outlined, size: 18),
-                      label: Text(_isBackingUp ? 'Backing up...' : 'Back Up Now'),
+                      label: Text(
+                        _isBackingUp ? 'Backing up...' : 'Back Up Now',
+                      ),
                     ),
                     OutlinedButton.icon(
                       onPressed: _isRestoring ? null : _pickAndRestoreFile,

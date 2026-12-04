@@ -11,7 +11,6 @@ import 'backup_encryption_service.dart';
 import 'backup_export_service.dart';
 import 'backup_validation_service.dart';
 import 'desktop_folder_backup_config_service.dart';
-import 'google_drive_backup_service.dart';
 
 /// Result of validating a desktop backup folder.
 class BackupFolderValidationResult {
@@ -55,11 +54,7 @@ class DesktopBackupRunResult {
 }
 
 /// Status color levels for the last-backup status chip.
-enum BackupStatusLevel {
-  green,
-  amber,
-  red,
-}
+enum BackupStatusLevel { green, amber, red }
 
 /// Service for validating a desktop backup folder, suggesting Google Drive
 /// for desktop locations, running atomic encrypted backups, and enforcing
@@ -92,7 +87,9 @@ class DesktopFolderBackupService {
 
   /// Validates that [folderPath] exists and is writable by writing and
   /// deleting a small probe file.
-  Future<BackupFolderValidationResult> validateFolder(String? folderPath) async {
+  Future<BackupFolderValidationResult> validateFolder(
+    String? folderPath,
+  ) async {
     if (folderPath == null || folderPath.trim().isEmpty) {
       return const BackupFolderValidationResult(
         isValid: false,
@@ -116,10 +113,7 @@ class DesktopFolderBackupService {
         await probeFile.delete();
       }
 
-      return const BackupFolderValidationResult(
-        isValid: true,
-        message: 'OK',
-      );
+      return const BackupFolderValidationResult(isValid: true, message: 'OK');
     } catch (_) {
       return const BackupFolderValidationResult(
         isValid: false,
@@ -215,7 +209,8 @@ class DesktopFolderBackupService {
 
       final passphrase = await configService.getPassphrase();
       if (passphrase == null ||
-          passphrase.length < DesktopFolderBackupConfigService.minPassphraseLength) {
+          passphrase.length <
+              DesktopFolderBackupConfigService.minPassphraseLength) {
         const msg =
             'Backup passphrase is not set (minimum 10 characters required).';
         await configService.recordFailure(msg);
@@ -242,15 +237,18 @@ class DesktopFolderBackupService {
           plainBytes: jsonBytes,
           passphrase: passphrase,
         );
-        return Uint8List.fromList(utf8.encode(envelope.serialize(pretty: true)));
+        return Uint8List.fromList(
+          utf8.encode(envelope.serialize(pretty: true)),
+        );
       });
 
       // 3. Atomic write: temp file in same folder -> rename
       final timestamp = formatTimestamp(attemptAt);
-      final safeDevicePrefix = package.manifest.devicePrefix
-          .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-      final fileName =
-          'CoalERP_backup_${timestamp}_$safeDevicePrefix.cdeb.enc';
+      final safeDevicePrefix = package.manifest.devicePrefix.replaceAll(
+        RegExp(r'[^A-Za-z0-9_-]'),
+        '_',
+      );
+      final fileName = 'CoalERP_backup_${timestamp}_$safeDevicePrefix.cdeb.enc';
       final finalFilePath = p.join(folderPath, fileName);
       tempFilePath = p.join(folderPath, '.$fileName.tmp');
 
@@ -272,11 +270,12 @@ class DesktopFolderBackupService {
         return BackupPackage.fromJsonString(utf8.decode(decrypted));
       });
 
-      final validationResult =
-          await validationService.validateBackupPackage(decryptedPackage);
+      final validationResult = validationService.validatePackage(
+        decryptedPackage,
+      );
       if (!validationResult.isValid) {
         final msg =
-            'Backup verification failed: ${validationResult.errors.join(', ')}';
+            'Backup verification failed: ${validationResult.issues.map((e) => e.message).join(', ')}';
         await configService.recordFailure(msg);
         return DesktopBackupRunResult(success: false, errorMessage: msg);
       }
@@ -373,9 +372,9 @@ class DesktopFolderBackupService {
     if (!folderAvailable || config.lastSuccessAt == null) {
       return BackupStatusLevel.red;
     }
-    final age = (now ?? DateTime.now())
-        .toUtc()
-        .difference(config.lastSuccessAt!.toUtc());
+    final age = (now ?? DateTime.now()).toUtc().difference(
+      config.lastSuccessAt!.toUtc(),
+    );
     if (age <= const Duration(days: 2)) {
       return BackupStatusLevel.green;
     }

@@ -51,6 +51,7 @@ dependencies:
   printing: ^5.15.1
   excel_plus: ^2.29.1
   connectivity_plus: ^7.3.2
+  file_selector: ^1.1.0
 
 dev_dependencies:
   flutter_test:

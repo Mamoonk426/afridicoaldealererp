@@ -23,28 +23,32 @@ class DesktopBackupStatusChip extends ConsumerWidget {
       loading: () => const SizedBox.shrink(),
       error: (_, _) => const SizedBox.shrink(),
       data: (snapshot) {
-        final (Color bgColor, Color fgColor, IconData icon, String label) =
-            switch (snapshot.level) {
+        final (
+          Color bgColor,
+          Color fgColor,
+          IconData icon,
+          String label,
+        ) = switch (snapshot.level) {
           BackupStatusLevel.green => (
-              colorScheme.primaryContainer,
-              colorScheme.onPrimaryContainer,
-              Icons.cloud_done_outlined,
-              'Backup OK',
-            ),
+            colorScheme.primaryContainer,
+            colorScheme.onPrimaryContainer,
+            Icons.cloud_done_outlined,
+            'Backup OK',
+          ),
           BackupStatusLevel.amber => (
-              colorScheme.tertiaryContainer,
-              colorScheme.onTertiaryContainer,
-              Icons.schedule,
-              'Backup due',
-            ),
+            colorScheme.tertiaryContainer,
+            colorScheme.onTertiaryContainer,
+            Icons.schedule,
+            'Backup due',
+          ),
           BackupStatusLevel.red => (
-              colorScheme.errorContainer,
-              colorScheme.onErrorContainer,
-              Icons.warning_amber_rounded,
-              !snapshot.folderAvailable
-                  ? 'Backup folder unavailable'
-                  : 'Backup needed',
-            ),
+            colorScheme.errorContainer,
+            colorScheme.onErrorContainer,
+            Icons.warning_amber_rounded,
+            !snapshot.folderAvailable
+                ? 'Backup folder unavailable'
+                : 'Backup needed',
+          ),
         };
 
         return Semantics(
@@ -54,10 +58,8 @@ class DesktopBackupStatusChip extends ConsumerWidget {
             avatar: Icon(icon, size: 16, color: fgColor),
             label: Text(
               label,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: fgColor,
-                    fontWeight: FontWeight.w600,
-                  ),
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: fgColor, fontWeight: FontWeight.w600),
             ),
             backgroundColor: bgColor,
             side: BorderSide.none,

@@ -10,7 +10,7 @@ abstract class SecureKeyValueStore {
 /// Default implementation backed by [FlutterSecureStorage].
 class FlutterSecureStorageKeyValueStore implements SecureKeyValueStore {
   FlutterSecureStorageKeyValueStore([FlutterSecureStorage? storage])
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;
 
@@ -59,10 +59,12 @@ class DesktopFolderBackupConfig {
       hasPassphrase: hasPassphrase ?? this.hasPassphrase,
       folderPath: clearFolderPath ? null : (folderPath ?? this.folderPath),
       autoBackupEnabled: autoBackupEnabled ?? this.autoBackupEnabled,
-      lastSuccessAt:
-          clearLastSuccessAt ? null : (lastSuccessAt ?? this.lastSuccessAt),
-      lastAttemptAt:
-          clearLastAttemptAt ? null : (lastAttemptAt ?? this.lastAttemptAt),
+      lastSuccessAt: clearLastSuccessAt
+          ? null
+          : (lastSuccessAt ?? this.lastSuccessAt),
+      lastAttemptAt: clearLastAttemptAt
+          ? null
+          : (lastAttemptAt ?? this.lastAttemptAt),
       lastError: clearLastError ? null : (lastError ?? this.lastError),
     );
   }
@@ -76,7 +78,7 @@ class DesktopFolderBackupConfig {
 /// - Minimum passphrase length is 10 characters.
 class DesktopFolderBackupConfigService {
   DesktopFolderBackupConfigService({SecureKeyValueStore? store})
-      : _store = store ?? FlutterSecureStorageKeyValueStore();
+    : _store = store ?? FlutterSecureStorageKeyValueStore();
 
   final SecureKeyValueStore _store;
 
@@ -166,10 +168,12 @@ class DesktopFolderBackupConfigService {
       hasPassphrase: hasPass,
       folderPath: folder,
       autoBackupEnabled: autoEnabled,
-      lastSuccessAt:
-          lastSuccessRaw != null ? DateTime.tryParse(lastSuccessRaw) : null,
-      lastAttemptAt:
-          lastAttemptRaw != null ? DateTime.tryParse(lastAttemptRaw) : null,
+      lastSuccessAt: lastSuccessRaw != null
+          ? DateTime.tryParse(lastSuccessRaw)
+          : null,
+      lastAttemptAt: lastAttemptRaw != null
+          ? DateTime.tryParse(lastAttemptRaw)
+          : null,
       lastError: (lastError != null && lastError.isNotEmpty) ? lastError : null,
     );
   }

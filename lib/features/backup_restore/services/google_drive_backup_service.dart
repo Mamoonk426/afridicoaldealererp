@@ -288,7 +288,7 @@ class GoogleDriveBackupService {
     // If it's an encrypted envelope, decrypt it
     if (rawString.contains('cdeb-encrypted-v1')) {
       final envelope = EncryptedBackupEnvelope.deserialize(rawString);
-      final Uint8List decryptedBytes;
+      Uint8List decryptedBytes;
       if (trimmed != null && trimmed.isNotEmpty) {
         try {
           decryptedBytes = encryptionService.decrypt(
