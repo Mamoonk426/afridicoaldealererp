@@ -186,39 +186,55 @@ class GoogleDriveBackupService {
     return backupDir;
   }
 
-  /// Creates a local point-in-time backup, encrypts it, and uploads to Google Drive.
+  /// Legacy decrypt-only fallback passphrase for backups created before
+  /// user-defined passphrases were required. NEVER use this to encrypt.
+  static const String legacyDefaultPassphrase =
+      'AfridiCoal-DefaultVaultKey-2026';
+
+  static const int minPassphraseLength = 10;
+
+  /// Creates a local point-in-time encrypted backup and uploads to Google Drive.
   ///
-  /// Invariant (CT-085 Acceptance):
-  /// - Failure during cloud upload MUST preserve the local backup file safely on disk.
+  /// Invariants:
+  /// - Requires a user-set passphrase of at least 10 characters.
+  /// - Never writes plaintext backup JSON to disk.
+  /// - Writes encrypted envelope atomically (temp file in same folder + rename).
+  /// - Failure during cloud upload MUST preserve the local encrypted backup file.
   Future<GoogleDriveUploadResult> createAndUploadBackup({
     String? passphrase,
   }) async {
-    final defaultPassphrase = passphrase?.trim().isNotEmpty == true
-        ? passphrase!.trim()
-        : 'AfridiCoal-DefaultVaultKey-2026';
+    final trimmedPassphrase = passphrase?.trim() ?? '';
+    if (trimmedPassphrase.length < minPassphraseLength) {
+      throw ArgumentError(
+        'Backup passphrase is required and must be at least '
+        '$minPassphraseLength characters.',
+      );
+    }
 
     // 1. Generate consistent point-in-time backup package (CT-084)
     final package = await exportService.createBackupPackage();
     final jsonString = package.toFormattedJson(pretty: true);
     final jsonBytes = Uint8List.fromList(utf8.encode(jsonString));
 
-    // 2. Safely preserve local backup file FIRST before attempting upload
-    final localDir = await _getLocalBackupsDirectory();
-    final fileNameBase =
-        'backup_${package.manifest.devicePrefix}_${package.manifest.exportId.substring(0, 8)}_${package.manifest.exportedAt.millisecondsSinceEpoch}';
-    final localFilePath = p.join(localDir.path, '$fileNameBase.cdeb.json');
-    final localFile = File(localFilePath);
-    await localFile.writeAsBytes(jsonBytes, flush: true);
-
-    // 3. Encrypt backup payload using authenticated encryption (SEC-AUTH-02)
+    // 2. Encrypt backup payload in memory using authenticated encryption (SEC-AUTH-02)
     final envelope = encryptionService.encrypt(
       plainBytes: jsonBytes,
-      passphrase: defaultPassphrase,
+      passphrase: trimmedPassphrase,
     );
     final encryptedEnvelopeJson = envelope.serialize(pretty: true);
     final encryptedBytes = Uint8List.fromList(
       utf8.encode(encryptedEnvelopeJson),
     );
+
+    // 3. Safely preserve local encrypted backup file atomically (no plaintext on disk)
+    final localDir = await _getLocalBackupsDirectory();
+    final fileNameBase =
+        'backup_${package.manifest.devicePrefix}_${package.manifest.exportId.substring(0, 8)}_${package.manifest.exportedAt.millisecondsSinceEpoch}';
+    final localFilePath = p.join(localDir.path, '$fileNameBase.cdeb.enc');
+    final tempFilePath = p.join(localDir.path, '.$fileNameBase.cdeb.enc.tmp');
+    final tempFile = File(tempFilePath);
+    await tempFile.writeAsBytes(encryptedBytes, flush: true);
+    await tempFile.rename(localFilePath);
 
     // 4. Attempt upload via authorized Google Drive adapter
     try {
@@ -257,24 +273,42 @@ class GoogleDriveBackupService {
   }
 
   /// Downloads and decrypts an encrypted backup from Google Drive.
+  ///
+  /// Falls back to [legacyDefaultPassphrase] ONLY for decryption of legacy
+  /// backups when no passphrase is provided or when decryption with the
+  /// provided passphrase fails.
   Future<BackupPackage> downloadAndDecryptBackup(
     String fileId, {
     String? passphrase,
   }) async {
-    final defaultPassphrase = passphrase?.trim().isNotEmpty == true
-        ? passphrase!.trim()
-        : 'AfridiCoal-DefaultVaultKey-2026';
-
+    final trimmed = passphrase?.trim();
     final bytes = await _adapter.downloadFile(fileId);
     final rawString = utf8.decode(bytes);
 
     // If it's an encrypted envelope, decrypt it
     if (rawString.contains('cdeb-encrypted-v1')) {
       final envelope = EncryptedBackupEnvelope.deserialize(rawString);
-      final decryptedBytes = encryptionService.decrypt(
-        envelope: envelope,
-        passphrase: defaultPassphrase,
-      );
+      final Uint8List decryptedBytes;
+      if (trimmed != null && trimmed.isNotEmpty) {
+        try {
+          decryptedBytes = encryptionService.decrypt(
+            envelope: envelope,
+            passphrase: trimmed,
+          );
+        } catch (_) {
+          // Legacy decrypt-only fallback
+          decryptedBytes = encryptionService.decrypt(
+            envelope: envelope,
+            passphrase: legacyDefaultPassphrase,
+          );
+        }
+      } else {
+        // Legacy decrypt-only fallback
+        decryptedBytes = encryptionService.decrypt(
+          envelope: envelope,
+          passphrase: legacyDefaultPassphrase,
+        );
+      }
       final decryptedJson = utf8.decode(decryptedBytes);
       return BackupPackage.fromJsonString(decryptedJson);
     } else {
