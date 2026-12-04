@@ -14,6 +14,8 @@ import '../models/postgres_backup_models.dart';
 import '../providers/postgres_backup_providers.dart';
 import '../models/restore_models.dart';
 import '../providers/restore_providers.dart';
+import '../providers/desktop_folder_backup_providers.dart';
+import 'widgets/desktop_folder_backup_card.dart';
 import 'widgets/restore_impact_dialog.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../../authentication/providers/auth_state_provider.dart';
@@ -27,6 +29,9 @@ import '../../authentication/providers/auth_state_provider.dart';
 /// - Validates balanced double-entry journals (debits == credits).
 class BackupRestoreScreen extends ConsumerStatefulWidget {
   const BackupRestoreScreen({super.key, this.recoveryOnly = false});
+
+  /// Feature flag for legacy Google Drive OAuth UI (default off).
+  static const bool enableGoogleDriveOAuth = false;
 
   final bool recoveryOnly;
 
@@ -90,9 +95,16 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               const SizedBox(height: 24),
             ],
 
-            // Card 2: Google Drive Cloud Backup (CT-085)
-            _buildGoogleDriveCard(context),
-            const SizedBox(height: 24),
+            if (isDesktopBackupPlatform) ...[
+              const DesktopFolderBackupCard(),
+              const SizedBox(height: 24),
+            ],
+
+            if (BackupRestoreScreen.enableGoogleDriveOAuth) ...[
+              // Card 2: Google Drive Cloud Backup (CT-085)
+              _buildGoogleDriveCard(context),
+              const SizedBox(height: 24),
+            ],
 
             if (!widget.recoveryOnly) ...[
               // Card 3: Independent PostgreSQL Remote Snapshot (CT-086)
