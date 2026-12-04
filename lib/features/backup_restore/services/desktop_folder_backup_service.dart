@@ -162,4 +162,142 @@ class DesktopFolderBackupService {
     }
     return existing;
   }
+
+  /// Returns true if automatic daily backup is enabled and the last successful
+  /// backup is missing or older than 24 hours.
+  bool shouldRunDailyBackup(DesktopFolderBackupConfig config) {
+    if (!config.autoBackupEnabled) return false;
+    final lastSuccess = config.lastSuccessAt;
+    if (lastSuccess == null) return true;
+    return _now().toUtc().difference(lastSuccess.toUtc()) >=
+        const Duration(hours: 24);
+  }
+
+  /// Runs a daily backup only if [shouldRunDailyBackup] is true.
+  Future<DesktopBackupRunResult> runDailyBackupIfDue() async {
+    final config = await configService.loadConfig();
+    if (!shouldRunDailyBackup(config)) {
+      return const DesktopBackupRunResult(success: true, skipped: true);
+    }
+    return runBackup();
+  }
+
+  /// Formats a timestamp as `yyyyMMdd_HHmmss`.
+  static String formatTimestamp(DateTime dt) {
+    final y = dt.year.toString().padLeft(4, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    final h = dt.hour.toString().padLeft(2, '0');
+    final min = dt.minute.toString().padLeft(2, '0');
+    final s = dt.second.toString().padLeft(2, '0');
+    return '$y$m${d}_$h$min$s';
+  }
+
+  /// Runs an encrypted atomic backup to the configured desktop folder.
+  ///
+  /// - Protected by an in-flight guard so two backups never run at once.
+  /// - Never writes plaintext JSON to disk.
+  /// - Re-reads, decrypts, and validates the written file before marking success.
+  Future<DesktopBackupRunResult> runBackup() async {
+    if (_isRunning) {
+      return const DesktopBackupRunResult(
+        success: false,
+        skipped: true,
+        errorMessage: 'Backup already in progress.',
+      );
+    }
+
+    _isRunning = true;
+    String? tempFilePath;
+    try {
+      final attemptAt = _now();
+      await configService.recordAttempt(attemptAt);
+
+      final passphrase = await configService.getPassphrase();
+      if (passphrase == null ||
+          passphrase.length < DesktopFolderBackupConfigService.minPassphraseLength) {
+        const msg =
+            'Backup passphrase is not set (minimum 10 characters required).';
+        await configService.recordFailure(msg);
+        return const DesktopBackupRunResult(success: false, errorMessage: msg);
+      }
+
+      final folderPath = await configService.getFolderPath();
+      final folderValidation = await validateFolder(folderPath);
+      if (!folderValidation.isValid || folderPath == null) {
+        const msg = 'Backup folder not found or not writable.';
+        await configService.recordFailure(msg);
+        return const DesktopBackupRunResult(success: false, errorMessage: msg);
+      }
+
+      // 1. Export consistent point-in-time package
+      final package = await exportService.createBackupPackage();
+      final jsonString = package.toFormattedJson(pretty: true);
+      final jsonBytes = Uint8List.fromList(utf8.encode(jsonString));
+
+      // 2. Encrypt in a background isolate so UI is never blocked
+      final encryptedBytes = await Isolate.run(() {
+        final enc = BackupEncryptionService();
+        final envelope = enc.encrypt(
+          plainBytes: jsonBytes,
+          passphrase: passphrase,
+        );
+        return Uint8List.fromList(utf8.encode(envelope.serialize(pretty: true)));
+      });
+
+      // 3. Atomic write: temp file in same folder -> rename
+      final timestamp = formatTimestamp(attemptAt);
+      final safeDevicePrefix = package.manifest.devicePrefix
+          .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final fileName =
+          'CoalERP_backup_${timestamp}_$safeDevicePrefix.cdeb.enc';
+      final finalFilePath = p.join(folderPath, fileName);
+      tempFilePath = p.join(folderPath, '.$fileName.tmp');
+
+      final tempFile = File(tempFilePath);
+      await tempFile.writeAsBytes(encryptedBytes, flush: true);
+      await tempFile.rename(finalFilePath);
+      tempFilePath = null;
+
+      // 4. Re-read, decrypt, and validate checksum before marking success
+      final writtenBytes = await File(finalFilePath).readAsBytes();
+      final decryptedPackage = await Isolate.run(() {
+        final enc = BackupEncryptionService();
+        final rawString = utf8.decode(writtenBytes);
+        final envelope = EncryptedBackupEnvelope.deserialize(rawString);
+        final decrypted = enc.decrypt(
+          envelope: envelope,
+          passphrase: passphrase,
+        );
+        return BackupPackage.fromJsonString(utf8.decode(decrypted));
+      });
+
+      final validationResult =
+          await validationService.validateBackupPackage(decryptedPackage);
+      if (!validationResult.isValid) {
+        final msg =
+            'Backup verification failed: ${validationResult.errors.join(', ')}';
+        await configService.recordFailure(msg);
+        return DesktopBackupRunResult(success: false, errorMessage: msg);
+      }
+
+      // 5. Mark success
+      await configService.recordSuccess(_now());
+      return DesktopBackupRunResult(success: true, filePath: finalFilePath);
+    } catch (e) {
+      final msg = 'Backup failed: $e';
+      await configService.recordFailure(msg);
+      return DesktopBackupRunResult(success: false, errorMessage: msg);
+    } finally {
+      if (tempFilePath != null) {
+        try {
+          final leftover = File(tempFilePath);
+          if (await leftover.exists()) {
+            await leftover.delete();
+          }
+        } catch (_) {}
+      }
+      _isRunning = false;
+    }
+  }
 }
