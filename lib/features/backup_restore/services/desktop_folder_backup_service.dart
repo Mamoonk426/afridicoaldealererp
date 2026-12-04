@@ -281,8 +281,9 @@ class DesktopFolderBackupService {
         return DesktopBackupRunResult(success: false, errorMessage: msg);
       }
 
-      // 5. Mark success
+      // 5. Mark success & apply retention only after verification
       await configService.recordSuccess(_now());
+      await applyRetentionPolicy(folderPath);
       return DesktopBackupRunResult(success: true, filePath: finalFilePath);
     } catch (e) {
       final msg = 'Backup failed: $e';
@@ -299,5 +300,63 @@ class DesktopFolderBackupService {
       }
       _isRunning = false;
     }
+  }
+
+  /// Lists backup files in [folderPath] matching [backupFileNamePattern],
+  /// sorted newest first (by filename timestamp, then modified time).
+  Future<List<DesktopBackupFileEntry>> listBackupsInFolder(
+    String folderPath,
+  ) async {
+    final dir = Directory(folderPath);
+    if (!await dir.exists()) return const [];
+
+    final entries = <DesktopBackupFileEntry>[];
+    await for (final entity in dir.list()) {
+      if (entity is! File) continue;
+      final name = p.basename(entity.path);
+      if (!backupFileNamePattern.hasMatch(name)) continue;
+      final stat = await entity.stat();
+      entries.add(
+        DesktopBackupFileEntry(
+          filePath: entity.path,
+          fileName: name,
+          modifiedAt: stat.modified,
+          sizeBytes: stat.size,
+        ),
+      );
+    }
+
+    entries.sort((a, b) {
+      final byName = b.fileName.compareTo(a.fileName);
+      if (byName != 0) return byName;
+      return b.modifiedAt.compareTo(a.modifiedAt);
+    });
+    return entries;
+  }
+
+  /// Enforces retention on [folderPath]:
+  /// - Keeps the newest [maxFiles] (default 30) matching [backupFileNamePattern].
+  /// - Never deletes the newest [retentionProtectedNewest] (3) files.
+  /// - Never touches files that do not match [backupFileNamePattern].
+  Future<int> applyRetentionPolicy(
+    String folderPath, {
+    int maxFiles = retentionMaxFiles,
+  }) async {
+    final effectiveKeep = maxFiles < retentionProtectedNewest
+        ? retentionProtectedNewest
+        : maxFiles;
+    final matching = await listBackupsInFolder(folderPath);
+    if (matching.length <= effectiveKeep) return 0;
+
+    var deletedCount = 0;
+    for (var i = effectiveKeep; i < matching.length; i++) {
+      if (i < retentionProtectedNewest) continue;
+      final file = File(matching[i].filePath);
+      if (await file.exists()) {
+        await file.delete();
+        deletedCount++;
+      }
+    }
+    return deletedCount;
   }
 }
