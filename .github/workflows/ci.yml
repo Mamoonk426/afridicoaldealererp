@@ -122,9 +122,22 @@ jobs:
       - name: Build Windows Release Binary
         run: flutter build windows --release
 
-      - name: Upload Windows Artifacts
+      - name: Download VC++ Redistributable
+        shell: pwsh
+        run: Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile "windows\vc_redist.x64.exe"
+
+      - name: Build Windows Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y
+          }
+          & $iscc "windows\Installer.iss"
+
+      - name: Upload Windows Installer
         uses: actions/upload-artifact@v4
         with:
-          name: windows-release-binaries
-          path: build/windows/x64/runner/Release/
+          name: windows-installer
+          path: build/windows/x64/installer/*.exe
           retention-days: 3
