@@ -5,9 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/types/pkr_amount.dart';
+import '../../../core/types/weight_mt.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../../../core/widgets/erp_motion.dart';
 import '../../purchases/ui/purchase_draft_screen.dart';
+import '../../reports/export/report_export_dialog.dart';
+import '../../reports/export/report_export_models.dart';
 import '../providers/deal_providers.dart';
 import 'deal_detail_screen.dart';
 import '../../settings/ui/financial_reversal_screen.dart';
@@ -51,6 +55,142 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
     if (picked != null) {
       setState(() => _dateRange = picked);
     }
+  }
+
+  List<Deal> _applyDealFilters(List<Deal> deals) {
+    var filtered = deals;
+    if (_selectedStatus != null) {
+      filtered = filtered.where((d) => d.status == _selectedStatus).toList();
+    }
+    if (_searchController.text.trim().isNotEmpty) {
+      final q = _searchController.text.trim().toLowerCase();
+      filtered = filtered.where((d) {
+        final matchNum = d.dealNumber.toLowerCase().contains(q);
+        final matchSup = d.supplierName?.toLowerCase().contains(q) ?? false;
+        final matchCust = d.customerName?.toLowerCase().contains(q) ?? false;
+        return matchNum || matchSup || matchCust;
+      }).toList();
+    }
+    if (_dateRange != null) {
+      filtered = filtered.where((d) {
+        if (d.purchaseDate == null) return false;
+        final dt = d.purchaseDate!.toDateTime();
+        return !dt.isBefore(_dateRange!.start) &&
+            !dt.isAfter(_dateRange!.end.add(const Duration(days: 1)));
+      }).toList();
+    }
+    return filtered;
+  }
+
+  Future<void> _exportDeals(List<Deal> deals) {
+    final filtered = _applyDealFilters(deals);
+    final scope = formatDateRangeLabel(_dateRange);
+    return showReportExportDialog(
+      context: context,
+      ref: ref,
+      title: 'Coal Deals Report',
+      dateScopeLabel: scope,
+      recordCount: filtered.length,
+      suggestedFileName:
+          'Coal_Deals_${DateTime.now().millisecondsSinceEpoch}.xlsx',
+      buildDocument: (profile) {
+        var totalPurchasePaisa = 0;
+        var totalSalePaisa = 0;
+        var totalWeightKg = 0;
+        for (final d in filtered) {
+          totalPurchasePaisa += d.purchaseTotal?.paisa ?? 0;
+          totalSalePaisa += d.saleTotal?.paisa ?? 0;
+          totalWeightKg += d.purchasedWeight?.inKg ?? 0;
+        }
+        return ReportExportDocument(
+          metadata: ReportExportMetadata(
+            title: 'Coal Deals Report',
+            subtitle: 'Purchases, sales & active deals',
+            ticketCode: 'CT-034',
+            profile: profile,
+            dateScopeLabel: scope,
+            kpis: [
+              ReportKpiItem(label: 'Deals', value: '${filtered.length}'),
+              ReportKpiItem(
+                label: 'Purchased MT',
+                value: WeightMt.fromKg(totalWeightKg).format(),
+              ),
+            ],
+          ),
+          columns: const [
+            ReportTableColumn(header: 'Deal Ref'),
+            ReportTableColumn(header: 'Date'),
+            ReportTableColumn(header: 'Supplier'),
+            ReportTableColumn(header: 'Customer'),
+            ReportTableColumn(header: 'Status'),
+            ReportTableColumn(
+              header: 'Weight (MT)',
+              alignment: ReportColumnAlignment.right,
+              isNumeric: true,
+            ),
+            ReportTableColumn(
+              header: 'Purchase Total',
+              alignment: ReportColumnAlignment.right,
+              isNumeric: true,
+            ),
+            ReportTableColumn(
+              header: 'Sale Total',
+              alignment: ReportColumnAlignment.right,
+              isNumeric: true,
+            ),
+          ],
+          rows: [
+            for (final d in filtered)
+              ReportTableRow(
+                cells: [
+                  ReportCell.text(d.dealNumber),
+                  ReportCell.text(d.purchaseDate?.formatIso() ?? '—'),
+                  ReportCell.text(d.supplierName ?? '—'),
+                  ReportCell.text(d.customerName ?? '—'),
+                  ReportCell.text(d.status.displayName),
+                  ReportCell.numeric(
+                    (d.purchasedWeight?.inKg ?? 0) / 1000.0,
+                    formatted: d.purchasedWeight?.format() ?? '—',
+                  ),
+                  ReportCell.numeric(
+                    (d.purchaseTotal?.paisa ?? 0) / 100.0,
+                    formatted: d.purchaseTotal?.formatPkr() ?? '—',
+                  ),
+                  ReportCell.numeric(
+                    (d.saleTotal?.paisa ?? 0) / 100.0,
+                    formatted: d.saleTotal?.formatPkr() ?? '—',
+                  ),
+                ],
+              ),
+          ],
+          totalsRow: ReportTableRow(
+            isTotal: true,
+            cells: [
+              ReportCell.text('TOTAL (${filtered.length})', isBold: true),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.numeric(
+                totalWeightKg / 1000.0,
+                formatted: WeightMt.fromKg(totalWeightKg).format(),
+                isBold: true,
+              ),
+              ReportCell.numeric(
+                totalPurchasePaisa / 100.0,
+                formatted: PkrAmount.fromPaisa(totalPurchasePaisa).formatPkr(),
+                isBold: true,
+              ),
+              ReportCell.numeric(
+                totalSalePaisa / 100.0,
+                formatted: PkrAmount.fromPaisa(totalSalePaisa).formatPkr(),
+                isBold: true,
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -365,6 +505,14 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                                     label: const Text('Reset'),
                                   ),
                                 ],
+                                const SizedBox(width: 8),
+                                ReportExportButton(
+                                  onPressed: dealsAsync.valueOrNull == null
+                                      ? null
+                                      : () => _exportDeals(
+                                          dealsAsync.valueOrNull!,
+                                        ),
+                                ),
                               ],
                             ),
                           ],
@@ -425,6 +573,12 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                               label: const Text('Reset Date'),
                             ),
                           ],
+                          const SizedBox(width: 10),
+                          ReportExportButton(
+                            onPressed: dealsAsync.valueOrNull == null
+                                ? null
+                                : () => _exportDeals(dealsAsync.valueOrNull!),
+                          ),
                         ],
                       );
                     },

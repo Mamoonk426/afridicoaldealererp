@@ -9,6 +9,8 @@ import '../../../core/accounting/projections_providers.dart';
 import '../../deals/ui/deal_ledger_details_dialog.dart';
 import '../../payments/ui/make_payment_screen.dart';
 import '../../payments/ui/receive_payment_screen.dart';
+import '../../reports/export/report_export_dialog.dart';
+import '../../reports/export/report_export_models.dart';
 import '../models/party.dart';
 import '../../settings/ui/financial_reversal_screen.dart';
 
@@ -42,6 +44,131 @@ class PartyLedgerScreen extends ConsumerStatefulWidget {
 class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
   static const _pageSize = 20;
   int _visibleRows = _pageSize;
+  DateTimeRange? _dateRange;
+
+  Future<void> _pickDateRange() async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year + 2),
+      initialDateRange: _dateRange,
+    );
+    if (picked != null) {
+      setState(() {
+        _dateRange = picked;
+        _visibleRows = _pageSize;
+      });
+    }
+  }
+
+  List<PartyLedgerEntry> _filterEntries(List<PartyLedgerEntry> entries) {
+    if (_dateRange == null) return entries;
+    return entries.where((e) {
+      final dt = DateTime.tryParse(e.accountingDate);
+      if (dt == null) return true;
+      return !dt.isBefore(_dateRange!.start) &&
+          !dt.isAfter(_dateRange!.end.add(const Duration(days: 1)));
+    }).toList();
+  }
+
+  Future<void> _exportPartyLedger(
+    Party party,
+    PartyLedgerStatement statement,
+    List<PartyLedgerEntry> entries,
+  ) {
+    final scope = formatDateRangeLabel(_dateRange);
+    return showReportExportDialog(
+      context: context,
+      ref: ref,
+      title: 'Party Ledger — ${party.name}',
+      dateScopeLabel: scope,
+      recordCount: entries.length,
+      suggestedFileName:
+          'Party_Ledger_${party.name.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.xlsx',
+      buildDocument: (profile) => ReportExportDocument(
+        metadata: ReportExportMetadata(
+          title: 'Party Ledger — ${party.name}',
+          subtitle: 'Unified signed party ledger statement',
+          ticketCode: 'CT-043',
+          profile: profile,
+          dateScopeLabel: scope,
+        ),
+        columns: const [
+          ReportTableColumn(header: 'Date'),
+          ReportTableColumn(header: 'Description'),
+          ReportTableColumn(
+            header: 'Debit (+)',
+            alignment: ReportColumnAlignment.right,
+            isNumeric: true,
+          ),
+          ReportTableColumn(
+            header: 'Credit (-)',
+            alignment: ReportColumnAlignment.right,
+            isNumeric: true,
+          ),
+          ReportTableColumn(
+            header: 'Signed Effect',
+            alignment: ReportColumnAlignment.right,
+            isNumeric: true,
+          ),
+          ReportTableColumn(
+            header: 'Running Balance',
+            alignment: ReportColumnAlignment.right,
+            isNumeric: true,
+          ),
+        ],
+        rows: [
+          for (final e in entries)
+            ReportTableRow(
+              cells: [
+                ReportCell.text(e.accountingDate),
+                ReportCell.text(e.entryMemo),
+                ReportCell.numeric(
+                  e.debit.paisa / 100.0,
+                  formatted: e.debit.paisa > 0 ? e.debit.formatPkr() : '—',
+                ),
+                ReportCell.numeric(
+                  e.credit.paisa / 100.0,
+                  formatted: e.credit.paisa > 0 ? e.credit.formatPkr() : '—',
+                ),
+                ReportCell.numeric(
+                  e.signedEffect.paisa / 100.0,
+                  formatted: e.signedEffect.formatPkr(),
+                ),
+                ReportCell.numeric(
+                  e.runningSignedBalance.paisa / 100.0,
+                  formatted: e.runningSignedBalance.formatPkr(),
+                ),
+              ],
+            ),
+        ],
+        totalsRow: ReportTableRow(
+          isTotal: true,
+          cells: [
+            ReportCell.text('CLOSING (${entries.length})', isBold: true),
+            ReportCell.text(''),
+            ReportCell.numeric(
+              statement.totalDebits.paisa / 100.0,
+              formatted: statement.totalDebits.formatPkr(),
+              isBold: true,
+            ),
+            ReportCell.numeric(
+              statement.totalCredits.paisa / 100.0,
+              formatted: statement.totalCredits.formatPkr(),
+              isBold: true,
+            ),
+            ReportCell.text(''),
+            ReportCell.numeric(
+              statement.closingSignedBalance.paisa / 100.0,
+              formatted: statement.closingSignedBalance.formatPkr(),
+              isBold: true,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   void didUpdateWidget(covariant PartyLedgerScreen oldWidget) {
@@ -91,15 +218,49 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                     style: const TextStyle(color: ErpColors.error),
                   ),
                 ),
-                data: (statement) => Column(
-                  children: [
-                    _buildTransactionsView(statement),
-                    if (statement.entries.isNotEmpty) ...[
+                data: (statement) {
+                  final filteredEntries = _filterEntries(statement.entries);
+                  final filteredStatement = PartyLedgerStatement(
+                    partyId: statement.partyId,
+                    entries: filteredEntries,
+                    totalDebits: statement.totalDebits,
+                    totalCredits: statement.totalCredits,
+                    closingSignedBalance: statement.closingSignedBalance,
+                    totalPurchasedWeight: statement.totalPurchasedWeight,
+                    totalSoldWeight: statement.totalSoldWeight,
+                  );
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.end,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          ReportDateRangeControl(
+                            dateRange: _dateRange,
+                            onPick: _pickDateRange,
+                            onReset: () => setState(() => _dateRange = null),
+                          ),
+                          ReportExportButton(
+                            onPressed: () => _exportPartyLedger(
+                              party,
+                              statement,
+                              filteredEntries,
+                            ),
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 12),
-                      _buildLoadMore(statement.entries.length),
+                      _buildTransactionsView(filteredStatement),
+                      if (filteredEntries.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        _buildLoadMore(filteredEntries.length),
+                      ],
                     ],
-                  ],
-                ),
+                  );
+                },
               ),
 
               const SizedBox(height: 16),

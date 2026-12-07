@@ -5,6 +5,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/projections_providers.dart';
+import '../../reports/export/report_export_dialog.dart';
+import '../../reports/export/report_export_models.dart';
 import '../providers/party_providers.dart';
 import 'party_form_screen.dart';
 import 'party_ledger_screen.dart';
@@ -19,6 +21,119 @@ class PartiesScreen extends ConsumerStatefulWidget {
 
 class _PartiesScreenState extends ConsumerState<PartiesScreen> {
   final _searchController = TextEditingController();
+  DateTimeRange? _dateRange;
+
+  Future<void> _pickDateRange() async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year + 2),
+      initialDateRange: _dateRange,
+    );
+    if (picked != null) {
+      setState(() => _dateRange = picked);
+    }
+  }
+
+  List<Party> _filterByDate(List<Party> items) {
+    if (_dateRange == null) return items;
+    return items.where((p) {
+      final dt = p.createdAt;
+      return !dt.isBefore(_dateRange!.start) &&
+          !dt.isAfter(_dateRange!.end.add(const Duration(days: 1)));
+    }).toList();
+  }
+
+  Future<void> _exportParties(List<Party> items) {
+    final scope = formatDateRangeLabel(_dateRange);
+    return showReportExportDialog(
+      context: context,
+      ref: ref,
+      title: 'Parties & Ledgers Directory',
+      dateScopeLabel: scope,
+      recordCount: items.length,
+      suggestedFileName:
+          'Parties_Directory_${DateTime.now().millisecondsSinceEpoch}.xlsx',
+      buildDocument: (profile) {
+        final balances = <String, int>{};
+        var totalNetPaisa = 0;
+        for (final p in items) {
+          final bal =
+              ref
+                  .read(partyBalanceProvider(p.id))
+                  .valueOrNull
+                  ?.signedNetBalance
+                  .paisa ??
+              0;
+          balances[p.id.value] = bal;
+          totalNetPaisa += bal;
+        }
+        return ReportExportDocument(
+          metadata: ReportExportMetadata(
+            title: 'Parties & Ledgers Directory',
+            subtitle: 'Unified party balances and roles',
+            ticketCode: 'CT-022',
+            profile: profile,
+            dateScopeLabel: scope,
+          ),
+          columns: const [
+            ReportTableColumn(header: 'Party Name'),
+            ReportTableColumn(header: 'Roles'),
+            ReportTableColumn(header: 'Phone'),
+            ReportTableColumn(header: 'Address'),
+            ReportTableColumn(
+              header: 'Signed Balance (PKR)',
+              alignment: ReportColumnAlignment.right,
+              isNumeric: true,
+            ),
+          ],
+          rows: [
+            for (final p in items)
+              ReportTableRow(
+                cells: [
+                  ReportCell.text(p.name),
+                  ReportCell.text(
+                    [
+                      if (p.isSupplier) 'Supplier',
+                      if (p.isCustomer) 'Customer',
+                      if (p.isTransporter) 'Transporter',
+                      if (p.isMiner) 'Miner',
+                    ].join(', '),
+                  ),
+                  ReportCell.text(p.phone ?? '—'),
+                  ReportCell.text(p.address ?? '—'),
+                  ReportCell.numeric(
+                    (balances[p.id.value] ?? 0) / 100.0,
+                    formatted:
+                        ref
+                            .read(partyBalanceProvider(p.id))
+                            .valueOrNull
+                            ?.signedNetBalance
+                            .formatPkr() ??
+                        'Rs 0.00',
+                  ),
+                ],
+              ),
+          ],
+          totalsRow: ReportTableRow(
+            isTotal: true,
+            cells: [
+              ReportCell.text('NET (${items.length})', isBold: true),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.numeric(
+                totalNetPaisa / 100.0,
+                formatted: totalNetPaisa.toString(),
+                isBold: true,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   @override
   void dispose() {
@@ -223,7 +338,7 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: isCompact
+              child: screenWidth < 1120
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -282,6 +397,23 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                                 'customer',
                                 'Customers',
                                 activeRole == 'customer',
+                              ),
+                              const SizedBox(width: 8),
+                              ReportDateRangeControl(
+                                dateRange: _dateRange,
+                                onPick: _pickDateRange,
+                                onReset: () =>
+                                    setState(() => _dateRange = null),
+                              ),
+                              const SizedBox(width: 8),
+                              ReportExportButton(
+                                onPressed: partiesAsync.valueOrNull == null
+                                    ? null
+                                    : () => _exportParties(
+                                        _filterByDate(
+                                          partiesAsync.valueOrNull!,
+                                        ),
+                                      ),
                               ),
                             ],
                           ),
@@ -344,6 +476,20 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                           'Customers',
                           activeRole == 'customer',
                         ),
+                        const SizedBox(width: 12),
+                        ReportDateRangeControl(
+                          dateRange: _dateRange,
+                          onPick: _pickDateRange,
+                          onReset: () => setState(() => _dateRange = null),
+                        ),
+                        const SizedBox(width: 8),
+                        ReportExportButton(
+                          onPressed: partiesAsync.valueOrNull == null
+                              ? null
+                              : () => _exportParties(
+                                  _filterByDate(partiesAsync.valueOrNull!),
+                                ),
+                        ),
                       ],
                     ),
             ),
@@ -368,7 +514,8 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                     style: const TextStyle(color: ErpColors.error),
                   ),
                 ),
-                data: (items) {
+                data: (rawItems) {
+                  final items = _filterByDate(rawItems);
                   if (items.isEmpty) {
                     return _buildEmptyState();
                   }

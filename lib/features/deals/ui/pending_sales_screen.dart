@@ -9,6 +9,8 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/weight_mt.dart';
+import '../../reports/export/report_export_dialog.dart';
+import '../../reports/export/report_export_models.dart';
 import '../providers/deal_providers.dart';
 import '../../sales/ui/finalize_sale_screen.dart';
 import '../../settings/ui/financial_reversal_screen.dart';
@@ -50,6 +52,121 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
     if (picked != null) {
       setState(() => _dateRange = picked);
     }
+  }
+
+  List<Deal> _applyPendingFilters(List<Deal> deals) {
+    var filtered = deals;
+    if (_searchController.text.trim().isNotEmpty) {
+      final q = _searchController.text.trim().toLowerCase();
+      filtered = filtered.where((d) {
+        final matchNum = d.dealNumber.toLowerCase().contains(q);
+        final matchSup = d.supplierName?.toLowerCase().contains(q) ?? false;
+        final matchTruck = d.truckPlate?.toLowerCase().contains(q) ?? false;
+        final matchDriver = d.driverName?.toLowerCase().contains(q) ?? false;
+        final matchMine = d.mineName?.toLowerCase().contains(q) ?? false;
+        return matchNum || matchSup || matchTruck || matchDriver || matchMine;
+      }).toList();
+    }
+    if (_dateRange != null) {
+      filtered = filtered.where((d) {
+        if (d.purchaseDate == null) return false;
+        final dt = d.purchaseDate!.toDateTime();
+        return !dt.isBefore(_dateRange!.start) &&
+            !dt.isAfter(_dateRange!.end.add(const Duration(days: 1)));
+      }).toList();
+    }
+    return filtered;
+  }
+
+  Future<void> _exportPendingSales(List<Deal> deals) {
+    final filtered = _applyPendingFilters(deals);
+    final scope = formatDateRangeLabel(_dateRange);
+    return showReportExportDialog(
+      context: context,
+      ref: ref,
+      title: 'Pending Sales Queue',
+      dateScopeLabel: scope,
+      recordCount: filtered.length,
+      suggestedFileName:
+          'Pending_Sales_${DateTime.now().millisecondsSinceEpoch}.xlsx',
+      buildDocument: (profile) {
+        var totalWeightKg = 0;
+        var totalCostPaisa = 0;
+        for (final d in filtered) {
+          totalWeightKg += d.purchasedWeight?.inKg ?? 0;
+          totalCostPaisa += d.purchaseTotal?.paisa ?? 0;
+        }
+        return ReportExportDocument(
+          metadata: ReportExportMetadata(
+            title: 'Pending Sales Queue',
+            subtitle: 'Virtual inventory awaiting customer sale',
+            ticketCode: 'CT-035',
+            profile: profile,
+            dateScopeLabel: scope,
+          ),
+          columns: const [
+            ReportTableColumn(header: 'Deal Ref'),
+            ReportTableColumn(header: 'Purchase Date'),
+            ReportTableColumn(header: 'Supplier'),
+            ReportTableColumn(header: 'Truck'),
+            ReportTableColumn(header: 'Driver'),
+            ReportTableColumn(header: 'Mine'),
+            ReportTableColumn(
+              header: 'Weight (MT)',
+              alignment: ReportColumnAlignment.right,
+              isNumeric: true,
+            ),
+            ReportTableColumn(
+              header: 'Purchase Cost',
+              alignment: ReportColumnAlignment.right,
+              isNumeric: true,
+            ),
+          ],
+          rows: [
+            for (final d in filtered)
+              ReportTableRow(
+                cells: [
+                  ReportCell.text(d.dealNumber),
+                  ReportCell.text(d.purchaseDate?.formatIso() ?? '—'),
+                  ReportCell.text(d.supplierName ?? '—'),
+                  ReportCell.text(d.truckPlate ?? '—'),
+                  ReportCell.text(d.driverName ?? '—'),
+                  ReportCell.text(d.mineName ?? '—'),
+                  ReportCell.numeric(
+                    (d.purchasedWeight?.inKg ?? 0) / 1000.0,
+                    formatted: d.purchasedWeight?.format() ?? '—',
+                  ),
+                  ReportCell.numeric(
+                    (d.purchaseTotal?.paisa ?? 0) / 100.0,
+                    formatted: d.purchaseTotal?.formatPkr() ?? '—',
+                  ),
+                ],
+              ),
+          ],
+          totalsRow: ReportTableRow(
+            isTotal: true,
+            cells: [
+              ReportCell.text('TOTAL (${filtered.length})', isBold: true),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.numeric(
+                totalWeightKg / 1000.0,
+                formatted: WeightMt.fromKg(totalWeightKg).format(),
+                isBold: true,
+              ),
+              ReportCell.numeric(
+                totalCostPaisa / 100.0,
+                formatted: PkrAmount.fromPaisa(totalCostPaisa).formatPkr(),
+                isBold: true,
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   void _handleFinalizeSale(Deal deal) {
@@ -215,21 +332,23 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                                     label: const Text('Reset'),
                                   ),
                                 ],
+                                const SizedBox(width: 8),
+                                ReportExportButton(
+                                  onPressed:
+                                      pendingDealsAsync.valueOrNull == null
+                                      ? null
+                                      : () => _exportPendingSales(
+                                          pendingDealsAsync.valueOrNull!,
+                                        ),
+                                ),
                               ],
                             ),
                           ],
                         );
                       }
-                      return Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      return Row(
                         children: [
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minWidth: 260,
-                              maxWidth: 440,
-                            ),
+                          Expanded(
                             child: TextField(
                               controller: _searchController,
                               decoration: InputDecoration(
@@ -259,6 +378,7 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                               onChanged: (_) => setState(() {}),
                             ),
                           ),
+                          const SizedBox(width: 12),
                           OutlinedButton.icon(
                             icon: const Icon(LucideIcons.calendar, size: 16),
                             label: Text(
@@ -266,15 +386,28 @@ class _PendingSalesScreenState extends ConsumerState<PendingSalesScreen> {
                                   ? 'All Purchase Dates'
                                   : '${_dateRange!.start.day}/${_dateRange!.start.month} - ${_dateRange!.end.day}/${_dateRange!.end.month}/${_dateRange!.end.year}',
                             ),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                            ),
                             onPressed: _pickDateRange,
                           ),
-                          if (_dateRange != null)
+                          if (_dateRange != null) ...[
+                            const SizedBox(width: 8),
                             TextButton.icon(
                               onPressed: () =>
                                   setState(() => _dateRange = null),
                               icon: const Icon(LucideIcons.x, size: 14),
                               label: const Text('Reset Date'),
                             ),
+                          ],
+                          const SizedBox(width: 10),
+                          ReportExportButton(
+                            onPressed: pendingDealsAsync.valueOrNull == null
+                                ? null
+                                : () => _exportPendingSales(
+                                    pendingDealsAsync.valueOrNull!,
+                                  ),
+                          ),
                         ],
                       );
                     },

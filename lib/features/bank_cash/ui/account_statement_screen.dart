@@ -9,6 +9,8 @@ import '../../../core/accounting/projections_providers.dart';
 import '../../../core/types/business_date.dart';
 import '../../payments/ui/owner_drawing_screen.dart';
 import '../../payments/ui/transfer_funds_screen.dart';
+import '../../reports/export/report_export_dialog.dart';
+import '../../reports/export/report_export_models.dart';
 import '../models/owned_account.dart';
 import '../../settings/ui/financial_reversal_screen.dart';
 
@@ -136,7 +138,7 @@ class _AccountStatementScreenState
                 children: [
                   _buildHeader(context),
                   const SizedBox(height: 16),
-                  _buildFilterBar(),
+                  _buildFilterBar(statementAsync.valueOrNull),
                   const SizedBox(height: 16),
                   statementAsync.when(
                     loading: () =>
@@ -269,7 +271,101 @@ class _AccountStatementScreenState
     );
   }
 
-  Widget _buildFilterBar() {
+  Future<void> _exportStatement(AccountStatement statement) {
+    final scope = (_fromDate != null || _toDate != null)
+        ? '${_fromDate?.formatIso() ?? 'Start'} to ${_toDate?.formatIso() ?? 'Current'}'
+        : 'All Time';
+    return showReportExportDialog(
+      context: context,
+      ref: ref,
+      title: 'Account Statement — ${widget.account.label}',
+      dateScopeLabel: scope,
+      recordCount: statement.entries.length,
+      suggestedFileName:
+          'Statement_${widget.account.label.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.xlsx',
+      buildDocument: (profile) => ReportExportDocument(
+        metadata: ReportExportMetadata(
+          title: 'Account Statement — ${widget.account.label}',
+          subtitle: widget.account.bankName ?? 'Cash in Hand',
+          ticketCode: 'CT-058',
+          profile: profile,
+          dateScopeLabel: scope,
+        ),
+        columns: const [
+          ReportTableColumn(header: 'Date'),
+          ReportTableColumn(header: 'Description'),
+          ReportTableColumn(header: 'Counterparty / Ref'),
+          ReportTableColumn(
+            header: 'Money In (+)',
+            alignment: ReportColumnAlignment.right,
+            isNumeric: true,
+          ),
+          ReportTableColumn(
+            header: 'Money Out (-)',
+            alignment: ReportColumnAlignment.right,
+            isNumeric: true,
+          ),
+          ReportTableColumn(
+            header: 'Running Balance',
+            alignment: ReportColumnAlignment.right,
+            isNumeric: true,
+          ),
+        ],
+        rows: [
+          for (final e in statement.entries)
+            ReportTableRow(
+              cells: [
+                ReportCell.text(e.accountingDate),
+                ReportCell.text(e.entryMemo),
+                ReportCell.text(
+                  e.partyName ?? e.counterAccountLabel ?? e.lineMemo ?? '—',
+                ),
+                ReportCell.numeric(
+                  e.debit.paisa / 100.0,
+                  formatted: e.debit.paisa > 0 ? e.debit.formatPkr() : '—',
+                ),
+                ReportCell.numeric(
+                  e.credit.paisa / 100.0,
+                  formatted: e.credit.paisa > 0 ? e.credit.formatPkr() : '—',
+                ),
+                ReportCell.numeric(
+                  e.runningBalance.paisa / 100.0,
+                  formatted: e.runningBalance.formatPkr(),
+                ),
+              ],
+            ),
+        ],
+        totalsRow: ReportTableRow(
+          isTotal: true,
+          cells: [
+            ReportCell.text(
+              'CLOSING (${statement.entries.length})',
+              isBold: true,
+            ),
+            ReportCell.text(''),
+            ReportCell.text(''),
+            ReportCell.numeric(
+              statement.totalDebits.paisa / 100.0,
+              formatted: statement.totalDebits.formatPkr(),
+              isBold: true,
+            ),
+            ReportCell.numeric(
+              statement.totalCredits.paisa / 100.0,
+              formatted: statement.totalCredits.formatPkr(),
+              isBold: true,
+            ),
+            ReportCell.numeric(
+              statement.closingBalance.paisa / 100.0,
+              formatted: statement.closingBalance.formatPkr(),
+              isBold: true,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterBar(AccountStatement? statement) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -307,26 +403,38 @@ class _AccountStatementScreenState
               ),
             ],
           ),
-          if (_fromDate != null || _toDate != null)
-            ErpResponsiveRow(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  LucideIcons.calendar,
-                  size: 14,
-                  color: ErpColors.muted,
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (_fromDate != null || _toDate != null)
+                ErpResponsiveRow(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      LucideIcons.calendar,
+                      size: 14,
+                      color: ErpColors.muted,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Range: ${_fromDate?.formatIso() ?? 'Start'} to ${_toDate?.formatIso() ?? 'Current'}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ErpColors.charcoal,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  'Range: ${_fromDate?.formatIso() ?? 'Start'} to ${_toDate?.formatIso() ?? 'Current'}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: ErpColors.charcoal,
-                  ),
-                ),
-              ],
-            ),
+              ReportExportButton(
+                onPressed: statement == null
+                    ? null
+                    : () => _exportStatement(statement),
+              ),
+            ],
+          ),
         ],
       ),
     );

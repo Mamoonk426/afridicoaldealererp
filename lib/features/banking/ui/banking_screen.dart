@@ -8,24 +8,136 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../../../core/widgets/erp_motion.dart';
 import '../../../core/accounting/projections_providers.dart';
+import '../../../core/types/business_date.dart';
 import '../../bank_cash/models/owned_account.dart';
 import '../../bank_cash/providers/owned_account_providers.dart';
 import '../../bank_cash/services/pakistan_iban_validator.dart';
 import '../../bank_cash/ui/account_statement_screen.dart';
 import '../../payments/ui/owner_drawing_screen.dart';
 import '../../payments/ui/transfer_funds_screen.dart';
+import '../../reports/export/report_export_dialog.dart';
+import '../../reports/export/report_export_models.dart';
 import '../../reports/providers/bank_cash_report_providers.dart';
 
-class BankingScreen extends ConsumerWidget {
+class BankingScreen extends ConsumerStatefulWidget {
   const BankingScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BankingScreen> createState() => _BankingScreenState();
+}
+
+class _BankingScreenState extends ConsumerState<BankingScreen> {
+  DateTimeRange? _dateRange;
+
+  Future<void> _pickDateRange() async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year + 2),
+      initialDateRange: _dateRange,
+    );
+    if (picked != null) {
+      setState(() => _dateRange = picked);
+    }
+  }
+
+  Future<void> _exportAccounts(List<OwnedAccount> items) {
+    final scope = formatDateRangeLabel(_dateRange);
+    return showReportExportDialog(
+      context: context,
+      ref: ref,
+      title: 'Bank & Cash Accounts Report',
+      dateScopeLabel: scope,
+      recordCount: items.length,
+      suggestedFileName:
+          'Bank_Cash_Accounts_${DateTime.now().millisecondsSinceEpoch}.xlsx',
+      buildDocument: (profile) {
+        var totalPaisa = 0;
+        final balances = <String, int>{};
+        final formattedBalances = <String, String>{};
+        for (final a in items) {
+          final proj = ref.read(accountBalanceProvider(a.id)).valueOrNull;
+          final paisa = proj?.currentBalance.paisa ?? 0;
+          balances[a.id.value] = paisa;
+          formattedBalances[a.id.value] =
+              proj?.currentBalance.formatPkr() ?? 'Rs 0.00';
+          totalPaisa += paisa;
+        }
+        return ReportExportDocument(
+          metadata: ReportExportMetadata(
+            title: 'Bank & Cash Accounts Report',
+            subtitle: 'Owned accounts & projected balances',
+            ticketCode: 'CT-026',
+            profile: profile,
+            dateScopeLabel: scope,
+          ),
+          columns: const [
+            ReportTableColumn(header: 'Account'),
+            ReportTableColumn(header: 'Type'),
+            ReportTableColumn(header: 'Bank'),
+            ReportTableColumn(header: 'Branch'),
+            ReportTableColumn(header: 'Account #'),
+            ReportTableColumn(header: 'IBAN'),
+            ReportTableColumn(
+              header: 'Projected Balance',
+              alignment: ReportColumnAlignment.right,
+              isNumeric: true,
+            ),
+          ],
+          rows: [
+            for (final a in items)
+              ReportTableRow(
+                cells: [
+                  ReportCell.text(a.label),
+                  ReportCell.text(
+                    a.type == OwnedAccountType.cash ? 'Cash' : 'Bank',
+                  ),
+                  ReportCell.text(a.bankName ?? '—'),
+                  ReportCell.text(a.branchName ?? '—'),
+                  ReportCell.text(a.accountNumber ?? '—'),
+                  ReportCell.text(a.iban ?? '—'),
+                  ReportCell.numeric(
+                    (balances[a.id.value] ?? 0) / 100.0,
+                    formatted: formattedBalances[a.id.value] ?? 'Rs 0.00',
+                  ),
+                ],
+              ),
+          ],
+          totalsRow: ReportTableRow(
+            isTotal: true,
+            cells: [
+              ReportCell.text('TOTAL (${items.length})', isBold: true),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.numeric(
+                totalPaisa / 100.0,
+                formatted: totalPaisa.toString(),
+                isBold: true,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final accounts = ref.watch(ownedAccountsStreamProvider);
+    final filter = BankCashReportFilter(
+      fromDate: _dateRange != null
+          ? BusinessDate.fromDateTime(_dateRange!.start)
+          : null,
+      toDate: _dateRange != null
+          ? BusinessDate.fromDateTime(_dateRange!.end)
+          : null,
+    );
     final funds = ref
-        .watch(
-          dealershipLiquidFundsStreamProvider(const BankCashReportFilter()),
-        )
+        .watch(dealershipLiquidFundsStreamProvider(filter))
         .valueOrNull
         ?.summary;
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -264,6 +376,31 @@ class BankingScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Flexible(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    ReportDateRangeControl(
+                      dateRange: _dateRange,
+                      onPick: _pickDateRange,
+                      onReset: () => setState(() => _dateRange = null),
+                    ),
+                    ReportExportButton(
+                      onPressed: accounts.valueOrNull == null
+                          ? null
+                          : () => _exportAccounts(accounts.valueOrNull!),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Card(
             child: accounts.when(
               loading: () => const Padding(

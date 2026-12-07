@@ -11,6 +11,8 @@ import '../../../core/types/weight_mt.dart';
 import '../../deals/ui/deal_detail_screen.dart';
 import '../../deliveries/providers/delivery_providers.dart';
 import '../../expenses/ui/pay_freight_screen.dart';
+import '../../reports/export/report_export_dialog.dart';
+import '../../reports/export/report_export_models.dart';
 import '../../reports/ui/dispatch_report_screen.dart';
 
 /// Screen displaying all physical truck dispatches, verified weighbridge slips (CT-060 / CT-061),
@@ -31,6 +33,7 @@ class DispatchesScreen extends ConsumerStatefulWidget {
 class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  DateTimeRange? _dateRange;
 
   @override
   void initState() {
@@ -48,9 +51,29 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
     super.dispose();
   }
 
+  Future<void> _pickDateRange() async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year + 2),
+      initialDateRange: _dateRange,
+    );
+    if (picked != null) {
+      setState(() => _dateRange = picked);
+    }
+  }
+
   List<DeliveryRecord> _filterDeliveries(List<DeliveryRecord> deliveries) {
-    if (_searchQuery.isEmpty) return deliveries;
     return deliveries.where((d) {
+      if (_dateRange != null) {
+        final dt = d.deliveryDate.toDateTime();
+        if (dt.isBefore(_dateRange!.start) ||
+            dt.isAfter(_dateRange!.end.add(const Duration(days: 1)))) {
+          return false;
+        }
+      }
+      if (_searchQuery.isEmpty) return true;
       final dealMatch =
           d.dealNumber?.toLowerCase().contains(_searchQuery) ?? false;
       final slipMatch =
@@ -61,6 +84,96 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
           d.receiverName?.toLowerCase().contains(_searchQuery) ?? false;
       return dealMatch || slipMatch || locMatch || recvMatch;
     }).toList();
+  }
+
+  Future<void> _exportDeliveries(List<DeliveryRecord> filtered) {
+    final scope = formatDateRangeLabel(_dateRange);
+    return showReportExportDialog(
+      context: context,
+      ref: ref,
+      title: 'Destination Deliveries Report',
+      dateScopeLabel: scope,
+      recordCount: filtered.length,
+      suggestedFileName:
+          'Dispatches_Deliveries_${DateTime.now().millisecondsSinceEpoch}.xlsx',
+      buildDocument: (profile) {
+        var totalDeliveredKg = 0;
+        var totalShortageKg = 0;
+        for (final d in filtered) {
+          totalDeliveredKg += d.deliveredWeight.inKg;
+          totalShortageKg += d.shortage.inKg;
+        }
+        return ReportExportDocument(
+          metadata: ReportExportMetadata(
+            title: 'Destination Deliveries Report',
+            subtitle: 'Confirmed destination arrivals & transit shortages',
+            ticketCode: 'CT-062',
+            profile: profile,
+            dateScopeLabel: scope,
+          ),
+          columns: const [
+            ReportTableColumn(header: 'Deal Ref'),
+            ReportTableColumn(header: 'Delivery Date'),
+            ReportTableColumn(header: 'GRN Slip #'),
+            ReportTableColumn(header: 'Destination'),
+            ReportTableColumn(header: 'Receiver'),
+            ReportTableColumn(
+              header: 'Delivered (MT)',
+              alignment: ReportColumnAlignment.right,
+              isNumeric: true,
+            ),
+            ReportTableColumn(
+              header: 'Shortage (MT)',
+              alignment: ReportColumnAlignment.right,
+              isNumeric: true,
+            ),
+            ReportTableColumn(header: 'Status'),
+          ],
+          rows: [
+            for (final d in filtered)
+              ReportTableRow(
+                cells: [
+                  ReportCell.text(d.dealNumber ?? '—'),
+                  ReportCell.text(d.deliveryDate.formatIso()),
+                  ReportCell.text(d.receivingSlipNumber ?? '—'),
+                  ReportCell.text(d.destinationLocation ?? '—'),
+                  ReportCell.text(d.receiverName ?? '—'),
+                  ReportCell.numeric(
+                    d.deliveredWeight.inKg / 1000.0,
+                    formatted: d.deliveredWeight.format(),
+                  ),
+                  ReportCell.numeric(
+                    d.shortage.inKg / 1000.0,
+                    formatted: d.shortage.format(),
+                  ),
+                  ReportCell.text(d.status.displayName),
+                ],
+              ),
+          ],
+          totalsRow: ReportTableRow(
+            isTotal: true,
+            cells: [
+              ReportCell.text('TOTAL (${filtered.length})', isBold: true),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.numeric(
+                totalDeliveredKg / 1000.0,
+                formatted: WeightMt.fromKg(totalDeliveredKg).format(),
+                isBold: true,
+              ),
+              ReportCell.numeric(
+                totalShortageKg / 1000.0,
+                formatted: WeightMt.fromKg(totalShortageKg).format(),
+                isBold: true,
+              ),
+              ReportCell.text(''),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -220,41 +333,81 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  // Search Bar
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            LucideIcons.search,
-                            size: 18,
-                            color: ErpColors.muted,
+                  // Search Bar + Date Range + Export
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isNarrow = constraints.maxWidth < 680;
+                      final searchCard = Card(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: _searchController,
-                              decoration: const InputDecoration(
-                                hintText: 'Search deliveries by deal #, slip #, location, or receiver...',
-                                border: InputBorder.none,
-                                isDense: true,
+                          child: Row(
+                            children: [
+                              const Icon(
+                                LucideIcons.search,
+                                size: 18,
+                                color: ErpColors.muted,
                               ),
-                            ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: TextField(
+                                  controller: _searchController,
+                                  decoration: const InputDecoration(
+                                    hintText: 'Search deliveries by deal #, slip #, location, or receiver...',
+                                    border: InputBorder.none,
+                                    isDense: true,
+                                  ),
+                                ),
+                              ),
+                              if (_searchQuery.isNotEmpty)
+                                IconButton(
+                                  icon: const Icon(LucideIcons.x, size: 16),
+                                  onPressed: () => _searchController.clear(),
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                ),
+                            ],
                           ),
-                          if (_searchQuery.isNotEmpty)
-                            IconButton(
-                              icon: const Icon(LucideIcons.x, size: 16),
-                              onPressed: () => _searchController.clear(),
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
-                            ),
+                        ),
+                      );
+
+                      final actionsRow = Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          ReportDateRangeControl(
+                            dateRange: _dateRange,
+                            onPick: _pickDateRange,
+                            onReset: () => setState(() => _dateRange = null),
+                          ),
+                          ReportExportButton(
+                            onPressed: () =>
+                                _exportDeliveries(filteredDeliveries),
+                          ),
                         ],
-                      ),
-                    ),
+                      );
+
+                      if (isNarrow) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            searchCard,
+                            const SizedBox(height: 10),
+                            actionsRow,
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: searchCard),
+                          const SizedBox(width: 12),
+                          actionsRow,
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 16),
 

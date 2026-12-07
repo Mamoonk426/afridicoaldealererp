@@ -8,6 +8,8 @@ import '../../../core/widgets/erp_components.dart';
 import '../../bank_cash/models/owned_account.dart';
 import '../../bank_cash/providers/owned_account_providers.dart';
 import '../../payments/ui/owner_drawing_screen.dart';
+import '../../reports/export/report_export_dialog.dart';
+import '../../reports/export/report_export_models.dart';
 import '../providers/expense_providers.dart';
 import 'add_general_expense_screen.dart';
 import '../../settings/ui/financial_reversal_screen.dart';
@@ -23,6 +25,99 @@ class ExpensesScreen extends ConsumerStatefulWidget {
 
 class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   String _searchQuery = '';
+  DateTimeRange? _dateRange;
+
+  Future<void> _pickDateRange() async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year + 2),
+      initialDateRange: _dateRange,
+    );
+    if (picked != null) {
+      setState(() => _dateRange = picked);
+    }
+  }
+
+  Future<void> _exportExpenses(
+    List<ExpenseVoucher> vouchers,
+    Map<String, OwnedAccount> accountsMap,
+  ) {
+    final scope = formatDateRangeLabel(_dateRange);
+    return showReportExportDialog(
+      context: context,
+      ref: ref,
+      title: 'General Expenses Report',
+      dateScopeLabel: scope,
+      recordCount: vouchers.length,
+      suggestedFileName:
+          'General_Expenses_${DateTime.now().millisecondsSinceEpoch}.xlsx',
+      buildDocument: (profile) {
+        var totalPaisa = 0;
+        for (final v in vouchers) {
+          if (!v.isReversed) totalPaisa += v.totalAmount.paisa;
+        }
+        return ReportExportDocument(
+          metadata: ReportExportMetadata(
+            title: 'General Expenses Report',
+            subtitle: 'Itemized paid general operating expenses',
+            ticketCode: 'CT-052',
+            profile: profile,
+            dateScopeLabel: scope,
+          ),
+          columns: const [
+            ReportTableColumn(header: 'Date'),
+            ReportTableColumn(header: 'Account'),
+            ReportTableColumn(header: 'Categories'),
+            ReportTableColumn(header: 'Description'),
+            ReportTableColumn(header: 'Status'),
+            ReportTableColumn(
+              header: 'Amount',
+              alignment: ReportColumnAlignment.right,
+              isNumeric: true,
+            ),
+          ],
+          rows: [
+            for (final v in vouchers)
+              ReportTableRow(
+                cells: [
+                  ReportCell.text(v.expenseDate.formatIso()),
+                  ReportCell.text(
+                    accountsMap[v.accountId.value.toLowerCase()]?.label ??
+                        v.accountId.value,
+                  ),
+                  ReportCell.text(
+                    v.lines.map((l) => l.category.displayName).join(', '),
+                  ),
+                  ReportCell.text(v.description ?? '—'),
+                  ReportCell.text(v.isReversed ? 'Reversed' : 'Posted'),
+                  ReportCell.numeric(
+                    v.totalAmount.paisa / 100.0,
+                    formatted: v.totalAmount.formatPkr(),
+                  ),
+                ],
+              ),
+          ],
+          totalsRow: ReportTableRow(
+            isTotal: true,
+            cells: [
+              ReportCell.text('TOTAL (${vouchers.length})', isBold: true),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.text(''),
+              ReportCell.numeric(
+                totalPaisa / 100.0,
+                formatted: PkrAmount.fromPaisa(totalPaisa).formatPkr(),
+                isBold: true,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -158,6 +253,15 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           expensesAsync.when(
             data: (vouchers) {
               final filtered = vouchers.where((v) {
+                if (_dateRange != null) {
+                  final dt = v.expenseDate.toDateTime();
+                  if (dt.isBefore(_dateRange!.start) ||
+                      dt.isAfter(
+                        _dateRange!.end.add(const Duration(days: 1)),
+                      )) {
+                    return false;
+                  }
+                }
                 if (_searchQuery.trim().isEmpty) return true;
                 final query = _searchQuery.toLowerCase();
                 final descMatch =
@@ -191,23 +295,64 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  // Search & Filter Bar
+                  // Search & Date Range & Export Bar
                   if (vouchers.isNotEmpty) ...[
-                    TextField(
-                      decoration: InputDecoration(
-                        hintText:
-                            'Search by description, date, category or notes...',
-                        prefixIcon: const Icon(LucideIcons.search, size: 18),
-                        suffixIcon: _searchQuery.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(LucideIcons.x, size: 16),
-                                onPressed: () =>
-                                    setState(() => _searchQuery = ''),
-                              )
-                            : null,
-                        isDense: true,
-                      ),
-                      onChanged: (val) => setState(() => _searchQuery = val),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final isNarrow = constraints.maxWidth < 680;
+                        final searchField = TextField(
+                          decoration: InputDecoration(
+                            hintText: 'Search by description, date, category or notes...',
+                            prefixIcon: const Icon(
+                              LucideIcons.search,
+                              size: 18,
+                            ),
+                            suffixIcon: _searchQuery.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(LucideIcons.x, size: 16),
+                                    onPressed: () =>
+                                        setState(() => _searchQuery = ''),
+                                  )
+                                : null,
+                            isDense: true,
+                          ),
+                          onChanged: (val) =>
+                              setState(() => _searchQuery = val),
+                        );
+                        final controls = Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            ReportDateRangeControl(
+                              dateRange: _dateRange,
+                              onPick: _pickDateRange,
+                              onReset: () => setState(() => _dateRange = null),
+                            ),
+                            ReportExportButton(
+                              onPressed: () =>
+                                  _exportExpenses(filtered, accountsMap),
+                            ),
+                          ],
+                        );
+                        if (isNarrow) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              searchField,
+                              const SizedBox(height: 10),
+                              controls,
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            Expanded(child: searchField),
+                            const SizedBox(width: 12),
+                            controls,
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 16),
                   ],
