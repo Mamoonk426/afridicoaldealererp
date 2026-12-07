@@ -203,9 +203,9 @@ class _ReceiptViewScreenState extends ConsumerState<ReceiptViewScreen> {
     );
     final directExpenses =
         directExpensesAsync.valueOrNull ?? const <ExpenseLine>[];
-    final parties = ref.watch(partiesStreamProvider).valueOrNull ?? [];
-    final trucks = ref.watch(trucksStreamProvider).valueOrNull ?? [];
-    final drivers = ref.watch(driversStreamProvider).valueOrNull ?? [];
+    final parties = ref.watch(allPartiesStreamProvider).valueOrNull ?? [];
+    final trucks = ref.watch(allTrucksStreamProvider).valueOrNull ?? [];
+    final drivers = ref.watch(allDriversStreamProvider).valueOrNull ?? [];
 
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isCompactScreen = screenWidth < 600;
@@ -664,27 +664,48 @@ class _ReceiptDocumentCard extends StatelessWidget {
           const Divider(height: 36, thickness: 1.5),
 
           // Party & Logistics Block
+          final supplierDisplay = supplier == null
+              ? 'Not set'
+              : (supplier.isArchived
+                    ? '${supplier.name} (archived)'
+                    : supplier.name);
+          final customerDisplay = customer == null
+              ? 'Not set'
+              : (customer.isArchived
+                    ? '${customer.name} (archived)'
+                    : customer.name);
+          final truckDisplay = truck == null
+              ? null
+              : (truck.isArchived
+                    ? '${truck.plateNumber} (archived)'
+                    : truck.plateNumber);
+          final driverDisplay = driver == null
+              ? null
+              : (driver.isArchived
+                    ? '${driver.name} (archived)'
+                    : driver.name);
+
           if (variant == ReceiptVariant.purchaseOnly) ...[
             _PartyBlock(
               title: 'SUPPLIER / MINE OPERATOR',
-              name: supplier?.name ?? 'Not set',
+              name: supplierDisplay,
               phone: supplier?.phone,
               address: supplier?.address,
               locationLabel: 'Mine Source',
               locationValue: purchase?.mineName ?? '—',
-              truckPlate: truck?.plateNumber,
-              driverName: driver?.name,
+              truckPlate: truckDisplay,
+              driverName: driverDisplay,
             ),
           ] else if (variant == ReceiptVariant.saleOnly) ...[
             _PartyBlock(
               title: 'CUSTOMER / RECEIVING PARTY',
-              name: customer?.name ?? 'Not set',
+              name: customerDisplay,
               phone: customer?.phone,
               address: customer?.address,
               locationLabel: 'Delivery Mine No.',
               locationValue: sale?.mineNo ?? '—',
-              truckPlate: truck?.plateNumber,
-              driverName: driver?.name,
+              truckPlate: truckDisplay,
+              driverName: driverDisplay,
             ),
           ] else ...[
             // Combined View Parties
@@ -694,22 +715,22 @@ class _ReceiptDocumentCard extends StatelessWidget {
                 Expanded(
                   child: _PartyBlock(
                     title: 'SUPPLIER (INBOUND)',
-                    name: supplier?.name ?? 'Not set',
+                    name: supplierDisplay,
                     locationLabel: 'Mine Source',
                     locationValue: purchase?.mineName ?? '—',
-                    truckPlate: truck?.plateNumber,
-                    driverName: driver?.name,
+                    truckPlate: truckDisplay,
+                    driverName: driverDisplay,
                   ),
                 ),
                 const SizedBox(width: 24),
                 Expanded(
                   child: _PartyBlock(
                     title: 'CUSTOMER (OUTBOUND)',
-                    name: customer?.name ?? 'Not set',
+                    name: customerDisplay,
                     locationLabel: 'Mine No.',
                     locationValue: sale?.mineNo ?? '—',
-                    truckPlate: truck?.plateNumber,
-                    driverName: driver?.name,
+                    truckPlate: truckDisplay,
+                    driverName: driverDisplay,
                   ),
                 ),
               ],

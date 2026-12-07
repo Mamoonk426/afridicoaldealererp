@@ -92,9 +92,9 @@ class _DealDetailsBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dealId = aggregate.deal.id;
-    final parties = ref.watch(partiesStreamProvider).valueOrNull ?? const [];
-    final trucks = ref.watch(trucksStreamProvider).valueOrNull ?? const [];
-    final drivers = ref.watch(driversStreamProvider).valueOrNull ?? const [];
+    final parties = ref.watch(allPartiesStreamProvider).valueOrNull ?? const [];
+    final trucks = ref.watch(allTrucksStreamProvider).valueOrNull ?? const [];
+    final drivers = ref.watch(allDriversStreamProvider).valueOrNull ?? const [];
     final accounts =
         ref.watch(ownedAccountsStreamProvider).valueOrNull ?? const [];
     final settlement = ref.watch(dealSettlementStreamProvider(dealId));
@@ -108,7 +108,9 @@ class _DealDetailsBody extends ConsumerWidget {
 
     String partyName(PartyId id) {
       for (final party in parties) {
-        if (party.id == id) return party.name;
+        if (party.id == id) {
+          return party.isArchived ? '${party.name} (archived)' : party.name;
+        }
       }
       return 'Party record unavailable';
     }
@@ -123,7 +125,11 @@ class _DealDetailsBody extends ConsumerWidget {
     String truckPlate(TruckId? id) {
       if (id == null) return 'Not recorded';
       for (final truck in trucks) {
-        if (truck.id == id) return truck.plateNumber;
+        if (truck.id == id) {
+          return truck.isArchived
+              ? '${truck.plateNumber} (archived)'
+              : truck.plateNumber;
+        }
       }
       return 'Truck record unavailable';
     }
@@ -131,7 +137,11 @@ class _DealDetailsBody extends ConsumerWidget {
     String driverName(DriverId? id) {
       if (id == null) return 'Not recorded';
       for (final driver in drivers) {
-        if (driver.id == id) return driver.name;
+        if (driver.id == id) {
+          return driver.isArchived
+              ? '${driver.name} (archived)'
+              : driver.name;
+        }
       }
       return 'Driver record unavailable';
     }
