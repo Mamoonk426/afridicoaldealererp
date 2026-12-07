@@ -370,16 +370,9 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                           ],
                         );
                       }
-                      return Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      return Row(
                         children: [
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minWidth: 260,
-                              maxWidth: 440,
-                            ),
+                          Expanded(
                             child: TextField(
                               controller: _searchController,
                               decoration: InputDecoration(
@@ -410,6 +403,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                               onChanged: (_) => setState(() {}),
                             ),
                           ),
+                          const SizedBox(width: 12),
                           OutlinedButton.icon(
                             icon: const Icon(LucideIcons.calendar, size: 16),
                             label: Text(
@@ -417,15 +411,20 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                                   ? 'All Dates'
                                   : '${_dateRange!.start.day}/${_dateRange!.start.month} - ${_dateRange!.end.day}/${_dateRange!.end.month}/${_dateRange!.end.year}',
                             ),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                            ),
                             onPressed: _pickDateRange,
                           ),
-                          if (_dateRange != null)
+                          if (_dateRange != null) ...[
+                            const SizedBox(width: 8),
                             TextButton.icon(
                               onPressed: () =>
                                   setState(() => _dateRange = null),
                               icon: const Icon(LucideIcons.x, size: 14),
                               label: const Text('Reset Date'),
                             ),
+                          ],
                         ],
                       );
                     },
