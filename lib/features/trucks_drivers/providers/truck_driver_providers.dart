@@ -24,6 +24,18 @@ final trucksStreamProvider = StreamProvider<List<Truck>>((ref) {
   return ref.watch(truckDriverServiceProvider).watchTrucks();
 });
 
+final allTrucksStreamProvider = StreamProvider<List<Truck>>((ref) {
+  return ref
+      .watch(truckDriverServiceProvider)
+      .watchTrucks(includeArchived: true);
+});
+
 final driversStreamProvider = StreamProvider<List<Driver>>((ref) {
   return ref.watch(truckDriverServiceProvider).watchDrivers();
+});
+
+final allDriversStreamProvider = StreamProvider<List<Driver>>((ref) {
+  return ref
+      .watch(truckDriverServiceProvider)
+      .watchDrivers(includeArchived: true);
 });
