@@ -318,17 +318,28 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
                               ),
                             )
                           else
-                            ListView.separated(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: filteredDeliveries.length,
-                              separatorBuilder: (_, _) =>
-                                  const Divider(height: 24),
-                              itemBuilder: (context, index) {
-                                final item = filteredDeliveries[index];
-                                return _DeliveryListItem(
-                                  key: ValueKey(item.id),
-                                  item: item,
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                if (constraints.maxWidth < 600) {
+                                  return ListView.separated(
+                                    shrinkWrap: true,
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
+                                    itemCount: filteredDeliveries.length,
+                                    separatorBuilder: (_, _) =>
+                                        const Divider(height: 24),
+                                    itemBuilder: (context, index) {
+                                      final item = filteredDeliveries[index];
+                                      return _DeliveryListItem(
+                                        key: ValueKey(item.id),
+                                        item: item,
+                                      );
+                                    },
+                                  );
+                                }
+                                return _DeliveriesDataTable(
+                                  items: filteredDeliveries,
+                                  minWidth: constraints.maxWidth,
                                 );
                               },
                             ),
@@ -403,6 +414,320 @@ class _DispatchesScreenState extends ConsumerState<DispatchesScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _DeliveriesDataTable extends StatelessWidget {
+  const _DeliveriesDataTable({required this.items, required this.minWidth});
+
+  final List<DeliveryRecord> items;
+  final double minWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(ErpRadii.control),
+        border: Border.all(color: ErpColors.border),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(ErpRadii.control),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: minWidth),
+            child: DataTable(
+              key: const ValueKey('dispatches_deliveries_table'),
+              showCheckboxColumn: false,
+              headingRowColor: WidgetStateProperty.all(ErpColors.surfaceLow),
+              headingRowHeight: 44,
+              dataRowMinHeight: 56,
+              dataRowMaxHeight: 68,
+              horizontalMargin: 16,
+              columnSpacing: 20,
+              columns: const [
+                DataColumn(
+                  label: Text(
+                    'DEAL REF',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: ErpColors.slate,
+                    ),
+                  ),
+                ),
+                DataColumn(
+                  label: Text(
+                    'DELIVERY DATE',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: ErpColors.slate,
+                    ),
+                  ),
+                ),
+                DataColumn(
+                  label: Text(
+                    'GRN SLIP #',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: ErpColors.slate,
+                    ),
+                  ),
+                ),
+                DataColumn(
+                  label: Text(
+                    'DESTINATION & RECEIVER',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: ErpColors.slate,
+                    ),
+                  ),
+                ),
+                DataColumn(
+                  numeric: true,
+                  label: Text(
+                    'DELIVERED WEIGHT',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: ErpColors.slate,
+                    ),
+                  ),
+                ),
+                DataColumn(
+                  label: Text(
+                    'STATUS / SHORTAGE',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: ErpColors.slate,
+                    ),
+                  ),
+                ),
+                DataColumn(
+                  label: Text(
+                    'ACTIONS',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: ErpColors.slate,
+                    ),
+                  ),
+                ),
+              ],
+              rows: [for (final item in items) _buildRow(context, item)],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  DataRow _buildRow(BuildContext context, DeliveryRecord item) {
+    final hasGrn =
+        item.receivingSlipNumber != null &&
+        item.receivingSlipNumber!.isNotEmpty;
+    final hasLocation =
+        item.destinationLocation != null &&
+        item.destinationLocation!.isNotEmpty;
+    final hasReceiver =
+        item.receiverName != null && item.receiverName!.isNotEmpty;
+
+    return DataRow(
+      onSelectChanged: (_) {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) =>
+                ErpWorkspaceRoute(child: DealDetailScreen(dealId: item.dealId)),
+          ),
+        );
+      },
+      cells: [
+        DataCell(
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: ErpColors.navy.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(ErpRadii.small),
+              border: Border.all(color: ErpColors.navy.withValues(alpha: 0.2)),
+            ),
+            child: Text(
+              item.dealNumber ?? 'Deal Ref',
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: ErpColors.navy,
+              ),
+            ),
+          ),
+        ),
+        DataCell(
+          Text(
+            item.deliveryDate.formatIso(),
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+              color: ErpColors.charcoal,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        DataCell(
+          hasGrn
+              ? Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ErpColors.surfaceLow,
+                    borderRadius: BorderRadius.circular(ErpRadii.small),
+                  ),
+                  child: Text(
+                    '#${item.receivingSlipNumber}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: ErpColors.charcoal,
+                    ),
+                  ),
+                )
+              : const Text('—', style: TextStyle(color: ErpColors.muted)),
+        ),
+        DataCell(
+          hasLocation || hasReceiver
+              ? Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (hasLocation)
+                      Text(
+                        item.destinationLocation!,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: ErpColors.charcoal,
+                        ),
+                      ),
+                    if (hasReceiver)
+                      Text(
+                        item.receiverName!,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: ErpColors.muted,
+                        ),
+                      ),
+                  ],
+                )
+              : const Text('—', style: TextStyle(color: ErpColors.muted)),
+        ),
+        DataCell(
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                item.deliveredWeight.format(),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: ErpColors.navy,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+              Text(
+                '${item.deliveredWeight.inKg} kg',
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: ErpColors.muted,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
+        DataCell(
+          ErpAnimatedStatusBadge(
+            status: item.status,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: item.hasShortage
+                    ? ErpColors.error.withValues(alpha: 0.1)
+                    : ErpColors.success.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(ErpRadii.small),
+                border: Border.all(
+                  color: item.hasShortage
+                      ? ErpColors.error.withValues(alpha: 0.3)
+                      : ErpColors.success.withValues(alpha: 0.3),
+                ),
+              ),
+              child: Text(
+                item.hasShortage
+                    ? 'Shortage: -${item.shortage.format()}'
+                    : item.status.displayName,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: item.hasShortage ? ErpColors.error : ErpColors.success,
+                ),
+              ),
+            ),
+          ),
+        ),
+        DataCell(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(
+                  LucideIcons.banknote,
+                  size: 16,
+                  color: ErpColors.navy,
+                ),
+                tooltip: 'Pay Transport Freight',
+                onPressed: () {
+                  PayFreightScreen.open(
+                    context,
+                    dealId: item.dealId,
+                    dealNumber: item.dealNumber ?? 'Deal Ref',
+                    deliveredWeight: item.deliveredWeight,
+                  );
+                },
+              ),
+              IconButton(
+                icon: const Icon(
+                  LucideIcons.chevronRight,
+                  size: 16,
+                  color: ErpColors.slate,
+                ),
+                tooltip: 'View Deal',
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ErpWorkspaceRoute(
+                        child: DealDetailScreen(dealId: item.dealId),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

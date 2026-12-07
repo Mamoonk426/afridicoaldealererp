@@ -147,6 +147,13 @@ void main() {
         expect(find.text(WeightMt.fromKg(55000).format()), findsOneWidget);
         expect(find.text('Transit Shortage'), findsOneWidget);
         expect(find.text(WeightMt.fromKg(500).format()), findsOneWidget);
+        expect(find.text('DEAL REF'), findsOneWidget);
+        expect(find.text('DELIVERY DATE'), findsOneWidget);
+        expect(find.text('GRN SLIP #'), findsOneWidget);
+        expect(find.text('DESTINATION & RECEIVER'), findsOneWidget);
+        expect(find.text('DELIVERED WEIGHT'), findsOneWidget);
+        expect(find.text('STATUS / SHORTAGE'), findsOneWidget);
+        expect(find.text('ACTIONS'), findsOneWidget);
       },
     );
 
