@@ -197,6 +197,45 @@ class TruckDriverService {
     });
   }
 
+  /// Restores an archived truck, blocking if an active truck already uses
+  /// the same plate number.
+  Future<void> unarchiveTruck(TruckId id) async {
+    await _db.transaction(() async {
+      final target = await (_db.select(
+        _db.trucks,
+      )..where((t) => t.id.equals(id.value))).getSingleOrNull();
+      if (target == null) {
+        throw StateError('Truck not found.');
+      }
+      final normalizedPlate = target.plateNumber.trim().toUpperCase();
+      final activeTrucks = await (_db.select(
+        _db.trucks,
+      )..where((t) => t.archivedAt.isNull() & t.id.isNotValue(id.value))).get();
+      final duplicate = activeTrucks.any(
+        (t) => t.plateNumber.trim().toUpperCase() == normalizedPlate,
+      );
+      if (duplicate) {
+        throw ArgumentError(
+          'Cannot restore truck: an active truck with plate "${target.plateNumber}" already exists.',
+        );
+      }
+
+      await (_db.update(_db.trucks)..where((t) => t.id.equals(id.value))).write(
+        const db.TrucksCompanion(archivedAt: Value(null)),
+      );
+      await _queueTruck(id);
+    });
+  }
+
+  /// Restores an archived driver.
+  Future<void> unarchiveDriver(DriverId id) async {
+    await _db.transaction(() async {
+      await (_db.update(_db.drivers)..where((d) => d.id.equals(id.value)))
+          .write(const db.DriversCompanion(archivedAt: Value(null)));
+      await _queueDriver(id);
+    });
+  }
+
   /// Checks if a truck is referenced in any purchase or dispatch transaction.
   Future<bool> isTruckInUse(TruckId id) async {
     final purchasesWithTruck = await (_db.select(

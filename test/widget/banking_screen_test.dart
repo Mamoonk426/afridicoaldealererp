@@ -89,7 +89,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Bank & Cash Accounts'), findsOneWidget);
-        expect(find.text('Set Up Cash in Hand'), findsOneWidget);
+        expect(find.text('Set Up Cash in Hand'), findsNothing);
         expect(find.text('Add Bank Account'), findsOneWidget);
 
         // Verify accounts and labels
@@ -100,8 +100,14 @@ void main() {
         expect(find.textContaining('Rs 250,000.00'), findsWidgets);
         expect(find.textContaining('Rs 5,000,000.00'), findsWidgets);
 
-        // Verify Cash in Hand is marked as Required System Account
-        expect(find.text('Required System Account'), findsOneWidget);
+        // Verify table attribute headers and absence of Required System Account label
+        expect(find.text('ACCOUNT'), findsOneWidget);
+        expect(find.text('TYPE'), findsOneWidget);
+        expect(find.text('BANK & BRANCH'), findsOneWidget);
+        expect(find.text('ACCOUNT # / IBAN'), findsOneWidget);
+        expect(find.text('PROJECTED BALANCE'), findsOneWidget);
+        expect(find.text('ACTIONS'), findsOneWidget);
+        expect(find.text('Required System Account'), findsNothing);
       },
     );
 

@@ -460,7 +460,30 @@ class _FleetEmptyState extends StatelessWidget {
   }
 }
 
-class _TruckList extends ConsumerWidget {
+class _ArchivedBadge extends StatelessWidget {
+  const _ArchivedBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: ErpColors.surfaceContainer,
+        borderRadius: BorderRadius.circular(ErpRadii.pill),
+      ),
+      child: const Text(
+        'Archived',
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: ErpColors.muted,
+        ),
+      ),
+    );
+  }
+}
+
+class _TruckList extends ConsumerStatefulWidget {
   const _TruckList({
     required this.onEdit,
     required this.onDelete,
@@ -471,140 +494,216 @@ class _TruckList extends ConsumerWidget {
   final VoidCallback onAdd;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref
-      .watch(trucksStreamProvider)
-      .when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Unable to load trucks: $e')),
-        data: (items) => items.isEmpty
-            ? _FleetEmptyState(
-                icon: LucideIcons.truck,
-                title: 'No trucks configured',
-                description: 'Add your first truck to reuse its plate number in purchases and dispatches.',
-                actionLabel: 'Add Truck',
-                onAdd: onAdd,
-              )
-            : LayoutBuilder(
-                builder: (context, constraints) {
-                  final isMobile = constraints.maxWidth < 600;
-                  return ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: items.length,
-                    separatorBuilder: (_, _) =>
-                        SizedBox(height: isMobile ? 10 : 0),
-                    itemBuilder: (context, index) {
-                      final truck = items[index];
-                      if (isMobile) {
-                        return ExpandableDataCard(
-                          key: ValueKey('truck_card_${truck.id.value}'),
-                          leadingIcon: LucideIcons.truck,
-                          title: truck.plateNumber,
-                          subtitle:
-                              truck.notes != null && truck.notes!.isNotEmpty
-                              ? truck.notes!
-                              : 'No notes',
-                          statusBadge: CardStatusBadge(
-                            label: 'TRUCK',
-                            color: ErpColors.navy,
-                            backgroundColor: ErpColors.navy.withValues(
-                              alpha: 0.1,
-                            ),
-                          ),
-                          detailFields: [
-                            CardDetailField(
-                              label: 'Plate Number',
-                              value: truck.plateNumber,
-                              isEmphasized: true,
-                            ),
-                            CardDetailField(
-                              label: 'Notes',
-                              value: truck.notes ?? 'None',
-                            ),
-                          ],
-                          actions: [
-                            OutlinedButton.icon(
-                              key: ValueKey('edit_truck_${truck.id.value}'),
-                              icon: const Icon(LucideIcons.pencil, size: 14),
-                              label: const Text('Edit'),
-                              onPressed: () => onEdit(context, ref, truck),
-                            ),
-                            OutlinedButton.icon(
-                              key: ValueKey('archive_truck_${truck.id.value}'),
-                              icon: const Icon(LucideIcons.archive, size: 14),
-                              label: const Text('Archive'),
-                              onPressed: () async {
-                                try {
-                                  await ref
-                                      .read(truckDriverServiceProvider)
-                                      .archiveTruck(truck.id);
-                                } catch (e) {
-                                  if (context.mounted) _error(context, e);
-                                }
-                              },
-                            ),
-                            OutlinedButton.icon(
-                              key: ValueKey('delete_truck_${truck.id.value}'),
-                              icon: const Icon(
-                                LucideIcons.trash2,
-                                size: 14,
-                                color: ErpColors.error,
-                              ),
-                              label: const Text(
-                                'Delete',
-                                style: TextStyle(color: ErpColors.error),
-                              ),
-                              onPressed: () => onDelete(context, ref, truck),
-                            ),
-                          ],
-                        );
-                      }
-
-                      return ListTile(
-                        leading: const Icon(LucideIcons.truck),
-                        title: Text(truck.plateNumber),
-                        subtitle: Text(truck.notes ?? 'No notes'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: 'Edit',
-                              icon: const Icon(LucideIcons.pencil, size: 18),
-                              onPressed: () => onEdit(context, ref, truck),
-                            ),
-                            IconButton(
-                              tooltip: 'Archive',
-                              icon: const Icon(LucideIcons.archive, size: 18),
-                              onPressed: () async {
-                                try {
-                                  await ref
-                                      .read(truckDriverServiceProvider)
-                                      .archiveTruck(truck.id);
-                                } catch (e) {
-                                  if (context.mounted) _error(context, e);
-                                }
-                              },
-                            ),
-                            IconButton(
-                              tooltip: 'Delete',
-                              icon: const Icon(
-                                LucideIcons.trash2,
-                                size: 18,
-                                color: ErpColors.error,
-                              ),
-                              onPressed: () => onDelete(context, ref, truck),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-      );
+  ConsumerState<_TruckList> createState() => _TruckListState();
 }
 
-class _DriverList extends ConsumerWidget {
+class _TruckListState extends ConsumerState<_TruckList> {
+  bool _showArchived = false;
+
+  Future<void> _restoreTruck(Truck truck) async {
+    try {
+      await ref.read(truckDriverServiceProvider).unarchiveTruck(truck.id);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(
+      _showArchived ? allTrucksStreamProvider : trucksStreamProvider,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            const Text(
+              'Show archived',
+              style: TextStyle(fontSize: 12, color: ErpColors.muted),
+            ),
+            const SizedBox(width: 6),
+            Switch(
+              key: const ValueKey('show_archived_trucks_switch'),
+              value: _showArchived,
+              onChanged: (v) => setState(() => _showArchived = v),
+            ),
+          ],
+        ),
+        async.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text('Unable to load trucks: $e')),
+          data: (allItems) {
+            final items = allItems.where((t) => !t.isArchived).toList();
+            final archived = allItems.where((t) => t.isArchived).toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (items.isEmpty)
+                  _FleetEmptyState(
+                    icon: LucideIcons.truck,
+                    title: 'No trucks configured',
+                    description: 'Add your first truck to reuse its plate number in purchases and dispatches.',
+                    actionLabel: 'Add Truck',
+                    onAdd: widget.onAdd,
+                  )
+                else
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isMobile = constraints.maxWidth < 600;
+                      return ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: items.length,
+                        separatorBuilder: (_, _) =>
+                            SizedBox(height: isMobile ? 10 : 0),
+                        itemBuilder: (context, index) {
+                          final truck = items[index];
+                          if (isMobile) {
+                            return ExpandableDataCard(
+                              key: ValueKey('truck_card_${truck.id.value}'),
+                              leadingIcon: LucideIcons.truck,
+                              title: truck.plateNumber,
+                              subtitle:
+                                  truck.notes != null && truck.notes!.isNotEmpty
+                                  ? truck.notes!
+                                  : 'No notes',
+                              statusBadge: CardStatusBadge(
+                                label: 'TRUCK',
+                                color: ErpColors.navy,
+                                backgroundColor: ErpColors.navy.withValues(
+                                  alpha: 0.1,
+                                ),
+                              ),
+                              detailFields: [
+                                CardDetailField(
+                                  label: 'Plate Number',
+                                  value: truck.plateNumber,
+                                  isEmphasized: true,
+                                ),
+                                CardDetailField(
+                                  label: 'Notes',
+                                  value:
+                                      truck.notes != null &&
+                                          truck.notes!.isNotEmpty
+                                      ? truck.notes!
+                                      : 'No notes',
+                                ),
+                              ],
+                              actions: [
+                                TextButton.icon(
+                                  onPressed: () =>
+                                      widget.onEdit(context, ref, truck),
+                                  icon: const Icon(
+                                    LucideIcons.pencil,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Edit'),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () =>
+                                      widget.onDelete(context, ref, truck),
+                                  icon: const Icon(
+                                    LucideIcons.trash2,
+                                    size: 16,
+                                    color: ErpColors.error,
+                                  ),
+                                  label: const Text(
+                                    'Delete',
+                                    style: TextStyle(color: ErpColors.error),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }
+
+                          return ListTile(
+                            leading: const Icon(LucideIcons.truck),
+                            title: Text(truck.plateNumber),
+                            subtitle: Text(truck.notes ?? 'No notes'),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Edit',
+                                  onPressed: () =>
+                                      widget.onEdit(context, ref, truck),
+                                  icon: const Icon(LucideIcons.pencil),
+                                ),
+                                IconButton(
+                                  key: ValueKey(
+                                    'truck_delete_btn_${truck.id.value}',
+                                  ),
+                                  tooltip: 'Delete',
+                                  onPressed: () =>
+                                      widget.onDelete(context, ref, truck),
+                                  icon: const Icon(
+                                    LucideIcons.trash2,
+                                    color: ErpColors.error,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                if (_showArchived) ...[
+                  const SizedBox(height: 12),
+                  const Divider(),
+                  if (archived.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        'No archived trucks.',
+                        style: TextStyle(fontSize: 13, color: ErpColors.muted),
+                      ),
+                    )
+                  else
+                    for (final truck in archived)
+                      ListTile(
+                        leading: const Icon(
+                          LucideIcons.truck,
+                          color: ErpColors.muted,
+                        ),
+                        title: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                truck.plateNumber,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: ErpColors.muted),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const _ArchivedBadge(),
+                          ],
+                        ),
+                        subtitle: Text(
+                          truck.notes ?? 'No notes',
+                          style: const TextStyle(color: ErpColors.muted),
+                        ),
+                        trailing: OutlinedButton(
+                          key: ValueKey('truck_restore_btn_${truck.id.value}'),
+                          onPressed: () => _restoreTruck(truck),
+                          child: const Text('Restore'),
+                        ),
+                      ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _DriverList extends ConsumerStatefulWidget {
   const _DriverList({
     required this.onEdit,
     required this.onDelete,
@@ -615,152 +714,216 @@ class _DriverList extends ConsumerWidget {
   final VoidCallback onAdd;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref
-      .watch(driversStreamProvider)
-      .when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Unable to load drivers: $e')),
-        data: (items) => items.isEmpty
-            ? _FleetEmptyState(
-                icon: LucideIcons.usersRound,
-                title: 'No drivers configured',
-                description: 'Add a driver once to select them in future transport records.',
-                actionLabel: 'Add Driver',
-                onAdd: onAdd,
-              )
-            : LayoutBuilder(
-                builder: (context, constraints) {
-                  final isMobile = constraints.maxWidth < 600;
-                  return ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: items.length,
-                    separatorBuilder: (_, _) =>
-                        SizedBox(height: isMobile ? 10 : 0),
-                    itemBuilder: (context, index) {
-                      final driver = items[index];
-                      if (isMobile) {
-                        return ExpandableDataCard(
-                          key: ValueKey('driver_card_${driver.id.value}'),
-                          leadingIcon: LucideIcons.userRound,
-                          title: driver.name,
-                          subtitle: driver.phone ?? 'No phone',
-                          statusBadge: CardStatusBadge(
-                            label: 'DRIVER',
-                            color: ErpColors.navy,
-                            backgroundColor: ErpColors.navy.withValues(
-                              alpha: 0.1,
-                            ),
-                          ),
-                          summaryItems: [
-                            if (driver.phone != null &&
-                                driver.phone!.isNotEmpty)
-                              CardSummaryItem(
-                                label: 'Phone',
-                                value: driver.phone!,
-                              ),
-                          ],
-                          detailFields: [
-                            CardDetailField(
-                              label: 'Driver Name',
-                              value: driver.name,
-                              isEmphasized: true,
-                            ),
-                            CardDetailField(
-                              label: 'Phone',
-                              value: driver.phone ?? 'None',
-                            ),
-                            CardDetailField(
-                              label: 'CNIC',
-                              value: driver.cnic ?? 'None',
-                            ),
-                            CardDetailField(
-                              label: 'Notes',
-                              value: driver.notes ?? 'None',
-                            ),
-                          ],
-                          actions: [
-                            OutlinedButton.icon(
-                              key: ValueKey('edit_driver_${driver.id.value}'),
-                              icon: const Icon(LucideIcons.pencil, size: 14),
-                              label: const Text('Edit'),
-                              onPressed: () => onEdit(context, ref, driver),
-                            ),
-                            OutlinedButton.icon(
-                              key: ValueKey(
-                                'archive_driver_${driver.id.value}',
-                              ),
-                              icon: const Icon(LucideIcons.archive, size: 14),
-                              label: const Text('Archive'),
-                              onPressed: () async {
-                                try {
-                                  await ref
-                                      .read(truckDriverServiceProvider)
-                                      .archiveDriver(driver.id);
-                                } catch (e) {
-                                  if (context.mounted) _error(context, e);
-                                }
-                              },
-                            ),
-                            OutlinedButton.icon(
-                              key: ValueKey('delete_driver_${driver.id.value}'),
-                              icon: const Icon(
-                                LucideIcons.trash2,
-                                size: 14,
-                                color: ErpColors.error,
-                              ),
-                              label: const Text(
-                                'Delete',
-                                style: TextStyle(color: ErpColors.error),
-                              ),
-                              onPressed: () => onDelete(context, ref, driver),
-                            ),
-                          ],
-                        );
-                      }
+  ConsumerState<_DriverList> createState() => _DriverListState();
+}
 
-                      return ListTile(
-                        leading: const Icon(LucideIcons.userRound),
-                        title: Text(driver.name),
-                        subtitle: Text(driver.phone ?? 'No phone'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: 'Edit',
-                              icon: const Icon(LucideIcons.pencil, size: 18),
-                              onPressed: () => onEdit(context, ref, driver),
-                            ),
-                            IconButton(
-                              tooltip: 'Archive',
-                              icon: const Icon(LucideIcons.archive, size: 18),
-                              onPressed: () async {
-                                try {
-                                  await ref
-                                      .read(truckDriverServiceProvider)
-                                      .archiveDriver(driver.id);
-                                } catch (e) {
-                                  if (context.mounted) _error(context, e);
-                                }
-                              },
-                            ),
-                            IconButton(
-                              tooltip: 'Delete',
-                              icon: const Icon(
-                                LucideIcons.trash2,
-                                size: 18,
-                                color: ErpColors.error,
+class _DriverListState extends ConsumerState<_DriverList> {
+  bool _showArchived = false;
+
+  Future<void> _restoreDriver(Driver driver) async {
+    try {
+      await ref.read(truckDriverServiceProvider).unarchiveDriver(driver.id);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(
+      _showArchived ? allDriversStreamProvider : driversStreamProvider,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            const Text(
+              'Show archived',
+              style: TextStyle(fontSize: 12, color: ErpColors.muted),
+            ),
+            const SizedBox(width: 6),
+            Switch(
+              key: const ValueKey('show_archived_drivers_switch'),
+              value: _showArchived,
+              onChanged: (v) => setState(() => _showArchived = v),
+            ),
+          ],
+        ),
+        async.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text('Unable to load drivers: $e')),
+          data: (allItems) {
+            final items = allItems.where((d) => !d.isArchived).toList();
+            final archived = allItems.where((d) => d.isArchived).toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (items.isEmpty)
+                  _FleetEmptyState(
+                    icon: LucideIcons.usersRound,
+                    title: 'No drivers configured',
+                    description: 'Add a driver once to select them in future transport records.',
+                    actionLabel: 'Add Driver',
+                    onAdd: widget.onAdd,
+                  )
+                else
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isMobile = constraints.maxWidth < 600;
+                      return ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: items.length,
+                        separatorBuilder: (_, _) =>
+                            SizedBox(height: isMobile ? 10 : 0),
+                        itemBuilder: (context, index) {
+                          final driver = items[index];
+                          if (isMobile) {
+                            return ExpandableDataCard(
+                              key: ValueKey('driver_card_${driver.id.value}'),
+                              leadingIcon: LucideIcons.userRound,
+                              title: driver.name,
+                              subtitle: driver.phone ?? 'No phone',
+                              statusBadge: CardStatusBadge(
+                                label: 'DRIVER',
+                                color: ErpColors.navy,
+                                backgroundColor: ErpColors.navy.withValues(
+                                  alpha: 0.1,
+                                ),
                               ),
-                              onPressed: () => onDelete(context, ref, driver),
+                              summaryItems: [
+                                if (driver.phone != null &&
+                                    driver.phone!.isNotEmpty)
+                                  CardSummaryItem(
+                                    label: 'Phone',
+                                    value: driver.phone!,
+                                  ),
+                              ],
+                              detailFields: [
+                                CardDetailField(
+                                  label: 'Name',
+                                  value: driver.name,
+                                  isEmphasized: true,
+                                ),
+                                CardDetailField(
+                                  label: 'Phone',
+                                  value: driver.phone ?? 'No phone',
+                                ),
+                              ],
+                              actions: [
+                                TextButton.icon(
+                                  onPressed: () =>
+                                      widget.onEdit(context, ref, driver),
+                                  icon: const Icon(
+                                    LucideIcons.pencil,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Edit'),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () =>
+                                      widget.onDelete(context, ref, driver),
+                                  icon: const Icon(
+                                    LucideIcons.trash2,
+                                    size: 16,
+                                    color: ErpColors.error,
+                                  ),
+                                  label: const Text(
+                                    'Delete',
+                                    style: TextStyle(color: ErpColors.error),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }
+
+                          return ListTile(
+                            leading: const Icon(LucideIcons.userRound),
+                            title: Text(driver.name),
+                            subtitle: Text(driver.phone ?? 'No phone'),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Edit',
+                                  onPressed: () =>
+                                      widget.onEdit(context, ref, driver),
+                                  icon: const Icon(LucideIcons.pencil),
+                                ),
+                                IconButton(
+                                  key: ValueKey(
+                                    'driver_delete_btn_${driver.id.value}',
+                                  ),
+                                  tooltip: 'Delete',
+                                  onPressed: () =>
+                                      widget.onDelete(context, ref, driver),
+                                  icon: const Icon(
+                                    LucideIcons.trash2,
+                                    color: ErpColors.error,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          );
+                        },
                       );
                     },
-                  );
-                },
-              ),
-      );
+                  ),
+                if (_showArchived) ...[
+                  const SizedBox(height: 12),
+                  const Divider(),
+                  if (archived.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        'No archived drivers.',
+                        style: TextStyle(fontSize: 13, color: ErpColors.muted),
+                      ),
+                    )
+                  else
+                    for (final driver in archived)
+                      ListTile(
+                        leading: const Icon(
+                          LucideIcons.userRound,
+                          color: ErpColors.muted,
+                        ),
+                        title: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                driver.name,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: ErpColors.muted),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const _ArchivedBadge(),
+                          ],
+                        ),
+                        subtitle: Text(
+                          driver.phone ?? 'No phone',
+                          style: const TextStyle(color: ErpColors.muted),
+                        ),
+                        trailing: OutlinedButton(
+                          key: ValueKey(
+                            'driver_restore_btn_${driver.id.value}',
+                          ),
+                          onPressed: () => _restoreDriver(driver),
+                          child: const Text('Restore'),
+                        ),
+                      ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
 }
 
 Future<List<String>?> _openMasterDataEntry(

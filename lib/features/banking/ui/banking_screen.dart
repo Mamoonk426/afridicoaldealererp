@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -30,6 +31,9 @@ class BankingScreen extends ConsumerWidget {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isCompact = screenWidth < 1200;
     final isMobile = screenWidth < 600;
+    final showSetUpCash =
+        accounts.valueOrNull != null &&
+        !accounts.valueOrNull!.any((a) => a.isSystemCash);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(ErpSpacing.page),
@@ -113,18 +117,20 @@ class BankingScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        onPressed: () => _ensureCash(context, ref),
-                        icon: const Icon(LucideIcons.wallet, size: 14),
-                        label: const Text('Set Up Cash in Hand'),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
+                      if (showSetUpCash) ...[
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          onPressed: () => _ensureCash(context, ref),
+                          icon: const Icon(LucideIcons.wallet, size: 14),
+                          label: const Text('Set Up Cash in Hand'),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -148,11 +154,12 @@ class BankingScreen extends ConsumerWidget {
                   spacing: 10,
                   runSpacing: 10,
                   children: [
-                    OutlinedButton.icon(
-                      onPressed: () => _ensureCash(context, ref),
-                      icon: const Icon(LucideIcons.wallet, size: 16),
-                      label: const Text('Set Up Cash in Hand'),
-                    ),
+                    if (showSetUpCash)
+                      OutlinedButton.icon(
+                        onPressed: () => _ensureCash(context, ref),
+                        icon: const Icon(LucideIcons.wallet, size: 16),
+                        label: const Text('Set Up Cash in Hand'),
+                      ),
                     OutlinedButton.icon(
                       onPressed: () => TransferFundsScreen.open(context),
                       icon: const Icon(LucideIcons.arrowLeftRight, size: 16),
@@ -204,11 +211,12 @@ class BankingScreen extends ConsumerWidget {
                       runSpacing: 10,
                       alignment: WrapAlignment.end,
                       children: [
-                        OutlinedButton.icon(
-                          onPressed: () => _ensureCash(context, ref),
-                          icon: const Icon(LucideIcons.wallet, size: 16),
-                          label: const Text('Set Up Cash in Hand'),
-                        ),
+                        if (showSetUpCash)
+                          OutlinedButton.icon(
+                            onPressed: () => _ensureCash(context, ref),
+                            icon: const Icon(LucideIcons.wallet, size: 16),
+                            label: const Text('Set Up Cash in Hand'),
+                          ),
                         OutlinedButton.icon(
                           onPressed: () => TransferFundsScreen.open(context),
                           icon: const Icon(
@@ -275,20 +283,33 @@ class BankingScreen extends ConsumerWidget {
                         ),
                       ),
                     )
-                  : Column(
-                      children: items
-                          .map(
-                            (account) => _AccountRow(
-                              account: account,
-                              onArchive: account.isSystemCash
-                                  ? null
-                                  : () => _archive(context, ref, account),
-                              onDelete: account.isSystemCash
-                                  ? null
-                                  : () => _delete(context, ref, account),
-                            ),
-                          )
-                          .toList(),
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        if (constraints.maxWidth < 600) {
+                          return Column(
+                            children: items
+                                .map(
+                                  (account) => _AccountRow(
+                                    account: account,
+                                    onArchive: account.isSystemCash
+                                        ? null
+                                        : () => _archive(context, ref, account),
+                                    onDelete: account.isSystemCash
+                                        ? null
+                                        : () => _delete(context, ref, account),
+                                  ),
+                                )
+                                .toList(),
+                          );
+                        }
+                        return _AccountsDataTable(
+                          items: items,
+                          minWidth: constraints.maxWidth,
+                          onArchive: (account) =>
+                              _archive(context, ref, account),
+                          onDelete: (account) => _delete(context, ref, account),
+                        );
+                      },
                     ),
             ),
           ),
@@ -377,6 +398,328 @@ class BankingScreen extends ConsumerWidget {
     } catch (e) {
       if (context.mounted) _showError(context, e);
     }
+  }
+}
+
+class _AccountsDataTable extends ConsumerWidget {
+  const _AccountsDataTable({
+    required this.items,
+    required this.minWidth,
+    required this.onArchive,
+    required this.onDelete,
+  });
+
+  final List<OwnedAccount> items;
+  final double minWidth;
+  final void Function(OwnedAccount) onArchive;
+  final void Function(OwnedAccount) onDelete;
+
+  static String _formatIban(String iban) {
+    final clean = iban.replaceAll(RegExp(r'\s+'), '').toUpperCase();
+    final buffer = StringBuffer();
+    for (var i = 0; i < clean.length; i++) {
+      if (i > 0 && i % 4 == 0) buffer.write(' ');
+      buffer.write(clean[i]);
+    }
+    return buffer.toString();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(ErpRadii.control),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: minWidth),
+          child: DataTable(
+            key: const ValueKey('banking_accounts_table'),
+            showCheckboxColumn: false,
+            headingRowColor: WidgetStateProperty.all(ErpColors.surfaceLow),
+            headingRowHeight: 44,
+            dataRowMinHeight: 56,
+            dataRowMaxHeight: 68,
+            horizontalMargin: 20,
+            columnSpacing: 20,
+            columns: const [
+              DataColumn(
+                label: Text(
+                  'ACCOUNT',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    color: ErpColors.slate,
+                  ),
+                ),
+              ),
+              DataColumn(
+                label: Text(
+                  'TYPE',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    color: ErpColors.slate,
+                  ),
+                ),
+              ),
+              DataColumn(
+                label: Text(
+                  'BANK & BRANCH',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    color: ErpColors.slate,
+                  ),
+                ),
+              ),
+              DataColumn(
+                label: Text(
+                  'ACCOUNT # / IBAN',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    color: ErpColors.slate,
+                  ),
+                ),
+              ),
+              DataColumn(
+                numeric: true,
+                label: Text(
+                  'PROJECTED BALANCE',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    color: ErpColors.slate,
+                  ),
+                ),
+              ),
+              DataColumn(
+                label: Text(
+                  'ACTIONS',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    color: ErpColors.slate,
+                  ),
+                ),
+              ),
+            ],
+            rows: [
+              for (final account in items) _buildRow(context, ref, account),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  DataRow _buildRow(BuildContext context, WidgetRef ref, OwnedAccount account) {
+    final isCash = account.type == OwnedAccountType.cash;
+    final balanceAsync = ref.watch(accountBalanceProvider(account.id));
+    final balanceText = balanceAsync.when(
+      data: (proj) => proj.currentBalance.formatPkr(),
+      loading: () => '...',
+      error: (_, _) => 'PKR 0.00',
+    );
+    final isNegative =
+        (balanceAsync.valueOrNull?.currentBalance.paisa ?? 0) < 0;
+    final hasBank = account.bankName != null && account.bankName!.isNotEmpty;
+    final hasBranch =
+        account.branchName != null && account.branchName!.isNotEmpty;
+    final hasAccountNo =
+        account.accountNumber != null && account.accountNumber!.isNotEmpty;
+    final hasIban = account.iban != null && account.iban!.isNotEmpty;
+
+    return DataRow(
+      onSelectChanged: (_) =>
+          AccountStatementScreen.open(context, account: account),
+      cells: [
+        DataCell(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: isCash
+                      ? ErpColors.amberSurface
+                      : ErpColors.infoSurface,
+                  borderRadius: BorderRadius.circular(ErpRadii.small),
+                ),
+                child: Icon(
+                  isCash ? LucideIcons.wallet : LucideIcons.landmark,
+                  size: 16,
+                  color: isCash ? ErpColors.amberDark : ErpColors.navy,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                account.label,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: ErpColors.charcoal,
+                ),
+              ),
+            ],
+          ),
+        ),
+        DataCell(
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: isCash ? ErpColors.amberSurface : ErpColors.infoSurface,
+              borderRadius: BorderRadius.circular(ErpRadii.pill),
+            ),
+            child: Text(
+              isCash ? 'Cash' : 'Bank',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: isCash ? ErpColors.amberDark : ErpColors.navy,
+              ),
+            ),
+          ),
+        ),
+        DataCell(
+          hasBank || hasBranch
+              ? Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (hasBank)
+                      Text(
+                        account.bankName!,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: ErpColors.charcoal,
+                        ),
+                      ),
+                    if (hasBranch)
+                      Text(
+                        account.branchName!,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: ErpColors.muted,
+                        ),
+                      ),
+                  ],
+                )
+              : const Text('—', style: TextStyle(color: ErpColors.muted)),
+        ),
+        DataCell(
+          hasAccountNo || hasIban
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (hasAccountNo)
+                          Text(
+                            account.accountNumber!,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: ErpColors.charcoal,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        if (hasIban)
+                          Text(
+                            _formatIban(account.iban!),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: ErpColors.muted,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (hasIban) ...[
+                      const SizedBox(width: 4),
+                      IconButton(
+                        tooltip: 'Copy IBAN',
+                        icon: const Icon(
+                          LucideIcons.copy,
+                          size: 13,
+                          color: ErpColors.muted,
+                        ),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 24,
+                          minHeight: 24,
+                        ),
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: account.iban!));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('IBAN copied to clipboard'),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ],
+                )
+              : const Text('—', style: TextStyle(color: ErpColors.muted)),
+        ),
+        DataCell(
+          Text(
+            balanceText,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+              color: isNegative ? ErpColors.error : ErpColors.charcoal,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        DataCell(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              OutlinedButton.icon(
+                key: ValueKey('account_statement_btn_${account.id.value}'),
+                icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
+                label: const Text('Statement'),
+                onPressed: () =>
+                    AccountStatementScreen.open(context, account: account),
+              ),
+              if (!account.isSystemCash) ...[
+                const SizedBox(width: 4),
+                IconButton(
+                  key: ValueKey('account_archive_btn_${account.id.value}'),
+                  tooltip: 'Archive',
+                  icon: const Icon(LucideIcons.archive, size: 17),
+                  onPressed: () => onArchive(account),
+                ),
+                IconButton(
+                  key: ValueKey('account_delete_btn_${account.id.value}'),
+                  tooltip: 'Delete',
+                  icon: const Icon(
+                    LucideIcons.trash2,
+                    size: 17,
+                    color: ErpColors.error,
+                  ),
+                  onPressed: () => onDelete(account),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -541,15 +884,7 @@ class _AccountRow extends ConsumerWidget {
                     AccountStatementScreen.open(context, account: account),
               ),
               const SizedBox(width: 8),
-              if (account.isSystemCash)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(
-                    'Required System Account',
-                    style: TextStyle(fontSize: 12, color: ErpColors.muted),
-                  ),
-                )
-              else ...[
+              if (!account.isSystemCash) ...[
                 IconButton(
                   tooltip: 'Archive',
                   icon: const Icon(LucideIcons.archive, size: 18),

@@ -66,9 +66,9 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
     final aggregateAsync = ref.watch(
       dealAggregateStreamProvider(widget.dealId),
     );
-    final parties = ref.watch(partiesStreamProvider).valueOrNull ?? [];
-    final trucks = ref.watch(trucksStreamProvider).valueOrNull ?? [];
-    final drivers = ref.watch(driversStreamProvider).valueOrNull ?? [];
+    final parties = ref.watch(allPartiesStreamProvider).valueOrNull ?? [];
+    final trucks = ref.watch(allTrucksStreamProvider).valueOrNull ?? [];
+    final drivers = ref.watch(allDriversStreamProvider).valueOrNull ?? [];
 
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isCompactScreen = screenWidth < 600;
@@ -326,26 +326,58 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
               _FinancialBreakdownTab(
                 aggregate: aggregate,
                 breakdown: breakdown,
-                supplierName: supplier?.name,
-                customerName: customer?.name,
+                supplierName: supplier == null
+                    ? null
+                    : (supplier.archivedAt != null
+                          ? '${supplier.name} (archived)'
+                          : supplier.name),
+                customerName: customer == null
+                    ? null
+                    : (customer.archivedAt != null
+                          ? '${customer.name} (archived)'
+                          : customer.name),
               ),
               _PurchaseSaleTab(
                 aggregate: aggregate,
                 breakdown: breakdown,
-                supplierName: supplier?.name,
-                customerName: customer?.name,
+                supplierName: supplier == null
+                    ? null
+                    : (supplier.archivedAt != null
+                          ? '${supplier.name} (archived)'
+                          : supplier.name),
+                customerName: customer == null
+                    ? null
+                    : (customer.archivedAt != null
+                          ? '${customer.name} (archived)'
+                          : customer.name),
               ),
               _PaymentsCollectionsTab(
                 aggregate: aggregate,
                 breakdown: breakdown,
-                supplierName: supplier?.name,
-                customerName: customer?.name,
+                supplierName: supplier == null
+                    ? null
+                    : (supplier.archivedAt != null
+                          ? '${supplier.name} (archived)'
+                          : supplier.name),
+                customerName: customer == null
+                    ? null
+                    : (customer.archivedAt != null
+                          ? '${customer.name} (archived)'
+                          : customer.name),
               ),
               _OperationsTab(
                 aggregate: aggregate,
                 breakdown: breakdown,
-                truckPlate: truck?.plateNumber,
-                driverName: driver?.name,
+                truckPlate: truck == null
+                    ? null
+                    : (truck.isArchived
+                          ? '${truck.plateNumber} (archived)'
+                          : truck.plateNumber),
+                driverName: driver == null
+                    ? null
+                    : (driver.isArchived
+                          ? '${driver.name} (archived)'
+                          : driver.name),
               ),
             ],
           );
