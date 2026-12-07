@@ -109,7 +109,9 @@ class _DealDetailsBody extends ConsumerWidget {
     String partyName(PartyId id) {
       for (final party in parties) {
         if (party.id == id) {
-          return party.isArchived ? '${party.name} (archived)' : party.name;
+          return party.archivedAt != null
+              ? '${party.name} (archived)'
+              : party.name;
         }
       }
       return 'Party record unavailable';
@@ -138,9 +140,7 @@ class _DealDetailsBody extends ConsumerWidget {
       if (id == null) return 'Not recorded';
       for (final driver in drivers) {
         if (driver.id == id) {
-          return driver.isArchived
-              ? '${driver.name} (archived)'
-              : driver.name;
+          return driver.isArchived ? '${driver.name} (archived)' : driver.name;
         }
       }
       return 'Driver record unavailable';

@@ -663,49 +663,39 @@ class _ReceiptDocumentCard extends StatelessWidget {
           ),
           const Divider(height: 36, thickness: 1.5),
 
-          // Party & Logistics Block
-          final supplierDisplay = supplier == null
-              ? 'Not set'
-              : (supplier.isArchived
-                    ? '${supplier.name} (archived)'
-                    : supplier.name);
-          final customerDisplay = customer == null
-              ? 'Not set'
-              : (customer.isArchived
-                    ? '${customer.name} (archived)'
-                    : customer.name);
-          final truckDisplay = truck == null
-              ? null
-              : (truck.isArchived
-                    ? '${truck.plateNumber} (archived)'
-                    : truck.plateNumber);
-          final driverDisplay = driver == null
-              ? null
-              : (driver.isArchived
-                    ? '${driver.name} (archived)'
-                    : driver.name);
-
           if (variant == ReceiptVariant.purchaseOnly) ...[
             _PartyBlock(
               title: 'SUPPLIER / MINE OPERATOR',
-              name: supplierDisplay,
+              name: supplier?.archivedAt != null
+                  ? '${supplier!.name} (archived)'
+                  : (supplier?.name ?? 'Not set'),
               phone: supplier?.phone,
               address: supplier?.address,
               locationLabel: 'Mine Source',
               locationValue: purchase?.mineName ?? '—',
-              truckPlate: truckDisplay,
-              driverName: driverDisplay,
+              truckPlate: truck?.isArchived == true
+                  ? '${truck!.plateNumber} (archived)'
+                  : truck?.plateNumber,
+              driverName: driver?.isArchived == true
+                  ? '${driver!.name} (archived)'
+                  : driver?.name,
             ),
           ] else if (variant == ReceiptVariant.saleOnly) ...[
             _PartyBlock(
               title: 'CUSTOMER / RECEIVING PARTY',
-              name: customerDisplay,
+              name: customer?.archivedAt != null
+                  ? '${customer!.name} (archived)'
+                  : (customer?.name ?? 'Not set'),
               phone: customer?.phone,
               address: customer?.address,
               locationLabel: 'Delivery Mine No.',
               locationValue: sale?.mineNo ?? '—',
-              truckPlate: truckDisplay,
-              driverName: driverDisplay,
+              truckPlate: truck?.isArchived == true
+                  ? '${truck!.plateNumber} (archived)'
+                  : truck?.plateNumber,
+              driverName: driver?.isArchived == true
+                  ? '${driver!.name} (archived)'
+                  : driver?.name,
             ),
           ] else ...[
             // Combined View Parties
@@ -715,22 +705,34 @@ class _ReceiptDocumentCard extends StatelessWidget {
                 Expanded(
                   child: _PartyBlock(
                     title: 'SUPPLIER (INBOUND)',
-                    name: supplierDisplay,
+                    name: supplier?.archivedAt != null
+                        ? '${supplier!.name} (archived)'
+                        : (supplier?.name ?? 'Not set'),
                     locationLabel: 'Mine Source',
                     locationValue: purchase?.mineName ?? '—',
-                    truckPlate: truckDisplay,
-                    driverName: driverDisplay,
+                    truckPlate: truck?.isArchived == true
+                        ? '${truck!.plateNumber} (archived)'
+                        : truck?.plateNumber,
+                    driverName: driver?.isArchived == true
+                        ? '${driver!.name} (archived)'
+                        : driver?.name,
                   ),
                 ),
                 const SizedBox(width: 24),
                 Expanded(
                   child: _PartyBlock(
                     title: 'CUSTOMER (OUTBOUND)',
-                    name: customerDisplay,
+                    name: customer?.archivedAt != null
+                        ? '${customer!.name} (archived)'
+                        : (customer?.name ?? 'Not set'),
                     locationLabel: 'Mine No.',
                     locationValue: sale?.mineNo ?? '—',
-                    truckPlate: truckDisplay,
-                    driverName: driverDisplay,
+                    truckPlate: truck?.isArchived == true
+                        ? '${truck!.plateNumber} (archived)'
+                        : truck?.plateNumber,
+                    driverName: driver?.isArchived == true
+                        ? '${driver!.name} (archived)'
+                        : driver?.name,
                   ),
                 ),
               ],

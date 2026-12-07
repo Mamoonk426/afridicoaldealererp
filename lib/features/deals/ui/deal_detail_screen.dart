@@ -328,12 +328,12 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                 breakdown: breakdown,
                 supplierName: supplier == null
                     ? null
-                    : (supplier.isArchived
+                    : (supplier.archivedAt != null
                           ? '${supplier.name} (archived)'
                           : supplier.name),
                 customerName: customer == null
                     ? null
-                    : (customer.isArchived
+                    : (customer.archivedAt != null
                           ? '${customer.name} (archived)'
                           : customer.name),
               ),
@@ -342,12 +342,12 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                 breakdown: breakdown,
                 supplierName: supplier == null
                     ? null
-                    : (supplier.isArchived
+                    : (supplier.archivedAt != null
                           ? '${supplier.name} (archived)'
                           : supplier.name),
                 customerName: customer == null
                     ? null
-                    : (customer.isArchived
+                    : (customer.archivedAt != null
                           ? '${customer.name} (archived)'
                           : customer.name),
               ),
@@ -356,12 +356,12 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                 breakdown: breakdown,
                 supplierName: supplier == null
                     ? null
-                    : (supplier.isArchived
+                    : (supplier.archivedAt != null
                           ? '${supplier.name} (archived)'
                           : supplier.name),
                 customerName: customer == null
                     ? null
-                    : (customer.isArchived
+                    : (customer.archivedAt != null
                           ? '${customer.name} (archived)'
                           : customer.name),
               ),
