@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/theme/app_theme.dart';
+import '../../../../core/widgets/erp_motion.dart';
 import '../../providers/desktop_folder_backup_providers.dart';
 import '../../services/desktop_folder_backup_service.dart';
 import '../backup_restore_screen.dart';
@@ -17,7 +19,6 @@ class DesktopBackupStatusChip extends ConsumerWidget {
     }
 
     final statusAsync = ref.watch(desktopBackupStatusProvider);
-    final colorScheme = Theme.of(context).colorScheme;
 
     return statusAsync.when(
       loading: () => const SizedBox.shrink(),
@@ -30,20 +31,20 @@ class DesktopBackupStatusChip extends ConsumerWidget {
           String label,
         ) = switch (snapshot.level) {
           BackupStatusLevel.green => (
-            colorScheme.primaryContainer,
-            colorScheme.onPrimaryContainer,
+            ErpColors.successSurface,
+            ErpColors.success,
             Icons.cloud_done_outlined,
             'Backup OK',
           ),
           BackupStatusLevel.amber => (
-            colorScheme.tertiaryContainer,
-            colorScheme.onTertiaryContainer,
+            ErpColors.warningSurface,
+            ErpColors.warning,
             Icons.schedule,
             'Backup due',
           ),
           BackupStatusLevel.red => (
-            colorScheme.errorContainer,
-            colorScheme.onErrorContainer,
+            ErpColors.errorSurface,
+            ErpColors.error,
             Icons.warning_amber_rounded,
             !snapshot.folderAvailable
                 ? 'Backup folder unavailable'
@@ -51,25 +52,57 @@ class DesktopBackupStatusChip extends ConsumerWidget {
           ),
         };
 
+        final borderRadius = BorderRadius.circular(ErpRadii.control);
+
         return Semantics(
           button: true,
           label: 'Backup status: $label. Tap to open backup settings.',
-          child: ActionChip(
-            avatar: Icon(icon, size: 16, color: fgColor),
-            label: Text(
-              label,
-              style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: fgColor, fontWeight: FontWeight.w600),
-            ),
-            backgroundColor: bgColor,
-            side: BorderSide.none,
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const BackupRestoreScreen(),
+          child: ErpPressable(
+            child: Material(
+              color: bgColor,
+              shape: RoundedRectangleBorder(
+                borderRadius: borderRadius,
+                side: BorderSide(color: fgColor.withValues(alpha: 0.35)),
+              ),
+              child: InkWell(
+                borderRadius: borderRadius,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const BackupRestoreScreen(),
+                    ),
+                  );
+                },
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: 44,
+                    maxHeight: 44,
+                    maxWidth: 260,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(icon, size: 16, color: fgColor),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: fgColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              );
-            },
+              ),
+            ),
           ),
         );
       },
