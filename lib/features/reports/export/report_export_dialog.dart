@@ -76,12 +76,23 @@ class ReportExportButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton.icon(
+    return ElevatedButton.icon(
       key: const ValueKey('btn_export_report'),
       onPressed: onPressed,
       icon: const Icon(LucideIcons.download, size: 16),
       label: Text(label),
-      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: ErpColors.navy,
+        foregroundColor: ErpColors.surface,
+        disabledBackgroundColor: ErpColors.navy.withValues(alpha: 0.35),
+        disabledForegroundColor: ErpColors.surface.withValues(alpha: 0.7),
+        elevation: 0,
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(ErpRadii.pill),
+        ),
+      ),
     );
   }
 }
