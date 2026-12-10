@@ -105,8 +105,9 @@ class ExpenseReportItem {
     required this.category,
     required this.categoryDisplayName,
     required this.amount,
-    required this.payingAccountId,
+    this.payingAccountId,
     required this.payingAccountLabel,
+    this.payeeId,
     this.notes,
     this.voucherDescription,
     required this.isCapitalizedInventory,
@@ -134,8 +135,9 @@ class ExpenseReportItem {
   /// Paid cost amount.
   final PkrAmount amount;
 
-  final AccountId payingAccountId;
+  final AccountId? payingAccountId;
   final String payingAccountLabel;
+  final PartyId? payeeId;
 
   final String? notes;
   final String? voucherDescription;
@@ -150,6 +152,9 @@ class ExpenseReportItem {
   final bool isOperatingOverhead;
 
   final DateTime createdAt;
+
+  /// Whether this expense was posted on-account ("pay later").
+  bool get isOnAccount => payeeId != null;
 
   String get accountingClassification {
     if (isOperatingOverhead) return 'Operating Overhead (Period Cost)';

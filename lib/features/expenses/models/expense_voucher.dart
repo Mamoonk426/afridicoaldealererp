@@ -41,14 +41,16 @@ class ExpenseLine {
       Object.hash(id, expenseVoucherId, category, dealId, amount);
 }
 
-/// Domain model of a posted paid expense voucher header and itemized lines.
+/// Domain model of a posted expense voucher header (paid or on-account) and itemized lines.
 @immutable
 class ExpenseVoucher {
   const ExpenseVoucher({
     required this.id,
     required this.operationId,
     required this.dealerId,
-    required this.accountId,
+    this.accountId,
+    this.settlementMode = 'paid',
+    this.payeeId,
     required this.totalAmount,
     required this.expenseDate,
     this.description,
@@ -60,13 +62,18 @@ class ExpenseVoucher {
   final String id;
   final OperationId operationId;
   final String dealerId;
-  final AccountId accountId;
+  final AccountId? accountId;
+  final String settlementMode;
+  final PartyId? payeeId;
   final PkrAmount totalAmount;
   final BusinessDate expenseDate;
   final String? description;
   final bool isReversed;
   final DateTime createdAt;
   final List<ExpenseLine> lines;
+
+  bool get isOnAccount => settlementMode == 'on_account';
+  bool get isPaid => settlementMode == 'paid';
 
   @override
   bool operator ==(Object other) =>
@@ -75,6 +82,8 @@ class ExpenseVoucher {
           id == other.id &&
           operationId == other.operationId &&
           accountId == other.accountId &&
+          settlementMode == other.settlementMode &&
+          payeeId == other.payeeId &&
           totalAmount == other.totalAmount &&
           expenseDate == other.expenseDate &&
           isReversed == other.isReversed &&
@@ -85,9 +94,36 @@ class ExpenseVoucher {
     id,
     operationId,
     accountId,
+    settlementMode,
+    payeeId,
     totalAmount,
     expenseDate,
     isReversed,
     Object.hashAll(lines),
   );
+}
+
+/// Direct expense line paired with voucher settlement metadata for UI display.
+@immutable
+class DealDirectExpenseLineView {
+  const DealDirectExpenseLineView({
+    required this.line,
+    required this.isOnAccount,
+    this.payeeName,
+  });
+
+  final ExpenseLine line;
+  final bool isOnAccount;
+  final String? payeeName;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DealDirectExpenseLineView &&
+          line == other.line &&
+          isOnAccount == other.isOnAccount &&
+          payeeName == other.payeeName;
+
+  @override
+  int get hashCode => Object.hash(line, isOnAccount, payeeName);
 }

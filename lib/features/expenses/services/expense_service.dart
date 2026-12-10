@@ -17,11 +17,13 @@ import '../models/expense_voucher.dart';
 import '../models/expense_voucher_draft.dart';
 import '../models/freight_payment_draft.dart';
 
-/// Domain service for recording itemized paid direct and general expenses (CT-051 / CT-052).
+/// Domain service for recording itemized direct and general expenses (CT-051 / CT-052).
 ///
 /// Invariants (FN-10 / FN-12):
-/// - Every expense is Paid upon entry (no Unpaid status or payable).
-/// - Insufficient funds in paying account strictly blocks posting.
+/// - Paid direct & general expenses require an active bank/cash account with sufficient funds.
+/// - On-account ("pay later") mode is permitted for direct deal expenses only
+///   (credited to an active transporter or service-provider party liability).
+/// - General expenses remain strictly paid-only.
 /// - Unsold deal: direct expenses capitalize to Virtual Coal Inventory (Asset).
 /// - Completed deal: direct expenses adjust Cost of Goods Sold (COGS Expense).
 /// - General expenses debit Operating Expenses without deal attribution.
@@ -42,13 +44,14 @@ class ExpenseService {
   final UuidService _uuidService;
   final ProjectionsService _projectionsService;
 
-  /// Posts an itemized paid direct expense voucher tied to a specific deal (CT-051 / CT-065).
+  /// Posts an itemized direct expense voucher (paid or on-account) tied to a specific deal (CT-051 / CT-065).
   ///
   /// Invariants:
-  /// - Owned account decreases once (Asset Credit).
+  /// - Paid mode: owned account decreases once (Asset Credit) after insufficient-funds check.
+  /// - On-account mode: active transporter or service-provider party increases payable
+  ///   (Liability Credit), with no bank/cash line and no funds check.
   /// - If deal is unsold: capitalizes to Virtual Coal Inventory (Asset Debit).
   /// - If deal is sold/completed: adjusts Cost of Goods Sold directly (COGS Expense Debit).
-  /// - Zero party ledger effect. No Unpaid option.
   /// - Drafts post nothing; rejected if deal is draft.
   Future<ExpenseVoucher> postDirectExpenseVoucher({
     required ExpenseVoucherDraft draft,
@@ -60,23 +63,49 @@ class ExpenseService {
     // 1. Domain validation
     draft.validate();
 
-    // 2. Validate paying account exists and is not archived
-    final account =
-        await (_db.select(_db.bankAccounts)..where(
-              (tbl) => tbl.id.equals(draft.accountId.value.toLowerCase()),
-            ))
-            .getSingleOrNull();
+    // 2. Validate settlement target (paid bank/cash account OR on-account payee)
+    BankAccount? account;
+    Party? payee;
+    if (draft.isOnAccount) {
+      final payeeIdLower = draft.payeeId!.value.toLowerCase();
+      payee = await (_db.select(
+        _db.parties,
+      )..where((tbl) => tbl.id.equals(payeeIdLower))).getSingleOrNull();
 
-    if (account == null) {
-      throw const InvalidReferenceFailure(
-        referenceType: 'BankAccount',
-        message: 'Selected paying bank or cash account does not exist.',
-      );
-    }
-    if (account.archivedAt != null) {
-      throw const ValidationFailure(
-        message: 'Cannot pay expenses from an archived account.',
-      );
+      if (payee == null) {
+        throw const InvalidReferenceFailure(
+          referenceType: 'Party',
+          message: 'Selected payee party does not exist.',
+        );
+      }
+      if (payee.archivedAt != null) {
+        throw const ValidationFailure(
+          message: 'Cannot post on-account expense to an archived party.',
+        );
+      }
+      if (!payee.isTransporter && !payee.isServiceProvider) {
+        throw const ValidationFailure(
+          message:
+              'On-account direct expense payee must be a transporter or service provider.',
+        );
+      }
+    } else {
+      final accountIdLower = draft.accountId!.value.toLowerCase();
+      account = await (_db.select(
+        _db.bankAccounts,
+      )..where((tbl) => tbl.id.equals(accountIdLower))).getSingleOrNull();
+
+      if (account == null) {
+        throw const InvalidReferenceFailure(
+          referenceType: 'BankAccount',
+          message: 'Selected paying bank or cash account does not exist.',
+        );
+      }
+      if (account.archivedAt != null) {
+        throw const ValidationFailure(
+          message: 'Cannot pay expenses from an archived account.',
+        );
+      }
     }
 
     // 3. Validate deal exists and is not an uncommitted draft
@@ -99,18 +128,20 @@ class ExpenseService {
       );
     }
 
-    // 4. Strict Insufficient Funds Check
+    // 4. Strict Insufficient Funds Check (paid mode only)
     final totalAmount = draft.totalAmount;
-    final accountBalance = await _projectionsService.getAccountBalance(
-      draft.accountId,
-    );
-    if (accountBalance.currentBalance.paisa < totalAmount.paisa) {
-      throw InsufficientFundsFailure(
-        availableFunds: accountBalance.currentBalance,
-        requestedAmount: totalAmount,
-        message:
-            'Insufficient funds in ${account.accountLabel}: Available ${accountBalance.currentBalance.formatPkr()}, expense requested ${totalAmount.formatPkr()}.',
+    if (!draft.isOnAccount) {
+      final accountBalance = await _projectionsService.getAccountBalance(
+        draft.accountId!,
       );
+      if (accountBalance.currentBalance.paisa < totalAmount.paisa) {
+        throw InsufficientFundsFailure(
+          availableFunds: accountBalance.currentBalance,
+          requestedAmount: totalAmount,
+          message:
+              'Insufficient funds in ${account!.accountLabel}: Available ${accountBalance.currentBalance.formatPkr()}, expense requested ${totalAmount.formatPkr()}.',
+        );
+      }
     }
 
     // 5. Determine whether deal is sold (COGS) or unsold (Inventory Capitalization)
@@ -124,12 +155,26 @@ class ExpenseService {
     final lineIds = [for (final _ in draft.lines) _uuidService.generate()];
 
     // 7. Build balanced double-entry journal draft
-    // Unsold: Dr. Virtual Coal Inventory (Asset +), Cr. Cash/Bank (Asset -)
-    // Sold: Dr. Cost of Goods Sold (Expense +), Cr. Cash/Bank (Asset -)
+    // Unsold: Dr. Virtual Coal Inventory (Asset +), Cr. Cash/Bank (Asset -) OR Payee (Liability -)
+    // Sold: Dr. Cost of Goods Sold (Expense +), Cr. Cash/Bank (Asset -) OR Payee (Liability -)
     final debitAccountType = isSold ? AccountType.expense : AccountType.asset;
     final debitMemo = isSold
         ? 'Direct landed cost for completed Deal ${deal.dealNumber} (COGS)'
         : 'Direct landed cost capitalized to Inventory for Deal ${deal.dealNumber}';
+
+    final creditLine = draft.isOnAccount
+        ? JournalLineDraft.credit(
+            partyId: draft.payeeId,
+            accountType: AccountType.liability,
+            amount: totalAmount,
+            memo: 'On-account payable to ${payee!.name}',
+          )
+        : JournalLineDraft.credit(
+            accountId: draft.accountId,
+            accountType: AccountType.asset,
+            amount: totalAmount,
+            memo: 'Paid from ${account!.accountLabel}',
+          );
 
     final journal = JournalEntryDraft(
       memo:
@@ -140,26 +185,24 @@ class ExpenseService {
           amount: totalAmount,
           memo: debitMemo,
         ),
-        JournalLineDraft.credit(
-          accountId: draft.accountId,
-          accountType: AccountType.asset,
-          amount: totalAmount,
-          memo: 'Paid from ${account.accountLabel}',
-        ),
+        creditLine,
       ],
     );
 
     final now = DateTime.now();
+    final dealerId = draft.isOnAccount ? payee!.dealerId : account!.dealerId;
 
     final payload = {
       'voucher_id': voucherId,
       'deal_id': dealId.value,
-      'account_id': draft.accountId.value,
+      'account_id': draft.accountId?.value,
+      if (draft.isOnAccount) 'settlement_mode': 'on_account',
+      if (draft.isOnAccount) 'payee_party_id': draft.payeeId!.value,
       'total_amount_paisa': totalAmount.paisa,
       'expense_date': draft.expenseDate.toIsoDate(),
       'description': draft.description,
       'is_sold': isSold,
-      'dealer_id': account.dealerId,
+      'dealer_id': dealerId,
       'lines_count': draft.lines.length,
       'lines': [
         for (var i = 0; i < draft.lines.length; i++)
@@ -191,8 +234,10 @@ class ExpenseService {
               ExpenseVouchersCompanion.insert(
                 id: voucherId.toLowerCase(),
                 operationId: effectiveOpId.value.toLowerCase(),
-                dealerId: account.dealerId,
-                accountId: draft.accountId.value.toLowerCase(),
+                dealerId: dealerId,
+                accountId: Value(draft.accountId?.value.toLowerCase()),
+                settlementMode: Value(draft.settlementMode),
+                payeePartyId: Value(draft.payeeId?.value.toLowerCase()),
                 totalAmountPaisa: totalAmount.paisa,
                 expenseDate: draft.expenseDate.toIsoDate(),
                 description: Value(draft.description),
@@ -236,8 +281,10 @@ class ExpenseService {
     return ExpenseVoucher(
       id: voucherId,
       operationId: effectiveOpId,
-      dealerId: account.dealerId,
+      dealerId: dealerId,
       accountId: draft.accountId,
+      settlementMode: draft.settlementMode,
+      payeeId: draft.payeeId,
       totalAmount: totalAmount,
       expenseDate: draft.expenseDate,
       description: draft.description,
@@ -285,6 +332,7 @@ class ExpenseService {
 
     final voucherDraft = ExpenseVoucherDraft(
       accountId: draft.accountId,
+      payeeId: draft.payeeId,
       expenseDate: draft.paymentDate,
       description:
           'Transport Freight: ${deal.dealNumber}${draft.truckPlate != null ? " (${draft.truckPlate})" : ""}',
@@ -325,10 +373,17 @@ class ExpenseService {
     OperationId? operationId,
   }) async {
     draft.validate();
+    if (draft.accountId == null || draft.payeeId != null) {
+      throw const ValidationFailure(
+        message:
+            'General operating expenses must be paid immediately from a bank or cash account; on-account mode is only allowed for direct deal expenses.',
+      );
+    }
+    final accountId = draft.accountId!;
 
     final account =
         await (_db.select(_db.bankAccounts)..where(
-              (tbl) => tbl.id.equals(draft.accountId.value.toLowerCase()),
+              (tbl) => tbl.id.equals(accountId.value.toLowerCase()),
             ))
             .getSingleOrNull();
 
@@ -346,7 +401,7 @@ class ExpenseService {
 
     final totalAmount = draft.totalAmount;
     final accountBalance = await _projectionsService.getAccountBalance(
-      draft.accountId,
+      accountId,
     );
     if (accountBalance.currentBalance.paisa < totalAmount.paisa) {
       throw InsufficientFundsFailure(
@@ -370,7 +425,7 @@ class ExpenseService {
           memo: 'General operating overhead',
         ),
         JournalLineDraft.credit(
-          accountId: draft.accountId,
+          accountId: accountId,
           accountType: AccountType.asset,
           amount: totalAmount,
           memo: 'Paid from ${account.accountLabel}',
@@ -389,7 +444,7 @@ class ExpenseService {
       journalEntry: journal,
       payload: {
         'voucher_id': voucherId,
-        'account_id': draft.accountId.value,
+        'account_id': accountId.value,
         'total_amount_paisa': totalAmount.paisa,
         'expense_date': draft.expenseDate.toIsoDate(),
         'description': draft.description,
@@ -414,7 +469,7 @@ class ExpenseService {
                 id: voucherId.toLowerCase(),
                 operationId: effectiveOpId.value.toLowerCase(),
                 dealerId: account.dealerId,
-                accountId: draft.accountId.value.toLowerCase(),
+                accountId: Value(accountId.value.toLowerCase()),
                 totalAmountPaisa: totalAmount.paisa,
                 expenseDate: draft.expenseDate.toIsoDate(),
                 description: Value(draft.description),
@@ -518,6 +573,48 @@ class ExpenseService {
         });
   }
 
+  /// Enriches direct expense lines with voucher settlement metadata (`on_account` + payee).
+  Future<List<DealDirectExpenseLineView>> enrichDirectExpenseLinesWithSettlement(
+    List<ExpenseLine> lines,
+  ) async {
+    if (lines.isEmpty) return const <DealDirectExpenseLineView>[];
+    final voucherIds = lines
+        .map((l) => l.expenseVoucherId.toLowerCase())
+        .toSet()
+        .toList();
+    final voucherRows = await (_db.select(
+      _db.expenseVouchers,
+    )..where((tbl) => tbl.id.isIn(voucherIds))).get();
+    final voucherById = {
+      for (final v in voucherRows) v.id.toLowerCase(): v,
+    };
+
+    final payeeIds = voucherRows
+        .map((v) => v.payeePartyId?.toLowerCase())
+        .whereType<String>()
+        .toSet()
+        .toList();
+    final payeeById = <String, String>{};
+    if (payeeIds.isNotEmpty) {
+      final payeeRows = await (_db.select(
+        _db.parties,
+      )..where((tbl) => tbl.id.isIn(payeeIds))).get();
+      for (final p in payeeRows) {
+        payeeById[p.id.toLowerCase()] = p.name;
+      }
+    }
+
+    return lines.map((line) {
+      final voucher = voucherById[line.expenseVoucherId.toLowerCase()];
+      final payeeId = voucher?.payeePartyId?.toLowerCase();
+      return DealDirectExpenseLineView(
+        line: line,
+        isOnAccount: voucher?.settlementMode == 'on_account',
+        payeeName: payeeId != null ? payeeById[payeeId] : null,
+      );
+    }).toList();
+  }
+
   /// Calculates active direct expenses attributed to a specific deal.
   Future<PkrAmount> getTotalDirectExpensesForDeal(DealId dealId) async {
     final rows =
@@ -573,7 +670,11 @@ class ExpenseService {
                 id: v.id,
                 operationId: OperationId(v.operationId),
                 dealerId: v.dealerId,
-                accountId: AccountId(v.accountId),
+                accountId: v.accountId != null ? AccountId(v.accountId!) : null,
+                settlementMode: v.settlementMode,
+                payeeId: v.payeePartyId != null
+                    ? PartyId(v.payeePartyId!)
+                    : null,
                 totalAmount: PkrAmount.fromPaisa(v.totalAmountPaisa),
                 expenseDate: BusinessDate.parse(v.expenseDate),
                 description: v.description,

@@ -149,6 +149,7 @@ class PartyService {
     bool isCustomer = true,
     bool isTransporter = false,
     bool isMiner = false,
+    bool isServiceProvider = false,
   }) async {
     final cleanName = name.trim();
     if (cleanName.isEmpty) {
@@ -174,6 +175,7 @@ class PartyService {
       isCustomer: isCustomer,
       isTransporter: isTransporter,
       isMiner: isMiner,
+      isServiceProvider: isServiceProvider,
       createdAt: now,
       updatedAt: now,
     );
@@ -196,6 +198,7 @@ class PartyService {
               isCustomer: Value(party.isCustomer),
               isTransporter: Value(party.isTransporter),
               isMiner: Value(party.isMiner),
+              isServiceProvider: Value(party.isServiceProvider),
               createdAt: Value(now),
               updatedAt: Value(now),
             ),
@@ -218,6 +221,7 @@ class PartyService {
     bool? isCustomer,
     bool? isTransporter,
     bool? isMiner,
+    bool? isServiceProvider,
   }) async {
     final cleanName = name.trim();
     if (cleanName.isEmpty) {
@@ -241,6 +245,7 @@ class PartyService {
       isCustomer: isCustomer,
       isTransporter: isTransporter,
       isMiner: isMiner,
+      isServiceProvider: isServiceProvider,
       updatedAt: now,
     );
     updated.validate();
@@ -260,6 +265,7 @@ class PartyService {
           isCustomer: Value(updated.isCustomer),
           isTransporter: Value(updated.isTransporter),
           isMiner: Value(updated.isMiner),
+          isServiceProvider: Value(updated.isServiceProvider),
           updatedAt: Value(now),
         ),
       );
@@ -294,7 +300,15 @@ class PartyService {
             .get();
     if (vouchers.isNotEmpty) return true;
 
-    // 4. Check journal lines
+    // 4. Check on-account expense vouchers
+    final expenseVouchers =
+        await (_db.select(_db.expenseVouchers)
+              ..where((tbl) => tbl.payeePartyId.equals(id.value))
+              ..limit(1))
+            .get();
+    if (expenseVouchers.isNotEmpty) return true;
+
+    // 5. Check journal lines
     final lines =
         await (_db.select(_db.journalLines)
               ..where((tbl) => tbl.partyId.equals(id.value))
@@ -380,6 +394,7 @@ class PartyService {
       isCustomer: row.isCustomer,
       isTransporter: row.isTransporter,
       isMiner: row.isMiner,
+      isServiceProvider: row.isServiceProvider,
       archivedAt: row.archivedAt,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,

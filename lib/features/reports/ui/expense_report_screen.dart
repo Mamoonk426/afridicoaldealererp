@@ -759,9 +759,39 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                                 ),
                               ),
                               DataCell(
-                                Text(
-                                  item.payingAccountLabel,
-                                  style: const TextStyle(fontSize: 11),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      item.payingAccountLabel,
+                                      style: const TextStyle(fontSize: 11),
+                                    ),
+                                    if (item.isOnAccount)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: ErpColors.warning.withValues(
+                                            alpha: 0.14,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            ErpRadii.small,
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'On account',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                            color: ErpColors.warning,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                               DataCell(
@@ -818,13 +848,21 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                       subtitle: item.expenseDate.formatIso(),
                       primaryAmount: item.amount.format(),
                       statusBadge: CardStatusBadge(
-                        label: item.isDirect
-                            ? 'Direct (Deal)'
-                            : 'General (Overhead)',
-                        color: item.isDirect ? ErpColors.navy : ErpColors.slate,
-                        backgroundColor: item.isDirect
-                            ? ErpColors.navy.withValues(alpha: 0.1)
-                            : ErpColors.slate.withValues(alpha: 0.1),
+                        label: item.isOnAccount
+                            ? 'On account'
+                            : (item.isDirect
+                                  ? 'Direct (Deal)'
+                                  : 'General (Overhead)'),
+                        color: item.isOnAccount
+                            ? ErpColors.warning
+                            : (item.isDirect
+                                  ? ErpColors.navy
+                                  : ErpColors.slate),
+                        backgroundColor: item.isOnAccount
+                            ? ErpColors.warning.withValues(alpha: 0.14)
+                            : (item.isDirect
+                                  ? ErpColors.navy.withValues(alpha: 0.1)
+                                  : ErpColors.slate.withValues(alpha: 0.1)),
                       ),
                       summaryItems: [
                         if (item.dealNumber != null)
@@ -833,7 +871,7 @@ class _ExpenseReportScreenState extends ConsumerState<ExpenseReportScreen> {
                             value: item.dealNumber!,
                           ),
                         CardSummaryItem(
-                          label: 'Account',
+                          label: item.isOnAccount ? 'Payable To' : 'Account',
                           value: item.payingAccountLabel,
                         ),
                       ],

@@ -94,6 +94,9 @@ class SupabaseCloudMasterDataPull implements CloudMasterDataPull {
                 isCustomer: Value(row['is_customer'] as bool),
                 isTransporter: Value(row['is_transporter'] as bool),
                 isMiner: Value(row['is_miner'] as bool),
+                isServiceProvider: Value(
+                  (row['is_service_provider'] as bool?) ?? false,
+                ),
                 archivedAt: Value(
                   row['archived_at'] == null ? null : _time(row['archived_at']),
                 ),

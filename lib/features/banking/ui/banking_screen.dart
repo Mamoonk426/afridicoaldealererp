@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/shell/erp_workflow_screen.dart';
+import '../../../app/shell/navigation_provider.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../../../core/widgets/erp_motion.dart';
@@ -13,6 +14,7 @@ import '../../bank_cash/models/owned_account.dart';
 import '../../bank_cash/providers/owned_account_providers.dart';
 import '../../bank_cash/services/pakistan_iban_validator.dart';
 import '../../bank_cash/ui/account_statement_screen.dart';
+import '../../parties/providers/party_providers.dart';
 import '../../payments/ui/owner_drawing_screen.dart';
 import '../../payments/ui/transfer_funds_screen.dart';
 import '../../reports/export/report_export_dialog.dart';
@@ -28,6 +30,11 @@ class BankingScreen extends ConsumerStatefulWidget {
 
 class _BankingScreenState extends ConsumerState<BankingScreen> {
   DateTimeRange? _dateRange;
+
+  void _openPayables() {
+    ref.read(partyRoleFilterProvider.notifier).state = 'payables';
+    ref.read(navigationProvider.notifier).select(AppNavDestination.parties);
+  }
 
   Future<void> _pickDateRange() async {
     final now = DateTime.now();
@@ -229,6 +236,18 @@ class _BankingScreenState extends ConsumerState<BankingScreen> {
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: _openPayables,
+                        icon: const Icon(LucideIcons.clock, size: 14),
+                        label: const Text('Payables'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                        ),
+                      ),
                       if (showSetUpCash) ...[
                         const SizedBox(width: 8),
                         OutlinedButton.icon(
@@ -281,6 +300,11 @@ class _BankingScreenState extends ConsumerState<BankingScreen> {
                       onPressed: () => OwnerDrawingScreen.open(context),
                       icon: const Icon(LucideIcons.userMinus, size: 16),
                       label: const Text('Owner Drawing'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _openPayables,
+                      icon: const Icon(LucideIcons.clock, size: 16),
+                      label: const Text('Payables'),
                     ),
                     ElevatedButton.icon(
                       onPressed: () => _addBank(context, ref),
@@ -341,6 +365,11 @@ class _BankingScreenState extends ConsumerState<BankingScreen> {
                           onPressed: () => OwnerDrawingScreen.open(context),
                           icon: const Icon(LucideIcons.userMinus, size: 16),
                           label: const Text('Owner Drawing'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _openPayables,
+                          icon: const Icon(LucideIcons.clock, size: 16),
+                          label: const Text('Payables'),
                         ),
                         ElevatedButton.icon(
                           onPressed: () => _addBank(context, ref),

@@ -6,26 +6,33 @@ import '../../../core/types/business_date.dart';
 import '../../../core/types/pkr_amount.dart';
 import 'expense_line_draft.dart';
 
-/// Draft representation of a paid expense voucher (CT-051 / CT-052).
+/// Draft representation of an expense voucher (CT-051 / CT-052).
 ///
 /// Invariants (FN-10 / FN-12):
-/// - Every expense is Paid upon entry (no Unpaid status or payable).
-/// - Requires exactly one paying owned account.
+/// - FN-10: Paid OR on-account ("pay later") for direct deal expenses; general
+///   operating expenses remain paid-only.
+/// - Requires exactly one of paying owned account ([accountId], paid mode) or
+///   payee party ([payeeId], on-account mode).
 /// - Lines must not be empty, each line > 0.
 /// - Total voucher amount is the exact sum of line items.
 @immutable
 class ExpenseVoucherDraft {
   const ExpenseVoucherDraft({
-    required this.accountId,
+    this.accountId,
+    this.payeeId,
     required this.expenseDate,
     required this.lines,
     this.description,
   });
 
-  final AccountId accountId;
+  final AccountId? accountId;
+  final PartyId? payeeId;
   final BusinessDate expenseDate;
   final List<ExpenseLineDraft> lines;
   final String? description;
+
+  bool get isOnAccount => payeeId != null;
+  String get settlementMode => isOnAccount ? 'on_account' : 'paid';
 
   /// Calculates the total voucher amount across all itemized lines.
   PkrAmount get totalAmount {
@@ -38,6 +45,20 @@ class ExpenseVoucherDraft {
 
   /// Validates the voucher draft and all itemized lines.
   void validate() {
+    final hasAccount = accountId != null;
+    final hasPayee = payeeId != null;
+    if (hasAccount == hasPayee) {
+      throw const ValidationFailure(
+        message:
+            'Specify either a paying account (paid) or a payee party (on-account), not both or neither.',
+      );
+    }
+    if (accountId != null) {
+      UuidIdentifier.validate(accountId!.value, 'AccountId');
+    }
+    if (payeeId != null) {
+      UuidIdentifier.validate(payeeId!.value, 'PayeeId');
+    }
     if (lines.isEmpty) {
       throw const ValidationFailure(
         message: 'An expense voucher must contain at least one itemized line.',
@@ -59,11 +80,17 @@ class ExpenseVoucherDraft {
       identical(this, other) ||
       other is ExpenseVoucherDraft &&
           accountId == other.accountId &&
+          payeeId == other.payeeId &&
           expenseDate == other.expenseDate &&
           listEquals(lines, other.lines) &&
           description == other.description;
 
   @override
-  int get hashCode =>
-      Object.hash(accountId, expenseDate, Object.hashAll(lines), description);
+  int get hashCode => Object.hash(
+    accountId,
+    payeeId,
+    expenseDate,
+    Object.hashAll(lines),
+    description,
+  );
 }

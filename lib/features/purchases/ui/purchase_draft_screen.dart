@@ -1142,7 +1142,7 @@ class _PurchaseDraftScreenState extends ConsumerState<PurchaseDraftScreen> {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          '${accounts.valueOrNull?.where((account) => account.id == _draftExpenses[i].accountId).firstOrNull?.label ?? 'Selected account'} • ${_draftExpenses[i].expenseDate.formatIso()}',
+                                          '${_draftExpenses[i].isOnAccount ? 'On account' : (accounts.valueOrNull?.where((account) => account.id == _draftExpenses[i].accountId).firstOrNull?.label ?? 'Selected account')} • ${_draftExpenses[i].expenseDate.formatIso()}',
                                           style: const TextStyle(
                                             color: ErpColors.muted,
                                             fontSize: 11.5,

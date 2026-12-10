@@ -35,6 +35,21 @@ final dealDirectExpensesStreamProvider =
       return service.watchDirectExpensesForDeal(dealId);
     });
 
+/// Enriches itemized direct expense lines with on-account/payee display metadata.
+final dealDirectExpenseDisplayProvider =
+    FutureProvider.family<List<DealDirectExpenseLineView>, DealId>((
+      ref,
+      dealId,
+    ) async {
+      final lines = await ref.watch(
+        dealDirectExpensesStreamProvider(dealId).future,
+      );
+      if (lines.isEmpty) return const <DealDirectExpenseLineView>[];
+      return ref
+          .read(expenseServiceProvider)
+          .enrichDirectExpenseLinesWithSettlement(lines);
+    });
+
 /// Streams freight expense lines specifically for a deal (CT-065).
 final dealFreightExpensesStreamProvider =
     StreamProvider.family<List<ExpenseLine>, DealId>((ref, dealId) {

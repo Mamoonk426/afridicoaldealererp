@@ -13,16 +13,18 @@ import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/weight_mt.dart';
 import '../../bank_cash/models/owned_account.dart';
 import '../../bank_cash/providers/owned_account_providers.dart';
+import '../../parties/providers/party_providers.dart';
+import '../../parties/ui/party_form_screen.dart';
 import '../providers/expense_providers.dart';
 
-/// Workspace page for recording paid transport freight for a coal deal (CT-065).
+/// Workspace page for recording transport freight for a coal deal (CT-065).
 ///
 /// Invariants (FN-10 / FN-12 / CT-065 Acceptance):
 /// - Linked to a specific committed coal deal and truck trip.
-/// - Decreases owning bank/cash account once (Asset Credit).
+/// - Supports "Pay now" (owned bank/cash account with insufficient-funds check)
+///   or "Pay later" (on-account payable to a transporter or service provider).
 /// - Unsold cost is capitalized to Virtual Coal Inventory (Asset Debit).
 /// - Post-sale additional freight adjusts Cost of Goods Sold directly (COGS Expense Debit).
-/// - Strict insufficient funds check prevents overdrawing.
 class PayFreightScreen extends ConsumerStatefulWidget {
   const PayFreightScreen({
     super.key,
@@ -84,7 +86,9 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
   final _formKey = GlobalKey<FormState>();
 
   _FreightCalcMode _calcMode = _FreightCalcMode.ratePerMt;
+  bool _isPayLater = false;
   AccountId? _selectedAccountId;
+  PartyId? _selectedPayeeId;
   late BusinessDate _paymentDate;
 
   final _rateController = TextEditingController();
@@ -172,7 +176,15 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
       return;
     }
 
-    if (_selectedAccountId == null) {
+    if (_isPayLater) {
+      if (_selectedPayeeId == null) {
+        setState(
+          () => _errorMessage =
+              'Please select a payee (transporter or service provider).',
+        );
+        return;
+      }
+    } else if (_selectedAccountId == null) {
       setState(
         () => _errorMessage = 'Please select a paying bank or cash account.',
       );
@@ -193,17 +205,27 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
       final rateRaw = double.tryParse(
         _rateController.text.trim().replaceAll(',', ''),
       );
+      final selectedPayee = _selectedPayeeId == null
+          ? null
+          : ref
+                .read(eligibleExpensePayeesProvider)
+                .valueOrNull
+                ?.where((p) => p.id == _selectedPayeeId)
+                .firstOrNull;
+      final transporterText = _transporterController.text.trim().isNotEmpty
+          ? _transporterController.text.trim()
+          : (_isPayLater ? selectedPayee?.name : null);
+
       final draft = FreightPaymentDraft(
         dealId: widget.dealId,
-        accountId: _selectedAccountId!,
+        accountId: _isPayLater ? null : _selectedAccountId,
+        payeeId: _isPayLater ? _selectedPayeeId : null,
         amount: amount,
         paymentDate: _paymentDate,
         truckPlate: widget.truckPlate,
         driverName: widget.driverName,
         driverPhone: widget.driverPhone,
-        transporterName: _transporterController.text.trim().isEmpty
-            ? null
-            : _transporterController.text.trim(),
+        transporterName: transporterText,
         biltyNumber: _biltyController.text.trim().isEmpty
             ? null
             : _biltyController.text.trim(),
@@ -226,9 +248,10 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
         Navigator.of(context).pop(voucher);
         ErpToast.success(
           context,
-          title: 'Freight Paid',
-          message:
-              'Transport freight of ${amount.formatPkr()} paid for ${widget.dealNumber}.',
+          title: _isPayLater ? 'Freight Payable Recorded' : 'Freight Paid',
+          message: _isPayLater
+              ? 'On-account freight of ${amount.formatPkr()} recorded for ${widget.dealNumber}.'
+              : 'Transport freight of ${amount.formatPkr()} paid for ${widget.dealNumber}.',
         );
       }
     } on InsufficientFundsFailure catch (e) {
@@ -264,7 +287,17 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final accountsAsync = ref.watch(ownedAccountsStreamProvider);
+    final accountsAsync = _isPayLater
+        ? null
+        : ref.watch(ownedAccountsStreamProvider);
+    final payeesAsync = _isPayLater
+        ? ref.watch(eligibleExpensePayeesProvider)
+        : null;
+    final selectedPayee = _selectedPayeeId == null
+        ? null
+        : payeesAsync?.valueOrNull
+              ?.where((p) => p.id == _selectedPayeeId)
+              .firstOrNull;
     final computed = _computedAmount;
 
     return ErpWorkflowScreen(
@@ -611,20 +644,69 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
                             const SizedBox(height: 16),
                           ],
 
-                          // Paying Account Selection
-                          accountsAsync.when(
-                            loading: () => const LinearProgressIndicator(),
-                            error: (e, _) => Text(
-                              'Error loading accounts: $e',
-                              style: const TextStyle(color: ErpColors.error),
-                            ),
-                            data: (accounts) {
-                              final active = accounts
-                                  .where((a) => !a.isArchived)
-                                  .toList();
-                              return _buildAccountDropdown(active);
-                            },
+                          // Payment Timing Toggle: Pay now vs Pay later
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              const Text(
+                                'Payment Timing:',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              SegmentedButton<bool>(
+                                segments: const [
+                                  ButtonSegment<bool>(
+                                    value: false,
+                                    label: Text('Pay now'),
+                                    icon: Icon(LucideIcons.wallet, size: 14),
+                                  ),
+                                  ButtonSegment<bool>(
+                                    value: true,
+                                    label: Text('Pay later'),
+                                    icon: Icon(LucideIcons.clock, size: 14),
+                                  ),
+                                ],
+                                selected: {_isPayLater},
+                                onSelectionChanged: (selection) {
+                                  setState(() {
+                                    _isPayLater = selection.first;
+                                    _errorMessage = null;
+                                  });
+                                },
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 16),
+
+                          // Paying Account Selection (Pay now) OR Payee (Pay later)
+                          if (!_isPayLater)
+                            accountsAsync!.when(
+                              loading: () => const LinearProgressIndicator(),
+                              error: (e, _) => Text(
+                                'Error loading accounts: $e',
+                                style: const TextStyle(color: ErpColors.error),
+                              ),
+                              data: (accounts) {
+                                final active = accounts
+                                    .where((a) => !a.isArchived)
+                                    .toList();
+                                return _buildAccountDropdown(active);
+                              },
+                            )
+                          else
+                            payeesAsync!.when(
+                              loading: () => const LinearProgressIndicator(),
+                              error: (e, _) => Text(
+                                'Error loading payees: $e',
+                                style: const TextStyle(color: ErpColors.error),
+                              ),
+                              data: (payees) => _buildPayeeDropdown(payees),
+                            ),
                           const SizedBox(height: 16),
 
                           // Payment Date & Bilty Number
@@ -745,33 +827,49 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          // Invariant Notice Banner
+                          // Invariant / Review Notice Banner
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.blue.shade50,
+                              color: _isPayLater
+                                  ? Colors.amber.shade50
+                                  : Colors.blue.shade50,
                               borderRadius: BorderRadius.circular(
                                 ErpRadii.small,
                               ),
-                              border: Border.all(color: Colors.blue.shade200),
+                              border: Border.all(
+                                color: _isPayLater
+                                    ? Colors.amber.shade300
+                                    : Colors.blue.shade200,
+                              ),
                             ),
-                            child: const Row(
+                            child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Icon(
-                                  LucideIcons.shieldCheck,
-                                  color: ErpColors.navy,
+                                  _isPayLater
+                                      ? LucideIcons.clock
+                                      : LucideIcons.shieldCheck,
+                                  color: _isPayLater
+                                      ? Colors.amber.shade900
+                                      : ErpColors.navy,
                                   size: 18,
                                 ),
-                                SizedBox(width: 10),
+                                const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    'Paid freight reduces the selected bank/cash account. '
-                                    'Cost is capitalized into virtual coal inventory if the deal is unsold, or adjusts COGS directly if sold.',
+                                    _isPayLater
+                                        ? 'Added to payable: ${selectedPayee?.name ?? 'Select payee'}. No cash moves now.'
+                                        : 'Paid freight reduces the selected bank/cash account. '
+                                              'Cost is capitalized into virtual coal inventory if the deal is unsold, or adjusts COGS directly if sold.',
                                     style: TextStyle(
-                                      fontSize: 11,
-                                      color: ErpColors.navy,
-                                      fontWeight: FontWeight.w500,
+                                      fontSize: _isPayLater ? 12 : 11,
+                                      color: _isPayLater
+                                          ? Colors.amber.shade900
+                                          : ErpColors.navy,
+                                      fontWeight: _isPayLater
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
                                     ),
                                   ),
                                 ),
@@ -932,6 +1030,66 @@ class _PayFreightScreenState extends ConsumerState<PayFreightScreen> {
           );
         },
       ),
+    );
+  }
+
+  Future<void> _addNewPayee() async {
+    final created = await PartyFormScreen.open(
+      context,
+      defaultSupplier: false,
+      defaultCustomer: false,
+      defaultTransporter: true,
+    );
+    if (!mounted || created == null) return;
+    if (created.isTransporter || created.isServiceProvider) {
+      setState(() => _selectedPayeeId = created.id);
+    }
+  }
+
+  Widget _buildPayeeDropdown(List<Party> payees) {
+    final effectiveValue = payees.any((p) => p.id == _selectedPayeeId)
+        ? _selectedPayeeId
+        : null;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: ErpSelectFormField<PartyId>(
+            key: ValueKey('freight_payee_${payees.length}'),
+            initialValue: effectiveValue,
+            label: 'Payee (Transporter / Service Provider)',
+            isRequired: true,
+            showFloatingLabel: true,
+            searchable: true,
+            prefixIcon: LucideIcons.userCheck,
+            items: payees.map((party) {
+              final roles = [
+                if (party.isTransporter) 'Transporter',
+                if (party.isServiceProvider) 'Service provider',
+              ].join(' • ');
+              return ErpSelectItem<PartyId>(
+                value: party.id,
+                label: party.name,
+                subtitle: roles.isNotEmpty ? roles : 'Eligible Payee',
+                icon: LucideIcons.user,
+              );
+            }).toList(),
+            onChanged: (val) => setState(() => _selectedPayeeId = val),
+            validator: (val) => _isPayLater && val == null
+                ? 'Please select a payee (transporter or service provider)'
+                : null,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: OutlinedButton.icon(
+            onPressed: _addNewPayee,
+            icon: const Icon(LucideIcons.userPlus, size: 15),
+            label: const Text('Add new'),
+          ),
+        ),
+      ],
     );
   }
 

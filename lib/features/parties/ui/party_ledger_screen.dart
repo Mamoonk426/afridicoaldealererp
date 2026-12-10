@@ -348,6 +348,8 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                     _buildTag('Customer', ErpColors.success),
                   if (party.isTransporter)
                     _buildTag('Transporter', ErpColors.amber),
+                  if (party.isServiceProvider)
+                    _buildTag('Service provider', ErpColors.navy),
                   if (party.isMiner) _buildTag('Miner', ErpColors.slate),
                 ],
               ),
@@ -376,16 +378,20 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                   );
                 },
               ),
-            if (party.isSupplier || !party.isCustomer)
+            if (widget.party.canReceivePayments)
               OutlinedButton.icon(
                 icon: const Icon(LucideIcons.arrowUpRight, size: 14),
-                label: const Text('Make Payment'),
+                label: const Text('Pay'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: ErpColors.error,
                   side: const BorderSide(color: ErpColors.error),
                 ),
                 onPressed: () {
-                  MakePaymentScreen.open(context, preselectedPartyId: party.id);
+                  MakePaymentScreen.open(
+                    context,
+                    preselectedPartyId: widget.party.id,
+                    preselectedDealId: null,
+                  );
                 },
               ),
           ],
@@ -405,15 +411,23 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
         ? ErpColors.error
         : ErpColors.charcoal;
 
-    final statusText = isPositive
-        ? 'Receivable (Party owes dealer)'
-        : isNegative
-        ? 'Payable / Advance (Dealer owes party)'
-        : 'Settled (Zero balance)';
+    final statusText = widget.party.isPayeeRole
+        ? (isPositive
+              ? 'Advance paid (Party owes us)'
+              : isNegative
+              ? 'Payable (We owe party)'
+              : 'Settled (Zero balance)')
+        : (isPositive
+              ? 'Receivable (Party owes dealer)'
+              : isNegative
+              ? 'Payable / Advance (Dealer owes party)'
+              : 'Settled (Zero balance)');
 
-    final formattedBalance = isPositive
-        ? '+${balance.format()}'
-        : balance.format();
+    final formattedBalance = formatPartyBalanceDisplay(
+      balance,
+      isPayeeStyle: widget.party.isPayeeRole,
+      useShortPkr: true,
+    );
 
     return ErpMetricGrid(
       columns: 2,
@@ -609,9 +623,11 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                           ? ErpColors.error
                           : ErpColors.charcoal;
 
-                      final runningLabel = runningBal.isPositive
-                          ? '+${runningBal.format()}'
-                          : runningBal.format();
+                      final runningLabel = formatPartyBalanceDisplay(
+                        runningBal,
+                        isPayeeStyle: widget.party.isPayeeRole,
+                        useShortPkr: true,
+                      );
 
                       return DataRow(
                         cells: [
@@ -762,9 +778,11 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                 ? ErpColors.error
                 : ErpColors.charcoal;
 
-            final runningLabel = runningBal.isPositive
-                ? '+${runningBal.format()}'
-                : runningBal.format();
+            final runningLabel = formatPartyBalanceDisplay(
+              runningBal,
+              isPayeeStyle: widget.party.isPayeeRole,
+              useShortPkr: true,
+            );
 
             return ExpandableDataCard(
               title: entry.entryMemo,

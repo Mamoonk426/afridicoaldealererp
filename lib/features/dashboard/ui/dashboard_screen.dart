@@ -19,6 +19,7 @@ import '../../purchases/ui/purchase_draft_screen.dart';
 import '../../payments/ui/receive_payment_screen.dart';
 import '../../payments/ui/make_payment_screen.dart';
 import '../../expenses/ui/add_general_expense_screen.dart';
+import '../../parties/providers/party_providers.dart';
 import '../../deals/ui/deal_detail_screen.dart';
 import 'dashboard_trading_charts.dart';
 import 'mobile_dashboard_view.dart';
@@ -402,6 +403,27 @@ class DashboardScreen extends ConsumerWidget {
                                 ),
                               ),
                             ),
+                            const SizedBox(height: 8),
+                            ErpPressable(
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    ref
+                                        .read(partyRoleFilterProvider.notifier)
+                                        .state = 'payables';
+                                    ref
+                                        .read(navigationProvider.notifier)
+                                        .select(AppNavDestination.parties);
+                                  },
+                                  icon: const Icon(
+                                    LucideIcons.wallet,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Payables'),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ],
@@ -449,6 +471,20 @@ class DashboardScreen extends ConsumerWidget {
                                 AddGeneralExpenseScreen.open(context),
                             icon: const Icon(LucideIcons.receipt, size: 16),
                             label: const Text('Add Expense'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        ErpPressable(
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              ref.read(partyRoleFilterProvider.notifier).state =
+                                  'payables';
+                              ref
+                                  .read(navigationProvider.notifier)
+                                  .select(AppNavDestination.parties);
+                            },
+                            icon: const Icon(LucideIcons.wallet, size: 16),
+                            label: const Text('Payables'),
                           ),
                         ),
                       ],

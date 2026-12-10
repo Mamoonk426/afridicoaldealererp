@@ -140,10 +140,18 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
       return;
     }
 
+    final dealSupplierMap = ref.read(dealSupplierMapProvider).valueOrNull;
+    final effectiveDealId =
+        (_selectedDealId != null &&
+            _selectedPartyId != null &&
+            dealSupplierMap?[_selectedDealId!] == _selectedPartyId)
+        ? _selectedDealId
+        : null;
+
     final draft = MakePaymentDraft(
       accountId: _selectedAccountId!,
       partyId: _selectedPartyId!,
-      dealId: _selectedDealId,
+      dealId: effectiveDealId,
       amount: PkrAmount.fromRupees(amountDouble),
       paymentDate: _paymentDate,
       notes: _notesController.text.trim().isNotEmpty
@@ -178,16 +186,30 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
     final accountsAsync = ref.watch(ownedAccountsStreamProvider);
     final partiesAsync = ref.watch(partiesStreamProvider);
     final dealsAsync = ref.watch(dealsStreamProvider);
+    final dealSupplierMapAsync = ref.watch(dealSupplierMapProvider);
     final isSubmitting = ref.watch(makePaymentControllerProvider).isLoading;
 
     final accounts = accountsAsync.valueOrNull ?? [];
     final parties = partiesAsync.valueOrNull ?? [];
     final deals = dealsAsync.valueOrNull ?? [];
+    final dealSupplierMap = dealSupplierMapAsync.valueOrNull;
 
-    // Filter candidate deals: if a party is selected, prefer deals with that supplier
-    final filteredDeals = _selectedPartyId == null
-        ? deals
-        : deals.where((d) => true).toList();
+    // Restrict candidate deals strictly to deals whose purchase supplier is
+    // the selected payee. Hide the selector whenever the selected payee is not
+    // the supplier for any deal.
+    final List<Deal> filteredDeals =
+        (_selectedPartyId == null || dealSupplierMap == null)
+        ? const <Deal>[]
+        : deals
+              .where((d) => dealSupplierMap[d.id] == _selectedPartyId)
+              .toList();
+    final showDealSelector =
+        _selectedPartyId == null || filteredDeals.isNotEmpty;
+    final effectiveSelectedDealId =
+        (_selectedDealId != null &&
+            filteredDeals.any((d) => d.id == _selectedDealId))
+        ? _selectedDealId
+        : null;
 
     // Default first account if none selected
     if (_selectedAccountId == null && accounts.isNotEmpty) {
@@ -396,7 +418,15 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
                         );
                       }),
                     ],
-                    onChanged: (val) => setState(() => _selectedPartyId = val),
+                    onChanged: (val) => setState(() {
+                      _selectedPartyId = val;
+                      if (_selectedDealId != null &&
+                          (val == null ||
+                              (dealSupplierMap != null &&
+                                  dealSupplierMap[_selectedDealId!] != val))) {
+                        _selectedDealId = null;
+                      }
+                    }),
                     validator: (val) =>
                         val == null ? 'Please select payee' : null,
                   ),
@@ -491,93 +521,92 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // 4. Optional Deal Reference
-                  const Text(
-                    'Deal Reference (Optional)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: ErpColors.charcoal,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  ErpSelectFormField<DealId?>(
-                    label: 'Deal Reference',
-                    prefixIcon: LucideIcons.fileText,
-                    searchable: true,
-                    initialValue: _selectedDealId,
-                    items: [
-                      const ErpSelectItem<DealId?>(
-                        value: null,
-                        label: 'No Deal Reference (General Party Balance Only)',
-                        subtitle:
-                            'Updates party balance only, deal status untouched',
-                      ),
-                      if (_selectedDealId != null &&
-                          !filteredDeals.any((d) => d.id == _selectedDealId))
-                        ErpSelectItem<DealId?>(
-                          value: _selectedDealId,
-                          label:
-                              'Deal (${_selectedDealId!.value.substring(0, 8)}...)',
-                        ),
-                      ...filteredDeals.map((d) {
-                        return ErpSelectItem<DealId?>(
-                          value: d.id,
-                          label: '${d.dealNumber} (${d.status.name})',
-                          subtitle: 'Status: ${d.status.name}',
-                          icon: LucideIcons.fileText,
-                        );
-                      }),
-                    ],
-                    onChanged: (val) => setState(() => _selectedDealId = val),
-                  ),
-                  const SizedBox(height: 6),
-                  // Helper badge explaining FN-04 / FN-07
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _selectedDealId == null
-                          ? Colors.blue.shade50
-                          : Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(ErpRadii.small),
-                      border: Border.all(
-                        color: _selectedDealId == null
-                            ? Colors.blue.shade200
-                            : Colors.green.shade200,
+                  // 4. Optional Deal Reference (only shown when payee is eligible supplier or unselected)
+                  if (showDealSelector) ...[
+                    const Text(
+                      'Deal Reference (Optional)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: ErpColors.charcoal,
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _selectedDealId == null
-                              ? LucideIcons.info
-                              : LucideIcons.checkCircle,
-                          size: 14,
-                          color: _selectedDealId == null
-                              ? Colors.blue.shade800
-                              : Colors.green.shade800,
+                    const SizedBox(height: 6),
+                    ErpSelectFormField<DealId?>(
+                      key: ValueKey(
+                        'deal_ref_${_selectedPartyId?.value ?? 'none'}',
+                      ),
+                      label: 'Deal Reference',
+                      prefixIcon: LucideIcons.fileText,
+                      searchable: true,
+                      initialValue: effectiveSelectedDealId,
+                      items: [
+                        const ErpSelectItem<DealId?>(
+                          value: null,
+                          label: 'No Deal Reference (General Party Balance Only)',
+                          subtitle:
+                              'Updates party balance only, deal status untouched',
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _selectedDealId == null
-                                ? 'Unreferenced payment: Updates party balance and account only; no individual deal status is changed.'
-                                : 'Deal-referenced payment: Directly links supplier payment to the selected deal.',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: _selectedDealId == null
-                                  ? Colors.blue.shade900
-                                  : Colors.green.shade900,
+                        ...filteredDeals.map((d) {
+                          return ErpSelectItem<DealId?>(
+                            value: d.id,
+                            label: '${d.dealNumber} (${d.status.name})',
+                            subtitle: 'Status: ${d.status.name}',
+                            icon: LucideIcons.fileText,
+                          );
+                        }),
+                      ],
+                      onChanged: (val) =>
+                          setState(() => _selectedDealId = val),
+                    ),
+                    const SizedBox(height: 6),
+                    // Helper badge explaining FN-04 / FN-07
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: effectiveSelectedDealId == null
+                            ? Colors.blue.shade50
+                            : Colors.green.shade50,
+                        borderRadius: BorderRadius.circular(ErpRadii.small),
+                        border: Border.all(
+                          color: effectiveSelectedDealId == null
+                              ? Colors.blue.shade200
+                              : Colors.green.shade200,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            effectiveSelectedDealId == null
+                                ? LucideIcons.info
+                                : LucideIcons.checkCircle,
+                            size: 14,
+                            color: effectiveSelectedDealId == null
+                                ? Colors.blue.shade800
+                                : Colors.green.shade800,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              effectiveSelectedDealId == null
+                                  ? 'Unreferenced payment: Updates party balance and account only; no individual deal status is changed.'
+                                  : 'Deal-referenced payment: Directly links supplier payment to the selected deal.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: effectiveSelectedDealId == null
+                                    ? Colors.blue.shade900
+                                    : Colors.green.shade900,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 16),
+                  ],
 
                   // 5. Notes / Cheque / Online Ref
                   const Text(

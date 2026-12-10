@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/accounting/projections_providers.dart';
 import '../../../core/database/app_database.dart' hide Party;
 import '../../../core/identity/identity_providers.dart';
 import '../../../core/supabase_client/providers/supabase_providers.dart';
+import '../../../core/types/pkr_amount.dart';
 import '../models/party.dart';
 import '../services/party_service.dart';
 
@@ -38,16 +40,90 @@ final allPartiesStreamProvider = StreamProvider<List<Party>>((ref) {
 /// Search filter text for parties screen.
 final partySearchQueryProvider = StateProvider<String>((ref) => '');
 
-/// Role filter for parties screen: null (all), 'supplier', 'customer', 'transporter', 'miner'.
+/// Role filter for parties screen: null (all), 'supplier', 'customer', 'transporter', 'miner', 'service_provider', 'payables'.
 final partyRoleFilterProvider = StateProvider<String?>((ref) => null);
 
-/// Filtered parties provider combining search query and role filter.
-final filteredPartiesProvider = Provider<AsyncValue<List<Party>>>((ref) {
+/// Payees eligible for on-account direct deal expenses (active transporters and service providers).
+final eligibleExpensePayeesProvider = Provider<AsyncValue<List<Party>>>((ref) {
   final partiesAsync = ref.watch(partiesStreamProvider);
-  final query = ref.watch(partySearchQueryProvider).trim().toLowerCase();
-  final roleFilter = ref.watch(partyRoleFilterProvider);
+  return partiesAsync.whenData(
+    (parties) => parties
+        .where((p) => p.isActive && (p.isTransporter || p.isServiceProvider))
+        .toList(),
+  );
+});
+
+/// Summary of payable parties (negative signed balance) and total outstanding payable.
+class PayablesSummary {
+  const PayablesSummary({
+    required this.parties,
+    required this.balancesByPartyId,
+    required this.totalOutstanding,
+  });
+
+  final List<Party> parties;
+  final Map<String, PkrAmount> balancesByPartyId;
+  final PkrAmount totalOutstanding;
+}
+
+/// Provides all active payees with a negative balance ("We owe") sorted by amount owed descending.
+final partyPayablesSummaryProvider = Provider<AsyncValue<PayablesSummary>>((
+  ref,
+) {
+  final partiesAsync = ref.watch(partiesStreamProvider);
+  final balancesAsync = ref.watch(allPartyBalancesStreamProvider);
 
   return partiesAsync.when(
+    loading: () => const AsyncLoading(),
+    error: (err, st) => AsyncError(err, st),
+    data: (parties) => balancesAsync.when(
+      loading: () => const AsyncLoading(),
+      error: (err, st) => AsyncError(err, st),
+      data: (balancesMap) {
+        final payableParties = <Party>[];
+        final owedByParty = <String, PkrAmount>{};
+        var totalOwedPaisa = 0;
+
+        for (final party in parties) {
+          final proj = balancesMap[party.id.value.toLowerCase()];
+          final netPaisa = proj?.signedNetBalance.paisa ?? 0;
+          if (netPaisa < 0) {
+            payableParties.add(party);
+            owedByParty[party.id.value.toLowerCase()] = PkrAmount.fromPaisa(
+              -netPaisa,
+            );
+            totalOwedPaisa += -netPaisa;
+          }
+        }
+
+        payableParties.sort((a, b) {
+          final aOwed = owedByParty[a.id.value.toLowerCase()]?.paisa ?? 0;
+          final bOwed = owedByParty[b.id.value.toLowerCase()]?.paisa ?? 0;
+          return bOwed.compareTo(aOwed);
+        });
+
+        return AsyncData(
+          PayablesSummary(
+            parties: payableParties,
+            balancesByPartyId: owedByParty,
+            totalOutstanding: PkrAmount.fromPaisa(totalOwedPaisa),
+          ),
+        );
+      },
+    ),
+  );
+});
+
+/// Filtered parties provider combining search query and role/payables filter.
+final filteredPartiesProvider = Provider<AsyncValue<List<Party>>>((ref) {
+  final roleFilter = ref.watch(partyRoleFilterProvider);
+  final query = ref.watch(partySearchQueryProvider).trim().toLowerCase();
+
+  final AsyncValue<List<Party>> sourceAsync = roleFilter == 'payables'
+      ? ref.watch(partyPayablesSummaryProvider).whenData((s) => s.parties)
+      : ref.watch(partiesStreamProvider);
+
+  return sourceAsync.when(
     loading: () => const AsyncLoading(),
     error: (err, st) => AsyncError(err, st),
     data: (parties) {
@@ -64,7 +140,7 @@ final filteredPartiesProvider = Provider<AsyncValue<List<Party>>>((ref) {
       }
 
       // Filter by operational role
-      if (roleFilter != null) {
+      if (roleFilter != null && roleFilter != 'payables') {
         list = list.where((p) {
           switch (roleFilter) {
             case 'supplier':
@@ -75,6 +151,8 @@ final filteredPartiesProvider = Provider<AsyncValue<List<Party>>>((ref) {
               return p.isTransporter;
             case 'miner':
               return p.isMiner;
+            case 'service_provider':
+              return p.isServiceProvider;
             default:
               return true;
           }
@@ -92,6 +170,7 @@ class PartyFormState {
     this.isCustomer = true,
     this.isTransporter = false,
     this.isMiner = false,
+    this.isServiceProvider = false,
     this.isSubmitting = false,
     this.errorMessage,
     this.potentialDuplicates = const [],
@@ -101,6 +180,7 @@ class PartyFormState {
   final bool isCustomer;
   final bool isTransporter;
   final bool isMiner;
+  final bool isServiceProvider;
   final bool isSubmitting;
   final String? errorMessage;
   final List<Party> potentialDuplicates;
@@ -110,6 +190,7 @@ class PartyFormState {
     bool? isCustomer,
     bool? isTransporter,
     bool? isMiner,
+    bool? isServiceProvider,
     bool? isSubmitting,
     String? errorMessage,
     bool clearError = false,
@@ -119,6 +200,7 @@ class PartyFormState {
     isCustomer: isCustomer ?? this.isCustomer,
     isTransporter: isTransporter ?? this.isTransporter,
     isMiner: isMiner ?? this.isMiner,
+    isServiceProvider: isServiceProvider ?? this.isServiceProvider,
     isSubmitting: isSubmitting ?? this.isSubmitting,
     errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     potentialDuplicates: potentialDuplicates ?? this.potentialDuplicates,
@@ -136,14 +218,22 @@ class PartyFormController extends AutoDisposeNotifier<PartyFormState> {
     return const PartyFormState();
   }
 
-  void initialize(Party? party) {
+  void initialize(
+    Party? party, {
+    bool defaultSupplier = true,
+    bool defaultCustomer = true,
+    bool defaultTransporter = false,
+    bool defaultMiner = false,
+    bool defaultServiceProvider = false,
+  }) {
     if (_initialized) return;
     _initialized = true;
     state = PartyFormState(
-      isSupplier: party?.isSupplier ?? true,
-      isCustomer: party?.isCustomer ?? true,
-      isTransporter: party?.isTransporter ?? false,
-      isMiner: party?.isMiner ?? false,
+      isSupplier: party?.isSupplier ?? defaultSupplier,
+      isCustomer: party?.isCustomer ?? defaultCustomer,
+      isTransporter: party?.isTransporter ?? defaultTransporter,
+      isMiner: party?.isMiner ?? defaultMiner,
+      isServiceProvider: party?.isServiceProvider ?? defaultServiceProvider,
     );
   }
 
@@ -152,6 +242,8 @@ class PartyFormController extends AutoDisposeNotifier<PartyFormState> {
   void setTransporter(bool value) =>
       state = state.copyWith(isTransporter: value);
   void setMiner(bool value) => state = state.copyWith(isMiner: value);
+  void setServiceProvider(bool value) =>
+      state = state.copyWith(isServiceProvider: value);
 
   void searchPotentialDuplicates(String name, {Party? excluding}) {
     _duplicateDebounce?.cancel();
@@ -188,7 +280,26 @@ class PartyFormController extends AutoDisposeNotifier<PartyFormState> {
     required String address,
     required String notes,
   }) async {
-    if (state.isSubmitting) return false;
+    return (await submitAndReturn(
+          existingParty: existingParty,
+          name: name,
+          phone: phone,
+          email: email,
+          address: address,
+          notes: notes,
+        )) !=
+        null;
+  }
+
+  Future<Party?> submitAndReturn({
+    Party? existingParty,
+    required String name,
+    required String phone,
+    required String email,
+    required String address,
+    required String notes,
+  }) async {
+    if (state.isSubmitting) return null;
     state = state.copyWith(isSubmitting: true, clearError: true);
     try {
       final service = ref.read(partyServiceProvider);
@@ -196,8 +307,9 @@ class PartyFormController extends AutoDisposeNotifier<PartyFormState> {
       final cleanEmail = email.trim().isEmpty ? null : email.trim();
       final cleanAddress = address.trim().isEmpty ? null : address.trim();
       final cleanNotes = notes.trim().isEmpty ? null : notes.trim();
+      final Party saved;
       if (existingParty == null) {
-        await service.createParty(
+        saved = await service.createParty(
           name: name.trim(),
           phone: cleanPhone,
           email: cleanEmail,
@@ -207,9 +319,10 @@ class PartyFormController extends AutoDisposeNotifier<PartyFormState> {
           isCustomer: state.isCustomer,
           isTransporter: state.isTransporter,
           isMiner: state.isMiner,
+          isServiceProvider: state.isServiceProvider,
         );
       } else {
-        await service.updateParty(
+        saved = await service.updateParty(
           id: existingParty.id,
           name: name.trim(),
           phone: cleanPhone,
@@ -220,16 +333,17 @@ class PartyFormController extends AutoDisposeNotifier<PartyFormState> {
           isCustomer: state.isCustomer,
           isTransporter: state.isTransporter,
           isMiner: state.isMiner,
+          isServiceProvider: state.isServiceProvider,
         );
       }
       state = state.copyWith(isSubmitting: false, clearError: true);
-      return true;
+      return saved;
     } catch (error) {
       state = state.copyWith(
         isSubmitting: false,
         errorMessage: error.toString(),
       );
-      return false;
+      return null;
     }
   }
 }

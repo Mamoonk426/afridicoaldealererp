@@ -11,6 +11,7 @@ import '../../../core/accounting/projections_providers.dart';
 import '../../../core/types/business_date.dart';
 import '../../deals/ui/deal_detail_screen.dart';
 import '../../expenses/ui/add_general_expense_screen.dart';
+import '../../parties/providers/party_providers.dart';
 import '../../payments/ui/make_payment_screen.dart';
 import '../../payments/ui/receive_payment_screen.dart';
 import '../../purchases/ui/purchase_draft_screen.dart';
@@ -1061,6 +1062,17 @@ class _MobileDashboardViewState extends ConsumerState<MobileDashboardView> {
         icon: LucideIcons.receipt,
         color: ErpColors.slate,
         onTap: () => AddGeneralExpenseScreen.open(context),
+      ),
+      (
+        label: 'Payables',
+        icon: LucideIcons.wallet,
+        color: ErpColors.warning,
+        onTap: () {
+          ref.read(partyRoleFilterProvider.notifier).state = 'payables';
+          ref
+              .read(navigationProvider.notifier)
+              .select(AppNavDestination.parties);
+        },
       ),
     ];
 

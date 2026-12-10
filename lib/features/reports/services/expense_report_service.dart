@@ -44,9 +44,11 @@ class ExpenseReportService {
 
     final rows = await query.get();
 
-    // 2. Preload bank accounts for paying account labels
+    // 2. Preload bank accounts and parties for paying account / on-account payee labels
     final accounts = await (db.select(db.bankAccounts)).get();
     final accountMap = {for (final a in accounts) a.id: a.accountLabel};
+    final parties = await (db.select(db.parties)).get();
+    final partyMap = {for (final p in parties) p.id: p.name};
 
     // 3. Preload deals for deal numbers and statuses
     final deals = await (db.select(db.deals)).get();
@@ -122,7 +124,14 @@ class ExpenseReportService {
           : null;
       final isFinalizedDeal = dealStatus == 'completed';
 
-      final payingAccountLabel = accountMap[voucher.accountId] ?? 'Bank/Cash';
+      final isOnAccount = voucher.settlementMode == 'on_account';
+      final payingAccountLabel = isOnAccount
+          ? (partyMap[voucher.payeePartyId] != null
+                ? 'On Account: ${partyMap[voucher.payeePartyId]}'
+                : 'On Account')
+          : (voucher.accountId != null
+                ? (accountMap[voucher.accountId!] ?? 'Bank/Cash')
+                : 'Bank/Cash');
       final desc = voucher.description ?? '';
       final notes = line.notes ?? '';
 
@@ -177,8 +186,13 @@ class ExpenseReportService {
           category: category,
           categoryDisplayName: category.displayName,
           amount: PkrAmount.fromPaisa(amountPaisa),
-          payingAccountId: AccountId(voucher.accountId),
+          payingAccountId: voucher.accountId != null
+              ? AccountId(voucher.accountId!)
+              : null,
           payingAccountLabel: payingAccountLabel,
+          payeeId: voucher.payeePartyId != null
+              ? PartyId(voucher.payeePartyId!)
+              : null,
           notes: notes.isNotEmpty ? notes : null,
           voucherDescription: desc.isNotEmpty ? desc : null,
           isCapitalizedInventory: isCapitalized,

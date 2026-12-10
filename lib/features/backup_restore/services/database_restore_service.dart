@@ -327,6 +327,7 @@ class DatabaseRestoreService {
                 isCustomer: drift.Value(p['isCustomer'] == true),
                 isTransporter: drift.Value(p['isTransporter'] == true),
                 isMiner: drift.Value(p['isMiner'] == true),
+                isServiceProvider: drift.Value(p['isServiceProvider'] == true),
                 createdAt:
                     DateTime.tryParse(p['createdAt']?.toString() ?? '') ??
                     DateTime.now(),
@@ -558,6 +559,17 @@ class DatabaseRestoreService {
 
       // Expense Vouchers
       for (final ev in payload.expenseVouchers) {
+        final rawAccountId = ev['accountId']?.toString();
+        final accountId = (rawAccountId == null || rawAccountId.isEmpty)
+            ? null
+            : rawAccountId;
+        final rawPayeeId = ev['payeePartyId']?.toString();
+        final payeePartyId = (rawPayeeId == null || rawPayeeId.isEmpty)
+            ? null
+            : rawPayeeId;
+        final settlementMode =
+            ev['settlementMode']?.toString() ??
+            (payeePartyId != null ? 'on_account' : 'paid');
         await database
             .into(database.expenseVouchers)
             .insert(
@@ -565,7 +577,9 @@ class DatabaseRestoreService {
                 id: ev['id']?.toString() ?? '',
                 operationId: ev['operationId']?.toString() ?? '',
                 dealerId: ev['dealerId']?.toString() ?? manifest.dealerId,
-                accountId: ev['accountId']?.toString() ?? '',
+                accountId: drift.Value(accountId),
+                settlementMode: drift.Value(settlementMode),
+                payeePartyId: drift.Value(payeePartyId),
                 totalAmountPaisa:
                     (ev['totalAmountPaisa'] as num?)?.toInt() ?? 0,
                 expenseDate: ev['expenseDate']?.toString() ?? '',

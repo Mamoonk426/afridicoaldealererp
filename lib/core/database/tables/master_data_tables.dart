@@ -15,6 +15,8 @@ class Parties extends Table {
   BoolColumn get isTransporter =>
       boolean().withDefault(const Constant(false))();
   BoolColumn get isMiner => boolean().withDefault(const Constant(false))();
+  BoolColumn get isServiceProvider =>
+      boolean().withDefault(const Constant(false))();
   DateTimeColumn get archivedAt => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();

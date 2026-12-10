@@ -29,12 +29,15 @@ class PaymentVouchers extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-/// Paid general operating expense voucher header.
+/// Expense voucher header (paid or on-account direct expenses, plus paid general expenses).
 class ExpenseVouchers extends Table {
   TextColumn get id => text()();
   TextColumn get operationId => text().unique()();
   TextColumn get dealerId => text()();
-  TextColumn get accountId => text().references(BankAccounts, #id)();
+  TextColumn get accountId => text().nullable().references(BankAccounts, #id)();
+  TextColumn get settlementMode =>
+      text().withDefault(const Constant('paid'))();
+  TextColumn get payeePartyId => text().nullable().references(Parties, #id)();
   IntColumn get totalAmountPaisa => integer()();
   TextColumn get expenseDate => text()(); // YYYY-MM-DD
   TextColumn get description => text().nullable()();
@@ -43,6 +46,12 @@ class ExpenseVouchers extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    "CHECK (settlement_mode IN ('paid', 'on_account'))",
+    "CHECK ((settlement_mode = 'paid' AND account_id IS NOT NULL AND payee_party_id IS NULL) OR (settlement_mode = 'on_account' AND payee_party_id IS NOT NULL AND account_id IS NULL))",
+  ];
 }
 
 /// Itemized expense lines with optional direct deal attribution.

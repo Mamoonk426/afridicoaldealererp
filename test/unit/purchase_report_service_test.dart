@@ -228,7 +228,7 @@ void main() {
               id: 'ev-2',
               operationId: 'op-fr-2',
               dealerId: 'dealer-1',
-              accountId: bankAccountId.value,
+              accountId: Value(bankAccountId.value),
               totalAmountPaisa: 12000000, // PKR 120,000
               expenseDate: '2026-10-16',
               createdAt: DateTime(2026, 10, 16),

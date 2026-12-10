@@ -212,7 +212,7 @@ void main() {
             id: expense,
             operationId: sourceOp,
             dealerId: dealer,
-            accountId: account,
+            accountId: const Value(account),
             totalAmountPaisa: 1000,
             expenseDate: '2026-10-30',
             createdAt: DateTime.utc(2026, 10, 30),

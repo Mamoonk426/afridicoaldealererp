@@ -1836,6 +1836,21 @@ class $PartiesTable extends Parties with TableInfo<$PartiesTable, Party> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _isServiceProviderMeta = const VerificationMeta(
+    'isServiceProvider',
+  );
+  @override
+  late final GeneratedColumn<bool> isServiceProvider = GeneratedColumn<bool>(
+    'is_service_provider',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_service_provider" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _archivedAtMeta = const VerificationMeta(
     'archivedAt',
   );
@@ -1883,6 +1898,7 @@ class $PartiesTable extends Parties with TableInfo<$PartiesTable, Party> {
     isCustomer,
     isTransporter,
     isMiner,
+    isServiceProvider,
     archivedAt,
     createdAt,
     updatedAt,
@@ -1982,6 +1998,15 @@ class $PartiesTable extends Parties with TableInfo<$PartiesTable, Party> {
         isMiner.isAcceptableOrUnknown(data['is_miner']!, _isMinerMeta),
       );
     }
+    if (data.containsKey('is_service_provider')) {
+      context.handle(
+        _isServiceProviderMeta,
+        isServiceProvider.isAcceptableOrUnknown(
+          data['is_service_provider']!,
+          _isServiceProviderMeta,
+        ),
+      );
+    }
     if (data.containsKey('archived_at')) {
       context.handle(
         _archivedAtMeta,
@@ -2061,6 +2086,10 @@ class $PartiesTable extends Parties with TableInfo<$PartiesTable, Party> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_miner'],
       )!,
+      isServiceProvider: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_service_provider'],
+      )!,
       archivedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}archived_at'],
@@ -2095,6 +2124,7 @@ class Party extends DataClass implements Insertable<Party> {
   final bool isCustomer;
   final bool isTransporter;
   final bool isMiner;
+  final bool isServiceProvider;
   final DateTime? archivedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -2111,6 +2141,7 @@ class Party extends DataClass implements Insertable<Party> {
     required this.isCustomer,
     required this.isTransporter,
     required this.isMiner,
+    required this.isServiceProvider,
     this.archivedAt,
     required this.createdAt,
     required this.updatedAt,
@@ -2138,6 +2169,7 @@ class Party extends DataClass implements Insertable<Party> {
     map['is_customer'] = Variable<bool>(isCustomer);
     map['is_transporter'] = Variable<bool>(isTransporter);
     map['is_miner'] = Variable<bool>(isMiner);
+    map['is_service_provider'] = Variable<bool>(isServiceProvider);
     if (!nullToAbsent || archivedAt != null) {
       map['archived_at'] = Variable<DateTime>(archivedAt);
     }
@@ -2168,6 +2200,7 @@ class Party extends DataClass implements Insertable<Party> {
       isCustomer: Value(isCustomer),
       isTransporter: Value(isTransporter),
       isMiner: Value(isMiner),
+      isServiceProvider: Value(isServiceProvider),
       archivedAt: archivedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(archivedAt),
@@ -2194,6 +2227,7 @@ class Party extends DataClass implements Insertable<Party> {
       isCustomer: serializer.fromJson<bool>(json['isCustomer']),
       isTransporter: serializer.fromJson<bool>(json['isTransporter']),
       isMiner: serializer.fromJson<bool>(json['isMiner']),
+      isServiceProvider: serializer.fromJson<bool>(json['isServiceProvider']),
       archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -2215,6 +2249,7 @@ class Party extends DataClass implements Insertable<Party> {
       'isCustomer': serializer.toJson<bool>(isCustomer),
       'isTransporter': serializer.toJson<bool>(isTransporter),
       'isMiner': serializer.toJson<bool>(isMiner),
+      'isServiceProvider': serializer.toJson<bool>(isServiceProvider),
       'archivedAt': serializer.toJson<DateTime?>(archivedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -2234,6 +2269,7 @@ class Party extends DataClass implements Insertable<Party> {
     bool? isCustomer,
     bool? isTransporter,
     bool? isMiner,
+    bool? isServiceProvider,
     Value<DateTime?> archivedAt = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -2250,6 +2286,7 @@ class Party extends DataClass implements Insertable<Party> {
     isCustomer: isCustomer ?? this.isCustomer,
     isTransporter: isTransporter ?? this.isTransporter,
     isMiner: isMiner ?? this.isMiner,
+    isServiceProvider: isServiceProvider ?? this.isServiceProvider,
     archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -2276,6 +2313,9 @@ class Party extends DataClass implements Insertable<Party> {
           ? data.isTransporter.value
           : this.isTransporter,
       isMiner: data.isMiner.present ? data.isMiner.value : this.isMiner,
+      isServiceProvider: data.isServiceProvider.present
+          ? data.isServiceProvider.value
+          : this.isServiceProvider,
       archivedAt: data.archivedAt.present
           ? data.archivedAt.value
           : this.archivedAt,
@@ -2299,6 +2339,7 @@ class Party extends DataClass implements Insertable<Party> {
           ..write('isCustomer: $isCustomer, ')
           ..write('isTransporter: $isTransporter, ')
           ..write('isMiner: $isMiner, ')
+          ..write('isServiceProvider: $isServiceProvider, ')
           ..write('archivedAt: $archivedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -2320,6 +2361,7 @@ class Party extends DataClass implements Insertable<Party> {
     isCustomer,
     isTransporter,
     isMiner,
+    isServiceProvider,
     archivedAt,
     createdAt,
     updatedAt,
@@ -2340,6 +2382,7 @@ class Party extends DataClass implements Insertable<Party> {
           other.isCustomer == this.isCustomer &&
           other.isTransporter == this.isTransporter &&
           other.isMiner == this.isMiner &&
+          other.isServiceProvider == this.isServiceProvider &&
           other.archivedAt == this.archivedAt &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -2358,6 +2401,7 @@ class PartiesCompanion extends UpdateCompanion<Party> {
   final Value<bool> isCustomer;
   final Value<bool> isTransporter;
   final Value<bool> isMiner;
+  final Value<bool> isServiceProvider;
   final Value<DateTime?> archivedAt;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -2375,6 +2419,7 @@ class PartiesCompanion extends UpdateCompanion<Party> {
     this.isCustomer = const Value.absent(),
     this.isTransporter = const Value.absent(),
     this.isMiner = const Value.absent(),
+    this.isServiceProvider = const Value.absent(),
     this.archivedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -2393,6 +2438,7 @@ class PartiesCompanion extends UpdateCompanion<Party> {
     this.isCustomer = const Value.absent(),
     this.isTransporter = const Value.absent(),
     this.isMiner = const Value.absent(),
+    this.isServiceProvider = const Value.absent(),
     this.archivedAt = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -2416,6 +2462,7 @@ class PartiesCompanion extends UpdateCompanion<Party> {
     Expression<bool>? isCustomer,
     Expression<bool>? isTransporter,
     Expression<bool>? isMiner,
+    Expression<bool>? isServiceProvider,
     Expression<DateTime>? archivedAt,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -2434,6 +2481,7 @@ class PartiesCompanion extends UpdateCompanion<Party> {
       if (isCustomer != null) 'is_customer': isCustomer,
       if (isTransporter != null) 'is_transporter': isTransporter,
       if (isMiner != null) 'is_miner': isMiner,
+      if (isServiceProvider != null) 'is_service_provider': isServiceProvider,
       if (archivedAt != null) 'archived_at': archivedAt,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -2454,6 +2502,7 @@ class PartiesCompanion extends UpdateCompanion<Party> {
     Value<bool>? isCustomer,
     Value<bool>? isTransporter,
     Value<bool>? isMiner,
+    Value<bool>? isServiceProvider,
     Value<DateTime?>? archivedAt,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -2472,6 +2521,7 @@ class PartiesCompanion extends UpdateCompanion<Party> {
       isCustomer: isCustomer ?? this.isCustomer,
       isTransporter: isTransporter ?? this.isTransporter,
       isMiner: isMiner ?? this.isMiner,
+      isServiceProvider: isServiceProvider ?? this.isServiceProvider,
       archivedAt: archivedAt ?? this.archivedAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -2518,6 +2568,9 @@ class PartiesCompanion extends UpdateCompanion<Party> {
     if (isMiner.present) {
       map['is_miner'] = Variable<bool>(isMiner.value);
     }
+    if (isServiceProvider.present) {
+      map['is_service_provider'] = Variable<bool>(isServiceProvider.value);
+    }
     if (archivedAt.present) {
       map['archived_at'] = Variable<DateTime>(archivedAt.value);
     }
@@ -2548,6 +2601,7 @@ class PartiesCompanion extends UpdateCompanion<Party> {
           ..write('isCustomer: $isCustomer, ')
           ..write('isTransporter: $isTransporter, ')
           ..write('isMiner: $isMiner, ')
+          ..write('isServiceProvider: $isServiceProvider, ')
           ..write('archivedAt: $archivedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -9210,11 +9264,37 @@ class $ExpenseVouchersTable extends ExpenseVouchers
   late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
     'account_id',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'REFERENCES bank_accounts (id)',
+    ),
+  );
+  static const VerificationMeta _settlementModeMeta = const VerificationMeta(
+    'settlementMode',
+  );
+  @override
+  late final GeneratedColumn<String> settlementMode = GeneratedColumn<String>(
+    'settlement_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('paid'),
+  );
+  static const VerificationMeta _payeePartyIdMeta = const VerificationMeta(
+    'payeePartyId',
+  );
+  @override
+  late final GeneratedColumn<String> payeePartyId = GeneratedColumn<String>(
+    'payee_party_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES parties (id)',
     ),
   );
   static const VerificationMeta _totalAmountPaisaMeta = const VerificationMeta(
@@ -9282,6 +9362,8 @@ class $ExpenseVouchersTable extends ExpenseVouchers
     operationId,
     dealerId,
     accountId,
+    settlementMode,
+    payeePartyId,
     totalAmountPaisa,
     expenseDate,
     description,
@@ -9329,8 +9411,24 @@ class $ExpenseVouchersTable extends ExpenseVouchers
         _accountIdMeta,
         accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
       );
-    } else if (isInserting) {
-      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('settlement_mode')) {
+      context.handle(
+        _settlementModeMeta,
+        settlementMode.isAcceptableOrUnknown(
+          data['settlement_mode']!,
+          _settlementModeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payee_party_id')) {
+      context.handle(
+        _payeePartyIdMeta,
+        payeePartyId.isAcceptableOrUnknown(
+          data['payee_party_id']!,
+          _payeePartyIdMeta,
+        ),
+      );
     }
     if (data.containsKey('total_amount_paisa')) {
       context.handle(
@@ -9401,7 +9499,15 @@ class $ExpenseVouchersTable extends ExpenseVouchers
       accountId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}account_id'],
+      ),
+      settlementMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}settlement_mode'],
       )!,
+      payeePartyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payee_party_id'],
+      ),
       totalAmountPaisa: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}total_amount_paisa'],
@@ -9435,7 +9541,9 @@ class ExpenseVoucher extends DataClass implements Insertable<ExpenseVoucher> {
   final String id;
   final String operationId;
   final String dealerId;
-  final String accountId;
+  final String? accountId;
+  final String settlementMode;
+  final String? payeePartyId;
   final int totalAmountPaisa;
   final String expenseDate;
   final String? description;
@@ -9445,7 +9553,9 @@ class ExpenseVoucher extends DataClass implements Insertable<ExpenseVoucher> {
     required this.id,
     required this.operationId,
     required this.dealerId,
-    required this.accountId,
+    this.accountId,
+    required this.settlementMode,
+    this.payeePartyId,
     required this.totalAmountPaisa,
     required this.expenseDate,
     this.description,
@@ -9458,7 +9568,13 @@ class ExpenseVoucher extends DataClass implements Insertable<ExpenseVoucher> {
     map['id'] = Variable<String>(id);
     map['operation_id'] = Variable<String>(operationId);
     map['dealer_id'] = Variable<String>(dealerId);
-    map['account_id'] = Variable<String>(accountId);
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    map['settlement_mode'] = Variable<String>(settlementMode);
+    if (!nullToAbsent || payeePartyId != null) {
+      map['payee_party_id'] = Variable<String>(payeePartyId);
+    }
     map['total_amount_paisa'] = Variable<int>(totalAmountPaisa);
     map['expense_date'] = Variable<String>(expenseDate);
     if (!nullToAbsent || description != null) {
@@ -9474,7 +9590,13 @@ class ExpenseVoucher extends DataClass implements Insertable<ExpenseVoucher> {
       id: Value(id),
       operationId: Value(operationId),
       dealerId: Value(dealerId),
-      accountId: Value(accountId),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      settlementMode: Value(settlementMode),
+      payeePartyId: payeePartyId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payeePartyId),
       totalAmountPaisa: Value(totalAmountPaisa),
       expenseDate: Value(expenseDate),
       description: description == null && nullToAbsent
@@ -9494,7 +9616,9 @@ class ExpenseVoucher extends DataClass implements Insertable<ExpenseVoucher> {
       id: serializer.fromJson<String>(json['id']),
       operationId: serializer.fromJson<String>(json['operationId']),
       dealerId: serializer.fromJson<String>(json['dealerId']),
-      accountId: serializer.fromJson<String>(json['accountId']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      settlementMode: serializer.fromJson<String>(json['settlementMode']),
+      payeePartyId: serializer.fromJson<String?>(json['payeePartyId']),
       totalAmountPaisa: serializer.fromJson<int>(json['totalAmountPaisa']),
       expenseDate: serializer.fromJson<String>(json['expenseDate']),
       description: serializer.fromJson<String?>(json['description']),
@@ -9509,7 +9633,9 @@ class ExpenseVoucher extends DataClass implements Insertable<ExpenseVoucher> {
       'id': serializer.toJson<String>(id),
       'operationId': serializer.toJson<String>(operationId),
       'dealerId': serializer.toJson<String>(dealerId),
-      'accountId': serializer.toJson<String>(accountId),
+      'accountId': serializer.toJson<String?>(accountId),
+      'settlementMode': serializer.toJson<String>(settlementMode),
+      'payeePartyId': serializer.toJson<String?>(payeePartyId),
       'totalAmountPaisa': serializer.toJson<int>(totalAmountPaisa),
       'expenseDate': serializer.toJson<String>(expenseDate),
       'description': serializer.toJson<String?>(description),
@@ -9522,7 +9648,9 @@ class ExpenseVoucher extends DataClass implements Insertable<ExpenseVoucher> {
     String? id,
     String? operationId,
     String? dealerId,
-    String? accountId,
+    Value<String?> accountId = const Value.absent(),
+    String? settlementMode,
+    Value<String?> payeePartyId = const Value.absent(),
     int? totalAmountPaisa,
     String? expenseDate,
     Value<String?> description = const Value.absent(),
@@ -9532,7 +9660,9 @@ class ExpenseVoucher extends DataClass implements Insertable<ExpenseVoucher> {
     id: id ?? this.id,
     operationId: operationId ?? this.operationId,
     dealerId: dealerId ?? this.dealerId,
-    accountId: accountId ?? this.accountId,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    settlementMode: settlementMode ?? this.settlementMode,
+    payeePartyId: payeePartyId.present ? payeePartyId.value : this.payeePartyId,
     totalAmountPaisa: totalAmountPaisa ?? this.totalAmountPaisa,
     expenseDate: expenseDate ?? this.expenseDate,
     description: description.present ? description.value : this.description,
@@ -9547,6 +9677,12 @@ class ExpenseVoucher extends DataClass implements Insertable<ExpenseVoucher> {
           : this.operationId,
       dealerId: data.dealerId.present ? data.dealerId.value : this.dealerId,
       accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      settlementMode: data.settlementMode.present
+          ? data.settlementMode.value
+          : this.settlementMode,
+      payeePartyId: data.payeePartyId.present
+          ? data.payeePartyId.value
+          : this.payeePartyId,
       totalAmountPaisa: data.totalAmountPaisa.present
           ? data.totalAmountPaisa.value
           : this.totalAmountPaisa,
@@ -9570,6 +9706,8 @@ class ExpenseVoucher extends DataClass implements Insertable<ExpenseVoucher> {
           ..write('operationId: $operationId, ')
           ..write('dealerId: $dealerId, ')
           ..write('accountId: $accountId, ')
+          ..write('settlementMode: $settlementMode, ')
+          ..write('payeePartyId: $payeePartyId, ')
           ..write('totalAmountPaisa: $totalAmountPaisa, ')
           ..write('expenseDate: $expenseDate, ')
           ..write('description: $description, ')
@@ -9585,6 +9723,8 @@ class ExpenseVoucher extends DataClass implements Insertable<ExpenseVoucher> {
     operationId,
     dealerId,
     accountId,
+    settlementMode,
+    payeePartyId,
     totalAmountPaisa,
     expenseDate,
     description,
@@ -9599,6 +9739,8 @@ class ExpenseVoucher extends DataClass implements Insertable<ExpenseVoucher> {
           other.operationId == this.operationId &&
           other.dealerId == this.dealerId &&
           other.accountId == this.accountId &&
+          other.settlementMode == this.settlementMode &&
+          other.payeePartyId == this.payeePartyId &&
           other.totalAmountPaisa == this.totalAmountPaisa &&
           other.expenseDate == this.expenseDate &&
           other.description == this.description &&
@@ -9610,7 +9752,9 @@ class ExpenseVouchersCompanion extends UpdateCompanion<ExpenseVoucher> {
   final Value<String> id;
   final Value<String> operationId;
   final Value<String> dealerId;
-  final Value<String> accountId;
+  final Value<String?> accountId;
+  final Value<String> settlementMode;
+  final Value<String?> payeePartyId;
   final Value<int> totalAmountPaisa;
   final Value<String> expenseDate;
   final Value<String?> description;
@@ -9622,6 +9766,8 @@ class ExpenseVouchersCompanion extends UpdateCompanion<ExpenseVoucher> {
     this.operationId = const Value.absent(),
     this.dealerId = const Value.absent(),
     this.accountId = const Value.absent(),
+    this.settlementMode = const Value.absent(),
+    this.payeePartyId = const Value.absent(),
     this.totalAmountPaisa = const Value.absent(),
     this.expenseDate = const Value.absent(),
     this.description = const Value.absent(),
@@ -9633,7 +9779,9 @@ class ExpenseVouchersCompanion extends UpdateCompanion<ExpenseVoucher> {
     required String id,
     required String operationId,
     required String dealerId,
-    required String accountId,
+    this.accountId = const Value.absent(),
+    this.settlementMode = const Value.absent(),
+    this.payeePartyId = const Value.absent(),
     required int totalAmountPaisa,
     required String expenseDate,
     this.description = const Value.absent(),
@@ -9643,7 +9791,6 @@ class ExpenseVouchersCompanion extends UpdateCompanion<ExpenseVoucher> {
   }) : id = Value(id),
        operationId = Value(operationId),
        dealerId = Value(dealerId),
-       accountId = Value(accountId),
        totalAmountPaisa = Value(totalAmountPaisa),
        expenseDate = Value(expenseDate),
        createdAt = Value(createdAt);
@@ -9652,6 +9799,8 @@ class ExpenseVouchersCompanion extends UpdateCompanion<ExpenseVoucher> {
     Expression<String>? operationId,
     Expression<String>? dealerId,
     Expression<String>? accountId,
+    Expression<String>? settlementMode,
+    Expression<String>? payeePartyId,
     Expression<int>? totalAmountPaisa,
     Expression<String>? expenseDate,
     Expression<String>? description,
@@ -9664,6 +9813,8 @@ class ExpenseVouchersCompanion extends UpdateCompanion<ExpenseVoucher> {
       if (operationId != null) 'operation_id': operationId,
       if (dealerId != null) 'dealer_id': dealerId,
       if (accountId != null) 'account_id': accountId,
+      if (settlementMode != null) 'settlement_mode': settlementMode,
+      if (payeePartyId != null) 'payee_party_id': payeePartyId,
       if (totalAmountPaisa != null) 'total_amount_paisa': totalAmountPaisa,
       if (expenseDate != null) 'expense_date': expenseDate,
       if (description != null) 'description': description,
@@ -9677,7 +9828,9 @@ class ExpenseVouchersCompanion extends UpdateCompanion<ExpenseVoucher> {
     Value<String>? id,
     Value<String>? operationId,
     Value<String>? dealerId,
-    Value<String>? accountId,
+    Value<String?>? accountId,
+    Value<String>? settlementMode,
+    Value<String?>? payeePartyId,
     Value<int>? totalAmountPaisa,
     Value<String>? expenseDate,
     Value<String?>? description,
@@ -9690,6 +9843,8 @@ class ExpenseVouchersCompanion extends UpdateCompanion<ExpenseVoucher> {
       operationId: operationId ?? this.operationId,
       dealerId: dealerId ?? this.dealerId,
       accountId: accountId ?? this.accountId,
+      settlementMode: settlementMode ?? this.settlementMode,
+      payeePartyId: payeePartyId ?? this.payeePartyId,
       totalAmountPaisa: totalAmountPaisa ?? this.totalAmountPaisa,
       expenseDate: expenseDate ?? this.expenseDate,
       description: description ?? this.description,
@@ -9713,6 +9868,12 @@ class ExpenseVouchersCompanion extends UpdateCompanion<ExpenseVoucher> {
     }
     if (accountId.present) {
       map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (settlementMode.present) {
+      map['settlement_mode'] = Variable<String>(settlementMode.value);
+    }
+    if (payeePartyId.present) {
+      map['payee_party_id'] = Variable<String>(payeePartyId.value);
     }
     if (totalAmountPaisa.present) {
       map['total_amount_paisa'] = Variable<int>(totalAmountPaisa.value);
@@ -9742,6 +9903,8 @@ class ExpenseVouchersCompanion extends UpdateCompanion<ExpenseVoucher> {
           ..write('operationId: $operationId, ')
           ..write('dealerId: $dealerId, ')
           ..write('accountId: $accountId, ')
+          ..write('settlementMode: $settlementMode, ')
+          ..write('payeePartyId: $payeePartyId, ')
           ..write('totalAmountPaisa: $totalAmountPaisa, ')
           ..write('expenseDate: $expenseDate, ')
           ..write('description: $description, ')
@@ -16046,6 +16209,7 @@ typedef $$PartiesTableCreateCompanionBuilder = PartiesCompanion Function({
   Value<bool> isCustomer,
   Value<bool> isTransporter,
   Value<bool> isMiner,
+  Value<bool> isServiceProvider,
   Value<DateTime?> archivedAt,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -16064,6 +16228,7 @@ typedef $$PartiesTableUpdateCompanionBuilder = PartiesCompanion Function({
   Value<bool> isCustomer,
   Value<bool> isTransporter,
   Value<bool> isMiner,
+  Value<bool> isServiceProvider,
   Value<DateTime?> archivedAt,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -16123,6 +16288,26 @@ final class $$PartiesTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _paymentVouchersRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ExpenseVouchersTable, List<ExpenseVoucher>>
+  _expenseVouchersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.expenseVouchers,
+    aliasName: 'parties__id__expense_vouchers__payee_party_id',
+  );
+
+  $$ExpenseVouchersTableProcessedTableManager get expenseVouchersRefs {
+    final manager = $$ExpenseVouchersTableTableManager(
+      $_db,
+      $_db.expenseVouchers,
+    ).filter((f) => f.payeePartyId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _expenseVouchersRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -16217,6 +16402,11 @@ class $$PartiesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get isServiceProvider => $composableBuilder(
+    column: $table.isServiceProvider,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get archivedAt => $composableBuilder(
     column: $table.archivedAt,
     builder: (column) => ColumnFilters(column),
@@ -16298,6 +16488,31 @@ class $$PartiesTableFilterComposer
           }) => $$PaymentVouchersTableFilterComposer(
             $db: $db,
             $table: $db.paymentVouchers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> expenseVouchersRefs(
+    Expression<bool> Function($$ExpenseVouchersTableFilterComposer f) f,
+  ) {
+    final $$ExpenseVouchersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.expenseVouchers,
+      getReferencedColumn: (t) => t.payeePartyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExpenseVouchersTableFilterComposer(
+            $db: $db,
+            $table: $db.expenseVouchers,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -16402,6 +16617,11 @@ class $$PartiesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isServiceProvider => $composableBuilder(
+    column: $table.isServiceProvider,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get archivedAt => $composableBuilder(
     column: $table.archivedAt,
     builder: (column) => ColumnOrderings(column),
@@ -16470,6 +16690,11 @@ class $$PartiesTableAnnotationComposer
 
   GeneratedColumn<bool> get isMiner =>
       $composableBuilder(column: $table.isMiner, builder: (column) => column);
+
+  GeneratedColumn<bool> get isServiceProvider => $composableBuilder(
+    column: $table.isServiceProvider,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get archivedAt => $composableBuilder(
     column: $table.archivedAt,
@@ -16557,6 +16782,31 @@ class $$PartiesTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> expenseVouchersRefs<T extends Object>(
+    Expression<T> Function($$ExpenseVouchersTableAnnotationComposer a) f,
+  ) {
+    final $$ExpenseVouchersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.expenseVouchers,
+      getReferencedColumn: (t) => t.payeePartyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExpenseVouchersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.expenseVouchers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> journalLinesRefs<T extends Object>(
     Expression<T> Function($$JournalLinesTableAnnotationComposer a) f,
   ) {
@@ -16600,6 +16850,7 @@ class $$PartiesTableTableManager
             bool purchasesRefs,
             bool salesRefs,
             bool paymentVouchersRefs,
+            bool expenseVouchersRefs,
             bool journalLinesRefs,
           })
         > {
@@ -16628,6 +16879,7 @@ class $$PartiesTableTableManager
                 Value<bool> isCustomer = const Value.absent(),
                 Value<bool> isTransporter = const Value.absent(),
                 Value<bool> isMiner = const Value.absent(),
+                Value<bool> isServiceProvider = const Value.absent(),
                 Value<DateTime?> archivedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -16645,6 +16897,7 @@ class $$PartiesTableTableManager
                 isCustomer: isCustomer,
                 isTransporter: isTransporter,
                 isMiner: isMiner,
+                isServiceProvider: isServiceProvider,
                 archivedAt: archivedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -16664,6 +16917,7 @@ class $$PartiesTableTableManager
                 Value<bool> isCustomer = const Value.absent(),
                 Value<bool> isTransporter = const Value.absent(),
                 Value<bool> isMiner = const Value.absent(),
+                Value<bool> isServiceProvider = const Value.absent(),
                 Value<DateTime?> archivedAt = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -16681,6 +16935,7 @@ class $$PartiesTableTableManager
                 isCustomer: isCustomer,
                 isTransporter: isTransporter,
                 isMiner: isMiner,
+                isServiceProvider: isServiceProvider,
                 archivedAt: archivedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -16699,6 +16954,7 @@ class $$PartiesTableTableManager
                 purchasesRefs = false,
                 salesRefs = false,
                 paymentVouchersRefs = false,
+                expenseVouchersRefs = false,
                 journalLinesRefs = false,
               }) {
                 return PrefetchHooks(
@@ -16707,6 +16963,7 @@ class $$PartiesTableTableManager
                     if (purchasesRefs) db.purchases,
                     if (salesRefs) db.sales,
                     if (paymentVouchersRefs) db.paymentVouchers,
+                    if (expenseVouchersRefs) db.expenseVouchers,
                     if (journalLinesRefs) db.journalLines,
                   ],
                   addJoins: null,
@@ -16768,6 +17025,26 @@ class $$PartiesTableTableManager
                           referencedColumn: 'party_id',
                           typedResults: items,
                         ),
+                      if (expenseVouchersRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Party,
+                          $PartiesTable,
+                          ExpenseVoucher,
+                          $ExpenseVouchersTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PartiesTableReferences
+                              ._expenseVouchersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PartiesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).expenseVouchersRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'payee_party_id',
+                          typedResults: items,
+                        ),
                       if (journalLinesRefs)
                         await $_getPrefetchedDataByColumns<
                           Party,
@@ -16812,6 +17089,7 @@ typedef $$PartiesTableProcessedTableManager =
         bool purchasesRefs,
         bool salesRefs,
         bool paymentVouchersRefs,
+        bool expenseVouchersRefs,
         bool journalLinesRefs,
       })
     >;
@@ -22638,7 +22916,9 @@ typedef $$ExpenseVouchersTableCreateCompanionBuilder =
       required String id,
       required String operationId,
       required String dealerId,
-      required String accountId,
+      Value<String?> accountId,
+      Value<String> settlementMode,
+      Value<String?> payeePartyId,
       required int totalAmountPaisa,
       required String expenseDate,
       Value<String?> description,
@@ -22651,7 +22931,9 @@ typedef $$ExpenseVouchersTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> operationId,
       Value<String> dealerId,
-      Value<String> accountId,
+      Value<String?> accountId,
+      Value<String> settlementMode,
+      Value<String?> payeePartyId,
       Value<int> totalAmountPaisa,
       Value<String> expenseDate,
       Value<String?> description,
@@ -22672,14 +22954,31 @@ final class $$ExpenseVouchersTableReferences
   static $BankAccountsTable _accountIdTable(_$AppDatabase db) => db.bankAccounts
       .createAlias('expense_vouchers__account_id__bank_accounts__id');
 
-  $$BankAccountsTableProcessedTableManager get accountId {
-    final $_column = $_itemColumn<String>('account_id')!;
-
+  $$BankAccountsTableProcessedTableManager? get accountId {
+    final $_column = $_itemColumn<String>('account_id');
+    if ($_column == null) return null;
     final manager = $$BankAccountsTableTableManager(
       $_db,
       $_db.bankAccounts,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PartiesTable _payeePartyIdTable(_$AppDatabase db) =>
+      db.parties.createAlias('expense_vouchers__payee_party_id__parties__id');
+
+  $$PartiesTableProcessedTableManager? get payeePartyId {
+    final $_column = $_itemColumn<String>('payee_party_id');
+    if ($_column == null) return null;
+    final manager = $$PartiesTableTableManager(
+      $_db,
+      $_db.parties,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_payeePartyIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -22729,6 +23028,11 @@ class $$ExpenseVouchersTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get settlementMode => $composableBuilder(
+    column: $table.settlementMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get totalAmountPaisa => $composableBuilder(
     column: $table.totalAmountPaisa,
     builder: (column) => ColumnFilters(column),
@@ -22768,6 +23072,29 @@ class $$ExpenseVouchersTableFilterComposer
           }) => $$BankAccountsTableFilterComposer(
             $db: $db,
             $table: $db.bankAccounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PartiesTableFilterComposer get payeePartyId {
+    final $$PartiesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.payeePartyId,
+      referencedTable: $db.parties,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PartiesTableFilterComposer(
+            $db: $db,
+            $table: $db.parties,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -22827,6 +23154,11 @@ class $$ExpenseVouchersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get settlementMode => $composableBuilder(
+    column: $table.settlementMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get totalAmountPaisa => $composableBuilder(
     column: $table.totalAmountPaisa,
     builder: (column) => ColumnOrderings(column),
@@ -22874,6 +23206,29 @@ class $$ExpenseVouchersTableOrderingComposer
     );
     return composer;
   }
+
+  $$PartiesTableOrderingComposer get payeePartyId {
+    final $$PartiesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.payeePartyId,
+      referencedTable: $db.parties,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PartiesTableOrderingComposer(
+            $db: $db,
+            $table: $db.parties,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ExpenseVouchersTableAnnotationComposer
@@ -22895,6 +23250,11 @@ class $$ExpenseVouchersTableAnnotationComposer
 
   GeneratedColumn<String> get dealerId =>
       $composableBuilder(column: $table.dealerId, builder: (column) => column);
+
+  GeneratedColumn<String> get settlementMode => $composableBuilder(
+    column: $table.settlementMode,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get totalAmountPaisa => $composableBuilder(
     column: $table.totalAmountPaisa,
@@ -22933,6 +23293,29 @@ class $$ExpenseVouchersTableAnnotationComposer
           }) => $$BankAccountsTableAnnotationComposer(
             $db: $db,
             $table: $db.bankAccounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PartiesTableAnnotationComposer get payeePartyId {
+    final $$PartiesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.payeePartyId,
+      referencedTable: $db.parties,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PartiesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.parties,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -22981,7 +23364,11 @@ class $$ExpenseVouchersTableTableManager
           $$ExpenseVouchersTableUpdateCompanionBuilder,
           (ExpenseVoucher, $$ExpenseVouchersTableReferences),
           ExpenseVoucher,
-          PrefetchHooks Function({bool accountId, bool expenseLinesRefs})
+          PrefetchHooks Function({
+            bool accountId,
+            bool payeePartyId,
+            bool expenseLinesRefs,
+          })
         > {
   $$ExpenseVouchersTableTableManager(
     _$AppDatabase db,
@@ -23001,7 +23388,9 @@ class $$ExpenseVouchersTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> operationId = const Value.absent(),
                 Value<String> dealerId = const Value.absent(),
-                Value<String> accountId = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String> settlementMode = const Value.absent(),
+                Value<String?> payeePartyId = const Value.absent(),
                 Value<int> totalAmountPaisa = const Value.absent(),
                 Value<String> expenseDate = const Value.absent(),
                 Value<String?> description = const Value.absent(),
@@ -23013,6 +23402,8 @@ class $$ExpenseVouchersTableTableManager
                 operationId: operationId,
                 dealerId: dealerId,
                 accountId: accountId,
+                settlementMode: settlementMode,
+                payeePartyId: payeePartyId,
                 totalAmountPaisa: totalAmountPaisa,
                 expenseDate: expenseDate,
                 description: description,
@@ -23025,7 +23416,9 @@ class $$ExpenseVouchersTableTableManager
                 required String id,
                 required String operationId,
                 required String dealerId,
-                required String accountId,
+                Value<String?> accountId = const Value.absent(),
+                Value<String> settlementMode = const Value.absent(),
+                Value<String?> payeePartyId = const Value.absent(),
                 required int totalAmountPaisa,
                 required String expenseDate,
                 Value<String?> description = const Value.absent(),
@@ -23037,6 +23430,8 @@ class $$ExpenseVouchersTableTableManager
                 operationId: operationId,
                 dealerId: dealerId,
                 accountId: accountId,
+                settlementMode: settlementMode,
+                payeePartyId: payeePartyId,
                 totalAmountPaisa: totalAmountPaisa,
                 expenseDate: expenseDate,
                 description: description,
@@ -23053,7 +23448,11 @@ class $$ExpenseVouchersTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({accountId = false, expenseLinesRefs = false}) {
+              ({
+                accountId = false,
+                payeePartyId = false,
+                expenseLinesRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
@@ -23083,6 +23482,17 @@ class $$ExpenseVouchersTableTableManager
                                 ._accountIdTable(db),
                             referencedColumn: $$ExpenseVouchersTableReferences
                                 ._accountIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (payeePartyId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.payeePartyId,
+                            referencedTable: $$ExpenseVouchersTableReferences
+                                ._payeePartyIdTable(db),
+                            referencedColumn: $$ExpenseVouchersTableReferences
+                                ._payeePartyIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -23131,7 +23541,11 @@ typedef $$ExpenseVouchersTableProcessedTableManager =
       $$ExpenseVouchersTableUpdateCompanionBuilder,
       (ExpenseVoucher, $$ExpenseVouchersTableReferences),
       ExpenseVoucher,
-      PrefetchHooks Function({bool accountId, bool expenseLinesRefs})
+      PrefetchHooks Function({
+        bool accountId,
+        bool payeePartyId,
+        bool expenseLinesRefs,
+      })
     >;
 typedef $$ExpenseLinesTableCreateCompanionBuilder =
     ExpenseLinesCompanion Function({

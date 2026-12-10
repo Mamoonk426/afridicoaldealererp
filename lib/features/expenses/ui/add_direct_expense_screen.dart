@@ -12,13 +12,15 @@ import '../../../core/types/business_date.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../../bank_cash/models/owned_account.dart';
 import '../../bank_cash/providers/owned_account_providers.dart';
+import '../../parties/providers/party_providers.dart';
+import '../../parties/ui/party_form_screen.dart';
 import '../providers/expense_providers.dart';
 
-/// Workspace page for recording itemized paid direct expenses for a coal deal (CT-051).
+/// Workspace page for recording itemized direct expenses for a coal deal (CT-051).
 ///
 /// Invariants:
 /// - Direct expenses attach to a specific deal (freight, loading, unloading, weighbridge, etc.).
-/// - Paid immediately upon entry; no Unpaid option (FN-10).
+/// - Supports "Pay now" (owned bank/cash account) or "Pay later" (on-account payable to transporter or service provider).
 /// - Capitalizes to Virtual Coal Inventory if unsold; adjusts COGS if deal is completed (FN-12).
 class AddDirectExpenseScreen extends ConsumerStatefulWidget {
   const AddDirectExpenseScreen({
@@ -104,7 +106,9 @@ class _AddDirectExpenseScreenState
     extends ConsumerState<AddDirectExpenseScreen> {
   final _formKey = GlobalKey<FormState>();
 
+  bool _isPayLater = false;
   AccountId? _selectedAccountId;
+  PartyId? _selectedPayeeId;
   late BusinessDate _expenseDate;
   late final TextEditingController _descriptionController;
   late final List<_LineItemEntry> _lines;
@@ -160,7 +164,15 @@ class _AddDirectExpenseScreenState
 
     if (!_formKey.currentState!.validate()) return;
 
-    if (_selectedAccountId == null) {
+    if (_isPayLater) {
+      if (_selectedPayeeId == null) {
+        setState(
+          () => _errorMessage =
+              'Please select a payee (transporter or service provider).',
+        );
+        return;
+      }
+    } else if (_selectedAccountId == null) {
       setState(() => _errorMessage = 'Please select a paying account.');
       return;
     }
@@ -192,7 +204,8 @@ class _AddDirectExpenseScreenState
 
     try {
       final draft = ExpenseVoucherDraft(
-        accountId: _selectedAccountId!,
+        accountId: _isPayLater ? null : _selectedAccountId,
+        payeeId: _isPayLater ? _selectedPayeeId : null,
         expenseDate: _expenseDate,
         description: _descriptionController.text.trim().isEmpty
             ? null
@@ -213,9 +226,10 @@ class _AddDirectExpenseScreenState
         Navigator.of(context).pop(voucher);
         ErpToast.success(
           context,
-          title: 'Expense Posted',
-          message:
-              'Direct expense of ${_totalAmount.formatPkr()} added to ${widget.dealNumber}.',
+          title: _isPayLater ? 'Payable Recorded' : 'Expense Posted',
+          message: _isPayLater
+              ? 'On-account expense of ${_totalAmount.formatPkr()} added to ${widget.dealNumber}.'
+              : 'Direct expense of ${_totalAmount.formatPkr()} added to ${widget.dealNumber}.',
         );
       }
     } on InsufficientFundsFailure catch (e) {
@@ -238,7 +252,17 @@ class _AddDirectExpenseScreenState
 
   @override
   Widget build(BuildContext context) {
-    final accountsAsync = ref.watch(ownedAccountsStreamProvider);
+    final accountsAsync = _isPayLater
+        ? null
+        : ref.watch(ownedAccountsStreamProvider);
+    final payeesAsync = _isPayLater
+        ? ref.watch(eligibleExpensePayeesProvider)
+        : null;
+    final selectedPayee = _selectedPayeeId == null
+        ? null
+        : payeesAsync?.valueOrNull
+              ?.where((p) => p.id == _selectedPayeeId)
+              .firstOrNull;
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     final actionButtons = ErpFormActions(
@@ -389,20 +413,101 @@ class _AddDirectExpenseScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Paying Account
-                      accountsAsync.when(
-                        loading: () => const LinearProgressIndicator(),
-                        error: (e, _) => Text(
-                          'Error loading accounts: $e',
-                          style: const TextStyle(color: ErpColors.error),
-                        ),
-                        data: (accounts) {
-                          final activeAccounts = accounts
-                              .where((a) => !a.isArchived)
-                              .toList();
-                          return _buildAccountField(activeAccounts);
-                        },
+                      // Settlement mode toggle: Pay now vs Pay later
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const Text(
+                            'Payment Timing:',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: ErpColors.charcoal,
+                            ),
+                          ),
+                          SegmentedButton<bool>(
+                            segments: const [
+                              ButtonSegment<bool>(
+                                value: false,
+                                label: Text('Pay now'),
+                                icon: Icon(LucideIcons.wallet, size: 14),
+                              ),
+                              ButtonSegment<bool>(
+                                value: true,
+                                label: Text('Pay later'),
+                                icon: Icon(LucideIcons.clock, size: 14),
+                              ),
+                            ],
+                            selected: {_isPayLater},
+                            onSelectionChanged: (selection) {
+                              setState(() {
+                                _isPayLater = selection.first;
+                                _errorMessage = null;
+                              });
+                            },
+                          ),
+                        ],
                       ),
+                      const SizedBox(height: 16),
+
+                      // Paying Account (Pay now) OR Payee Party (Pay later)
+                      if (!_isPayLater)
+                        accountsAsync!.when(
+                          loading: () => const LinearProgressIndicator(),
+                          error: (e, _) => Text(
+                            'Error loading accounts: $e',
+                            style: const TextStyle(color: ErpColors.error),
+                          ),
+                          data: (accounts) {
+                            final activeAccounts = accounts
+                                .where((a) => !a.isArchived)
+                                .toList();
+                            return _buildAccountField(activeAccounts);
+                          },
+                        )
+                      else ...[
+                        payeesAsync!.when(
+                          loading: () => const LinearProgressIndicator(),
+                          error: (e, _) => Text(
+                            'Error loading payees: $e',
+                            style: const TextStyle(color: ErpColors.error),
+                          ),
+                          data: (payees) => _buildPayeeField(payees),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.shade50,
+                            borderRadius: BorderRadius.circular(ErpRadii.small),
+                            border: Border.all(color: Colors.amber.shade300),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                LucideIcons.clock,
+                                size: 16,
+                                color: Colors.amber.shade900,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Added to payable: ${selectedPayee?.name ?? 'Select payee'}. No cash moves now.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.amber.shade900,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
 
                       // Date and Description Row
@@ -566,6 +671,66 @@ class _AddDirectExpenseScreenState
             },
           ),
         ],
+      ],
+    );
+  }
+
+  Future<void> _addNewPayee() async {
+    final created = await PartyFormScreen.open(
+      context,
+      defaultSupplier: false,
+      defaultCustomer: false,
+      defaultServiceProvider: true,
+    );
+    if (!mounted || created == null) return;
+    if (created.isTransporter || created.isServiceProvider) {
+      setState(() => _selectedPayeeId = created.id);
+    }
+  }
+
+  Widget _buildPayeeField(List<Party> payees) {
+    final effectiveValue = payees.any((p) => p.id == _selectedPayeeId)
+        ? _selectedPayeeId
+        : null;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: ErpSelectFormField<PartyId>(
+            key: ValueKey('direct_expense_payee_${payees.length}'),
+            initialValue: effectiveValue,
+            label: 'Payee (Transporter / Service Provider)',
+            isRequired: true,
+            showFloatingLabel: true,
+            searchable: true,
+            prefixIcon: LucideIcons.userCheck,
+            items: payees.map((party) {
+              final roles = [
+                if (party.isTransporter) 'Transporter',
+                if (party.isServiceProvider) 'Service provider',
+              ].join(' • ');
+              return ErpSelectItem<PartyId>(
+                value: party.id,
+                label: party.name,
+                subtitle: roles.isNotEmpty ? roles : 'Eligible Payee',
+                icon: LucideIcons.user,
+              );
+            }).toList(),
+            onChanged: (val) => setState(() => _selectedPayeeId = val),
+            validator: (val) => _isPayLater && val == null
+                ? 'Please select a payee (transporter or service provider)'
+                : null,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: OutlinedButton.icon(
+            onPressed: _addNewPayee,
+            icon: const Icon(LucideIcons.userPlus, size: 15),
+            label: const Text('Add new'),
+          ),
+        ),
       ],
     );
   }

@@ -418,7 +418,16 @@ class _FinancialBreakdownTab extends ConsumerWidget {
     final directExpensesAsync = ref.watch(
       dealDirectExpensesStreamProvider(aggregate.deal.id),
     );
+    final directExpenseDisplayAsync = ref.watch(
+      dealDirectExpenseDisplayProvider(aggregate.deal.id),
+    );
     final directExpenses = directExpensesAsync.value ?? const <ExpenseLine>[];
+    final displayByLineId = <String, DealDirectExpenseLineView>{
+      for (final view
+          in directExpenseDisplayAsync.value ??
+              const <DealDirectExpenseLineView>[])
+        view.line.id: view,
+    };
     var directTotalPaisa = 0;
     for (final line in directExpenses) {
       directTotalPaisa += line.amount.paisa;
@@ -682,6 +691,9 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                   else
                     Column(
                       children: directExpenses.map((line) {
+                        final lineView = displayByLineId[line.id];
+                        final isOnAccount = lineView?.isOnAccount ?? false;
+                        final payeeName = lineView?.payeeName;
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: ErpResponsiveRow(
@@ -690,12 +702,46 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    line.category.displayName,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13,
-                                    ),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(
+                                        line.category.displayName,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      if (isOnAccount)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: ErpColors.warning.withValues(
+                                              alpha: 0.14,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              ErpRadii.small,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            payeeName != null &&
+                                                    payeeName.isNotEmpty
+                                                ? 'On account ($payeeName)'
+                                                : 'On account',
+                                            style: const TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                              color: ErpColors.warning,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                   if (line.notes != null &&
                                       line.notes!.isNotEmpty)

@@ -81,7 +81,7 @@ void main() {
               id: 'ev-1',
               operationId: 'op-exp-1',
               dealerId: 'dealer-1',
-              accountId: bankAccountId.value,
+              accountId: Value(bankAccountId.value),
               totalAmountPaisa: 4000000, // 40,000 PKR
               expenseDate: '2026-10-05',
               description: const Value('Coal Freight D-001'),
@@ -110,7 +110,7 @@ void main() {
               id: 'ev-2',
               operationId: 'op-exp-2',
               dealerId: 'dealer-1',
-              accountId: bankAccountId.value,
+              accountId: Value(bankAccountId.value),
               totalAmountPaisa: 3000000, // 30,000 PKR
               expenseDate: '2026-10-10',
               description: const Value('Landed Costs D-002'),
@@ -151,7 +151,7 @@ void main() {
               id: 'ev-3',
               operationId: 'op-exp-3',
               dealerId: 'dealer-1',
-              accountId: bankAccountId.value,
+              accountId: Value(bankAccountId.value),
               totalAmountPaisa: 6500000, // 65,000 PKR
               expenseDate: '2026-10-12',
               description: const Value('October Yard & Office Overhead'),
@@ -201,7 +201,7 @@ void main() {
               id: 'ev-4',
               operationId: 'op-exp-4',
               dealerId: 'dealer-1',
-              accountId: bankAccountId.value,
+              accountId: Value(bankAccountId.value),
               totalAmountPaisa: 1500000,
               expenseDate: '2026-09-25',
               description: const Value('September Office Supplies'),

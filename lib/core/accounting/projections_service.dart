@@ -10,6 +10,7 @@ import 'financial_memo_display.dart';
 import 'party_trade_weight_totals.dart';
 import 'projections_models.dart';
 import 'sale_ledger_deal_resolver.dart';
+import 'supplier_settlement_helper.dart';
 
 /// Service computing deterministic read projections directly from committed events and journals.
 class ProjectionsService {
@@ -59,6 +60,31 @@ class ProjectionsService {
         signedNetBalance: PkrAmount.fromPaisa(debits - credits),
       );
     });
+  }
+
+  /// Streams signed net balances for all parties that have journal lines,
+  /// keyed by lowercase party UUID.
+  Stream<Map<String, PartyBalanceProjection>> watchAllPartyBalances() {
+    return (_db.select(_db.journalLines)
+          ..where((tbl) => tbl.partyId.isNotNull()))
+        .watch()
+        .map((lines) {
+          final netByParty = <String, int>{};
+          for (final line in lines) {
+            final partyId = line.partyId?.toLowerCase();
+            if (partyId == null || partyId.isEmpty) continue;
+            netByParty[partyId] =
+                (netByParty[partyId] ?? 0) +
+                (line.debitPaisa - line.creditPaisa);
+          }
+          return {
+            for (final entry in netByParty.entries)
+              entry.key: PartyBalanceProjection(
+                partyId: PartyId(entry.key),
+                signedNetBalance: PkrAmount.fromPaisa(entry.value),
+              ),
+          };
+        });
   }
 
   /// Computes the detailed unified ledger statement with running signed balance (CT-043).
@@ -519,8 +545,9 @@ class ProjectionsService {
   /// Invariants (FN-04 / FN-05):
   /// - Only unreversed vouchers with `payment_vouchers.deal_id == deal.id` update deal states.
   /// - Customer collection: calculated from `party_receipt_received`.
-  /// - Supplier payment: calculated from `party_payment_made`.
-  /// - Unreferenced vouchers NEVER alter individual deal statuses.
+  /// - Supplier payment: calculated via [getSupplierPaidPaisaByDeal] from
+  ///   `party_payment_made` where `party_id == purchase.supplier_party_id`.
+  /// - Unreferenced vouchers and payments to non-supplier parties NEVER alter deal supplier status.
   Future<DealSettlementProjection> getDealSettlement(DealId dealId) async {
     final dealIdStr = dealId.value.toLowerCase();
 
@@ -540,23 +567,25 @@ class ProjectionsService {
     final isSaleFinalized = sale != null && sale.status == 'finalized';
     final salePaisa = isSaleFinalized ? sale.totalAmountPaisa : 0;
 
-    // 3. Get explicitly linked unreversed vouchers
+    // 3. Get supplier payments (filtered to deal's actual supplier) and customer receipts
+    final supplierPaidMap = await getSupplierPaidPaisaByDeal(
+      _db,
+      dealIds: {dealIdStr},
+    );
+    final supplierPaidPaisa = supplierPaidMap[dealIdStr] ?? 0;
+
     final vouchers =
         await (_db.select(_db.paymentVouchers)..where(
               (tbl) =>
-                  tbl.dealId.equals(dealIdStr) & tbl.isReversed.equals(false),
+                  tbl.dealId.equals(dealIdStr) &
+                  tbl.voucherType.equals('party_receipt_received') &
+                  tbl.isReversed.equals(false),
             ))
             .get();
 
-    var supplierPaidPaisa = 0;
     var customerCollectedPaisa = 0;
-
     for (final v in vouchers) {
-      if (v.voucherType == 'party_payment_made') {
-        supplierPaidPaisa += v.amountPaisa;
-      } else if (v.voucherType == 'party_receipt_received') {
-        customerCollectedPaisa += v.amountPaisa;
-      }
+      customerCollectedPaisa += v.amountPaisa;
     }
 
     // 4. Derive supplier payment status

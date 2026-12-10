@@ -9,17 +9,45 @@ import '../providers/party_providers.dart';
 
 /// Workspace page for creating or updating a unified trading party (CT-022 / CT-023).
 class PartyFormScreen extends ConsumerStatefulWidget {
-  const PartyFormScreen({super.key, this.party});
+  const PartyFormScreen({
+    super.key,
+    this.party,
+    this.defaultSupplier = true,
+    this.defaultCustomer = true,
+    this.defaultTransporter = false,
+    this.defaultMiner = false,
+    this.defaultServiceProvider = false,
+  });
 
   final Party? party;
+  final bool defaultSupplier;
+  final bool defaultCustomer;
+  final bool defaultTransporter;
+  final bool defaultMiner;
+  final bool defaultServiceProvider;
 
-  static Future<void> open(BuildContext context, {Party? party}) {
-    return ErpWorkflowScreen.open(
+  static Future<Party?> open(
+    BuildContext context, {
+    Party? party,
+    bool defaultSupplier = true,
+    bool defaultCustomer = true,
+    bool defaultTransporter = false,
+    bool defaultMiner = false,
+    bool defaultServiceProvider = false,
+  }) {
+    return ErpWorkflowScreen.open<Party>(
       context,
       routeName: party == null
           ? '/parties/new'
           : '/parties/${party.id.value}/edit',
-      builder: (_) => PartyFormScreen(party: party),
+      builder: (_) => PartyFormScreen(
+        party: party,
+        defaultSupplier: defaultSupplier,
+        defaultCustomer: defaultCustomer,
+        defaultTransporter: defaultTransporter,
+        defaultMiner: defaultMiner,
+        defaultServiceProvider: defaultServiceProvider,
+      ),
     );
   }
 
@@ -48,7 +76,16 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
 
     Future<void>.microtask(() {
       if (mounted) {
-        ref.read(partyFormControllerProvider.notifier).initialize(p);
+        ref
+            .read(partyFormControllerProvider.notifier)
+            .initialize(
+              p,
+              defaultSupplier: widget.defaultSupplier,
+              defaultCustomer: widget.defaultCustomer,
+              defaultTransporter: widget.defaultTransporter,
+              defaultMiner: widget.defaultMiner,
+              defaultServiceProvider: widget.defaultServiceProvider,
+            );
       }
     });
 
@@ -78,9 +115,9 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final saved = await ref
+    final savedParty = await ref
         .read(partyFormControllerProvider.notifier)
-        .submit(
+        .submitAndReturn(
           existingParty: widget.party,
           name: _nameController.text,
           phone: _phoneController.text,
@@ -89,8 +126,8 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
           notes: _notesController.text,
         );
     if (!mounted) return;
-    if (saved) {
-      Navigator.of(context).pop();
+    if (savedParty != null) {
+      Navigator.of(context).pop(savedParty);
       ErpToast.success(
         context,
         title: widget.party == null ? 'Party Created' : 'Party Updated',
@@ -354,6 +391,13 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
                     onSelected: ref
                         .read(partyFormControllerProvider.notifier)
                         .setMiner,
+                  ),
+                  FilterChip(
+                    label: const Text('Service provider'),
+                    selected: formState.isServiceProvider,
+                    onSelected: ref
+                        .read(partyFormControllerProvider.notifier)
+                        .setServiceProvider,
                   ),
                 ],
               ),

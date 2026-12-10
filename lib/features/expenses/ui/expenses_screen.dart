@@ -84,8 +84,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                 cells: [
                   ReportCell.text(v.expenseDate.formatIso()),
                   ReportCell.text(
-                    accountsMap[v.accountId.value.toLowerCase()]?.label ??
-                        v.accountId.value,
+                    v.isOnAccount
+                        ? 'On Account'
+                        : (accountsMap[v.accountId?.value.toLowerCase()]
+                                  ?.label ??
+                              v.accountId?.value ??
+                              '—'),
                   ),
                   ReportCell.text(
                     v.lines.map((l) => l.category.displayName).join(', '),
@@ -499,10 +503,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final voucher = vouchers[index];
-        final account = accountsMap[voucher.accountId.value.toLowerCase()];
-        final accountLabel = account != null
-            ? '${account.label} (${account.type == OwnedAccountType.cash ? "Cash" : "Bank"})'
-            : 'Account (${voucher.accountId.value.substring(0, 8)}...)';
+        final account = voucher.accountId != null
+            ? accountsMap[voucher.accountId!.value.toLowerCase()]
+            : null;
+        final accountLabel = voucher.isOnAccount
+            ? 'On Account'
+            : (account != null
+                  ? '${account.label} (${account.type == OwnedAccountType.cash ? "Cash" : "Bank"})'
+                  : 'Account (${voucher.accountId?.value.substring(0, 8) ?? "N/A"}...)');
 
         return Card(
           child: Padding(
@@ -547,19 +555,23 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: ErpColors.success.withValues(
-                                    alpha: 0.12,
-                                  ),
+                                  color:
+                                      (voucher.isOnAccount
+                                              ? ErpColors.warning
+                                              : ErpColors.success)
+                                          .withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(
                                     ErpRadii.small,
                                   ),
                                 ),
-                                child: const Text(
-                                  'PAID',
+                                child: Text(
+                                  voucher.isOnAccount ? 'On account' : 'PAID',
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
-                                    color: ErpColors.success,
+                                    color: voucher.isOnAccount
+                                        ? ErpColors.warning
+                                        : ErpColors.success,
                                   ),
                                 ),
                               ),

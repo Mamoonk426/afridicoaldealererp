@@ -194,7 +194,7 @@ void main() {
               id: 'ev-1',
               operationId: 'op-fr-1',
               dealerId: 'dealer-1',
-              accountId: bankAccountId.value,
+              accountId: Value(bankAccountId.value),
               totalAmountPaisa: 14000000, // PKR 140,000
               expenseDate: '2026-10-14',
               description: const Value('Transport freight payment'),

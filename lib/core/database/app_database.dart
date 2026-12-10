@@ -46,7 +46,7 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  static const currentSchemaVersion = 7;
+  static const currentSchemaVersion = 8;
 
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
@@ -142,6 +142,28 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(sales, sales.operationId);
         }
         await _backfillDealPostingOperationIds();
+      }
+      if (from < 8) {
+        if (!await _columnExists('parties', 'is_service_provider')) {
+          await m.addColumn(parties, parties.isServiceProvider);
+        }
+        if (!await _columnExists('expense_vouchers', 'settlement_mode')) {
+          await m.alterTable(
+            TableMigration(
+              expenseVouchers,
+              newColumns: [
+                expenseVouchers.settlementMode,
+                expenseVouchers.payeePartyId,
+              ],
+              columnTransformer: {
+                expenseVouchers.settlementMode: const Constant('paid'),
+                expenseVouchers.payeePartyId: const CustomExpression<String>(
+                  'NULL',
+                ),
+              },
+            ),
+          );
+        }
       }
     },
   );

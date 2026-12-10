@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/projections_providers.dart';
+import '../../payments/ui/make_payment_screen.dart';
 import '../../reports/export/report_export_dialog.dart';
 import '../../reports/export/report_export_models.dart';
 import '../providers/party_providers.dart';
@@ -98,6 +99,7 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                       if (p.isSupplier) 'Supplier',
                       if (p.isCustomer) 'Customer',
                       if (p.isTransporter) 'Transporter',
+                      if (p.isServiceProvider) 'Service provider',
                       if (p.isMiner) 'Miner',
                     ].join(', '),
                   ),
@@ -399,6 +401,20 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                                 activeRole == 'customer',
                               ),
                               const SizedBox(width: 8),
+                              _buildRoleFilterChip(
+                                ref,
+                                'payables',
+                                'Payables',
+                                activeRole == 'payables',
+                              ),
+                              const SizedBox(width: 8),
+                              _buildRoleFilterChip(
+                                ref,
+                                'service_provider',
+                                'Service providers',
+                                activeRole == 'service_provider',
+                              ),
+                              const SizedBox(width: 8),
                               ReportDateRangeControl(
                                 dateRange: _dateRange,
                                 onPick: _pickDateRange,
@@ -455,45 +471,189 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 16),
-                        _buildRoleFilterChip(
-                          ref,
-                          null,
-                          'All Roles',
-                          activeRole == null,
-                        ),
-                        const SizedBox(width: 8),
-                        _buildRoleFilterChip(
-                          ref,
-                          'supplier',
-                          'Suppliers',
-                          activeRole == 'supplier',
-                        ),
-                        const SizedBox(width: 8),
-                        _buildRoleFilterChip(
-                          ref,
-                          'customer',
-                          'Customers',
-                          activeRole == 'customer',
-                        ),
                         const SizedBox(width: 12),
-                        ReportDateRangeControl(
-                          dateRange: _dateRange,
-                          onPick: _pickDateRange,
-                          onReset: () => setState(() => _dateRange = null),
-                        ),
-                        const SizedBox(width: 8),
-                        ReportExportButton(
-                          onPressed: partiesAsync.valueOrNull == null
-                              ? null
-                              : () => _exportParties(
-                                  _filterByDate(partiesAsync.valueOrNull!),
-                                ),
+                        Flexible(
+                          flex: 2,
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            alignment: WrapAlignment.end,
+                            children: [
+                              _buildRoleFilterChip(
+                                ref,
+                                null,
+                                'All Roles',
+                                activeRole == null,
+                              ),
+                              _buildRoleFilterChip(
+                                ref,
+                                'supplier',
+                                'Suppliers',
+                                activeRole == 'supplier',
+                              ),
+                              _buildRoleFilterChip(
+                                ref,
+                                'customer',
+                                'Customers',
+                                activeRole == 'customer',
+                              ),
+                              _buildRoleFilterChip(
+                                ref,
+                                'payables',
+                                'Payables',
+                                activeRole == 'payables',
+                              ),
+                              _buildRoleFilterChip(
+                                ref,
+                                'service_provider',
+                                'Service providers',
+                                activeRole == 'service_provider',
+                              ),
+                              ReportDateRangeControl(
+                                dateRange: _dateRange,
+                                onPick: _pickDateRange,
+                                onReset: () =>
+                                    setState(() => _dateRange = null),
+                              ),
+                              ReportExportButton(
+                                onPressed: partiesAsync.valueOrNull == null
+                                    ? null
+                                    : () => _exportParties(
+                                        _filterByDate(
+                                          partiesAsync.valueOrNull!,
+                                        ),
+                                      ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
             ),
           ),
+          if (activeRole == 'payables') ...[
+            const SizedBox(height: 16),
+            Consumer(
+              builder: (context, ref, _) {
+                final payables = ref
+                    .watch(partyPayablesSummaryProvider)
+                    .valueOrNull;
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ErpColors.error.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(ErpRadii.card),
+                    border: Border.all(
+                      color: ErpColors.error.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: isMobile
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(
+                                  LucideIcons.clock,
+                                  color: ErpColors.error,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Total Outstanding Payables',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13.5,
+                                          color: ErpColors.charcoal,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${payables?.parties.length ?? 0} payees with negative balance (We owe)',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: ErpColors.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              payables?.totalOutstanding.formatPkr() ?? 'Rs 0.00',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: ErpColors.error,
+                              ),
+                            ),
+                          ],
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    LucideIcons.clock,
+                                    color: ErpColors.error,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'Total Outstanding Payables',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13.5,
+                                            color: ErpColors.charcoal,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${payables?.parties.length ?? 0} payees with negative balance (We owe)',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: ErpColors.muted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Text(
+                              payables?.totalOutstanding.formatPkr() ?? 'Rs 0.00',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: ErpColors.error,
+                              ),
+                            ),
+                          ],
+                        ),
+                );
+              },
+            ),
+          ],
           const SizedBox(height: 16),
 
           // Parties Table / List
@@ -532,6 +692,7 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                                 key: ValueKey(party.id.value),
                                 party: party,
                                 onDelete: () => _deleteParty(party),
+                                showPayButton: activeRole == 'payables',
                               ),
                             ),
                           ],
@@ -549,6 +710,7 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                             key: ValueKey(party.id.value),
                             party: party,
                             onDelete: () => _deleteParty(party),
+                            showPayButton: activeRole == 'payables',
                           );
                         },
                       );
@@ -704,10 +866,16 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
 }
 
 class _PartyRow extends ConsumerWidget {
-  const _PartyRow({super.key, required this.party, required this.onDelete});
+  const _PartyRow({
+    super.key,
+    required this.party,
+    required this.onDelete,
+    this.showPayButton = false,
+  });
 
   final Party party;
   final VoidCallback onDelete;
+  final bool showPayButton;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -780,6 +948,8 @@ class _PartyRow extends ConsumerWidget {
                 if (party.isCustomer) _buildTag('Customer', ErpColors.success),
                 if (party.isTransporter)
                   _buildTag('Transporter', ErpColors.amber),
+                if (party.isServiceProvider)
+                  _buildTag('Service provider', ErpColors.navy),
                 if (party.isMiner) _buildTag('Miner', ErpColors.slate),
               ],
             ),
@@ -797,10 +967,25 @@ class _PartyRow extends ConsumerWidget {
 
           // Actions
           SizedBox(
-            width: 132,
+            width: showPayButton ? 168 : 132,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
+                if (showPayButton)
+                  IconButton(
+                    icon: const Icon(
+                      LucideIcons.arrowUpRight,
+                      size: 16,
+                      color: ErpColors.error,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'Pay',
+                    onPressed: () => MakePaymentScreen.open(
+                      context,
+                      preselectedPartyId: party.id,
+                      preselectedDealId: null,
+                    ),
+                  ),
                 IconButton(
                   icon: const Icon(
                     LucideIcons.bookOpen,
@@ -905,10 +1090,16 @@ class _PartyRow extends ConsumerWidget {
 }
 
 class _PartyCard extends ConsumerWidget {
-  const _PartyCard({super.key, required this.party, required this.onDelete});
+  const _PartyCard({
+    super.key,
+    required this.party,
+    required this.onDelete,
+    this.showPayButton = false,
+  });
 
   final Party party;
   final VoidCallback onDelete;
+  final bool showPayButton;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -920,15 +1111,19 @@ class _PartyCard extends ConsumerWidget {
     final isNegative = balance?.isPayable ?? false;
 
     final balanceLabel = pkr != null
-        ? (isPositive
-              ? '+${pkr.formatPkr()} (Receivable (Owed to us))'
-              : isNegative
-              ? '${pkr.formatPkr()} (Payable (We owe))'
-              : 'PKR 0.00 (Settled)')
+        ? (party.isPayeeRole
+              ? formatPartyBalanceDisplay(pkr, isPayeeStyle: true)
+              : (isPositive
+                    ? '+${pkr.formatPkr()} (Receivable (Owed to us))'
+                    : isNegative
+                    ? '${pkr.formatPkr()} (Payable (We owe))'
+                    : 'PKR 0.00 (Settled)'))
         : 'Loading balance...';
 
     final shortBalanceStr = pkr != null
-        ? (isPositive ? '+${pkr.formatPkr()}' : pkr.formatPkr())
+        ? (party.isPayeeRole
+              ? formatPartyBalanceDisplay(pkr, isPayeeStyle: true)
+              : (isPositive ? '+${pkr.formatPkr()}' : pkr.formatPkr()))
         : '...';
 
     final balanceColor = isPositive
@@ -964,6 +1159,12 @@ class _PartyCard extends ConsumerWidget {
               color: ErpColors.success,
               backgroundColor: ErpColors.successSurface,
             ),
+          if (party.isServiceProvider)
+            const CardStatusBadge(
+              label: 'Service provider',
+              color: ErpColors.navy,
+              backgroundColor: ErpColors.surfaceLow,
+            ),
         ],
       ),
       summaryItems: [
@@ -989,6 +1190,7 @@ class _PartyCard extends ConsumerWidget {
             if (party.isSupplier) 'Supplier',
             if (party.isCustomer) 'Customer',
             if (party.isTransporter) 'Transporter',
+            if (party.isServiceProvider) 'Service provider',
           ].join(' • '),
         ),
         CardDetailField(
@@ -999,6 +1201,16 @@ class _PartyCard extends ConsumerWidget {
         ),
       ],
       actions: [
+        if (showPayButton)
+          OutlinedButton.icon(
+            onPressed: () => MakePaymentScreen.open(
+              context,
+              preselectedPartyId: party.id,
+              preselectedDealId: null,
+            ),
+            icon: const Icon(LucideIcons.arrowUpRight, size: 14),
+            label: const Text('Pay'),
+          ),
         Tooltip(
           message: 'View Ledger Statement',
           child: OutlinedButton.icon(

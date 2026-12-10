@@ -62,6 +62,7 @@ class FinancialReversalResult {
     required this.postingDate,
     required this.isClosedPeriodAdjustment,
     required this.hasReplacement,
+    this.warning,
   });
 
   final JournalEntryId originalEntryId;
@@ -70,6 +71,7 @@ class FinancialReversalResult {
   final BusinessDate postingDate;
   final bool isClosedPeriodAdjustment;
   final bool hasReplacement;
+  final String? warning;
 }
 
 /// A reviewable list of the remaining original postings for a deal.
@@ -350,7 +352,7 @@ class FinancialReversalService {
         voucher.operationId,
         'Deal expense / transport payment',
         alreadyReversed: voucher.isReversed,
-        cash: true,
+        cash: voucher.settlementMode != 'on_account',
       );
     }
 
@@ -734,6 +736,34 @@ class FinancialReversalService {
             ))
             .getSingle();
 
+    String? warning;
+    if (target.type == ReversalDomainType.expenseVoucher) {
+      final voucher = await (_db.select(
+        _db.expenseVouchers,
+      )..where((row) => row.id.equals(target.entityId))).getSingleOrNull();
+      if (voucher != null &&
+          voucher.settlementMode == 'on_account' &&
+          voucher.payeePartyId != null) {
+        final payeeId = voucher.payeePartyId!;
+        final partyLines = await (_db.select(
+          _db.journalLines,
+        )..where((row) => row.partyId.equals(payeeId))).get();
+        var netPaisa = 0;
+        for (final line in partyLines) {
+          netPaisa += line.debitPaisa - line.creditPaisa;
+        }
+        if (netPaisa > 0) {
+          final payee = await (_db.select(
+            _db.parties,
+          )..where((row) => row.id.equals(payeeId))).getSingleOrNull();
+          final payeeName = payee?.name ?? 'payee';
+          final advanceAmount = PkrAmount.fromPaisa(netPaisa).formatPkr();
+          warning =
+              'Reversed on-account expense for $payeeName. Because payments were already made, $payeeName now has an advance balance of $advanceAmount.';
+        }
+      }
+    }
+
     return FinancialReversalResult(
       originalEntryId: request.originalEntryId,
       reversalEntryId: JournalEntryId(posted.id),
@@ -741,6 +771,7 @@ class FinancialReversalService {
       postingDate: postingDate,
       isClosedPeriodAdjustment: originalPeriodClosed,
       hasReplacement: hasReplacement,
+      warning: warning,
     );
   }
 

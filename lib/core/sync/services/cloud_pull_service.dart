@@ -1254,6 +1254,17 @@ class CloudPullService {
       if (voucherId == null || voucherId.isEmpty) {
         throw StateError('Expense event is missing its recorded UUID.');
       }
+      final rawAccountId = payload['account_id']?.toString();
+      final accountId = (rawAccountId == null || rawAccountId.isEmpty)
+          ? null
+          : rawAccountId;
+      final rawPayeeId = payload['payee_party_id']?.toString();
+      final payeePartyId = (rawPayeeId == null || rawPayeeId.isEmpty)
+          ? null
+          : rawPayeeId;
+      final settlementMode =
+          payload['settlement_mode']?.toString() ??
+          (payeePartyId != null ? 'on_account' : 'paid');
       await db
           .into(db.expenseVouchers)
           .insert(
@@ -1261,7 +1272,9 @@ class CloudPullService {
               id: voucherId,
               operationId: event.operationId.toLowerCase(),
               dealerId: event.dealerId,
-              accountId: payload['account_id'] as String,
+              accountId: Value(accountId),
+              settlementMode: Value(settlementMode),
+              payeePartyId: Value(payeePartyId),
               totalAmountPaisa: (payload['total_amount_paisa'] as num).toInt(),
               expenseDate: payload['expense_date'] as String,
               description: Value(payload['description']?.toString()),

@@ -3,6 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../core/accounting/projections_models.dart';
+import '../../../core/accounting/supplier_settlement_helper.dart';
 import '../../../core/database/app_database.dart' hide DealerProfile;
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/business_date.dart';
@@ -92,21 +93,11 @@ class PendingSaleReportService {
     }
 
     // 6. Fetch unreversed supplier payments linked explicitly to deals (CT-046 / FN-04)
-    // Strictly NO supplier payment inferred: unreferenced vouchers do not update deal settlement!
-    final paymentVouchers =
-        await (db.select(db.paymentVouchers)..where(
-              (tbl) =>
-                  tbl.voucherType.equals('party_payment_made') &
-                  tbl.dealId.isNotNull() &
-                  tbl.dealId.isIn(pendingDealIds) &
-                  tbl.isReversed.equals(false),
-            ))
-            .get();
-    final supplierPaidByDeal = <String, int>{};
-    for (final pv in paymentVouchers) {
-      final dId = pv.dealId!;
-      supplierPaidByDeal[dId] = (supplierPaidByDeal[dId] ?? 0) + pv.amountPaisa;
-    }
+    // Strictly requires party_id == purchase.supplier_party_id; non-supplier deal payments excluded.
+    final supplierPaidByDeal = await getSupplierPaidPaisaByDeal(
+      db,
+      dealIds: pendingDealIds,
+    );
 
     // 7. Assemble raw pending-sale report items
     final rawItems = <PendingSaleReportItem>[];
@@ -133,7 +124,7 @@ class PendingSaleReportService {
       final directExpenses = PkrAmount.fromPaisa(directExpensesPaisa);
 
       // Supplier Settlement (CT-046 / FN-04)
-      final paidPaisa = supplierPaidByDeal[deal.id] ?? 0;
+      final paidPaisa = supplierPaidByDeal[deal.id.toLowerCase()] ?? 0;
       final supplierPaidAmount = PkrAmount.fromPaisa(paidPaisa);
 
       DealPaymentStatus paymentStatus;

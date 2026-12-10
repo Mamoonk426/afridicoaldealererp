@@ -169,6 +169,32 @@ class PartyLedgerStatement {
       'PartyLedgerStatement($partyId, entries: ${entries.length}, closing: ${closingSignedBalance.formatPkr()})';
 }
 
+/// Formats a signed party balance for UI display without embedding logic in widgets.
+///
+/// For payee roles (transporters, service providers, or non-customer suppliers):
+/// negative = `"We owe <amount>"`, positive = `"Advance <amount>"`.
+String formatPartyBalanceDisplay(
+  PkrAmount balance, {
+  required bool isPayeeStyle,
+  bool includeSignForNonPayee = true,
+  bool useShortPkr = false,
+}) {
+  String fmt(PkrAmount amt) => useShortPkr ? amt.format() : amt.formatPkr();
+  if (isPayeeStyle) {
+    if (balance.isNegative) {
+      return 'We owe ${fmt(balance.abs())}';
+    }
+    if (balance.isPositive) {
+      return 'Advance ${fmt(balance)}';
+    }
+    return fmt(const PkrAmount.zero());
+  }
+  if (balance.isPositive && includeSignForNonPayee) {
+    return '+${fmt(balance)}';
+  }
+  return fmt(balance);
+}
+
 /// Owned financial account balance projection (Cash in Hand or Bank Account).
 @immutable
 class AccountBalanceProjection {

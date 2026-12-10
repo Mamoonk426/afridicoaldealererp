@@ -59,3 +59,15 @@ final dealAggregateStreamProvider =
       final service = ref.watch(dealServiceProvider);
       return service.watchDealAggregate(dealId);
     });
+
+/// Maps each dealId to its active purchase's supplier [PartyId].
+final dealSupplierMapProvider = FutureProvider<Map<DealId, PartyId>>((ref) async {
+  await ref.watch(dealsStreamProvider.future);
+  final db = ref.watch(appDatabaseProvider);
+  final rows = await db.select(db.purchases).get();
+  return {
+    for (final p in rows)
+      if (p.status != 'reversed')
+        DealId(p.dealId): PartyId(p.supplierPartyId),
+  };
+});

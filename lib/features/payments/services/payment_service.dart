@@ -206,7 +206,11 @@ class PaymentService {
   /// - Bank or Cash account decreases by [draft.amount] (Asset Credit).
   /// - Party net balance increases by [draft.amount] (Party Debit: reduces payable).
   /// - If [draft.dealId] is null, ALL deal statuses remain completely unaffected (FN-04).
-  /// - If [draft.dealId] is present, links to that deal for supplier payment projections.
+  /// - If [draft.dealId] is present, links to that deal for supplier payment projections
+  ///   (ProjectionsService.getDealSettlement, PurchaseReportService, and PendingSaleReportService
+  ///   aggregate all unreversed `party_payment_made` vouchers with `dealId` into supplier
+  ///   purchase settlement totals). Therefore, settlements of on-account direct expense payees
+  ///   MUST omit [draft.dealId] (pass `dealId: null`).
   Future<PaymentVoucher> postMakePaymentVoucher({
     required MakePaymentDraft draft,
     OperationId? operationId,

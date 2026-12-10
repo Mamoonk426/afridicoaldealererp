@@ -22,7 +22,8 @@ String encodePurchaseExpenseDrafts(List<ExpenseVoucherDraft> drafts) {
   return jsonEncode([
     for (final draft in drafts)
       {
-        'account_id': draft.accountId.value,
+        'account_id': draft.accountId?.value,
+        if (draft.payeeId != null) 'payee_id': draft.payeeId!.value,
         'expense_date': draft.expenseDate.formatIso(),
         'description': draft.description,
         'lines': [
@@ -43,9 +44,12 @@ List<ExpenseVoucherDraft> decodePurchaseExpenseDrafts(String? raw) {
   final drafts = [
     for (final item in data)
       ExpenseVoucherDraft(
-        accountId: AccountId(
-          (item as Map<String, dynamic>)['account_id'] as String,
-        ),
+        accountId: (item as Map<String, dynamic>)['account_id'] is String
+            ? AccountId(item['account_id'] as String)
+            : null,
+        payeeId: item['payee_id'] is String
+            ? PartyId(item['payee_id'] as String)
+            : null,
         expenseDate: BusinessDate.parse(item['expense_date'] as String),
         description: item['description'] as String?,
         lines: [

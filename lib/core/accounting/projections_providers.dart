@@ -32,6 +32,13 @@ final partyBalanceProvider =
       return service.watchPartyBalance(partyId);
     });
 
+/// Reactive stream provider of signed net balances for all parties, keyed by lowercase UUID.
+final allPartyBalancesStreamProvider =
+    StreamProvider<Map<String, PartyBalanceProjection>>((ref) {
+      final service = ref.watch(projectionsServiceProvider);
+      return service.watchAllPartyBalances();
+    });
+
 /// Reactive stream provider for a party's detailed unified ledger statement (CT-043).
 final partyLedgerStatementStreamProvider =
     StreamProvider.family<PartyLedgerStatement, PartyId>((ref, partyId) {

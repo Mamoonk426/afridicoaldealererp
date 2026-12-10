@@ -324,8 +324,205 @@ void main() {
       await tester.tap(find.text('Post Make Voucher'));
       await tester.pumpAndSettle();
 
-      // Error message shown
-      expect(find.textContaining('Insufficient funds'), findsOneWidget);
-    });
+        // Error message shown
+        expect(find.textContaining('Insufficient funds'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'restricts deal reference selector to deals supplied by selected party and hides it for non-supplier payees',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+        });
+
+        final fakeService = FakePaymentService(db);
+        final otherSupplierId = PartyId('44444444-4444-4444-8444-444444444444');
+        final transporterId = PartyId('55555555-5555-4555-8555-555555555555');
+        final deal2Id = DealId('66666666-6666-4666-8666-666666666666');
+
+        final transporterParty = Party(
+          id: transporterId,
+          dealerId: 'dealer-1',
+          name: 'Khyber Freight Transporters',
+          normalizedName: 'khyber freight transporters',
+          isSupplier: false,
+          isCustomer: false,
+          isTransporter: true,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+        final deal2 = Deal(
+          id: deal2Id,
+          dealerId: 'dealer-1',
+          dealNumber: 'D-KBL-000099',
+          devicePrefix: 'KBL',
+          localSequence: 99,
+          status: DealStatus.pendingSale,
+          isReversed: false,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+
+        final now = DateTime.utc(2026, 10, 10);
+        await db.into(db.parties).insert(
+          PartiesCompanion.insert(
+            id: supplierPartyId.value,
+            dealerId: 'dealer-1',
+            name: testParty.name,
+            normalizedName: testParty.normalizedName,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        await db.into(db.parties).insert(
+          PartiesCompanion.insert(
+            id: otherSupplierId.value,
+            dealerId: 'dealer-1',
+            name: 'Other Supplier',
+            normalizedName: 'other supplier',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        await db.into(db.deals).insert(
+          DealsCompanion.insert(
+            id: dealId.value,
+            dealerId: 'dealer-1',
+            dealNumber: testDeal.dealNumber,
+            devicePrefix: 'KBL',
+            localSequence: 42,
+            status: 'completed',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        await db.into(db.deals).insert(
+          DealsCompanion.insert(
+            id: deal2Id.value,
+            dealerId: 'dealer-1',
+            dealNumber: deal2.dealNumber,
+            devicePrefix: 'KBL',
+            localSequence: 99,
+            status: 'pending_sale',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        await db.into(db.purchases).insert(
+          PurchasesCompanion.insert(
+            id: 'pur-42',
+            dealId: dealId.value,
+            supplierPartyId: supplierPartyId.value,
+            purchaseDate: '2026-10-10',
+            purchasedWeightKg: 10000,
+            ratePaisaPerMt: 1000000,
+            totalAmountPaisa: 10000000,
+            status: 'posted',
+            createdAt: now,
+          ),
+        );
+        await db.into(db.purchases).insert(
+          PurchasesCompanion.insert(
+            id: 'pur-99',
+            dealId: deal2Id.value,
+            supplierPartyId: otherSupplierId.value,
+            purchaseDate: '2026-10-10',
+            purchasedWeightKg: 10000,
+            ratePaisaPerMt: 1000000,
+            totalAmountPaisa: 10000000,
+            status: 'posted',
+            createdAt: now,
+          ),
+        );
+
+        // 1. Preselected supplier sees Deal 42, NOT Deal 99 (owned by otherSupplierId)
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              syncSummaryStatsProvider.overrideWithValue(
+                const SyncSummaryStats.empty(isOnline: false),
+              ),
+              partyBalanceProvider(supplierPartyId).overrideWith(
+                (ref) => Stream.value(
+                  PartyBalanceProjection(
+                    partyId: supplierPartyId,
+                    signedNetBalance: const PkrAmount.zero(),
+                  ),
+                ),
+              ),
+              partyBalanceProvider(transporterId).overrideWith(
+                (ref) => Stream.value(
+                  PartyBalanceProjection(
+                    partyId: transporterId,
+                    signedNetBalance: const PkrAmount.zero(),
+                  ),
+                ),
+              ),
+              paymentServiceProvider.overrideWithValue(fakeService),
+              ownedAccountsStreamProvider.overrideWith(
+                (ref) => Stream.value([testAccount]),
+              ),
+              partiesStreamProvider.overrideWith(
+                (ref) => Stream.value([testParty, transporterParty]),
+              ),
+              dealsStreamProvider.overrideWith(
+                (ref) => Stream.value([testDeal, deal2]),
+              ),
+              dealSupplierMapProvider.overrideWith(
+                (ref) async => {
+                  dealId: supplierPartyId,
+                  deal2Id: otherSupplierId,
+                },
+              ),
+              accountBalanceProvider(accountId).overrideWith(
+                (ref) => Stream.value(
+                  AccountBalanceProjection(
+                    accountId: accountId,
+                    currentBalance: PkrAmount.fromRupees(1500000),
+                  ),
+                ),
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: MakePaymentScreen(
+                preselectedPartyId: supplierPartyId,
+                preselectedDealId: dealId,
+                preselectedAccountId: accountId,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Deal Reference (Optional)'), findsOneWidget);
+        expect(find.textContaining('D-KBL-000042'), findsOneWidget);
+        expect(find.textContaining('D-KBL-000099'), findsNothing);
+
+        // 2. Switching to transporter (not supplier for any deal) hides the selector
+        // and submits dealId == null even though preselectedDealId was Deal 42.
+        await tester.tap(find.text('Balochistan Mining Corp').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Khyber Freight Transporters').last);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Deal Reference (Optional)'), findsNothing);
+
+        await tester.enterText(find.byType(TextFormField).first, '25000');
+        await tester.pump();
+        await tester.tap(find.text('Post Make Voucher'));
+        await tester.pumpAndSettle();
+
+        expect(fakeService.lastDraft, isNotNull);
+        expect(fakeService.lastDraft!.partyId, transporterId);
+        expect(fakeService.lastDraft!.dealId, isNull);
+      },
+    );
   });
 }

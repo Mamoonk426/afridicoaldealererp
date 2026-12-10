@@ -159,18 +159,53 @@ class _FinancialReversalScreenState
       final result = await service.reverseAndReissue(request);
 
       if (mounted) {
-        Navigator.of(context).pop(true);
         final adjustmentNote = result.isClosedPeriodAdjustment
             ? ' (posted in open period ${result.postingDate.formatIso()} per closed-month policy)'
             : '';
-        ErpToast.success(
-          context,
-          title: result.hasReplacement
-              ? 'Reversal & Reissue Posted'
-              : 'Reversal Posted',
-          message:
-              'Financial ${result.hasReplacement ? 'reversal and reissue' : 'reversal'} posted successfully$adjustmentNote.',
-        );
+        if (result.warning != null && result.warning!.isNotEmpty) {
+          await showDialog<void>(
+            context: context,
+            builder: (dialogCtx) => AlertDialog(
+              icon: const Icon(
+                LucideIcons.alertTriangle,
+                color: ErpColors.warning,
+                size: 28,
+              ),
+              title: Text(
+                result.hasReplacement
+                    ? 'Reversal & Reissue Posted — Advance Notice'
+                    : 'Reversal Posted — Advance Notice',
+              ),
+              content: Text('${result.warning!}$adjustmentNote'),
+              actions: [
+                ElevatedButton(
+                  onPressed: () => Navigator.of(dialogCtx).pop(),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+          if (!mounted) return;
+          Navigator.of(context).pop(true);
+          ErpToast.warning(
+            context,
+            title: result.hasReplacement
+                ? 'Reversal & Reissue Posted'
+                : 'Reversal Posted',
+            message: '${result.warning!}$adjustmentNote',
+            duration: const Duration(seconds: 6),
+          );
+        } else {
+          Navigator.of(context).pop(true);
+          ErpToast.success(
+            context,
+            title: result.hasReplacement
+                ? 'Reversal & Reissue Posted'
+                : 'Reversal Posted',
+            message:
+                'Financial ${result.hasReplacement ? 'reversal and reissue' : 'reversal'} posted successfully$adjustmentNote.',
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -1190,10 +1225,40 @@ class ReverseTransactionAction extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final isSale = impact.type == ReversalDomainType.sale;
-    void onPressed() => showDialog<void>(
-      context: context,
-      builder: (_) => _ContextualReversalDialog(entry: entry, isSale: isSale),
-    );
+    Future<void> onPressed() async {
+      final warning = await showDialog<String?>(
+        context: context,
+        builder: (_) => _ContextualReversalDialog(entry: entry, isSale: isSale),
+      );
+      if (warning != null && warning.isNotEmpty && context.mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogCtx) => AlertDialog(
+            icon: const Icon(
+              LucideIcons.alertTriangle,
+              color: ErpColors.warning,
+              size: 28,
+            ),
+            title: const Text('Reversal Warning — Advance Notice'),
+            content: Text(warning),
+            actions: [
+              ElevatedButton(
+                onPressed: () => Navigator.of(dialogCtx).pop(),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+        if (context.mounted) {
+          ErpToast.warning(
+            context,
+            title: 'Reversal Warning',
+            message: warning,
+            duration: const Duration(seconds: 6),
+          );
+        }
+      }
+    }
     if (compact) {
       return IconButton(
         tooltip: isSale ? 'Cancel Sale' : 'Reverse Transaction',
@@ -1248,7 +1313,7 @@ class _ContextualReversalDialogState
       _error = null;
     });
     try {
-      await ref
+      final result = await ref
           .read(financialReversalServiceProvider)
           .reverseAndReissue(
             FinancialReversalRequest(
@@ -1259,7 +1324,7 @@ class _ContextualReversalDialogState
       if (!mounted) return;
       ref.invalidate(reversibleJournalEntriesStreamProvider);
       ref.invalidate(completeDealReversalCandidatesProvider);
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(result.warning);
     } catch (error) {
       if (!mounted) return;
       setState(() {

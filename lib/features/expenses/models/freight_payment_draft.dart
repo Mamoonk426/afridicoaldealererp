@@ -6,18 +6,19 @@ import '../../../core/types/business_date.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/weight_mt.dart';
 
-/// Draft representation of a paid transport freight voucher (CT-065).
+/// Draft representation of a transport freight voucher (CT-065).
 ///
 /// Invariants:
 /// - Attached to a specific committed coal deal (CT-060 / CT-065).
-/// - Decreases owning bank/cash account once.
+/// - Supports paid mode (owning bank/cash account) or on-account mode (transporter payee).
 /// - Classifies expense as direct landed cost (capitalized if unsold, adjusts COGS if sold).
-/// - No unpaid freight or duplicate postings.
+/// - No duplicate postings.
 @immutable
 class FreightPaymentDraft {
   const FreightPaymentDraft({
     required this.dealId,
-    required this.accountId,
+    this.accountId,
+    this.payeeId,
     required this.amount,
     required this.paymentDate,
     this.truckPlate,
@@ -31,7 +32,8 @@ class FreightPaymentDraft {
   });
 
   final DealId dealId;
-  final AccountId accountId;
+  final AccountId? accountId;
+  final PartyId? payeeId;
   final PkrAmount amount;
   final BusinessDate paymentDate;
   final String? truckPlate;
@@ -43,9 +45,24 @@ class FreightPaymentDraft {
   final WeightMt? weightMt;
   final String? notes;
 
+  bool get isOnAccount => payeeId != null;
+
   void validate() {
     UuidIdentifier.validate(dealId.value, 'DealId');
-    UuidIdentifier.validate(accountId.value, 'AccountId');
+    final hasAccount = accountId != null;
+    final hasPayee = payeeId != null;
+    if (hasAccount == hasPayee) {
+      throw const ValidationFailure(
+        message:
+            'Specify either a paying account (paid) or a transporter payee (on-account), not both or neither.',
+      );
+    }
+    if (accountId != null) {
+      UuidIdentifier.validate(accountId!.value, 'AccountId');
+    }
+    if (payeeId != null) {
+      UuidIdentifier.validate(payeeId!.value, 'PayeeId');
+    }
     if (amount.paisa <= 0) {
       throw const ValidationFailure(
         message: 'Transport freight payment amount must be greater than zero.',

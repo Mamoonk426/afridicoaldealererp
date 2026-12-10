@@ -24,6 +24,7 @@ class Party {
     this.isCustomer = true,
     this.isTransporter = false,
     this.isMiner = false,
+    this.isServiceProvider = false,
     this.archivedAt,
     required this.createdAt,
     required this.updatedAt,
@@ -65,6 +66,9 @@ class Party {
   /// Whether party operates a mine / pit.
   final bool isMiner;
 
+  /// Whether party is a service provider eligible for on-account direct expenses.
+  final bool isServiceProvider;
+
   /// Soft-delete timestamp if archived.
   final DateTime? archivedAt;
 
@@ -76,6 +80,14 @@ class Party {
 
   /// Whether this party is currently active (not archived).
   bool get isActive => archivedAt == null;
+
+  /// Whether this party uses payee balance terminology ("We owe" / "Advance").
+  bool get isPayeeRole =>
+      isTransporter || isServiceProvider || (isSupplier && !isCustomer);
+
+  /// Whether payments can be made to this party from the ledger screen.
+  bool get canReceivePayments =>
+      isSupplier || isTransporter || isServiceProvider || !isCustomer;
 
   /// Normalizes a human-entered party name for search and duplicate detection.
   static String normalize(String input) {
@@ -107,6 +119,7 @@ class Party {
     bool? isCustomer,
     bool? isTransporter,
     bool? isMiner,
+    bool? isServiceProvider,
     DateTime? archivedAt,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -124,6 +137,7 @@ class Party {
       isCustomer: isCustomer ?? this.isCustomer,
       isTransporter: isTransporter ?? this.isTransporter,
       isMiner: isMiner ?? this.isMiner,
+      isServiceProvider: isServiceProvider ?? this.isServiceProvider,
       archivedAt: archivedAt ?? this.archivedAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
