@@ -1259,6 +1259,7 @@ class ReverseTransactionAction extends ConsumerWidget {
         }
       }
     }
+
     if (compact) {
       return IconButton(
         tooltip: isSale ? 'Cancel Sale' : 'Reverse Transaction',

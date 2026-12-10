@@ -41,7 +41,9 @@ void main() {
           .customSelect("SELECT name FROM pragma_table_info('parties')")
           .get();
       final expenseColumns = await db
-          .customSelect("SELECT name FROM pragma_table_info('expense_vouchers')")
+          .customSelect(
+            "SELECT name FROM pragma_table_info('expense_vouchers')",
+          )
           .get();
       expect(
         purchaseColumns.map((row) => row.data['name']),
@@ -871,70 +873,68 @@ void main() {
       expect(totalDebits, 50000000);
     });
 
-    test(
-      'v7 upgrade adds is_service_provider, nullable account_id, and migrates expense_vouchers as paid',
-      () async {
-        final tempDir = Directory.systemTemp.createTempSync(
-          'on_account_v8_migration',
-        );
-        final dbFile = File('${tempDir.path}/v8_migration.sqlite');
-        final now = DateTime(2026, 12, 1);
+    test('v7 upgrade adds is_service_provider, nullable account_id, and migrates expense_vouchers as paid', () async {
+      final tempDir = Directory.systemTemp.createTempSync(
+        'on_account_v8_migration',
+      );
+      final dbFile = File('${tempDir.path}/v8_migration.sqlite');
+      final now = DateTime(2026, 12, 1);
 
-        var persistentDb = AppDatabase.forTesting(NativeDatabase(dbFile));
-        await persistentDb
-            .into(persistentDb.parties)
-            .insert(
-              PartiesCompanion.insert(
-                id: 'party-1',
-                dealerId: 'dealer-1',
-                name: 'Legacy Transporter',
-                normalizedName: 'legacy transporter',
-                isTransporter: const Value(true),
-                createdAt: now,
-                updatedAt: now,
-              ),
-            );
-        await persistentDb
-            .into(persistentDb.bankAccounts)
-            .insert(
-              BankAccountsCompanion.insert(
-                id: 'acc-1',
-                dealerId: 'dealer-1',
-                accountType: 'CASH',
-                accountLabel: 'Cash',
-                createdAt: now,
-              ),
-            );
-        await persistentDb
-            .into(persistentDb.expenseVouchers)
-            .insert(
-              ExpenseVouchersCompanion.insert(
-                id: 'ev-legacy',
-                operationId: 'op-ev-legacy',
-                dealerId: 'dealer-1',
-                accountId: const Value('acc-1'),
-                totalAmountPaisa: 500000,
-                expenseDate: '2026-12-01',
-                createdAt: now,
-              ),
-            );
-        await persistentDb
-            .into(persistentDb.expenseLines)
-            .insert(
-              ExpenseLinesCompanion.insert(
-                id: 'el-legacy',
-                expenseVoucherId: 'ev-legacy',
-                category: 'freight',
-                amountPaisa: 500000,
-              ),
-            );
+      var persistentDb = AppDatabase.forTesting(NativeDatabase(dbFile));
+      await persistentDb
+          .into(persistentDb.parties)
+          .insert(
+            PartiesCompanion.insert(
+              id: 'party-1',
+              dealerId: 'dealer-1',
+              name: 'Legacy Transporter',
+              normalizedName: 'legacy transporter',
+              isTransporter: const Value(true),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      await persistentDb
+          .into(persistentDb.bankAccounts)
+          .insert(
+            BankAccountsCompanion.insert(
+              id: 'acc-1',
+              dealerId: 'dealer-1',
+              accountType: 'CASH',
+              accountLabel: 'Cash',
+              createdAt: now,
+            ),
+          );
+      await persistentDb
+          .into(persistentDb.expenseVouchers)
+          .insert(
+            ExpenseVouchersCompanion.insert(
+              id: 'ev-legacy',
+              operationId: 'op-ev-legacy',
+              dealerId: 'dealer-1',
+              accountId: const Value('acc-1'),
+              totalAmountPaisa: 500000,
+              expenseDate: '2026-12-01',
+              createdAt: now,
+            ),
+          );
+      await persistentDb
+          .into(persistentDb.expenseLines)
+          .insert(
+            ExpenseLinesCompanion.insert(
+              id: 'el-legacy',
+              expenseVoucherId: 'ev-legacy',
+              category: 'freight',
+              amountPaisa: 500000,
+            ),
+          );
 
-        // Recreate exact v7 parties and expense_vouchers schemas before reopening.
-        await persistentDb.customStatement('PRAGMA foreign_keys = OFF');
-        await persistentDb.customStatement(
-          'ALTER TABLE parties DROP COLUMN is_service_provider',
-        );
-        await persistentDb.customStatement('''
+      // Recreate exact v7 parties and expense_vouchers schemas before reopening.
+      await persistentDb.customStatement('PRAGMA foreign_keys = OFF');
+      await persistentDb.customStatement(
+        'ALTER TABLE parties DROP COLUMN is_service_provider',
+      );
+      await persistentDb.customStatement('''
           CREATE TABLE expense_vouchers_v7 (
             id TEXT NOT NULL PRIMARY KEY,
             operation_id TEXT NOT NULL UNIQUE,
@@ -947,7 +947,7 @@ void main() {
             created_at INTEGER NOT NULL
           )
         ''');
-        await persistentDb.customStatement('''
+      await persistentDb.customStatement('''
           INSERT INTO expense_vouchers_v7 (
             id, operation_id, dealer_id, account_id, total_amount_paisa,
             expense_date, description, is_reversed, created_at
@@ -956,72 +956,71 @@ void main() {
                  expense_date, description, is_reversed, created_at
           FROM expense_vouchers
         ''');
-        await persistentDb.customStatement('DROP TABLE expense_vouchers');
-        await persistentDb.customStatement(
-          'ALTER TABLE expense_vouchers_v7 RENAME TO expense_vouchers',
-        );
-        await persistentDb.customStatement('PRAGMA user_version = 7');
-        await persistentDb.close();
+      await persistentDb.customStatement('DROP TABLE expense_vouchers');
+      await persistentDb.customStatement(
+        'ALTER TABLE expense_vouchers_v7 RENAME TO expense_vouchers',
+      );
+      await persistentDb.customStatement('PRAGMA user_version = 7');
+      await persistentDb.close();
 
-        persistentDb = AppDatabase.forTesting(NativeDatabase(dbFile));
-        final upgradedParty = await (persistentDb.select(
-          persistentDb.parties,
-        )..where((p) => p.id.equals('party-1'))).getSingle();
-        expect(upgradedParty.isServiceProvider, isFalse);
+      persistentDb = AppDatabase.forTesting(NativeDatabase(dbFile));
+      final upgradedParty = await (persistentDb.select(
+        persistentDb.parties,
+      )..where((p) => p.id.equals('party-1'))).getSingle();
+      expect(upgradedParty.isServiceProvider, isFalse);
 
-        final migratedVoucher = await (persistentDb.select(
-          persistentDb.expenseVouchers,
-        )..where((v) => v.id.equals('ev-legacy'))).getSingle();
-        expect(migratedVoucher.accountId, 'acc-1');
-        expect(migratedVoucher.settlementMode, 'paid');
-        expect(migratedVoucher.payeePartyId, isNull);
+      final migratedVoucher = await (persistentDb.select(
+        persistentDb.expenseVouchers,
+      )..where((v) => v.id.equals('ev-legacy'))).getSingle();
+      expect(migratedVoucher.accountId, 'acc-1');
+      expect(migratedVoucher.settlementMode, 'paid');
+      expect(migratedVoucher.payeePartyId, isNull);
 
-        // Existing expense_lines child FK remains valid and queryable.
-        final line = await (persistentDb.select(
-          persistentDb.expenseLines,
-        )..where((l) => l.expenseVoucherId.equals('ev-legacy'))).getSingle();
-        expect(line.amountPaisa, 500000);
+      // Existing expense_lines child FK remains valid and queryable.
+      final line = await (persistentDb.select(
+        persistentDb.expenseLines,
+      )..where((l) => l.expenseVoucherId.equals('ev-legacy'))).getSingle();
+      expect(line.amountPaisa, 500000);
 
-        // On-account insert now succeeds with null account_id.
-        await persistentDb
+      // On-account insert now succeeds with null account_id.
+      await persistentDb
+          .into(persistentDb.expenseVouchers)
+          .insert(
+            ExpenseVouchersCompanion.insert(
+              id: 'ev-on-acc',
+              operationId: 'op-ev-on-acc',
+              dealerId: 'dealer-1',
+              accountId: const Value(null),
+              settlementMode: const Value('on_account'),
+              payeePartyId: const Value('party-1'),
+              totalAmountPaisa: 250000,
+              expenseDate: '2026-12-01',
+              createdAt: now,
+            ),
+          );
+
+      // CHECK constraint rejects invalid paid/on_account combinations.
+      await expectLater(
+        persistentDb
             .into(persistentDb.expenseVouchers)
             .insert(
               ExpenseVouchersCompanion.insert(
-                id: 'ev-on-acc',
-                operationId: 'op-ev-on-acc',
+                id: 'ev-bad',
+                operationId: 'op-ev-bad',
                 dealerId: 'dealer-1',
-                accountId: const Value(null),
+                accountId: const Value('acc-1'),
                 settlementMode: const Value('on_account'),
                 payeePartyId: const Value('party-1'),
-                totalAmountPaisa: 250000,
+                totalAmountPaisa: 10000,
                 expenseDate: '2026-12-01',
                 createdAt: now,
               ),
-            );
+            ),
+        throwsA(anything),
+      );
 
-        // CHECK constraint rejects invalid paid/on_account combinations.
-        await expectLater(
-          persistentDb
-              .into(persistentDb.expenseVouchers)
-              .insert(
-                ExpenseVouchersCompanion.insert(
-                  id: 'ev-bad',
-                  operationId: 'op-ev-bad',
-                  dealerId: 'dealer-1',
-                  accountId: const Value('acc-1'),
-                  settlementMode: const Value('on_account'),
-                  payeePartyId: const Value('party-1'),
-                  totalAmountPaisa: 10000,
-                  expenseDate: '2026-12-01',
-                  createdAt: now,
-                ),
-              ),
-          throwsA(anything),
-        );
-
-        await persistentDb.close();
-        tempDir.deleteSync(recursive: true);
-      },
-    );
+      await persistentDb.close();
+      tempDir.deleteSync(recursive: true);
+    });
   });
 }

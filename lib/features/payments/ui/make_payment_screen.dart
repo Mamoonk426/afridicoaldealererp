@@ -543,9 +543,9 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
                       items: [
                         const ErpSelectItem<DealId?>(
                           value: null,
-                          label: 'No Deal Reference (General Party Balance Only)',
-                          subtitle:
-                              'Updates party balance only, deal status untouched',
+                          label:
+                              'No Deal Reference (General Party Balance Only)',
+                          subtitle: 'Updates party balance only, deal status untouched',
                         ),
                         ...filteredDeals.map((d) {
                           return ErpSelectItem<DealId?>(
@@ -556,8 +556,7 @@ class _MakePaymentScreenState extends ConsumerState<MakePaymentScreen> {
                           );
                         }),
                       ],
-                      onChanged: (val) =>
-                          setState(() => _selectedDealId = val),
+                      onChanged: (val) => setState(() => _selectedDealId = val),
                     ),
                     const SizedBox(height: 6),
                     // Helper badge explaining FN-04 / FN-07

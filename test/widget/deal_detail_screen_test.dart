@@ -68,11 +68,11 @@ void main() {
         ),
         dealAggregateStreamProvider(dealId)
             .overrideWith((ref) => Stream.value(aggregate)),
-        partiesStreamProvider.overrideWith(
+        allPartiesStreamProvider.overrideWith(
           (ref) => Stream.value([supplierParty, customerParty]),
         ),
-        trucksStreamProvider.overrideWith((ref) => Stream.value([truck])),
-        driversStreamProvider.overrideWith((ref) => Stream.value([driver])),
+        allTrucksStreamProvider.overrideWith((ref) => Stream.value([truck])),
+        allDriversStreamProvider.overrideWith((ref) => Stream.value([driver])),
         weighmentsForDealProvider(dealId)
             .overrideWith((ref) => Stream.value([])),
         deliveryForDealStreamProvider(dealId)

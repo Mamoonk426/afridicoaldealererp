@@ -35,8 +35,7 @@ class ExpenseVouchers extends Table {
   TextColumn get operationId => text().unique()();
   TextColumn get dealerId => text()();
   TextColumn get accountId => text().nullable().references(BankAccounts, #id)();
-  TextColumn get settlementMode =>
-      text().withDefault(const Constant('paid'))();
+  TextColumn get settlementMode => text().withDefault(const Constant('paid'))();
   TextColumn get payeePartyId => text().nullable().references(Parties, #id)();
   IntColumn get totalAmountPaisa => integer()();
   TextColumn get expenseDate => text()(); // YYYY-MM-DD

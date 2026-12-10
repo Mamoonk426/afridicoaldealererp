@@ -4,9 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/core/database/app_database.dart'
     hide Driver, Truck;
-import 'package:afridicoaldealererp/core/identity/identifiers.dart';
 import 'package:afridicoaldealererp/core/identity/uuid_service.dart';
-import 'package:afridicoaldealererp/core/supabase_client/providers/supabase_providers.dart';
 import 'package:afridicoaldealererp/features/trucks_drivers/providers/truck_driver_providers.dart';
 
 void main() {

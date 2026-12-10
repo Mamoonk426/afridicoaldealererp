@@ -65,26 +65,24 @@ class ProjectionsService {
   /// Streams signed net balances for all parties that have journal lines,
   /// keyed by lowercase party UUID.
   Stream<Map<String, PartyBalanceProjection>> watchAllPartyBalances() {
-    return (_db.select(_db.journalLines)
-          ..where((tbl) => tbl.partyId.isNotNull()))
-        .watch()
-        .map((lines) {
-          final netByParty = <String, int>{};
-          for (final line in lines) {
-            final partyId = line.partyId?.toLowerCase();
-            if (partyId == null || partyId.isEmpty) continue;
-            netByParty[partyId] =
-                (netByParty[partyId] ?? 0) +
-                (line.debitPaisa - line.creditPaisa);
-          }
-          return {
-            for (final entry in netByParty.entries)
-              entry.key: PartyBalanceProjection(
-                partyId: PartyId(entry.key),
-                signedNetBalance: PkrAmount.fromPaisa(entry.value),
-              ),
-          };
-        });
+    return (_db.select(
+      _db.journalLines,
+    )..where((tbl) => tbl.partyId.isNotNull())).watch().map((lines) {
+      final netByParty = <String, int>{};
+      for (final line in lines) {
+        final partyId = line.partyId?.toLowerCase();
+        if (partyId == null || partyId.isEmpty) continue;
+        netByParty[partyId] =
+            (netByParty[partyId] ?? 0) + (line.debitPaisa - line.creditPaisa);
+      }
+      return {
+        for (final entry in netByParty.entries)
+          entry.key: PartyBalanceProjection(
+            partyId: PartyId(entry.key),
+            signedNetBalance: PkrAmount.fromPaisa(entry.value),
+          ),
+      };
+    });
   }
 
   /// Computes the detailed unified ledger statement with running signed balance (CT-043).

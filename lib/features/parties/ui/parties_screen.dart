@@ -592,7 +592,8 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              payables?.totalOutstanding.formatPkr() ?? 'Rs 0.00',
+                              payables?.totalOutstanding.formatPkr() ??
+                                  'Rs 0.00',
                               style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
@@ -641,7 +642,8 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
                             ),
                             const SizedBox(width: 16),
                             Text(
-                              payables?.totalOutstanding.formatPkr() ?? 'Rs 0.00',
+                              payables?.totalOutstanding.formatPkr() ??
+                                  'Rs 0.00',
                               style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,

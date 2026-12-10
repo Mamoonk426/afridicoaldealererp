@@ -324,10 +324,9 @@ void main() {
       await tester.tap(find.text('Post Make Voucher'));
       await tester.pumpAndSettle();
 
-        // Error message shown
-        expect(find.textContaining('Insufficient funds'), findsOneWidget);
-      },
-    );
+      // Error message shown
+      expect(find.textContaining('Insufficient funds'), findsOneWidget);
+    });
 
     testWidgets(
       'restricts deal reference selector to deals supplied by selected party and hides it for non-supplier payees',
@@ -369,76 +368,88 @@ void main() {
         );
 
         final now = DateTime.utc(2026, 10, 10);
-        await db.into(db.parties).insert(
-          PartiesCompanion.insert(
-            id: supplierPartyId.value,
-            dealerId: 'dealer-1',
-            name: testParty.name,
-            normalizedName: testParty.normalizedName,
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
-        await db.into(db.parties).insert(
-          PartiesCompanion.insert(
-            id: otherSupplierId.value,
-            dealerId: 'dealer-1',
-            name: 'Other Supplier',
-            normalizedName: 'other supplier',
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
-        await db.into(db.deals).insert(
-          DealsCompanion.insert(
-            id: dealId.value,
-            dealerId: 'dealer-1',
-            dealNumber: testDeal.dealNumber,
-            devicePrefix: 'KBL',
-            localSequence: 42,
-            status: 'completed',
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
-        await db.into(db.deals).insert(
-          DealsCompanion.insert(
-            id: deal2Id.value,
-            dealerId: 'dealer-1',
-            dealNumber: deal2.dealNumber,
-            devicePrefix: 'KBL',
-            localSequence: 99,
-            status: 'pending_sale',
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
-        await db.into(db.purchases).insert(
-          PurchasesCompanion.insert(
-            id: 'pur-42',
-            dealId: dealId.value,
-            supplierPartyId: supplierPartyId.value,
-            purchaseDate: '2026-10-10',
-            purchasedWeightKg: 10000,
-            ratePaisaPerMt: 1000000,
-            totalAmountPaisa: 10000000,
-            status: 'posted',
-            createdAt: now,
-          ),
-        );
-        await db.into(db.purchases).insert(
-          PurchasesCompanion.insert(
-            id: 'pur-99',
-            dealId: deal2Id.value,
-            supplierPartyId: otherSupplierId.value,
-            purchaseDate: '2026-10-10',
-            purchasedWeightKg: 10000,
-            ratePaisaPerMt: 1000000,
-            totalAmountPaisa: 10000000,
-            status: 'posted',
-            createdAt: now,
-          ),
-        );
+        await db
+            .into(db.parties)
+            .insert(
+              PartiesCompanion.insert(
+                id: supplierPartyId.value,
+                dealerId: 'dealer-1',
+                name: testParty.name,
+                normalizedName: testParty.normalizedName,
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await db
+            .into(db.parties)
+            .insert(
+              PartiesCompanion.insert(
+                id: otherSupplierId.value,
+                dealerId: 'dealer-1',
+                name: 'Other Supplier',
+                normalizedName: 'other supplier',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await db
+            .into(db.deals)
+            .insert(
+              DealsCompanion.insert(
+                id: dealId.value,
+                dealerId: 'dealer-1',
+                dealNumber: testDeal.dealNumber,
+                devicePrefix: 'KBL',
+                localSequence: 42,
+                status: 'completed',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await db
+            .into(db.deals)
+            .insert(
+              DealsCompanion.insert(
+                id: deal2Id.value,
+                dealerId: 'dealer-1',
+                dealNumber: deal2.dealNumber,
+                devicePrefix: 'KBL',
+                localSequence: 99,
+                status: 'pending_sale',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await db
+            .into(db.purchases)
+            .insert(
+              PurchasesCompanion.insert(
+                id: 'pur-42',
+                dealId: dealId.value,
+                supplierPartyId: supplierPartyId.value,
+                purchaseDate: '2026-10-10',
+                purchasedWeightKg: 10000,
+                ratePaisaPerMt: 1000000,
+                totalAmountPaisa: 10000000,
+                status: 'posted',
+                createdAt: now,
+              ),
+            );
+        await db
+            .into(db.purchases)
+            .insert(
+              PurchasesCompanion.insert(
+                id: 'pur-99',
+                dealId: deal2Id.value,
+                supplierPartyId: otherSupplierId.value,
+                purchaseDate: '2026-10-10',
+                purchasedWeightKg: 10000,
+                ratePaisaPerMt: 1000000,
+                totalAmountPaisa: 10000000,
+                status: 'posted',
+                createdAt: now,
+              ),
+            );
 
         // 1. Preselected supplier sees Deal 42, NOT Deal 99 (owned by otherSupplierId)
         await tester.pumpWidget(

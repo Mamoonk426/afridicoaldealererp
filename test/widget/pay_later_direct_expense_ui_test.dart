@@ -136,7 +136,7 @@ class _FakePaymentService extends PaymentService {
 
 class _FakePartyService extends PartyService {
   _FakePartyService(AppDatabase db)
-      : super(database: db, uuidService: UuidService());
+    : super(database: db, uuidService: UuidService());
 
   bool? capturedIsServiceProvider;
 
@@ -144,8 +144,7 @@ class _FakePartyService extends PartyService {
   Future<List<Party>> findPotentialDuplicates({
     required String name,
     PartyId? excludePartyId,
-  }) async =>
-      const [];
+  }) async => const [];
 
   @override
   Future<Party> createParty({
@@ -186,8 +185,7 @@ class _FakeExpenseReportService extends Fake implements ExpenseReportService {
     required List<ExpenseReportItem> items,
     required ExpenseReportSummary summary,
     String? dealerName,
-  }) =>
-      'CSV';
+  }) => 'CSV';
 }
 
 class _WarningFinancialReversalService extends FinancialReversalService {
@@ -225,14 +223,13 @@ class _WarningFinancialReversalService extends FinancialReversalService {
     called = true;
     return FinancialReversalResult(
       originalEntryId: request.originalEntryId,
-      reversalEntryId: JournalEntryId('rev-entry-1'),
+      reversalEntryId: JournalEntryId('99999999-9999-4999-8999-999999999999'),
       operationId:
           operationId ?? OperationId('00000000-0000-4000-8000-000000000099'),
       postingDate: const BusinessDate(2026, 11, 6),
       isClosedPeriodAdjustment: false,
       hasReplacement: false,
-      warning:
-          'Payee Quetta Crane Services had already been paid Rs 25,000.00; their balance is now an advance.',
+      warning: 'Payee Quetta Crane Services had already been paid Rs 25,000.00; their balance is now an advance.',
     );
   }
 }
@@ -375,7 +372,10 @@ void main() {
         expect(fakeExpense.lastDirectDraft, isNotNull);
         expect(fakeExpense.lastDirectDraft!.accountId, isNull);
         expect(fakeExpense.lastDirectDraft!.payeeId, equals(serviceProviderId));
-        expect(fakeExpense.lastDirectDraft!.settlementMode, equals('on_account'));
+        expect(
+          fakeExpense.lastDirectDraft!.settlementMode,
+          equals('on_account'),
+        );
       },
     );
 
@@ -490,9 +490,7 @@ void main() {
 
         await tester.pumpWidget(
           ProviderScope(
-            overrides: [
-              partyServiceProvider.overrideWithValue(fakeParty),
-            ],
+            overrides: [partyServiceProvider.overrideWithValue(fakeParty)],
             child: MaterialApp(
               theme: AppTheme.light,
               home: const PartyFormScreen(
@@ -629,9 +627,8 @@ void main() {
                   ),
                 ),
               ),
-              partyLedgerStatementStreamProvider(dualRolePayeeId).overrideWith(
-                (ref) => Stream.value(dualRoleStatement),
-              ),
+              partyLedgerStatementStreamProvider(dualRolePayeeId)
+                  .overrideWith((ref) => Stream.value(dualRoleStatement)),
             ],
             child: MaterialApp(
               theme: AppTheme.light,
@@ -654,10 +651,7 @@ void main() {
 
         // MakePaymentScreen is now open with dualRolePayee prefilled & no deal preselected
         expect(find.text('Make Payment Voucher'), findsOneWidget);
-        await tester.enterText(
-          find.byType(TextFormField).first,
-          '15000',
-        );
+        await tester.enterText(find.byType(TextFormField).first, '15000');
         await tester.pumpAndSettle();
 
         await tester.ensureVisible(find.text('Post Make Voucher'));
@@ -671,6 +665,11 @@ void main() {
           fakePayment.lastDraft!.amount,
           equals(PkrAmount.fromRupees(15000)),
         );
+
+        // Dispose the provider scope so drift's stream-close timer fires
+        // before the test's fake-async zone ends.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 10));
       },
     );
 
@@ -730,19 +729,18 @@ void main() {
               partiesStreamProvider.overrideWith(
                 (ref) => Stream.value([dualRolePayee]),
               ),
-              trucksStreamProvider.overrideWith((ref) => Stream.value(const [])),
+              trucksStreamProvider.overrideWith(
+                (ref) => Stream.value(const []),
+              ),
               driversStreamProvider.overrideWith(
                 (ref) => Stream.value(const []),
               ),
-              weighmentsForDealProvider(dealId).overrideWith(
-                (ref) => Stream.value(const []),
-              ),
-              deliveryForDealStreamProvider(dealId).overrideWith(
-                (ref) => Stream.value(null),
-              ),
-              dealDirectExpensesStreamProvider(dealId).overrideWith(
-                (ref) => Stream.value([line]),
-              ),
+              weighmentsForDealProvider(dealId)
+                  .overrideWith((ref) => Stream.value(const [])),
+              deliveryForDealStreamProvider(dealId)
+                  .overrideWith((ref) => Stream.value(null)),
+              dealDirectExpensesStreamProvider(dealId)
+                  .overrideWith((ref) => Stream.value([line])),
               dealDirectExpenseDisplayProvider(dealId).overrideWith(
                 (ref) async => [
                   DealDirectExpenseLineView(
@@ -752,9 +750,8 @@ void main() {
                   ),
                 ],
               ),
-              dealFreightExpensesStreamProvider(dealId).overrideWith(
-                (ref) => Stream.value(const []),
-              ),
+              dealFreightExpensesStreamProvider(dealId)
+                  .overrideWith((ref) => Stream.value(const [])),
             ],
             child: MaterialApp(
               theme: AppTheme.light,
@@ -764,10 +761,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(
-          find.text('On account (Quetta Crane Services)'),
-          findsOneWidget,
-        );
+        expect(find.text('On account (Quetta Crane Services)'), findsOneWidget);
       },
     );
 
@@ -871,9 +865,10 @@ void main() {
                   _FakeExpenseReportService(),
                 ),
                 expenseReportStreamProvider.overrideWith(
-                  (ref, filter) => Stream.value(
-                    (items: [reportItem], summary: reportSummary),
-                  ),
+                  (ref, filter) => Stream.value((
+                    items: [reportItem],
+                    summary: reportSummary,
+                  )),
                 ),
               ],
               child: MaterialApp(
@@ -959,11 +954,11 @@ void main() {
                 ),
                 allPartyBalancesStreamProvider.overrideWith(
                   (ref) => Stream.value({
-                    serviceProviderId.value.toLowerCase():
-                        PartyBalanceProjection(
-                          partyId: serviceProviderId,
-                          signedNetBalance: PkrAmount.fromRupees(-35000),
-                        ),
+                    serviceProviderId.value
+                        .toLowerCase(): PartyBalanceProjection(
+                      partyId: serviceProviderId,
+                      signedNetBalance: PkrAmount.fromRupees(-35000),
+                    ),
                     customerOnlyId.value.toLowerCase(): PartyBalanceProjection(
                       partyId: customerOnlyId,
                       signedNetBalance: PkrAmount.fromRupees(20000),
@@ -1009,7 +1004,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              financialReversalServiceProvider.overrideWithValue(reversalService),
+              financialReversalServiceProvider.overrideWithValue(
+                reversalService,
+              ),
             ],
             child: MaterialApp(
               theme: AppTheme.light,
@@ -1021,8 +1018,9 @@ void main() {
 
         await tester.tap(find.byType(DropdownButtonFormField<JournalEntry>));
         await tester.pumpAndSettle();
-        await tester
-            .tap(find.textContaining('On-account direct expense voucher').last);
+        await tester.tap(
+          find.textContaining('On-account direct expense voucher').last,
+        );
         await tester.pumpAndSettle();
 
         await tester.enterText(
@@ -1033,7 +1031,10 @@ void main() {
 
         await tester.ensureVisible(find.text('Post Reversal Voucher'));
         await tester.tap(find.text('Post Reversal Voucher'));
-        await tester.pumpAndSettle();
+        // The screen keeps its submit spinner running while the advance
+        // warning dialog is open, so pumpAndSettle would never settle.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
 
         expect(reversalService.called, isTrue);
         expect(
@@ -1042,6 +1043,10 @@ void main() {
           ),
           findsOneWidget,
         );
+
+        // Tear the tree down so the spinner ticker stops before teardown.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
       },
     );
   });

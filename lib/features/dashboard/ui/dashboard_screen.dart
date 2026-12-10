@@ -410,8 +410,11 @@ class DashboardScreen extends ConsumerWidget {
                                 child: OutlinedButton.icon(
                                   onPressed: () {
                                     ref
-                                        .read(partyRoleFilterProvider.notifier)
-                                        .state = 'payables';
+                                            .read(
+                                              partyRoleFilterProvider.notifier,
+                                            )
+                                            .state =
+                                        'payables';
                                     ref
                                         .read(navigationProvider.notifier)
                                         .select(AppNavDestination.parties);

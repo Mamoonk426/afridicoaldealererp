@@ -142,11 +142,11 @@ void main() {
         dealerProfileProvider.overrideWith(
           () => FakeDealerProfileNotifier(testDealerProfile),
         ),
-        partiesStreamProvider.overrideWith(
+        allPartiesStreamProvider.overrideWith(
           (ref) => Stream.value([supplierParty, customerParty]),
         ),
-        trucksStreamProvider.overrideWith((ref) => Stream.value([truck])),
-        driversStreamProvider.overrideWith((ref) => Stream.value([driver])),
+        allTrucksStreamProvider.overrideWith((ref) => Stream.value([truck])),
+        allDriversStreamProvider.overrideWith((ref) => Stream.value([driver])),
       ],
       child: MaterialApp(
         theme: AppTheme.light,

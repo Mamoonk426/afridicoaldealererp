@@ -595,6 +595,7 @@ class _TruckListState extends ConsumerState<_TruckList> {
                               ],
                               actions: [
                                 TextButton.icon(
+                                  key: ValueKey('edit_truck_${truck.id.value}'),
                                   onPressed: () =>
                                       widget.onEdit(context, ref, truck),
                                   icon: const Icon(
@@ -805,7 +806,7 @@ class _DriverListState extends ConsumerState<_DriverList> {
                               ],
                               detailFields: [
                                 CardDetailField(
-                                  label: 'Name',
+                                  label: 'Driver Name',
                                   value: driver.name,
                                   isEmphasized: true,
                                 ),
@@ -816,6 +817,9 @@ class _DriverListState extends ConsumerState<_DriverList> {
                               ],
                               actions: [
                                 TextButton.icon(
+                                  key: ValueKey(
+                                    'edit_driver_${driver.id.value}',
+                                  ),
                                   onPressed: () =>
                                       widget.onEdit(context, ref, driver),
                                   icon: const Icon(

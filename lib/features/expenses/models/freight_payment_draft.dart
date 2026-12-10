@@ -53,8 +53,7 @@ class FreightPaymentDraft {
     final hasPayee = payeeId != null;
     if (hasAccount == hasPayee) {
       throw const ValidationFailure(
-        message:
-            'Specify either a paying account (paid) or a transporter payee (on-account), not both or neither.',
+        message: 'Specify either a paying account (paid) or a transporter payee (on-account), not both or neither.',
       );
     }
     if (accountId != null) {

@@ -49,8 +49,7 @@ class ExpenseVoucherDraft {
     final hasPayee = payeeId != null;
     if (hasAccount == hasPayee) {
       throw const ValidationFailure(
-        message:
-            'Specify either a paying account (paid) or a payee party (on-account), not both or neither.',
+        message: 'Specify either a paying account (paid) or a payee party (on-account), not both or neither.',
       );
     }
     if (accountId != null) {

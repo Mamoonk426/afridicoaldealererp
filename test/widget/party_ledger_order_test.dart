@@ -313,7 +313,7 @@ void main() {
           dealAggregateStreamProvider.overrideWith(
             (ref, id) => Stream.value(aggregate),
           ),
-          partiesStreamProvider.overrideWith(
+          allPartiesStreamProvider.overrideWith(
             (ref) => Stream.value([party, supplier]),
           ),
         ],
@@ -454,7 +454,9 @@ void main() {
           dealAggregateStreamProvider.overrideWith(
             (ref, id) => Stream.value(aggregate),
           ),
-          partiesStreamProvider.overrideWith((ref) => Stream.value([supplier])),
+          allPartiesStreamProvider.overrideWith(
+            (ref) => Stream.value([supplier]),
+          ),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
@@ -464,7 +466,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Purchase confirmation: D-DSK-000002'));
+    final purchaseEntry = find.text('Purchase confirmation: D-DSK-000002');
+    await tester.ensureVisible(purchaseEntry);
+    await tester.pumpAndSettle();
+    await tester.tap(purchaseEntry);
     await tester.pumpAndSettle();
 
     final link = find.byKey(ValueKey('view_purchase_deal_${dealId.value}'));

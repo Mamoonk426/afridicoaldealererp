@@ -245,135 +245,129 @@ void main() {
       );
     }
 
-    test(
-      'counts only unreversed supplier payments with dealId across all three queries; excludes transporter, service provider, null dealId, and reversed vouchers',
-      () async {
-        // 1. Payment to transporter carrying dealId -> MUST BE EXCLUDED
-        await paymentService.postMakePaymentVoucher(
-          draft: MakePaymentDraft(
-            accountId: accountId,
-            partyId: transporterId,
-            dealId: dealId,
-            amount: PkrAmount.fromRupees(50000),
-            paymentDate: const BusinessDate(2026, 10, 8),
-          ),
-        );
+    test('counts only unreversed supplier payments with dealId across all three queries; excludes transporter, service provider, null dealId, and reversed vouchers', () async {
+      // 1. Payment to transporter carrying dealId -> MUST BE EXCLUDED
+      await paymentService.postMakePaymentVoucher(
+        draft: MakePaymentDraft(
+          accountId: accountId,
+          partyId: transporterId,
+          dealId: dealId,
+          amount: PkrAmount.fromRupees(50000),
+          paymentDate: const BusinessDate(2026, 10, 8),
+        ),
+      );
 
-        // 2. Payment to service provider carrying dealId -> MUST BE EXCLUDED
-        await paymentService.postMakePaymentVoucher(
-          draft: MakePaymentDraft(
-            accountId: accountId,
-            partyId: serviceProviderId,
-            dealId: dealId,
-            amount: PkrAmount.fromRupees(15000),
-            paymentDate: const BusinessDate(2026, 10, 8),
-          ),
-        );
+      // 2. Payment to service provider carrying dealId -> MUST BE EXCLUDED
+      await paymentService.postMakePaymentVoucher(
+        draft: MakePaymentDraft(
+          accountId: accountId,
+          partyId: serviceProviderId,
+          dealId: dealId,
+          amount: PkrAmount.fromRupees(15000),
+          paymentDate: const BusinessDate(2026, 10, 8),
+        ),
+      );
 
-        // 3. Payment to supplier with null dealId -> MUST BE EXCLUDED
-        await paymentService.postMakePaymentVoucher(
-          draft: MakePaymentDraft(
-            accountId: accountId,
-            partyId: supplierId,
-            dealId: null,
-            amount: PkrAmount.fromRupees(30000),
-            paymentDate: const BusinessDate(2026, 10, 9),
-          ),
-        );
+      // 3. Payment to supplier with null dealId -> MUST BE EXCLUDED
+      await paymentService.postMakePaymentVoucher(
+        draft: MakePaymentDraft(
+          accountId: accountId,
+          partyId: supplierId,
+          dealId: null,
+          amount: PkrAmount.fromRupees(30000),
+          paymentDate: const BusinessDate(2026, 10, 9),
+        ),
+      );
 
-        // 4. Reversed payment to supplier with dealId -> MUST BE EXCLUDED
-        await db
-            .into(db.paymentVouchers)
-            .insert(
-              PaymentVouchersCompanion.insert(
-                id: 'pv-rev-1',
-                operationId: 'op-rev-1',
-                dealerId: dealerId,
-                voucherType: 'party_payment_made',
-                accountId: accountId.value,
-                partyId: Value(supplierId.value),
-                dealId: Value(dealId.value),
-                amountPaisa: 4000000,
-                paymentDate: '2026-10-09',
-                isReversed: const Value(true),
-                createdAt: DateTime.utc(2026, 10, 9),
-              ),
-            );
+      // 4. Reversed payment to supplier with dealId -> MUST BE EXCLUDED
+      await db
+          .into(db.paymentVouchers)
+          .insert(
+            PaymentVouchersCompanion.insert(
+              id: 'pv-rev-1',
+              operationId: 'op-rev-1',
+              dealerId: dealerId,
+              voucherType: 'party_payment_made',
+              accountId: accountId.value,
+              partyId: Value(supplierId.value),
+              dealId: Value(dealId.value),
+              amountPaisa: 4000000,
+              paymentDate: '2026-10-09',
+              isReversed: const Value(true),
+              createdAt: DateTime.utc(2026, 10, 9),
+            ),
+          );
 
-        // Still 0 paid and unpaid across all three queries!
-        await assertAllThreeMatch(
-          dealId,
-          expectedPaidPaisa: 0,
-          expectedStatus: DealPaymentStatus.unpaid,
-          expectedRemainingPaisa: 10000000,
-        );
+      // Still 0 paid and unpaid across all three queries!
+      await assertAllThreeMatch(
+        dealId,
+        expectedPaidPaisa: 0,
+        expectedStatus: DealPaymentStatus.unpaid,
+        expectedRemainingPaisa: 10000000,
+      );
 
-        // 5. Partial payment (40,000 PKR) to actual supplier with dealId -> counts
-        await paymentService.postMakePaymentVoucher(
-          draft: MakePaymentDraft(
-            accountId: accountId,
-            partyId: supplierId,
-            dealId: dealId,
-            amount: PkrAmount.fromRupees(40000),
-            paymentDate: const BusinessDate(2026, 10, 10),
-          ),
-        );
+      // 5. Partial payment (40,000 PKR) to actual supplier with dealId -> counts
+      await paymentService.postMakePaymentVoucher(
+        draft: MakePaymentDraft(
+          accountId: accountId,
+          partyId: supplierId,
+          dealId: dealId,
+          amount: PkrAmount.fromRupees(40000),
+          paymentDate: const BusinessDate(2026, 10, 10),
+        ),
+      );
 
-        await assertAllThreeMatch(
-          dealId,
-          expectedPaidPaisa: 4000000,
-          expectedStatus: DealPaymentStatus.partial,
-          expectedRemainingPaisa: 6000000,
-        );
+      await assertAllThreeMatch(
+        dealId,
+        expectedPaidPaisa: 4000000,
+        expectedStatus: DealPaymentStatus.partial,
+        expectedRemainingPaisa: 6000000,
+      );
 
-        // 6. Remaining payment (60,000 PKR) to actual supplier with dealId -> full Paid
-        await paymentService.postMakePaymentVoucher(
-          draft: MakePaymentDraft(
-            accountId: accountId,
-            partyId: supplierId,
-            dealId: dealId,
-            amount: PkrAmount.fromRupees(60000),
-            paymentDate: const BusinessDate(2026, 10, 11),
-          ),
-        );
+      // 6. Remaining payment (60,000 PKR) to actual supplier with dealId -> full Paid
+      await paymentService.postMakePaymentVoucher(
+        draft: MakePaymentDraft(
+          accountId: accountId,
+          partyId: supplierId,
+          dealId: dealId,
+          amount: PkrAmount.fromRupees(60000),
+          paymentDate: const BusinessDate(2026, 10, 11),
+        ),
+      );
 
-        await assertAllThreeMatch(
-          dealId,
-          expectedPaidPaisa: 10000000,
-          expectedStatus: DealPaymentStatus.paid,
-          expectedRemainingPaisa: 0,
-        );
-      },
-    );
+      await assertAllThreeMatch(
+        dealId,
+        expectedPaidPaisa: 10000000,
+        expectedStatus: DealPaymentStatus.paid,
+        expectedRemainingPaisa: 0,
+      );
+    });
 
-    test(
-      'dual-role party (both supplier and transporter on a deal) counts when dealId is attached, identical across all three queries',
-      () async {
-        // Because payment_vouchers carries no purpose discriminator, a payment
-        // with dealId to the deal's supplier counts regardless of other party role flags.
-        await paymentService.postMakePaymentVoucher(
-          draft: MakePaymentDraft(
-            accountId: accountId,
-            partyId: dualRolePartyId,
-            dealId: dualDealId,
-            amount: PkrAmount.fromRupees(75000),
-            paymentDate: const BusinessDate(2026, 10, 12),
-          ),
-        );
+    test('dual-role party (both supplier and transporter on a deal) counts when dealId is attached, identical across all three queries', () async {
+      // Because payment_vouchers carries no purpose discriminator, a payment
+      // with dealId to the deal's supplier counts regardless of other party role flags.
+      await paymentService.postMakePaymentVoucher(
+        draft: MakePaymentDraft(
+          accountId: accountId,
+          partyId: dualRolePartyId,
+          dealId: dualDealId,
+          amount: PkrAmount.fromRupees(75000),
+          paymentDate: const BusinessDate(2026, 10, 12),
+        ),
+      );
 
-        await assertAllThreeMatch(
-          dualDealId,
-          expectedPaidPaisa: 7500000,
-          expectedStatus: DealPaymentStatus.partial,
-          expectedRemainingPaisa: 12500000,
-        );
+      await assertAllThreeMatch(
+        dualDealId,
+        expectedPaidPaisa: 7500000,
+        expectedStatus: DealPaymentStatus.partial,
+        expectedRemainingPaisa: 12500000,
+      );
 
-        final directMap = await getSupplierPaidPaisaByDeal(
-          db,
-          dealIds: {dualDealId.value},
-        );
-        expect(directMap[dualDealId.value], 7500000);
-      },
-    );
+      final directMap = await getSupplierPaidPaisaByDeal(
+        db,
+        dealIds: {dualDealId.value},
+      );
+      expect(directMap[dualDealId.value], 7500000);
+    });
   });
 }

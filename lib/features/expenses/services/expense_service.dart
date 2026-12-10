@@ -85,8 +85,7 @@ class ExpenseService {
       }
       if (!payee.isTransporter && !payee.isServiceProvider) {
         throw const ValidationFailure(
-          message:
-              'On-account direct expense payee must be a transporter or service provider.',
+          message: 'On-account direct expense payee must be a transporter or service provider.',
         );
       }
     } else {
@@ -375,16 +374,14 @@ class ExpenseService {
     draft.validate();
     if (draft.accountId == null || draft.payeeId != null) {
       throw const ValidationFailure(
-        message:
-            'General operating expenses must be paid immediately from a bank or cash account; on-account mode is only allowed for direct deal expenses.',
+        message: 'General operating expenses must be paid immediately from a bank or cash account; on-account mode is only allowed for direct deal expenses.',
       );
     }
     final accountId = draft.accountId!;
 
     final account =
-        await (_db.select(_db.bankAccounts)..where(
-              (tbl) => tbl.id.equals(accountId.value.toLowerCase()),
-            ))
+        await (_db.select(_db.bankAccounts)
+              ..where((tbl) => tbl.id.equals(accountId.value.toLowerCase())))
             .getSingleOrNull();
 
     if (account == null) {
@@ -574,9 +571,8 @@ class ExpenseService {
   }
 
   /// Enriches direct expense lines with voucher settlement metadata (`on_account` + payee).
-  Future<List<DealDirectExpenseLineView>> enrichDirectExpenseLinesWithSettlement(
-    List<ExpenseLine> lines,
-  ) async {
+  Future<List<DealDirectExpenseLineView>>
+  enrichDirectExpenseLinesWithSettlement(List<ExpenseLine> lines) async {
     if (lines.isEmpty) return const <DealDirectExpenseLineView>[];
     final voucherIds = lines
         .map((l) => l.expenseVoucherId.toLowerCase())
@@ -585,9 +581,7 @@ class ExpenseService {
     final voucherRows = await (_db.select(
       _db.expenseVouchers,
     )..where((tbl) => tbl.id.isIn(voucherIds))).get();
-    final voucherById = {
-      for (final v in voucherRows) v.id.toLowerCase(): v,
-    };
+    final voucherById = {for (final v in voucherRows) v.id.toLowerCase(): v};
 
     final payeeIds = voucherRows
         .map((v) => v.payeePartyId?.toLowerCase())

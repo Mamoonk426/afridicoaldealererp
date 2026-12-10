@@ -35,25 +35,24 @@ Future<Map<String, int>> getSupplierPaidPaisaByDeal(
 
   final query =
       db.select(db.paymentVouchers).join([
-          innerJoin(
-            db.purchases,
-            db.purchases.dealId.lower().equalsExp(
-              db.paymentVouchers.dealId.lower(),
-            ),
+        innerJoin(
+          db.purchases,
+          db.purchases.dealId.lower().equalsExp(
+            db.paymentVouchers.dealId.lower(),
           ),
-        ])
-        ..where(
-          db.paymentVouchers.voucherType.equals('party_payment_made') &
-              db.paymentVouchers.dealId.isNotNull() &
-              db.paymentVouchers.partyId.isNotNull() &
-              db.paymentVouchers.isReversed.equals(false) &
-              db.paymentVouchers.partyId.lower().equalsExp(
-                db.purchases.supplierPartyId.lower(),
-              ) &
-              (normalizedDealIds == null
-                  ? const Constant(true)
-                  : db.paymentVouchers.dealId.lower().isIn(normalizedDealIds)),
-        );
+        ),
+      ])..where(
+        db.paymentVouchers.voucherType.equals('party_payment_made') &
+            db.paymentVouchers.dealId.isNotNull() &
+            db.paymentVouchers.partyId.isNotNull() &
+            db.paymentVouchers.isReversed.equals(false) &
+            db.paymentVouchers.partyId.lower().equalsExp(
+              db.purchases.supplierPartyId.lower(),
+            ) &
+            (normalizedDealIds == null
+                ? const Constant(true)
+                : db.paymentVouchers.dealId.lower().isIn(normalizedDealIds)),
+      );
 
   final rows = await query.get();
   final paidByDeal = <String, int>{};
