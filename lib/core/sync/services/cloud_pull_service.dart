@@ -11,6 +11,7 @@ import '../../identity/uuid_service.dart';
 import '../../supabase_client/providers/supabase_providers.dart';
 import '../models/cloud_sync_event.dart';
 import '../models/payload_hash.dart';
+import '../models/sync_conflict.dart';
 import '../providers/sync_providers.dart';
 import 'cloud_pull_client.dart';
 import 'cloud_master_data_pull.dart';
@@ -241,8 +242,13 @@ class CloudPullService {
   }
 
   // Scan historical events once per service instance/dealer, after the
-  // normal pull has drained. A failed audit is retried on the next sync.
+  // normal pull has drained.
   final _reconciledDealers = <String>{};
+
+  // Dealers whose repair pass raised on genuinely corrupt data during this
+  // app session. Recorded so the audit is not retried (or logged) every pull
+  // cycle; a fresh service instance (next app start) retries it.
+  final _failedRepairDealers = <String>{};
 
   /// Repair previously processed pure purchase/sale reversals produced by
   /// older clients. Only mutable domain projections are corrected; neither
@@ -350,7 +356,32 @@ class CloudPullService {
                 ))
                 .getSingleOrNull();
         if (deal == null) {
-          throw StateError('Historical reversal deal is missing locally.');
+          final localOriginalJournal =
+              await (db.select(db.journalEntries)..where(
+                    (row) => row.operationId.equals(
+                      original.operationId.toLowerCase(),
+                    ),
+                  ))
+                  .getSingleOrNull();
+          final localReversalJournal =
+              await (db.select(db.journalEntries)..where(
+                    (row) =>
+                        row.operationId.equals(event.operationId.toLowerCase()),
+                  ))
+                  .getSingleOrNull();
+          if (localOriginalJournal == null && localReversalJournal == null) {
+            // Neither the deal nor either journal was replayed locally, so
+            // there is no historical posting to reconcile.
+            continue;
+          }
+          // The deal is gone while financial journals remain: flag a single
+          // review item and keep the pull healthy. Never rewrite journals.
+          await _recordOrphanedReversalConflict(
+            dealId: dealId,
+            originalOperationId: original.operationId.toLowerCase(),
+            reversalOperationId: event.operationId.toLowerCase(),
+          );
+          continue;
         }
         final sale = isSale
             ? await (db.select(db.sales)..where(
@@ -474,6 +505,47 @@ class CloudPullService {
       }
       return repaired;
     });
+  }
+
+  /// Records a single financial-review item when a historical reversal
+  /// references a deal that is absent locally but whose journals were already
+  /// replayed. Journal rows are never modified. Deduplicated by reversal
+  /// operation so repeated audits cannot spam the conflicts table.
+  Future<void> _recordOrphanedReversalConflict({
+    required String dealId,
+    required String originalOperationId,
+    required String reversalOperationId,
+  }) async {
+    final existing =
+        await (db.select(db.syncConflicts)..where(
+              (row) =>
+                  row.operationId.equals(reversalOperationId) &
+                  row.conflictType.equals(
+                    ConflictType.postedFinancialDivergence.dbValue,
+                  ),
+            ))
+            .getSingleOrNull();
+    if (existing != null) return;
+    await db
+        .into(db.syncConflicts)
+        .insert(
+          SyncConflictsCompanion.insert(
+            id: const UuidService().generate(),
+            operationId: reversalOperationId,
+            conflictType: ConflictType.postedFinancialDivergence.dbValue,
+            detailsJson: jsonEncode({
+              'aggregate_type': 'DEAL',
+              'aggregate_id': dealId,
+              'deal_id': dealId,
+              'original_operation_id': originalOperationId,
+              'reversal_operation_id': reversalOperationId,
+              'reason':
+                  'Historical reversal deal is missing locally while its '
+                  'journal entries exist. Financial review required.',
+            }),
+            createdAt: DateTime.now(),
+          ),
+        );
   }
 
   Future<CloudPullResult> _pullAndReplay({
@@ -705,9 +777,21 @@ class CloudPullService {
       if (!hasMore &&
           unresolved.isEmpty &&
           totalConflicts == 0 &&
-          !_reconciledDealers.contains(dealerId)) {
-        await repairHistoricalDealReversals(dealerId: dealerId);
-        _reconciledDealers.add(dealerId);
+          !_reconciledDealers.contains(dealerId) &&
+          !_failedRepairDealers.contains(dealerId)) {
+        try {
+          await repairHistoricalDealReversals(dealerId: dealerId);
+          _reconciledDealers.add(dealerId);
+        } catch (e) {
+          // Historical repair is a best-effort audit over immutable posted
+          // data. A corrupt-data failure must not fail the whole pull, and it
+          // is logged at most once per dealer per app session.
+          _failedRepairDealers.add(dealerId);
+          debugPrint(
+            'Historical reversal repair failed for dealer $dealerId; '
+            'will retry on next app start: $e',
+          );
+        }
       }
       return CloudPullResult(
         eventsPulled: totalPulled,
