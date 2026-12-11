@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -9,6 +10,7 @@ import 'package:afridicoaldealererp/features/authentication/providers/auth_state
 import 'package:afridicoaldealererp/features/authentication/providers/login_provider.dart';
 import 'package:afridicoaldealererp/features/authentication/providers/pin_setup_provider.dart';
 import 'package:afridicoaldealererp/features/authentication/services/authentication_service.dart';
+import 'package:afridicoaldealererp/features/authentication/services/session_inactivity_service.dart';
 
 class FakeAuthenticationService implements AuthenticationService {
   FakeAuthenticationService({this.session, this.user});
@@ -19,9 +21,13 @@ class FakeAuthenticationService implements AuthenticationService {
       StreamController<AuthState>.broadcast();
 
   bool didCallSignOut = false;
+  int subscriptionCount = 0;
 
   @override
-  Stream<AuthState> get onAuthStateChange => _controller.stream;
+  Stream<AuthState> get onAuthStateChange {
+    subscriptionCount++;
+    return _controller.stream;
+  }
 
   @override
   User? get currentUser => user;
@@ -246,6 +252,137 @@ void main() {
         expect(container.read(canAccessProtectedRoutesProvider), isTrue);
       },
     );
+
+    test('tokenRefreshed cannot unlock a locked terminal', () async {
+      final fakePin = FakePinStorageService(enrolled: true);
+      final fakeAuth = FakeAuthenticationService();
+
+      final container = ProviderContainer(
+        overrides: [
+          pinStorageServiceProvider.overrideWithValue(fakePin),
+          authenticationServiceProvider.overrideWithValue(fakeAuth),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(appAuthStateProvider.notifier);
+      await notifier.initialize();
+      expect(container.read(appAuthStateProvider).isLocked, isTrue);
+
+      final user = _createTestUser();
+      final session = _createTestSession(user: user);
+      fakeAuth.emitAuthChange(AuthChangeEvent.tokenRefreshed, session);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      final state = container.read(appAuthStateProvider);
+      expect(state.status, equals(AuthStatus.locked));
+      expect(state.isLocked, isTrue);
+      expect(state.session, isNotNull);
+      expect(state.user?.id, equals('user-dealer-1234'));
+    });
+
+    test('signedIn cannot unlock a locked terminal', () async {
+      final fakePin = FakePinStorageService(enrolled: true);
+      final fakeAuth = FakeAuthenticationService();
+
+      final container = ProviderContainer(
+        overrides: [
+          pinStorageServiceProvider.overrideWithValue(fakePin),
+          authenticationServiceProvider.overrideWithValue(fakeAuth),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(appAuthStateProvider.notifier);
+      await notifier.initialize();
+      expect(container.read(appAuthStateProvider).isLocked, isTrue);
+
+      final user = _createTestUser();
+      final session = _createTestSession(user: user);
+      fakeAuth.emitAuthChange(AuthChangeEvent.signedIn, session);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      final state = container.read(appAuthStateProvider);
+      expect(state.status, equals(AuthStatus.locked));
+      expect(state.isLocked, isTrue);
+      expect(state.session, isNotNull);
+    });
+
+    test('signedOut consults stored enrollment for the locked route', () async {
+      final fakePin = FakePinStorageService(enrolled: true);
+      final fakeAuth = FakeAuthenticationService();
+
+      final container = ProviderContainer(
+        overrides: [
+          pinStorageServiceProvider.overrideWithValue(fakePin),
+          authenticationServiceProvider.overrideWithValue(fakeAuth),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(appAuthStateProvider.notifier);
+      await notifier.initialize();
+
+      fakeAuth.emitAuthChange(AuthChangeEvent.signedOut, null);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      final state = container.read(appAuthStateProvider);
+      expect(state.status, equals(AuthStatus.locked));
+      expect(state.hasEnrolledPin, isTrue);
+      expect(state.session, isNull);
+    });
+
+    test('duplicate initialize subscribes to auth events only once', () async {
+      final fakePin = FakePinStorageService(enrolled: false);
+      final fakeAuth = FakeAuthenticationService();
+
+      final container = ProviderContainer(
+        overrides: [
+          pinStorageServiceProvider.overrideWithValue(fakePin),
+          authenticationServiceProvider.overrideWithValue(fakeAuth),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(appAuthStateProvider.notifier);
+      await notifier.initialize();
+      await notifier.initialize();
+      await notifier.initialize();
+
+      expect(fakeAuth.subscriptionCount, equals(1));
+    });
+
+    test('resuming after 10 minutes in background locks the terminal', () async {
+      final fakePin = FakePinStorageService(enrolled: true);
+      final fakeAuth = FakeAuthenticationService();
+
+      final container = ProviderContainer(
+        overrides: [
+          pinStorageServiceProvider.overrideWithValue(fakePin),
+          authenticationServiceProvider.overrideWithValue(fakeAuth),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(appAuthStateProvider.notifier);
+      await notifier.initialize();
+      notifier.markUnlocked();
+      expect(container.read(appAuthStateProvider).isAuthenticated, isTrue);
+
+      var clock = DateTime.utc(2026, 12, 4, 10, 0, 0);
+      final service = SessionInactivityService(
+        clock: () => clock,
+        onTimeout: notifier.lockTerminal,
+      );
+      addTearDown(service.dispose);
+      service.start();
+
+      service.didChangeAppLifecycleState(AppLifecycleState.paused);
+      clock = clock.add(const Duration(minutes: 10, seconds: 1));
+      service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+
+      expect(container.read(appAuthStateProvider).isLocked, isTrue);
+    });
 
     test(
       'markUnlocked and lockTerminal toggle authentication status correctly',

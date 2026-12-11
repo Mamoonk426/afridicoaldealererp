@@ -19,6 +19,17 @@ class AuthGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Whenever the terminal locks, dismiss anything stacked above the gate
+    // (dialogs, bottom sheets, pushed screens) so the PIN screen cannot be
+    // bypassed by an already-open overlay.
+    ref.listen<AppAuthState>(appAuthStateProvider, (previous, next) {
+      if (next.status != AuthStatus.locked) return;
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).popUntil((route) => route.isFirst);
+    });
+
     final authState = ref.watch(appAuthStateProvider);
 
     return switch (authState.status) {

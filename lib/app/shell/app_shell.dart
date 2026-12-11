@@ -288,18 +288,26 @@ class _AppShellState extends ConsumerState<AppShell> {
                       ),
                 body: SafeArea(
                   bottom: false,
-                  child: isMobile
-                      ? _buildMobileBody(active)
-                      : Column(
-                          children: [
-                            AppHeader(
-                              isCompact: true,
-                              onMenuPressed: () =>
-                                  _scaffoldKey.currentState?.openDrawer(),
-                            ),
-                            Expanded(child: _buildBody(active)),
-                          ],
-                        ),
+                  child: Column(
+                    children: [
+                      const _SyncSignInBanner(),
+                      Expanded(
+                        child: isMobile
+                            ? _buildMobileBody(active)
+                            : Column(
+                                children: [
+                                  AppHeader(
+                                    isCompact: true,
+                                    onMenuPressed: () => _scaffoldKey
+                                        .currentState
+                                        ?.openDrawer(),
+                                  ),
+                                  Expanded(child: _buildBody(active)),
+                                ],
+                              ),
+                      ),
+                    ],
+                  ),
                 ),
                 bottomNavigationBar: isMobile
                     ? MobileBottomNavigation(
@@ -316,20 +324,70 @@ class _AppShellState extends ConsumerState<AppShell> {
           return Scaffold(
             backgroundColor: ErpColors.canvas,
             body: SafeArea(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Column(
                 children: [
-                  DesktopSidebar(
-                    collapsed: _sidebarCollapsed,
-                    onToggleCollapsed: () =>
-                        setState(() => _sidebarCollapsed = !_sidebarCollapsed),
+                  const _SyncSignInBanner(),
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        DesktopSidebar(
+                          collapsed: _sidebarCollapsed,
+                          onToggleCollapsed: () => setState(
+                            () => _sidebarCollapsed = !_sidebarCollapsed,
+                          ),
+                        ),
+                        Expanded(child: _buildBody(active)),
+                      ],
+                    ),
                   ),
-                  Expanded(child: _buildBody(active)),
                 ],
               ),
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Non-blocking banner shown when the terminal is unlocked locally but there
+/// is no valid Supabase session, so sync cannot run until the user signs in.
+class _SyncSignInBanner extends ConsumerWidget {
+  const _SyncSignInBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authState = ref.watch(appAuthStateProvider);
+    final session = authState.session;
+    final needsSignIn =
+        authState.isAuthenticated && (session == null || session.isExpired);
+    if (!needsSignIn) return const SizedBox.shrink();
+
+    return Container(
+      key: const ValueKey('sync_sign_in_banner'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: ErpColors.warningSurface,
+      child: Row(
+        children: [
+          const Icon(
+            LucideIcons.cloudOff,
+            size: 16,
+            color: ErpColors.warning,
+          ),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'Sign in again to sync',
+              style: TextStyle(
+                color: ErpColors.warning,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

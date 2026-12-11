@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../app/shell/app_shell.dart';
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
@@ -38,9 +37,9 @@ class _PinUnlockScreenState extends ConsumerState<PinUnlockScreen> {
     if (!context.mounted) return;
 
     if (result == PinVerificationResult.success) {
+      // AuthGate is the route root; unlocking just flips the auth state and
+      // the gate swaps in AppShell itself.
       ref.read(appAuthStateProvider.notifier).markUnlocked();
-      Navigator.of(context)
-          .pushReplacement(MaterialPageRoute(builder: (_) => const AppShell()));
     } else if (result == PinVerificationResult.lockedOut) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -339,7 +338,7 @@ class _UnlockPanel extends StatelessWidget {
                     runSpacing: 4,
                     children: [
                       TextButton.icon(
-                        onPressed: () => Navigator.of(context).pushReplacement(
+                        onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => const LoginScreen(),
                           ),
@@ -423,7 +422,7 @@ class _PinRecoveryScreenState extends ConsumerState<PinRecoveryScreen> {
           backgroundColor: ErpColors.success,
         ),
       );
-      navigator.pushReplacement(
+      navigator.push(
         MaterialPageRoute(builder: (_) => const PinSetupScreen()),
       );
     } else {

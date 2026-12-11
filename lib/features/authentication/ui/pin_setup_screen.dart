@@ -6,10 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../providers/auth_state_provider.dart';
 import '../providers/pin_setup_provider.dart';
 import 'auth_brand_panel.dart';
 import 'auth_window_bar.dart';
-import 'pin_unlock_screen.dart';
 
 class PinSetupScreen extends ConsumerStatefulWidget {
   const PinSetupScreen({super.key});
@@ -70,9 +70,13 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
           backgroundColor: ErpColors.success,
         ),
       );
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const PinUnlockScreen()),
-      );
+      ref.read(appAuthStateProvider.notifier).markUnlocked();
+      // Unwind to the route root (AuthGate). With the authenticated state in
+      // place, the gate renders AppShell; no direct push is needed.
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).popUntil((route) => route.isFirst);
     } catch (e, stackTrace) {
       developer.log(
         'Unhandled exception in _save: $e',

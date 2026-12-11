@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../app/shell/app_shell.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
 import '../providers/auth_state_provider.dart';
@@ -43,8 +42,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final hasPin = await ref.read(pinStorageServiceProvider).hasEnrolledPin();
     if (!mounted) return;
     if (hasPin) {
-      await Navigator.of(context)
-          .pushReplacement(MaterialPageRoute(builder: (_) => const AppShell()));
+      // AuthGate is the route root. Drop this pushed login route (if any) and
+      // let the gate present AppShell for the authenticated state.
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).popUntil((route) => route.isFirst);
     } else {
       await Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => const PinSetupScreen()));

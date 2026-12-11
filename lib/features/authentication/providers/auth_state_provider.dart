@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -60,15 +62,31 @@ class AppAuthState {
 }
 
 class AppAuthNotifier extends Notifier<AppAuthState> {
+  StreamSubscription<AuthState>? _authSubscription;
+  Future<void>? _initializeFuture;
+  bool _disposed = false;
+
   @override
   AppAuthState build() {
-    initialize();
+    ref.onDispose(() {
+      _disposed = true;
+      _authSubscription?.cancel();
+      _authSubscription = null;
+    });
+    unawaited(initialize());
     return const AppAuthState(status: AuthStatus.initial);
   }
 
-  Future<void> initialize() async {
+  /// Initializes session and PIN state. Safe to call more than once; repeated
+  /// calls share the same in-flight future and never attach a second listener.
+  Future<void> initialize() => _initializeFuture ??= _initialize();
+
+  Future<void> _initialize() async {
+    if (_disposed) return;
+
     final pinService = ref.read(pinStorageServiceProvider);
     final hasPin = await pinService.hasEnrolledPin();
+    if (_disposed) return;
 
     Session? session;
     User? user;
@@ -77,38 +95,16 @@ class AppAuthNotifier extends Notifier<AppAuthState> {
       session = authService.currentSession;
       user = authService.currentUser;
 
-      // Listen to Supabase auth events
-      authService.onAuthStateChange.listen((authState) {
-        final newSession = authState.session;
-        final newUser = newSession?.user;
-
-        if (authState.event == AuthChangeEvent.passwordRecovery) {
-          state = state.copyWith(
-            status: AuthStatus.passwordRecovery,
-            user: newUser,
-            session: newSession,
-          );
-        } else if (authState.event == AuthChangeEvent.signedOut ||
-            newSession == null) {
-          state = state.copyWith(
-            status: state.hasEnrolledPin
-                ? AuthStatus.locked
-                : AuthStatus.unauthenticated,
-            clearUser: true,
-            clearSession: true,
-          );
-        } else if (authState.event == AuthChangeEvent.signedIn ||
-            authState.event == AuthChangeEvent.tokenRefreshed) {
-          state = state.copyWith(
-            status: AuthStatus.authenticated,
-            user: newUser,
-            session: newSession,
-          );
-        }
-      });
+      // Subscribe exactly once to Supabase auth events.
+      _authSubscription ??= authService.onAuthStateChange.listen(
+        _handleAuthStateChange,
+        onError: (Object _) {},
+      );
     } catch (_) {
       // In offline or test environments without Supabase, proceed with local credentials
     }
+
+    if (_disposed) return;
 
     if (hasPin) {
       state = AppAuthState(
@@ -131,6 +127,61 @@ class AppAuthNotifier extends Notifier<AppAuthState> {
         session: null,
         hasEnrolledPin: false,
       );
+    }
+  }
+
+  /// Applies remote Supabase auth events without ever bypassing a locked
+  /// terminal. Only a fresh login (initial/unauthenticated) may promote the
+  /// app to authenticated based on a remote event.
+  Future<void> _handleAuthStateChange(AuthState authState) async {
+    if (_disposed) return;
+
+    final event = authState.event;
+    final newSession = authState.session;
+    final newUser = newSession?.user;
+
+    if (event == AuthChangeEvent.passwordRecovery) {
+      state = state.copyWith(
+        status: AuthStatus.passwordRecovery,
+        user: newUser,
+        session: newSession,
+      );
+      return;
+    }
+
+    if (event == AuthChangeEvent.signedOut || newSession == null) {
+      final enrolled = await _readHasEnrolledPinFromStorage();
+      if (_disposed) return;
+      state = state.copyWith(
+        status: enrolled ? AuthStatus.locked : AuthStatus.unauthenticated,
+        hasEnrolledPin: enrolled,
+        clearUser: true,
+        clearSession: true,
+      );
+      return;
+    }
+
+    if (event == AuthChangeEvent.signedIn ||
+        event == AuthChangeEvent.tokenRefreshed ||
+        event == AuthChangeEvent.initialSession) {
+      final canPromote =
+          state.status == AuthStatus.initial ||
+          state.status == AuthStatus.unauthenticated;
+      state = state.copyWith(
+        status: canPromote ? AuthStatus.authenticated : state.status,
+        user: newUser,
+        session: newSession,
+      );
+    }
+  }
+
+  /// Reads enrollment from secure storage so the startup window cannot pick
+  /// the wrong route based on the in-memory default of `false`.
+  Future<bool> _readHasEnrolledPinFromStorage() async {
+    try {
+      return await ref.read(pinStorageServiceProvider).hasEnrolledPin();
+    } catch (_) {
+      return state.hasEnrolledPin;
     }
   }
 
