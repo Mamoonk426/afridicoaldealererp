@@ -97,7 +97,7 @@ void main() {
     tempDir = await Directory.systemTemp.createTemp('cdeb_desktop_test_');
     store = _InMemoryKeyValueStore();
     configService = DesktopFolderBackupConfigService(store: store);
-    encryptionService = BackupEncryptionService();
+    encryptionService = const BackupEncryptionService(iterations: 1000);
   });
 
   tearDown(() async {
@@ -201,7 +201,8 @@ void main() {
       // Round-trip decrypt with user passphrase
       final raw = await files.first.readAsString();
       final envelope = EncryptedBackupEnvelope.deserialize(raw);
-      final decryptedBytes = encryptionService.decrypt(
+      expect(envelope.iterations, 1000);
+      final decryptedBytes = await encryptionService.decrypt(
         envelope: envelope,
         passphrase: passphrase,
       );
@@ -209,8 +210,8 @@ void main() {
       expect(pkg.manifest.devicePrefix, 'WIN1');
 
       // Wrong passphrase throws BackupDecryptionException
-      expect(
-        () => encryptionService.decrypt(
+      await expectLater(
+        encryptionService.decrypt(
           envelope: envelope,
           passphrase: 'WrongPassphrase123!',
         ),
@@ -319,7 +320,7 @@ void main() {
   test('legacy default-passphrase backups still decrypt via GoogleDriveBackupService', () async {
     final pkg = await _FakeBackupExportService().createBackupPackage();
     final jsonBytes = Uint8List.fromList(utf8.encode(pkg.toFormattedJson()));
-    final legacyEnvelope = encryptionService.encrypt(
+    final legacyEnvelope = await encryptionService.encrypt(
       plainBytes: jsonBytes,
       passphrase: GoogleDriveBackupService.legacyDefaultPassphrase,
     );
@@ -336,6 +337,128 @@ void main() {
     final restored = await gdriveService.downloadAndDecryptBackup('file-1');
     expect(restored.manifest.devicePrefix, 'WIN1');
   });
+
+  test('retention applies per device and prunes legacy unknown group separately', () async {
+    Future<void> writeBackups(String deviceSuffixOrEmpty, int count) async {
+      for (var i = 0; i < count; i++) {
+        final ts = '20261201_${i.toString().padLeft(6, '0')}';
+        final device = deviceSuffixOrEmpty.isEmpty ? '' : '_$deviceSuffixOrEmpty';
+        final f = File(
+          p.join(tempDir.path, 'CoalERP_backup_$ts$device.cdeb.enc'),
+        );
+        await f.writeAsString('enc-$device-$i');
+      }
+    }
+
+    await writeBackups('WIN1', 31);
+    await writeBackups('WIN2', 31);
+    await writeBackups('', 31); // legacy files without a device id
+
+    final service = DesktopFolderBackupService(
+      configService: configService,
+      exportService: _FakeBackupExportService(),
+      encryptionService: encryptionService,
+      validationService: _FakeBackupValidationService(),
+    );
+
+    final deleted = await service.applyRetentionPolicy(tempDir.path);
+    // One file removed from each of the three independent groups.
+    expect(deleted, 3);
+
+    final remaining = await service.listBackupsInFolder(tempDir.path);
+    final byGroup = <String, int>{};
+    for (final entry in remaining) {
+      byGroup.update(entry.retentionGroup, (v) => v + 1, ifAbsent: () => 1);
+    }
+    expect(byGroup['WIN1'], 30);
+    expect(byGroup['WIN2'], 30);
+    expect(byGroup[DesktopFolderBackupService.unknownDeviceGroup], 30);
+  });
+
+  test('stale temp files are removed and fresh ones kept', () async {
+    final now = DateTime.utc(2026, 12, 4, 12, 0, 0);
+    final oldTemp = File(
+      p.join(
+        tempDir.path,
+        '.CoalERP_backup_20261204_100000_WIN1.cdeb.enc.tmp',
+      ),
+    );
+    await oldTemp.writeAsString('old');
+    await oldTemp.setLastModified(now.subtract(const Duration(hours: 2)));
+
+    final freshTemp = File(
+      p.join(
+        tempDir.path,
+        '.CoalERP_backup_20261204_115900_WIN1.cdeb.enc.tmp',
+      ),
+    );
+    await freshTemp.writeAsString('fresh');
+    await freshTemp.setLastModified(now.subtract(const Duration(minutes: 1)));
+
+    final foreignTemp = File(p.join(tempDir.path, 'notes.tmp'));
+    await foreignTemp.writeAsString('foreign');
+    await foreignTemp.setLastModified(now.subtract(const Duration(hours: 2)));
+
+    final service = DesktopFolderBackupService(
+      configService: configService,
+      exportService: _FakeBackupExportService(),
+      encryptionService: encryptionService,
+      validationService: _FakeBackupValidationService(),
+      nowProvider: () => now,
+    );
+
+    final deleted = await service.cleanupStaleTempFiles(tempDir.path);
+
+    expect(deleted, 1);
+    expect(await oldTemp.exists(), isFalse);
+    expect(await freshTemp.exists(), isTrue);
+    expect(await foreignTemp.exists(), isTrue);
+  });
+
+  test('retention failure leaves verified backup marked successful', () async {
+    const passphrase = 'MyStrongPassphrase2026!';
+    await configService.setPassphrase(passphrase);
+    await configService.setFolderPath(tempDir.path);
+    final now = DateTime.utc(2026, 12, 4, 12, 0, 0);
+
+    final service = _RetentionThrowingBackupService(
+      configService: configService,
+      exportService: _FakeBackupExportService(),
+      encryptionService: encryptionService,
+      validationService: _FakeBackupValidationService(),
+      nowProvider: () => now,
+    );
+
+    final result = await service.runBackup();
+
+    expect(result.success, isTrue);
+    expect(result.filePath, isNotNull);
+    expect(result.warningMessage, contains('retention'));
+    expect(await File(result.filePath!).exists(), isTrue);
+
+    final config = await configService.loadConfig();
+    expect(config.lastSuccessAt, isNotNull);
+    expect(config.lastWarning, contains('retention'));
+    expect(config.lastError, isNull);
+  });
+}
+
+class _RetentionThrowingBackupService extends DesktopFolderBackupService {
+  _RetentionThrowingBackupService({
+    required super.configService,
+    required super.exportService,
+    required super.encryptionService,
+    required super.validationService,
+    super.nowProvider,
+  });
+
+  @override
+  Future<int> applyRetentionPolicy(
+    String folderPath, {
+    int maxFiles = DesktopFolderBackupService.retentionMaxFiles,
+  }) async {
+    throw FileSystemException('simulated retention failure', folderPath);
+  }
 }
 
 class _SingleFileGoogleDriveAdapter implements GoogleDriveAdapter {

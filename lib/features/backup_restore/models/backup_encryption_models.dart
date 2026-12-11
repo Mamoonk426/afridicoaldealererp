@@ -15,6 +15,7 @@ class EncryptedBackupEnvelope {
     required this.authTagHex,
     required this.originalPayloadSha256,
     required this.encryptedAt,
+    this.iterations,
   });
 
   /// Cryptographic algorithm used (e.g. 'PBKDF2-HMAC-SHA256-STREAM').
@@ -38,6 +39,15 @@ class EncryptedBackupEnvelope {
   /// ISO 8601 UTC timestamp when encryption occurred.
   final DateTime encryptedAt;
 
+  /// PBKDF2 iteration count used to derive the encryption keys.
+  ///
+  /// - `null` for legacy backups created before the count was persisted; these
+  ///   always use 2000 iterations and the legacy (no-iterations) MAC layout.
+  /// - Persisted and authenticated for every new backup.
+  final int? iterations;
+
+  bool get hasPersistedIterations => iterations != null;
+
   Map<String, dynamic> toJson() {
     return {
       'format': 'cdeb-encrypted-v1',
@@ -48,6 +58,7 @@ class EncryptedBackupEnvelope {
       'authTagHex': authTagHex,
       'originalPayloadSha256': originalPayloadSha256,
       'encryptedAt': encryptedAt.toUtc().toIso8601String(),
+      if (iterations != null) 'iterations': iterations,
     };
   }
 
@@ -62,7 +73,18 @@ class EncryptedBackupEnvelope {
       encryptedAt: json['encryptedAt'] != null
           ? DateTime.parse(json['encryptedAt'] as String)
           : DateTime.now().toUtc(),
+      iterations: _parseIterations(json['iterations']),
     );
+  }
+
+  /// Returns `null` when the field is absent (legacy envelope). A present but
+  /// unparseable value is returned as `-1` so decryption rejects it instead of
+  /// silently falling back to the legacy iteration count.
+  static int? _parseIterations(Object? raw) {
+    if (raw == null) return null;
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    return int.tryParse(raw.toString()) ?? -1;
   }
 
   /// Serializes to formatted JSON string.

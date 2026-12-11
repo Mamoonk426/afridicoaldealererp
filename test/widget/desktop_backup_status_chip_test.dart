@@ -87,7 +87,7 @@ void main() {
         buildHarness(
           width: 1440,
           snapshot: const DesktopBackupStatusSnapshot(
-            config: DesktopFolderBackupConfig(),
+            config: DesktopFolderBackupConfig(hasPassphrase: true),
             folderAvailable: true,
             level: BackupStatusLevel.green,
           ),
@@ -141,7 +141,7 @@ void main() {
           buildHarness(
             width: 1440,
             snapshot: DesktopBackupStatusSnapshot(
-              config: const DesktopFolderBackupConfig(),
+              config: const DesktopFolderBackupConfig(hasPassphrase: true),
               folderAvailable: folderAvailable,
               level: level,
             ),
@@ -161,6 +161,24 @@ void main() {
       }
     });
 
+    testWidgets('shows not-configured status when no passphrase is set', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        buildHarness(
+          width: 1440,
+          snapshot: const DesktopBackupStatusSnapshot(
+            config: DesktopFolderBackupConfig(),
+            folderAvailable: true,
+            level: BackupStatusLevel.green,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Backup not configured'), findsOneWidget);
+    });
+
     testWidgets('long label does not overflow at 800, 1024, and 1440 widths', (
       tester,
     ) async {
@@ -169,7 +187,7 @@ void main() {
           buildHarness(
             width: width,
             snapshot: const DesktopBackupStatusSnapshot(
-              config: DesktopFolderBackupConfig(),
+              config: DesktopFolderBackupConfig(hasPassphrase: true),
               folderAvailable: false,
               level: BackupStatusLevel.red,
             ),

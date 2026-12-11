@@ -73,7 +73,7 @@ void main() {
       uuidService: uuidService,
       deviceEnrollmentService: deviceEnrollmentService,
     );
-    encryptionService = const BackupEncryptionService(iterations: 100);
+    encryptionService = const BackupEncryptionService(iterations: 1000);
 
     tempLocalDir = await Directory.systemTemp.createTemp(
       'afridi_local_backups_',

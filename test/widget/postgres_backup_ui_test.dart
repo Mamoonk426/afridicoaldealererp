@@ -76,7 +76,7 @@ void main() {
 
     gdriveService = GoogleDriveBackupService(
       exportService: exportService,
-      encryptionService: const BackupEncryptionService(iterations: 100),
+      encryptionService: const BackupEncryptionService(iterations: 1000),
       adapter: GoogleDriveFolderAdapter(),
       storage: InMemoryKeyValueStorage(),
       localBackupsDirectory: tempLocalDir,

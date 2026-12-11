@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
@@ -30,12 +31,21 @@ class DesktopBackupFileEntry {
     required this.fileName,
     required this.modifiedAt,
     required this.sizeBytes,
+    this.deviceId,
   });
 
   final String filePath;
   final String fileName;
   final DateTime modifiedAt;
   final int sizeBytes;
+
+  /// Device prefix parsed from the filename, or `null` for legacy backups that
+  /// do not carry one.
+  final String? deviceId;
+
+  /// Retention grouping key: the device id, or [DesktopFolderBackupService.unknownDeviceGroup].
+  String get retentionGroup =>
+      deviceId ?? DesktopFolderBackupService.unknownDeviceGroup;
 }
 
 /// Result of a desktop folder backup run.
@@ -44,12 +54,17 @@ class DesktopBackupRunResult {
     required this.success,
     this.filePath,
     this.errorMessage,
+    this.warningMessage,
     this.skipped = false,
   });
 
   final bool success;
   final String? filePath;
   final String? errorMessage;
+
+  /// Non-fatal problem (e.g. retention cleanup) that did not invalidate a
+  /// verified backup.
+  final String? warningMessage;
   final bool skipped;
 }
 
@@ -74,10 +89,23 @@ class DesktopFolderBackupService {
   final BackupValidationService validationService;
   final DateTime Function() _now;
 
-  /// Matches `CoalERP_backup_<yyyyMMdd_HHmmss>_<devicePrefix>.cdeb.enc`.
+  /// Matches `CoalERP_backup_<yyyyMMdd_HHmmss>_<devicePrefix>.cdeb.enc` and
+  /// legacy `CoalERP_backup_<yyyyMMdd_HHmmss>.cdeb.enc` (no device prefix).
   static final RegExp backupFileNamePattern = RegExp(
-    r'^CoalERP_backup_(\d{8}_\d{6})_([A-Za-z0-9_-]+)\.cdeb\.enc$',
+    r'^CoalERP_backup_(\d{8}_\d{6})(?:_([A-Za-z0-9_-]+))?\.cdeb\.enc$',
   );
+
+  /// Matches this app's hidden atomic-write temp files, e.g.
+  /// `.CoalERP_backup_<yyyyMMdd_HHmmss>_<devicePrefix>.cdeb.enc.tmp`.
+  static final RegExp tempFileNamePattern = RegExp(
+    r'^\..+\.cdeb\.enc\.tmp$',
+  );
+
+  /// Retention group for backups with no device prefix (old formats).
+  static const String unknownDeviceGroup = 'unknown';
+
+  /// Temp files older than this are removed at the start of each backup run.
+  static const Duration staleTempMaxAge = Duration(hours: 1);
 
   static const int retentionMaxFiles = 30;
   static const int retentionProtectedNewest = 3;
@@ -203,6 +231,7 @@ class DesktopFolderBackupService {
 
     _isRunning = true;
     String? tempFilePath;
+    String? warning;
     try {
       final attemptAt = _now();
       await configService.recordAttempt(attemptAt);
@@ -211,10 +240,11 @@ class DesktopFolderBackupService {
       if (passphrase == null ||
           passphrase.length <
               DesktopFolderBackupConfigService.minPassphraseLength) {
-        const msg =
-            'Backup passphrase is not set (minimum 10 characters required).';
-        await configService.recordFailure(msg);
-        return const DesktopBackupRunResult(success: false, errorMessage: msg);
+        await configService.recordNotConfigured();
+        return const DesktopBackupRunResult(
+          success: false,
+          errorMessage: DesktopFolderBackupConfigService.notConfiguredMessage,
+        );
       }
 
       final folderPath = await configService.getFolderPath();
@@ -225,29 +255,41 @@ class DesktopFolderBackupService {
         return const DesktopBackupRunResult(success: false, errorMessage: msg);
       }
 
+      // 0. Remove stale atomic-write temp files left by a previous crash.
+      //    A failure here must never abort the backup.
+      try {
+        await cleanupStaleTempFiles(folderPath);
+      } catch (e) {
+        developer.log(
+          'Stale temp cleanup failed (non-fatal): $e',
+          name: 'DesktopFolderBackupService',
+        );
+        warning = 'Backup saved, but stale temp cleanup failed: $e';
+      }
+
       // 1. Export consistent point-in-time package
       final package = await exportService.createBackupPackage();
       final jsonString = package.toFormattedJson(pretty: true);
       final jsonBytes = Uint8List.fromList(utf8.encode(jsonString));
 
-      // 2. Encrypt in a background isolate so UI is never blocked
-      final encryptedBytes = await Isolate.run(() {
-        final enc = BackupEncryptionService();
-        final envelope = enc.encrypt(
-          plainBytes: jsonBytes,
-          passphrase: passphrase,
-        );
-        return Uint8List.fromList(
-          utf8.encode(envelope.serialize(pretty: true)),
-        );
-      });
+      // 2. Encrypt off the UI thread (PBKDF2 runs on an isolate internally).
+      final envelope = await encryptionService.encrypt(
+        plainBytes: jsonBytes,
+        passphrase: passphrase,
+      );
+      final encryptedBytes = Uint8List.fromList(
+        utf8.encode(envelope.serialize(pretty: true)),
+      );
 
       // 3. Atomic write: temp file in same folder -> rename
       final timestamp = formatTimestamp(attemptAt);
-      final safeDevicePrefix = package.manifest.devicePrefix.replaceAll(
+      final sanitizedPrefix = package.manifest.devicePrefix.replaceAll(
         RegExp(r'[^A-Za-z0-9_-]'),
         '_',
       );
+      final safeDevicePrefix = sanitizedPrefix.isEmpty
+          ? unknownDeviceGroup
+          : sanitizedPrefix;
       final fileName = 'CoalERP_backup_${timestamp}_$safeDevicePrefix.cdeb.enc';
       final finalFilePath = p.join(folderPath, fileName);
       tempFilePath = p.join(folderPath, '.$fileName.tmp');
@@ -259,16 +301,16 @@ class DesktopFolderBackupService {
 
       // 4. Re-read, decrypt, and validate checksum before marking success
       final writtenBytes = await File(finalFilePath).readAsBytes();
-      final decryptedPackage = await Isolate.run(() {
-        final enc = BackupEncryptionService();
-        final rawString = utf8.decode(writtenBytes);
-        final envelope = EncryptedBackupEnvelope.deserialize(rawString);
-        final decrypted = enc.decrypt(
-          envelope: envelope,
-          passphrase: passphrase,
-        );
-        return BackupPackage.fromJsonString(utf8.decode(decrypted));
-      });
+      final writtenEnvelope = EncryptedBackupEnvelope.deserialize(
+        utf8.decode(writtenBytes),
+      );
+      final decryptedBytes = await encryptionService.decrypt(
+        envelope: writtenEnvelope,
+        passphrase: passphrase,
+      );
+      final decryptedPackage = await Isolate.run(
+        () => BackupPackage.fromJsonString(utf8.decode(decryptedBytes)),
+      );
 
       final validationResult = validationService.validatePackage(
         decryptedPackage,
@@ -280,10 +322,31 @@ class DesktopFolderBackupService {
         return DesktopBackupRunResult(success: false, errorMessage: msg);
       }
 
-      // 5. Mark success & apply retention only after verification
+      // 5. Mark success BEFORE retention. Retention/cleanup failures are
+      //    non-fatal and must never downgrade a verified backup.
       await configService.recordSuccess(_now());
-      await applyRetentionPolicy(folderPath);
-      return DesktopBackupRunResult(success: true, filePath: finalFilePath);
+      if (warning != null) {
+        await configService.recordWarning(warning);
+      }
+      try {
+        await applyRetentionPolicy(folderPath);
+      } catch (e) {
+        developer.log(
+          'Backup retention failed after verified success (non-fatal): $e',
+          name: 'DesktopFolderBackupService',
+        );
+        final retentionWarning =
+            'Backup saved and verified, but retention cleanup failed: $e';
+        warning = warning == null
+            ? retentionWarning
+            : '$warning; $retentionWarning';
+        await configService.recordWarning(warning);
+      }
+      return DesktopBackupRunResult(
+        success: true,
+        filePath: finalFilePath,
+        warningMessage: warning,
+      );
     } catch (e) {
       final msg = 'Backup failed: $e';
       await configService.recordFailure(msg);
@@ -301,6 +364,33 @@ class DesktopFolderBackupService {
     }
   }
 
+  /// Deletes this app's atomic-write temp files (`.…cdeb.enc.tmp`) in
+  /// [folderPath] that are older than [maxAge].
+  Future<int> cleanupStaleTempFiles(
+    String folderPath, {
+    Duration maxAge = staleTempMaxAge,
+  }) async {
+    final dir = Directory(folderPath);
+    if (!await dir.exists()) return 0;
+
+    final now = _now();
+    var deleted = 0;
+    await for (final entity in dir.list()) {
+      if (entity is! File) continue;
+      final name = p.basename(entity.path);
+      if (!tempFileNamePattern.hasMatch(name)) continue;
+      try {
+        final stat = await entity.stat();
+        if (now.difference(stat.modified) <= maxAge) continue;
+        await entity.delete();
+        deleted++;
+      } catch (_) {
+        // Ignore individual files that cannot be inspected/deleted.
+      }
+    }
+    return deleted;
+  }
+
   /// Lists backup files in [folderPath] matching [backupFileNamePattern],
   /// sorted newest first (by filename timestamp, then modified time).
   Future<List<DesktopBackupFileEntry>> listBackupsInFolder(
@@ -313,7 +403,8 @@ class DesktopFolderBackupService {
     await for (final entity in dir.list()) {
       if (entity is! File) continue;
       final name = p.basename(entity.path);
-      if (!backupFileNamePattern.hasMatch(name)) continue;
+      final match = backupFileNamePattern.firstMatch(name);
+      if (match == null) continue;
       final stat = await entity.stat();
       entries.add(
         DesktopBackupFileEntry(
@@ -321,6 +412,7 @@ class DesktopFolderBackupService {
           fileName: name,
           modifiedAt: stat.modified,
           sizeBytes: stat.size,
+          deviceId: match.group(2),
         ),
       );
     }
@@ -333,9 +425,13 @@ class DesktopFolderBackupService {
     return entries;
   }
 
-  /// Enforces retention on [folderPath]:
-  /// - Keeps the newest [maxFiles] (default 30) matching [backupFileNamePattern].
-  /// - Never deletes the newest [retentionProtectedNewest] (3) files.
+  /// Enforces retention on [folderPath], per device group:
+  /// - Keeps the newest [maxFiles] (default 30) matching [backupFileNamePattern]
+  ///   for each device.
+  /// - Never deletes the newest [retentionProtectedNewest] (3) files per device.
+  /// - Backups without a device id form an [unknownDeviceGroup] group and are
+  ///   only pruned within that group, so one machine never deletes another
+  ///   machine's backups in a shared folder (e.g. Google Drive).
   /// - Never touches files that do not match [backupFileNamePattern].
   Future<int> applyRetentionPolicy(
     String folderPath, {
@@ -345,15 +441,23 @@ class DesktopFolderBackupService {
         ? retentionProtectedNewest
         : maxFiles;
     final matching = await listBackupsInFolder(folderPath);
-    if (matching.length <= effectiveKeep) return 0;
+    if (matching.isEmpty) return 0;
+
+    final groups = <String, List<DesktopBackupFileEntry>>{};
+    for (final entry in matching) {
+      groups.putIfAbsent(entry.retentionGroup, () => []).add(entry);
+    }
 
     var deletedCount = 0;
-    for (var i = effectiveKeep; i < matching.length; i++) {
-      if (i < retentionProtectedNewest) continue;
-      final file = File(matching[i].filePath);
-      if (await file.exists()) {
-        await file.delete();
-        deletedCount++;
+    for (final group in groups.values) {
+      if (group.length <= effectiveKeep) continue;
+      // Group preserves the global newest-first ordering.
+      for (var i = effectiveKeep; i < group.length; i++) {
+        final file = File(group[i].filePath);
+        if (await file.exists()) {
+          await file.delete();
+          deletedCount++;
+        }
       }
     }
     return deletedCount;

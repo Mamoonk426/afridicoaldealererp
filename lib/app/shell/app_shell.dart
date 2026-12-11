@@ -6,6 +6,8 @@ import '../../core/sync/providers/sync_providers.dart';
 import '../../core/sync/providers/fresh_install_recovery_provider.dart';
 import '../../features/authentication/providers/auth_state_provider.dart';
 import '../../features/authentication/providers/session_inactivity_provider.dart';
+import '../../features/backup_restore/providers/desktop_folder_backup_providers.dart';
+import '../../features/backup_restore/services/desktop_auto_backup_coordinator.dart';
 import '../../features/banking/ui/banking_screen.dart';
 import '../../features/dashboard/ui/dashboard_screen.dart';
 import '../../features/deals/ui/deals_screen.dart';
@@ -37,6 +39,26 @@ class _AppShellState extends ConsumerState<AppShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _sidebarCollapsed = false;
   bool _isMoreMenuOpen = false;
+  DesktopAutoBackupCoordinator? _backupCoordinator;
+
+  @override
+  void initState() {
+    super.initState();
+    // AppShell is only built once auth is ready. Start the desktop auto-backup
+    // coordinator now; it waits ~30s before its first run so startup is never
+    // blocked, then repeats every 6 hours.
+    if (shouldAutoStartDesktopBackup) {
+      final coordinator = ref.read(desktopAutoBackupCoordinatorProvider);
+      coordinator.start();
+      _backupCoordinator = coordinator;
+    }
+  }
+
+  @override
+  void dispose() {
+    _backupCoordinator?.stop();
+    super.dispose();
+  }
 
   Widget _buildBody(AppNavDestination destination) {
     switch (destination) {

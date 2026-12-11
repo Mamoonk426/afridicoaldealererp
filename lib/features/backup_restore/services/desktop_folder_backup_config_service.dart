@@ -34,6 +34,7 @@ class DesktopFolderBackupConfig {
     this.lastSuccessAt,
     this.lastAttemptAt,
     this.lastError,
+    this.lastWarning,
   });
 
   final bool hasPassphrase;
@@ -42,6 +43,10 @@ class DesktopFolderBackupConfig {
   final DateTime? lastSuccessAt;
   final DateTime? lastAttemptAt;
   final String? lastError;
+
+  /// Non-fatal warning (for example a retention/cleanup failure) recorded after
+  /// a backup was verified successfully.
+  final String? lastWarning;
 
   DesktopFolderBackupConfig copyWith({
     bool? hasPassphrase,
@@ -54,6 +59,8 @@ class DesktopFolderBackupConfig {
     bool clearLastAttemptAt = false,
     String? lastError,
     bool clearLastError = false,
+    String? lastWarning,
+    bool clearLastWarning = false,
   }) {
     return DesktopFolderBackupConfig(
       hasPassphrase: hasPassphrase ?? this.hasPassphrase,
@@ -66,6 +73,9 @@ class DesktopFolderBackupConfig {
           ? null
           : (lastAttemptAt ?? this.lastAttemptAt),
       lastError: clearLastError ? null : (lastError ?? this.lastError),
+      lastWarning: clearLastWarning
+          ? null
+          : (lastWarning ?? this.lastWarning),
     );
   }
 }
@@ -84,12 +94,19 @@ class DesktopFolderBackupConfigService {
 
   static const int minPassphraseLength = 10;
 
+  /// User-visible status recorded when automatic backup is due but the
+  /// passphrase has not been configured.
+  static const String notConfiguredMessage =
+      'Backup not configured: set a backup passphrase (minimum '
+      '$minPassphraseLength characters).';
+
   static const String _keyPassphrase = 'desktop_backup_passphrase';
   static const String _keyFolderPath = 'desktop_backup_folder_path';
   static const String _keyAutoEnabled = 'desktop_backup_auto_enabled';
   static const String _keyLastSuccessAt = 'desktop_backup_last_success_at';
   static const String _keyLastAttemptAt = 'desktop_backup_last_attempt_at';
   static const String _keyLastError = 'desktop_backup_last_error';
+  static const String _keyLastWarning = 'desktop_backup_last_warning';
 
   Future<void> setPassphrase(String passphrase) async {
     final trimmed = passphrase.trim();
@@ -151,10 +168,19 @@ class DesktopFolderBackupConfigService {
       value: at.toUtc().toIso8601String(),
     );
     await _store.delete(key: _keyLastError);
+    await _store.delete(key: _keyLastWarning);
   }
 
   Future<void> recordFailure(String error) =>
       _store.write(key: _keyLastError, value: error);
+
+  /// Records a non-fatal warning without clearing the last-success timestamp.
+  Future<void> recordWarning(String warning) =>
+      _store.write(key: _keyLastWarning, value: warning);
+
+  /// Records the visible "not configured" status used by the auto-backup
+  /// trigger when a passphrase has not been set yet.
+  Future<void> recordNotConfigured() => recordFailure(notConfiguredMessage);
 
   Future<DesktopFolderBackupConfig> loadConfig() async {
     final hasPass = await hasPassphrase();
@@ -163,6 +189,7 @@ class DesktopFolderBackupConfigService {
     final lastSuccessRaw = await _store.read(key: _keyLastSuccessAt);
     final lastAttemptRaw = await _store.read(key: _keyLastAttemptAt);
     final lastError = await _store.read(key: _keyLastError);
+    final lastWarning = await _store.read(key: _keyLastWarning);
 
     return DesktopFolderBackupConfig(
       hasPassphrase: hasPass,
@@ -175,6 +202,9 @@ class DesktopFolderBackupConfigService {
           ? DateTime.tryParse(lastAttemptRaw)
           : null,
       lastError: (lastError != null && lastError.isNotEmpty) ? lastError : null,
+      lastWarning: (lastWarning != null && lastWarning.isNotEmpty)
+          ? lastWarning
+          : null,
     );
   }
 }

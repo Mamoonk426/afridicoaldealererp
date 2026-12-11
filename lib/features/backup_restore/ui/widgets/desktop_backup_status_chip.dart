@@ -24,12 +24,16 @@ class DesktopBackupStatusChip extends ConsumerWidget {
       loading: () => const SizedBox.shrink(),
       error: (_, _) => const SizedBox.shrink(),
       data: (snapshot) {
+        final notConfigured = !snapshot.config.hasPassphrase;
+        final level = notConfigured
+            ? BackupStatusLevel.red
+            : snapshot.level;
         final (
           Color bgColor,
           Color fgColor,
           IconData icon,
           String label,
-        ) = switch (snapshot.level) {
+        ) = switch (level) {
           BackupStatusLevel.green => (
             ErpColors.successSurface,
             ErpColors.success,
@@ -46,7 +50,9 @@ class DesktopBackupStatusChip extends ConsumerWidget {
             ErpColors.errorSurface,
             ErpColors.error,
             Icons.warning_amber_rounded,
-            !snapshot.folderAvailable
+            notConfigured
+                ? 'Backup not configured'
+                : !snapshot.folderAvailable
                 ? 'Backup folder unavailable'
                 : 'Backup needed',
           ),

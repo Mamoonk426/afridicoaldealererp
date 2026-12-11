@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -197,6 +197,33 @@ class _DesktopFolderBackupCardState
     await _restoreFromFilePath(file.path);
   }
 
+  Future<BackupPackage> _decryptBackupPackage(
+    String rawString,
+    String passphrase,
+  ) async {
+    if (!rawString.contains('cdeb-encrypted-v1')) {
+      return BackupPackage.fromJsonString(rawString);
+    }
+
+    const enc = BackupEncryptionService();
+    final envelope = EncryptedBackupEnvelope.deserialize(rawString);
+    Uint8List decrypted;
+    try {
+      decrypted = await enc.decrypt(
+        envelope: envelope,
+        passphrase: passphrase,
+      );
+    } on BackupDecryptionException {
+      // Legacy decrypt-only fallback for backups created before user
+      // passphrases were required.
+      decrypted = await enc.decrypt(
+        envelope: envelope,
+        passphrase: GoogleDriveBackupService.legacyDefaultPassphrase,
+      );
+    }
+    return BackupPackage.fromJsonString(utf8.decode(decrypted));
+  }
+
   Future<void> _restoreFromFilePath(String filePath) async {
     if (_isRestoring) return;
     final passController = TextEditingController();
@@ -235,27 +262,7 @@ class _DesktopFolderBackupCardState
     try {
       final bytes = await File(filePath).readAsBytes();
       final rawString = utf8.decode(bytes);
-      final package = await Isolate.run(() {
-        final enc = BackupEncryptionService();
-        if (rawString.contains('cdeb-encrypted-v1')) {
-          final envelope = EncryptedBackupEnvelope.deserialize(rawString);
-          try {
-            final decrypted = enc.decrypt(
-              envelope: envelope,
-              passphrase: passphrase,
-            );
-            return BackupPackage.fromJsonString(utf8.decode(decrypted));
-          } catch (_) {
-            // Legacy decrypt-only fallback
-            final decrypted = enc.decrypt(
-              envelope: envelope,
-              passphrase: GoogleDriveBackupService.legacyDefaultPassphrase,
-            );
-            return BackupPackage.fromJsonString(utf8.decode(decrypted));
-          }
-        }
-        return BackupPackage.fromJsonString(rawString);
-      });
+      final package = await _decryptBackupPackage(rawString, passphrase);
 
       final validation = ref
           .read(backupValidationServiceProvider)
@@ -443,6 +450,16 @@ class _DesktopFolderBackupCardState
                     'Last error: ${config.lastError}',
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+                if (config.lastWarning != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Warning: ${config.lastWarning}',
+                    style: const TextStyle(
+                      color: ErpColors.warning,
                       fontSize: 12,
                     ),
                   ),

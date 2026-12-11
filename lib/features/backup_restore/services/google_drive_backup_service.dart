@@ -217,7 +217,7 @@ class GoogleDriveBackupService {
     final jsonBytes = Uint8List.fromList(utf8.encode(jsonString));
 
     // 2. Encrypt backup payload in memory using authenticated encryption (SEC-AUTH-02)
-    final envelope = encryptionService.encrypt(
+    final envelope = await encryptionService.encrypt(
       plainBytes: jsonBytes,
       passphrase: trimmedPassphrase,
     );
@@ -291,20 +291,20 @@ class GoogleDriveBackupService {
       Uint8List decryptedBytes;
       if (trimmed != null && trimmed.isNotEmpty) {
         try {
-          decryptedBytes = encryptionService.decrypt(
+          decryptedBytes = await encryptionService.decrypt(
             envelope: envelope,
             passphrase: trimmed,
           );
         } catch (_) {
           // Legacy decrypt-only fallback
-          decryptedBytes = encryptionService.decrypt(
+          decryptedBytes = await encryptionService.decrypt(
             envelope: envelope,
             passphrase: legacyDefaultPassphrase,
           );
         }
       } else {
         // Legacy decrypt-only fallback
-        decryptedBytes = encryptionService.decrypt(
+        decryptedBytes = await encryptionService.decrypt(
           envelope: envelope,
           passphrase: legacyDefaultPassphrase,
         );

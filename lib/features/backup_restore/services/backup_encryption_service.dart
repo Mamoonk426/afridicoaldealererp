@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -22,19 +23,49 @@ class BackupDecryptionException implements Exception {
 /// - Salt and initialization nonce are generated cryptographically per operation.
 /// - Authentication tag verified in constant time before decryption.
 /// - Original payload SHA-256 validated post-decryption.
+/// - PBKDF2 runs on a background isolate so the UI thread is never blocked.
+/// - New backups persist the iteration count in the envelope and authenticate it
+///   with the MAC. Legacy backups without the field use 2000 iterations and the
+///   original MAC layout.
 class BackupEncryptionService {
-  const BackupEncryptionService({this.iterations = 2000});
+  const BackupEncryptionService({this.iterations = defaultIterations});
 
+  /// Iteration count used for NEW backups (matches [PinStorageService]).
   final int iterations;
+
   static const String algorithmName = 'PBKDF2-HMAC-SHA256-CTR';
 
+  /// Iteration count for backups created before the count was persisted.
+  static const int legacyIterations = 2000;
+
+  /// Default PBKDF2 iteration count for new backups.
+  static const int defaultIterations = 210000;
+
+  /// Lower bound accepted when reading an envelope's iteration count.
+  static const int minIterations = 1000;
+
+  /// Upper bound accepted when reading an envelope's iteration count.
+  ///
+  /// Prevents a crafted file from requesting an unbounded PBKDF2 loop.
+  static const int maxIterations = 2000000;
+
   /// Encrypts raw backup [plainBytes] with the provided [passphrase].
-  EncryptedBackupEnvelope encrypt({
+  ///
+  /// The iteration count used is persisted in the returned envelope and is
+  /// included in the authenticated data so it cannot be tampered with.
+  Future<EncryptedBackupEnvelope> encrypt({
     required Uint8List plainBytes,
     required String passphrase,
-  }) {
+  }) async {
     if (passphrase.trim().isEmpty) {
       throw ArgumentError('Passphrase cannot be empty for encrypted backup.');
+    }
+    if (iterations < minIterations || iterations > maxIterations) {
+      throw ArgumentError.value(
+        iterations,
+        'iterations',
+        'Must be between $minIterations and $maxIterations.',
+      );
     }
 
     final random = Random.secure();
@@ -45,11 +76,13 @@ class BackupEncryptionService {
       List.generate(16, (_) => random.nextInt(256)),
     );
 
-    final keys = _deriveKeys(passphrase, salt);
-    final ciphertext = _applyKeystream(plainBytes, keys.encKey, nonce);
+    final keys = await _deriveKeys(passphrase, salt, iterations);
+    final encKey = keys[0];
+    final macKey = keys[1];
+    final ciphertext = _applyKeystream(plainBytes, encKey, nonce);
 
-    final authData = _buildAuthData(salt, nonce, ciphertext);
-    final authTag = Hmac(sha256, keys.macKey).convert(authData).bytes;
+    final authData = _buildAuthData(salt, nonce, ciphertext, iterations);
+    final authTag = Hmac(sha256, macKey).convert(authData).bytes;
 
     final originalSha256 = sha256.convert(plainBytes).toString();
 
@@ -61,17 +94,34 @@ class BackupEncryptionService {
       authTagHex: _bytesToHex(Uint8List.fromList(authTag)),
       originalPayloadSha256: originalSha256,
       encryptedAt: DateTime.now().toUtc(),
+      iterations: iterations,
     );
   }
 
   /// Decrypts [envelope] using [passphrase], verifying HMAC integrity before decryption.
-  Uint8List decrypt({
+  ///
+  /// The iteration count is read from the envelope. Legacy envelopes without a
+  /// persisted count are decrypted with 2000 iterations and the legacy MAC
+  /// layout. Out-of-range counts are rejected before any PBKDF2 work begins.
+  Future<Uint8List> decrypt({
     required EncryptedBackupEnvelope envelope,
     required String passphrase,
-  }) {
+  }) async {
     if (passphrase.trim().isEmpty) {
       throw const BackupDecryptionException('Passphrase cannot be empty.');
     }
+
+    final persistedIterations = envelope.iterations;
+    if (persistedIterations != null &&
+        (persistedIterations < minIterations ||
+            persistedIterations > maxIterations)) {
+      throw BackupDecryptionException(
+        'Invalid key-derivation iteration count '
+        '($persistedIterations); expected between $minIterations and '
+        '$maxIterations.',
+      );
+    }
+    final effectiveIterations = persistedIterations ?? legacyIterations;
 
     final salt = _hexToBytes(envelope.saltHex);
     final nonce = _hexToBytes(envelope.nonceHex);
@@ -79,11 +129,18 @@ class BackupEncryptionService {
       base64Decode(envelope.ciphertextBase64),
     );
 
-    final keys = _deriveKeys(passphrase, salt);
+    final keys = await _deriveKeys(passphrase, salt, effectiveIterations);
+    final encKey = keys[0];
+    final macKey = keys[1];
 
     // 1. Verify HMAC Authentication Tag (Encrypt-then-MAC)
-    final authData = _buildAuthData(salt, nonce, ciphertext);
-    final computedTag = Hmac(sha256, keys.macKey).convert(authData).bytes;
+    final authData = _buildAuthData(
+      salt,
+      nonce,
+      ciphertext,
+      persistedIterations,
+    );
+    final computedTag = Hmac(sha256, macKey).convert(authData).bytes;
     final expectedTag = _hexToBytes(envelope.authTagHex);
 
     if (!_constantTimeCompare(computedTag, expectedTag)) {
@@ -93,7 +150,7 @@ class BackupEncryptionService {
     }
 
     // 2. Decrypt ciphertext using counter keystream
-    final decryptedBytes = _applyKeystream(ciphertext, keys.encKey, nonce);
+    final decryptedBytes = _applyKeystream(ciphertext, encKey, nonce);
 
     // 3. Verify original payload SHA-256
     final computedSha256 = sha256.convert(decryptedBytes).toString();
@@ -108,10 +165,22 @@ class BackupEncryptionService {
     return decryptedBytes;
   }
 
-  /// Derives encryption key and MAC key using PBKDF2 with HMAC-SHA256.
-  ({Uint8List encKey, Uint8List macKey}) _deriveKeys(
+  /// Derives encryption and MAC keys on a background isolate.
+  static Future<List<Uint8List>> _deriveKeys(
     String passphrase,
     Uint8List salt,
+    int iterations,
+  ) {
+    return Isolate.run(
+      () => _deriveKeysSync(passphrase, salt, iterations),
+    );
+  }
+
+  /// Synchronous PBKDF2-style derivation safe to run inside an isolate.
+  static List<Uint8List> _deriveKeysSync(
+    String passphrase,
+    Uint8List salt,
+    int iterations,
   ) {
     var masterKey = Uint8List.fromList(utf8.encode(passphrase));
     var block = Uint8List.fromList([...salt, 0, 0, 0, 1]);
@@ -134,7 +203,7 @@ class BackupEncryptionService {
       Hmac(sha256, derivedMaster).convert(utf8.encode('mac-key-v1')).bytes,
     );
 
-    return (encKey: encKey, macKey: macKey);
+    return [encKey, macKey];
   }
 
   /// Applies XOR keystream generated from HMAC-SHA256 counter mode.
@@ -161,13 +230,29 @@ class BackupEncryptionService {
     return output;
   }
 
+  /// Builds authenticated data.
+  ///
+  /// When [iterations] is `null` (legacy envelope) the original layout without
+  /// an iteration field is reproduced so pre-upgrade backups still verify.
   Uint8List _buildAuthData(
     Uint8List salt,
     Uint8List nonce,
     Uint8List ciphertext,
+    int? iterations,
   ) {
     final prefix = utf8.encode(algorithmName);
-    return Uint8List.fromList([...prefix, ...salt, ...nonce, ...ciphertext]);
+    final iterationBytes = iterations == null
+        ? const <int>[]
+        : (ByteData(4)..setUint32(0, iterations, Endian.big))
+              .buffer
+              .asUint8List();
+    return Uint8List.fromList([
+      ...prefix,
+      ...salt,
+      ...nonce,
+      ...iterationBytes,
+      ...ciphertext,
+    ]);
   }
 
   bool _constantTimeCompare(List<int> a, List<int> b) {
