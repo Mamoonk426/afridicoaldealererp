@@ -97,9 +97,7 @@ class DesktopFolderBackupService {
 
   /// Matches this app's hidden atomic-write temp files, e.g.
   /// `.CoalERP_backup_<yyyyMMdd_HHmmss>_<devicePrefix>.cdeb.enc.tmp`.
-  static final RegExp tempFileNamePattern = RegExp(
-    r'^\..+\.cdeb\.enc\.tmp$',
-  );
+  static final RegExp tempFileNamePattern = RegExp(r'^\..+\.cdeb\.enc\.tmp$');
 
   /// Retention group for backups with no device prefix (old formats).
   static const String unknownDeviceGroup = 'unknown';

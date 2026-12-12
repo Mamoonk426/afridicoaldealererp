@@ -73,9 +73,7 @@ class DesktopFolderBackupConfig {
           ? null
           : (lastAttemptAt ?? this.lastAttemptAt),
       lastError: clearLastError ? null : (lastError ?? this.lastError),
-      lastWarning: clearLastWarning
-          ? null
-          : (lastWarning ?? this.lastWarning),
+      lastWarning: clearLastWarning ? null : (lastWarning ?? this.lastWarning),
     );
   }
 }

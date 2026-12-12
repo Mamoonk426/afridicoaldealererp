@@ -422,9 +422,7 @@ class _PinRecoveryScreenState extends ConsumerState<PinRecoveryScreen> {
           backgroundColor: ErpColors.success,
         ),
       );
-      navigator.push(
-        MaterialPageRoute(builder: (_) => const PinSetupScreen()),
-      );
+      navigator.push(MaterialPageRoute(builder: (_) => const PinSetupScreen()));
     } else {
       final error =
           ref.read(pinUnlockProvider).errorMessage ??

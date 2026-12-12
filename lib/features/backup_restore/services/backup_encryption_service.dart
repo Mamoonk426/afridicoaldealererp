@@ -171,9 +171,7 @@ class BackupEncryptionService {
     Uint8List salt,
     int iterations,
   ) {
-    return Isolate.run(
-      () => _deriveKeysSync(passphrase, salt, iterations),
-    );
+    return Isolate.run(() => _deriveKeysSync(passphrase, salt, iterations));
   }
 
   /// Synchronous PBKDF2-style derivation safe to run inside an isolate.
@@ -243,9 +241,9 @@ class BackupEncryptionService {
     final prefix = utf8.encode(algorithmName);
     final iterationBytes = iterations == null
         ? const <int>[]
-        : (ByteData(4)..setUint32(0, iterations, Endian.big))
-              .buffer
-              .asUint8List();
+        : (ByteData(
+            4,
+          )..setUint32(0, iterations, Endian.big)).buffer.asUint8List();
     return Uint8List.fromList([
       ...prefix,
       ...salt,

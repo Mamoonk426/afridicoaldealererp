@@ -209,10 +209,7 @@ class _DesktopFolderBackupCardState
     final envelope = EncryptedBackupEnvelope.deserialize(rawString);
     Uint8List decrypted;
     try {
-      decrypted = await enc.decrypt(
-        envelope: envelope,
-        passphrase: passphrase,
-      );
+      decrypted = await enc.decrypt(envelope: envelope, passphrase: passphrase);
     } on BackupDecryptionException {
       // Legacy decrypt-only fallback for backups created before user
       // passphrases were required.

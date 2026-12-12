@@ -25,9 +25,7 @@ class DesktopBackupStatusChip extends ConsumerWidget {
       error: (_, _) => const SizedBox.shrink(),
       data: (snapshot) {
         final notConfigured = !snapshot.config.hasPassphrase;
-        final level = notConfigured
-            ? BackupStatusLevel.red
-            : snapshot.level;
+        final level = notConfigured ? BackupStatusLevel.red : snapshot.level;
         final (
           Color bgColor,
           Color fgColor,
