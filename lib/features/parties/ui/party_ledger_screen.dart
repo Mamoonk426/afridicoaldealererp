@@ -6,11 +6,14 @@ import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../../../core/accounting/projections_providers.dart';
+import '../../../core/types/business_date.dart';
 import '../../deals/ui/deal_ledger_details_dialog.dart';
 import '../../payments/ui/make_payment_screen.dart';
 import '../../payments/ui/receive_payment_screen.dart';
 import '../../reports/export/report_export_dialog.dart';
 import '../../reports/export/report_export_models.dart';
+import '../../reports/providers/party_ledger_report_providers.dart';
+import '../../reports/ui/party_ledger_pdf_actions.dart';
 import '../models/party.dart';
 import '../../settings/ui/financial_reversal_screen.dart';
 
@@ -45,6 +48,7 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
   static const _pageSize = 20;
   int _visibleRows = _pageSize;
   DateTimeRange? _dateRange;
+  bool _exportingDetailedPdf = false;
 
   Future<void> _pickDateRange() async {
     final now = DateTime.now();
@@ -170,6 +174,38 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
     );
   }
 
+  Future<void> _exportDetailedStatementPdf() async {
+    if (_exportingDetailedPdf) return;
+    setState(() => _exportingDetailedPdf = true);
+    try {
+      final fromDate = _dateRange == null
+          ? null
+          : BusinessDate.fromDateTime(_dateRange!.start);
+      final toDate = _dateRange == null
+          ? null
+          : BusinessDate.fromDateTime(_dateRange!.end);
+      final statement = await ref.read(
+        partyDetailedLedgerStreamProvider((
+          partyId: widget.party.id,
+          fromDate: fromDate,
+          toDate: toDate,
+        )).future,
+      );
+      await exportDetailedPartyLedgerPdf(ref, statement);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not export detailed statement: $error'),
+          backgroundColor: ErpColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _exportingDetailedPdf = false);
+    }
+  }
+
   @override
   void didUpdateWidget(covariant PartyLedgerScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -249,6 +285,24 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen> {
                               statement,
                               filteredEntries,
                             ),
+                          ),
+                          IconButton(
+                            key: const ValueKey(
+                              'party_ledger_detailed_pdf_button',
+                            ),
+                            tooltip: 'Detailed statement (PDF)',
+                            icon: _exportingDetailedPdf
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(LucideIcons.printer),
+                            onPressed: _exportingDetailedPdf
+                                ? null
+                                : _exportDetailedStatementPdf,
                           ),
                         ],
                       ),

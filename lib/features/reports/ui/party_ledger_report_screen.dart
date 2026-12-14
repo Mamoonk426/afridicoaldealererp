@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:pdf/pdf.dart';
-import 'package:printing/printing.dart';
 
 import '../../../app/shell/erp_workflow_screen.dart';
 import '../../../app/theme/app_theme.dart';
@@ -19,6 +17,7 @@ import '../export/export_providers.dart';
 import '../export/party_ledger_workbook.dart';
 import '../export/report_file_saver.dart';
 import '../providers/party_ledger_report_providers.dart';
+import 'party_ledger_pdf_actions.dart';
 
 /// Screen 35: Unified Party Ledger Report (/reports/parties) (CT-072).
 ///
@@ -211,27 +210,6 @@ class _PartyLedgerReportScreenState
     ),
     'Party_Balances_${DateTime.now().millisecondsSinceEpoch}.xlsx',
   );
-
-  Future<void> _exportPdfDetailed(
-    PartyDetailedLedgerStatement statement,
-  ) async {
-    final service = ref.read(partyLedgerReportServiceProvider);
-    final profile = await ref.read(dealerProfileServiceProvider).getProfile();
-
-    final pdfBytes = await service.generateDetailedPdfReport(
-      statement: statement,
-      profile: profile,
-      pageFormat: PdfPageFormat.a4.landscape,
-    );
-
-    await Printing.layoutPdf(
-      format: PdfPageFormat.a4.landscape,
-      dynamicLayout: false,
-      onLayout: (_) async => pdfBytes,
-      name:
-          'Party_Ledger_${statement.partyName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf',
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -603,7 +581,8 @@ class _PartyLedgerReportScreenState
                   IconButton(
                     icon: const Icon(LucideIcons.printer),
                     tooltip: 'Print / Export PDF (Pure Read)',
-                    onPressed: () => _exportPdfDetailed(statement),
+                    onPressed: () =>
+                        exportDetailedPartyLedgerPdf(ref, statement),
                   ),
                 ],
               ),
