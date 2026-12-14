@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../../core/accounting/active_direct_expenses_helper.dart';
 import '../../../core/database/app_database.dart' hide DealerProfile;
 import '../../../core/identity/identifiers.dart';
 import '../../../core/pdf/pdf_theme.dart';
@@ -85,20 +86,22 @@ class DispatchReportService {
     )..where((sale) => sale.status.equals('finalized'))).get();
     final saleMap = {for (final s in sales) s.dealId: s};
 
-    // 7. Fetch transport freight expense lines (CT-065)
-    final freightLines =
-        await (db.select(db.expenseLines)..where(
-              (tbl) => tbl.category.equals('freight') & tbl.dealId.isNotNull(),
-            ))
-            .get();
+    // 7. Fetch transport freight expense lines (CT-065).
+    // Reversed expense vouchers are audit-only and must never count as freight.
+    final dealFreightTotals = await getActiveDirectExpensePaisaByDeal(
+      db,
+      category: 'freight',
+    );
+    final freightLines = await getActiveDirectExpenseLines(
+      db,
+      category: 'freight',
+    );
 
-    final dealFreightTotals = <String, int>{};
     final dealFreightCounts = <String, int>{};
     final dealBiltyNumbers = <String, List<String>>{};
 
     for (final line in freightLines) {
       final dId = line.dealId!;
-      dealFreightTotals[dId] = (dealFreightTotals[dId] ?? 0) + line.amountPaisa;
       dealFreightCounts[dId] = (dealFreightCounts[dId] ?? 0) + 1;
 
       if (line.notes != null && line.notes!.contains('Bilty:')) {

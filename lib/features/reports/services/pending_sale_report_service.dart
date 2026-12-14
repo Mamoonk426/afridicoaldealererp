@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../../core/accounting/active_direct_expenses_helper.dart';
 import '../../../core/accounting/projections_models.dart';
 import '../../../core/accounting/supplier_settlement_helper.dart';
 import '../../../core/database/app_database.dart' hide DealerProfile;
@@ -77,21 +78,13 @@ class PendingSaleReportService {
     final drivers = await db.select(db.drivers).get();
     final driverMap = {for (final d in drivers) d.id: d};
 
-    // 5. Fetch direct expenses / landed costs attributed to deals (CT-051 / CT-065)
-    final directExpenseLines =
-        await (db.select(db.expenseLines)..where(
-              (tbl) =>
-                  tbl.category.isNotValue('general') &
-                  tbl.dealId.isNotNull() &
-                  tbl.dealId.isIn(pendingDealIds),
-            ))
-            .get();
-    final directExpensesByDeal = <String, int>{};
-    for (final el in directExpenseLines) {
-      final dId = el.dealId!;
-      directExpensesByDeal[dId] =
-          (directExpensesByDeal[dId] ?? 0) + el.amountPaisa;
-    }
+    // 5. Fetch direct expenses / landed costs attributed to deals (CT-051 / CT-065).
+    // Reversed expense vouchers are audit-only and must never count as landed cost.
+    final directExpensesByDeal = await getActiveDirectExpensePaisaByDeal(
+      db,
+      excludeCategory: 'general',
+      dealIds: pendingDealIds,
+    );
 
     // 6. Fetch unreversed supplier payments linked explicitly to deals (CT-046 / FN-04)
     // Strictly requires party_id == purchase.supplier_party_id; non-supplier deal payments excluded.
