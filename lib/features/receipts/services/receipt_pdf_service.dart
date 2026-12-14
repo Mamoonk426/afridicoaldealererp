@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/pdf/pdf_theme.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/rate_per_mt.dart';
 import '../../deals/models/deal_aggregate.dart';
@@ -78,6 +79,7 @@ class ReceiptPdfService {
       (await rootBundle.load(ErpAssets.companyLogo)).buffer.asUint8List(),
     );
     final doc = pw.Document(
+      theme: await loadErpPdfTheme(),
       title: '${aggregate.deal.dealNumber} - ${variant.title}',
       author: profile.businessName.isNotEmpty
           ? profile.businessName

@@ -11,6 +11,7 @@ import 'package:afridicoaldealererp/features/reports/services/bank_cash_report_s
 import 'package:afridicoaldealererp/features/settings/models/dealer_profile.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('BankCashReportService Unit Tests (CT-073)', () {
     late AppDatabase db;
     late BankCashReportService service;

@@ -13,6 +13,7 @@ import 'package:afridicoaldealererp/features/reports/services/dispatch_report_se
 import 'package:afridicoaldealererp/features/settings/models/dealer_profile.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('DispatchReportService Unit Tests (CT-066)', () {
     late AppDatabase db;
     late DispatchReportService service;

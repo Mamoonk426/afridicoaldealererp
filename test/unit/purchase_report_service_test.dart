@@ -13,6 +13,7 @@ import 'package:afridicoaldealererp/features/reports/services/purchase_report_se
 import 'package:afridicoaldealererp/features/settings/models/dealer_profile.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('PurchaseReportService Unit Tests (CT-068)', () {
     late AppDatabase db;
     late PurchaseReportService service;

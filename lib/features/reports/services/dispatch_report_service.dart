@@ -4,6 +4,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../../core/database/app_database.dart' hide DealerProfile;
 import '../../../core/identity/identifiers.dart';
+import '../../../core/pdf/pdf_theme.dart';
 import '../../../core/types/business_date.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/weight_mt.dart';
@@ -386,6 +387,7 @@ class DispatchReportService {
     BusinessDate? toDate,
   }) async {
     final pdf = pw.Document(
+      theme: await loadErpPdfTheme(),
       title: 'Dispatch & Delivery Report - ${profile.businessName}',
       author: profile.businessName.isNotEmpty
           ? profile.businessName

@@ -11,6 +11,7 @@ import 'package:afridicoaldealererp/features/reports/services/profitability_repo
 import 'package:afridicoaldealererp/features/settings/models/dealer_profile.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('ProfitabilityReportService Unit Tests (CT-071)', () {
     late AppDatabase db;
     late ProfitabilityReportService service;

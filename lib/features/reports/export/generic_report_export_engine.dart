@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/pdf/pdf_theme.dart';
 import 'report_export_models.dart';
 
 /// Generic PDF, XLSX, and CSV Report Export Engine (CT-076).
@@ -27,6 +28,7 @@ class GenericReportExportEngine {
     }
 
     final pdf = pw.Document(
+      theme: await loadErpPdfTheme(),
       title: '${doc.metadata.title} - ${doc.metadata.profile.businessName}',
       author: doc.metadata.profile.businessName.isNotEmpty
           ? doc.metadata.profile.businessName

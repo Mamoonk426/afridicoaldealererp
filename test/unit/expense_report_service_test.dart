@@ -11,6 +11,7 @@ import 'package:afridicoaldealererp/features/reports/services/expense_report_ser
 import 'package:afridicoaldealererp/features/settings/models/dealer_profile.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('ExpenseReportService Unit Tests (CT-074)', () {
     late AppDatabase db;
     late ExpenseReportService service;

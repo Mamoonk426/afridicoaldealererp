@@ -6,6 +6,7 @@ import '../../../core/accounting/projections_models.dart';
 import '../../../core/accounting/supplier_settlement_helper.dart';
 import '../../../core/database/app_database.dart' hide DealerProfile;
 import '../../../core/identity/identifiers.dart';
+import '../../../core/pdf/pdf_theme.dart';
 import '../../../core/types/business_date.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/rate_per_mt.dart';
@@ -287,6 +288,7 @@ class PendingSaleReportService {
     PendingSaleReportFilter? filter,
   }) async {
     final pdf = pw.Document(
+      theme: await loadErpPdfTheme(),
       title: 'Coal Pending-Sale & Virtual Inventory Report',
       author: profile.businessName.isNotEmpty
           ? profile.businessName

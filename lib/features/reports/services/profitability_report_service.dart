@@ -4,6 +4,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../../core/accounting/projections_providers.dart';
 import '../../../core/database/app_database.dart' hide DealerProfile;
+import '../../../core/pdf/pdf_theme.dart';
 import '../../settings/models/dealer_profile.dart';
 
 /// Pure read-only service for generating Deal Profitability & Period Income Statement reports and exports (CT-071).
@@ -165,6 +166,7 @@ class ProfitabilityReportService {
     PeriodDateFilter? filter,
   }) async {
     final pdf = pw.Document(
+      theme: await loadErpPdfTheme(),
       title: 'Deal Profitability & Period Income Statement',
       author: profile.businessName.isNotEmpty
           ? profile.businessName

@@ -12,6 +12,7 @@ import 'package:afridicoaldealererp/features/reports/services/pending_sale_repor
 import 'package:afridicoaldealererp/features/settings/models/dealer_profile.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('PendingSaleReportService Unit Tests (CT-070)', () {
     late AppDatabase db;
     late PendingSaleReportService service;

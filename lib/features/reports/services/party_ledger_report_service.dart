@@ -7,6 +7,7 @@ import '../../../core/accounting/party_trade_weight_totals.dart';
 import '../../../core/accounting/sale_ledger_deal_resolver.dart';
 import '../../../core/database/app_database.dart' hide DealerProfile;
 import '../../../core/identity/identifiers.dart';
+import '../../../core/pdf/pdf_theme.dart';
 import '../../../core/types/business_date.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/rate_per_mt.dart';
@@ -509,6 +510,7 @@ class PartyLedgerReportService {
     PdfPageFormat? pageFormat,
   }) async {
     final pdf = pw.Document(
+      theme: await loadErpPdfTheme(),
       title: 'Party Ledger Statement - ${statement.partyName}',
       author: profile.businessName.isNotEmpty
           ? profile.businessName

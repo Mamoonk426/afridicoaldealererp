@@ -8,6 +8,7 @@ import 'package:afridicoaldealererp/features/reports/export/export_providers.dar
 import 'package:afridicoaldealererp/features/settings/models/dealer_profile.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('GenericReportExportEngine Unit Tests (CT-076)', () {
     const engine = GenericReportExportEngine();
 

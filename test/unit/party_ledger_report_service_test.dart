@@ -12,6 +12,7 @@ import 'package:afridicoaldealererp/features/reports/services/party_ledger_repor
 import 'package:afridicoaldealererp/features/settings/models/dealer_profile.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('PartyLedgerReportService Unit Tests (CT-072)', () {
     late AppDatabase db;
     late PartyLedgerReportService service;

@@ -12,6 +12,7 @@ import 'package:afridicoaldealererp/features/reports/services/sales_report_servi
 import 'package:afridicoaldealererp/features/settings/models/dealer_profile.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('SalesReportService Unit Tests (CT-069)', () {
     late AppDatabase db;
     late SalesReportService service;
