@@ -51,7 +51,9 @@ void main() {
     'locking after PIN unlock closes an open dialog and shows PinUnlockScreen',
     (tester) async {
       FlutterSecureStorage.setMockInitialValues(<String, String>{});
-      final pinService = PinStorageService(storage: const FlutterSecureStorage());
+      final pinService = PinStorageService(
+        storage: const FlutterSecureStorage(),
+      );
 
       final container = ProviderContainer(
         overrides: [
@@ -105,10 +107,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp(
-            theme: AppTheme.light,
-            home: const AuthGate(),
-          ),
+          child: MaterialApp(theme: AppTheme.light, home: const AuthGate()),
         ),
       );
       await tester.pumpAndSettle();
@@ -127,8 +126,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);
 
-      (container.read(appAuthStateProvider.notifier) as _ControllableAuthNotifier)
-          .lock();
+      (container.read(
+        appAuthStateProvider.notifier,
+      ) as _ControllableAuthNotifier).lock();
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing);

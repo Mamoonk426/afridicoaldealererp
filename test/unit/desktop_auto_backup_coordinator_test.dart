@@ -116,26 +116,29 @@ void main() {
     }
   });
 
-  test('fires once when due and not again when already backed up today', () async {
-    await configService.setPassphrase('MyStrongPassphrase2026!');
-    await configService.setFolderPath(tempDir.path);
+  test(
+    'fires once when due and not again when already backed up today',
+    () async {
+      await configService.setPassphrase('MyStrongPassphrase2026!');
+      await configService.setFolderPath(tempDir.path);
 
-    final service = buildService();
-    final coordinator = buildCoordinator(service: service);
+      final service = buildService();
+      final coordinator = buildCoordinator(service: service);
 
-    final first = await coordinator.runScheduledCheck();
-    expect(first?.success, isTrue);
+      final first = await coordinator.runScheduledCheck();
+      expect(first?.success, isTrue);
 
-    final second = await coordinator.runScheduledCheck();
-    expect(second, isNull);
-    expect(await service.listBackupsInFolder(tempDir.path), hasLength(1));
+      final second = await coordinator.runScheduledCheck();
+      expect(second, isNull);
+      expect(await service.listBackupsInFolder(tempDir.path), hasLength(1));
 
-    // Next day the coordinator runs again.
-    now = now.add(const Duration(hours: 24));
-    final third = await coordinator.runScheduledCheck();
-    expect(third?.success, isTrue);
-    expect(await service.listBackupsInFolder(tempDir.path), hasLength(2));
-  });
+      // Next day the coordinator runs again.
+      now = now.add(const Duration(hours: 24));
+      final third = await coordinator.runScheduledCheck();
+      expect(third?.success, isTrue);
+      expect(await service.listBackupsInFolder(tempDir.path), hasLength(2));
+    },
+  );
 
   test('does not run while a restore is in progress', () async {
     await configService.setPassphrase('MyStrongPassphrase2026!');
@@ -169,24 +172,30 @@ void main() {
     expect(await service.listBackupsInFolder(tempDir.path), isEmpty);
   });
 
-  test('no passphrase records a visible not-configured status and never crashes', () async {
-    await configService.setFolderPath(tempDir.path);
+  test(
+    'no passphrase records a visible not-configured status and never crashes',
+    () async {
+      await configService.setFolderPath(tempDir.path);
 
-    final service = buildService();
-    final coordinator = buildCoordinator(service: service);
+      final service = buildService();
+      final coordinator = buildCoordinator(service: service);
 
-    final result = await coordinator.runScheduledCheck();
+      final result = await coordinator.runScheduledCheck();
 
-    expect(result, isNotNull);
-    expect(result!.success, isFalse);
-    expect(
-      result.errorMessage,
-      DesktopFolderBackupConfigService.notConfiguredMessage,
-    );
-    expect(await service.listBackupsInFolder(tempDir.path), isEmpty);
+      expect(result, isNotNull);
+      expect(result!.success, isFalse);
+      expect(
+        result.errorMessage,
+        DesktopFolderBackupConfigService.notConfiguredMessage,
+      );
+      expect(await service.listBackupsInFolder(tempDir.path), isEmpty);
 
-    final config = await configService.loadConfig();
-    expect(config.lastError, DesktopFolderBackupConfigService.notConfiguredMessage);
-    expect(config.lastSuccessAt, isNull);
-  });
+      final config = await configService.loadConfig();
+      expect(
+        config.lastError,
+        DesktopFolderBackupConfigService.notConfiguredMessage,
+      );
+      expect(config.lastSuccessAt, isNull);
+    },
+  );
 }

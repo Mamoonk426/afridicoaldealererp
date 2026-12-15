@@ -298,9 +298,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                                 children: [
                                   AppHeader(
                                     isCompact: true,
-                                    onMenuPressed: () => _scaffoldKey
-                                        .currentState
-                                        ?.openDrawer(),
+                                    onMenuPressed: () =>
+                                        _scaffoldKey.currentState?.openDrawer(),
                                   ),
                                   Expanded(child: _buildBody(active)),
                                 ],
@@ -371,11 +370,7 @@ class _SyncSignInBanner extends ConsumerWidget {
       color: ErpColors.warningSurface,
       child: Row(
         children: [
-          const Icon(
-            LucideIcons.cloudOff,
-            size: 16,
-            color: ErpColors.warning,
-          ),
+          const Icon(LucideIcons.cloudOff, size: 16, color: ErpColors.warning),
           const SizedBox(width: 8),
           const Expanded(
             child: Text(

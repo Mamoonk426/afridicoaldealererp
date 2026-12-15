@@ -352,37 +352,40 @@ void main() {
       expect(fakeAuth.subscriptionCount, equals(1));
     });
 
-    test('resuming after 10 minutes in background locks the terminal', () async {
-      final fakePin = FakePinStorageService(enrolled: true);
-      final fakeAuth = FakeAuthenticationService();
+    test(
+      'resuming after 10 minutes in background locks the terminal',
+      () async {
+        final fakePin = FakePinStorageService(enrolled: true);
+        final fakeAuth = FakeAuthenticationService();
 
-      final container = ProviderContainer(
-        overrides: [
-          pinStorageServiceProvider.overrideWithValue(fakePin),
-          authenticationServiceProvider.overrideWithValue(fakeAuth),
-        ],
-      );
-      addTearDown(container.dispose);
+        final container = ProviderContainer(
+          overrides: [
+            pinStorageServiceProvider.overrideWithValue(fakePin),
+            authenticationServiceProvider.overrideWithValue(fakeAuth),
+          ],
+        );
+        addTearDown(container.dispose);
 
-      final notifier = container.read(appAuthStateProvider.notifier);
-      await notifier.initialize();
-      notifier.markUnlocked();
-      expect(container.read(appAuthStateProvider).isAuthenticated, isTrue);
+        final notifier = container.read(appAuthStateProvider.notifier);
+        await notifier.initialize();
+        notifier.markUnlocked();
+        expect(container.read(appAuthStateProvider).isAuthenticated, isTrue);
 
-      var clock = DateTime.utc(2026, 12, 4, 10, 0, 0);
-      final service = SessionInactivityService(
-        clock: () => clock,
-        onTimeout: notifier.lockTerminal,
-      );
-      addTearDown(service.dispose);
-      service.start();
+        var clock = DateTime.utc(2026, 12, 4, 10, 0, 0);
+        final service = SessionInactivityService(
+          clock: () => clock,
+          onTimeout: notifier.lockTerminal,
+        );
+        addTearDown(service.dispose);
+        service.start();
 
-      service.didChangeAppLifecycleState(AppLifecycleState.paused);
-      clock = clock.add(const Duration(minutes: 10, seconds: 1));
-      service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        service.didChangeAppLifecycleState(AppLifecycleState.paused);
+        clock = clock.add(const Duration(minutes: 10, seconds: 1));
+        service.didChangeAppLifecycleState(AppLifecycleState.resumed);
 
-      expect(container.read(appAuthStateProvider).isLocked, isTrue);
-    });
+        expect(container.read(appAuthStateProvider).isLocked, isTrue);
+      },
+    );
 
     test(
       'markUnlocked and lockTerminal toggle authentication status correctly',

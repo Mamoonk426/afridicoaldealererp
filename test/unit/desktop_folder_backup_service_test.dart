@@ -338,59 +338,58 @@ void main() {
     expect(restored.manifest.devicePrefix, 'WIN1');
   });
 
-  test('retention applies per device and prunes legacy unknown group separately', () async {
-    Future<void> writeBackups(String deviceSuffixOrEmpty, int count) async {
-      for (var i = 0; i < count; i++) {
-        final ts = '20261201_${i.toString().padLeft(6, '0')}';
-        final device = deviceSuffixOrEmpty.isEmpty ? '' : '_$deviceSuffixOrEmpty';
-        final f = File(
-          p.join(tempDir.path, 'CoalERP_backup_$ts$device.cdeb.enc'),
-        );
-        await f.writeAsString('enc-$device-$i');
+  test(
+    'retention applies per device and prunes legacy unknown group separately',
+    () async {
+      Future<void> writeBackups(String deviceSuffixOrEmpty, int count) async {
+        for (var i = 0; i < count; i++) {
+          final ts = '20261201_${i.toString().padLeft(6, '0')}';
+          final device = deviceSuffixOrEmpty.isEmpty
+              ? ''
+              : '_$deviceSuffixOrEmpty';
+          final f = File(
+            p.join(tempDir.path, 'CoalERP_backup_$ts$device.cdeb.enc'),
+          );
+          await f.writeAsString('enc-$device-$i');
+        }
       }
-    }
 
-    await writeBackups('WIN1', 31);
-    await writeBackups('WIN2', 31);
-    await writeBackups('', 31); // legacy files without a device id
+      await writeBackups('WIN1', 31);
+      await writeBackups('WIN2', 31);
+      await writeBackups('', 31); // legacy files without a device id
 
-    final service = DesktopFolderBackupService(
-      configService: configService,
-      exportService: _FakeBackupExportService(),
-      encryptionService: encryptionService,
-      validationService: _FakeBackupValidationService(),
-    );
+      final service = DesktopFolderBackupService(
+        configService: configService,
+        exportService: _FakeBackupExportService(),
+        encryptionService: encryptionService,
+        validationService: _FakeBackupValidationService(),
+      );
 
-    final deleted = await service.applyRetentionPolicy(tempDir.path);
-    // One file removed from each of the three independent groups.
-    expect(deleted, 3);
+      final deleted = await service.applyRetentionPolicy(tempDir.path);
+      // One file removed from each of the three independent groups.
+      expect(deleted, 3);
 
-    final remaining = await service.listBackupsInFolder(tempDir.path);
-    final byGroup = <String, int>{};
-    for (final entry in remaining) {
-      byGroup.update(entry.retentionGroup, (v) => v + 1, ifAbsent: () => 1);
-    }
-    expect(byGroup['WIN1'], 30);
-    expect(byGroup['WIN2'], 30);
-    expect(byGroup[DesktopFolderBackupService.unknownDeviceGroup], 30);
-  });
+      final remaining = await service.listBackupsInFolder(tempDir.path);
+      final byGroup = <String, int>{};
+      for (final entry in remaining) {
+        byGroup.update(entry.retentionGroup, (v) => v + 1, ifAbsent: () => 1);
+      }
+      expect(byGroup['WIN1'], 30);
+      expect(byGroup['WIN2'], 30);
+      expect(byGroup[DesktopFolderBackupService.unknownDeviceGroup], 30);
+    },
+  );
 
   test('stale temp files are removed and fresh ones kept', () async {
     final now = DateTime.utc(2026, 12, 4, 12, 0, 0);
     final oldTemp = File(
-      p.join(
-        tempDir.path,
-        '.CoalERP_backup_20261204_100000_WIN1.cdeb.enc.tmp',
-      ),
+      p.join(tempDir.path, '.CoalERP_backup_20261204_100000_WIN1.cdeb.enc.tmp'),
     );
     await oldTemp.writeAsString('old');
     await oldTemp.setLastModified(now.subtract(const Duration(hours: 2)));
 
     final freshTemp = File(
-      p.join(
-        tempDir.path,
-        '.CoalERP_backup_20261204_115900_WIN1.cdeb.enc.tmp',
-      ),
+      p.join(tempDir.path, '.CoalERP_backup_20261204_115900_WIN1.cdeb.enc.tmp'),
     );
     await freshTemp.writeAsString('fresh');
     await freshTemp.setLastModified(now.subtract(const Duration(minutes: 1)));

@@ -33,69 +33,83 @@ void main() {
   );
 
   group('BackupEncryptionService (CT-085 / SEC-AUTH-02)', () {
-    test('encrypts and decrypts data cleanly with matching passphrase', () async {
-      final envelope = await encryptionService.encrypt(
-        plainBytes: Uint8List.fromList(sampleData),
-        passphrase: testPassphrase,
-      );
+    test(
+      'encrypts and decrypts data cleanly with matching passphrase',
+      () async {
+        final envelope = await encryptionService.encrypt(
+          plainBytes: Uint8List.fromList(sampleData),
+          passphrase: testPassphrase,
+        );
 
-      expect(envelope.algorithm, equals(BackupEncryptionService.algorithmName));
-      expect(envelope.saltHex, hasLength(32)); // 16 bytes = 32 hex chars
-      expect(envelope.nonceHex, hasLength(32));
-      expect(envelope.authTagHex, hasLength(64)); // 32 bytes = 64 hex chars
-      expect(envelope.ciphertextBase64, isNotEmpty);
-      expect(envelope.iterations, 1000);
+        expect(
+          envelope.algorithm,
+          equals(BackupEncryptionService.algorithmName),
+        );
+        expect(envelope.saltHex, hasLength(32)); // 16 bytes = 32 hex chars
+        expect(envelope.nonceHex, hasLength(32));
+        expect(envelope.authTagHex, hasLength(64)); // 32 bytes = 64 hex chars
+        expect(envelope.ciphertextBase64, isNotEmpty);
+        expect(envelope.iterations, 1000);
 
-      // Decrypt with correct passphrase
-      final decryptedBytes = await encryptionService.decrypt(
-        envelope: envelope,
-        passphrase: testPassphrase,
-      );
+        // Decrypt with correct passphrase
+        final decryptedBytes = await encryptionService.decrypt(
+          envelope: envelope,
+          passphrase: testPassphrase,
+        );
 
-      expect(decryptedBytes, equals(sampleData));
-    });
+        expect(decryptedBytes, equals(sampleData));
+      },
+    );
 
-    test('new default backup round-trips with 210000 iterations stored', () async {
-      const service = BackupEncryptionService();
-      expect(service.iterations, BackupEncryptionService.defaultIterations);
-      expect(BackupEncryptionService.defaultIterations, 210000);
+    test(
+      'new default backup round-trips with 210000 iterations stored',
+      () async {
+        const service = BackupEncryptionService();
+        expect(service.iterations, BackupEncryptionService.defaultIterations);
+        expect(BackupEncryptionService.defaultIterations, 210000);
 
-      final plain = Uint8List.fromList(sampleData);
-      final envelope = await service.encrypt(
-        plainBytes: plain,
-        passphrase: testPassphrase,
-      );
+        final plain = Uint8List.fromList(sampleData);
+        final envelope = await service.encrypt(
+          plainBytes: plain,
+          passphrase: testPassphrase,
+        );
 
-      expect(envelope.iterations, 210000);
+        expect(envelope.iterations, 210000);
 
-      // The count survives the file round-trip.
-      final reparsed = EncryptedBackupEnvelope.deserialize(envelope.serialize());
-      expect(reparsed.iterations, 210000);
+        // The count survives the file round-trip.
+        final reparsed = EncryptedBackupEnvelope.deserialize(
+          envelope.serialize(),
+        );
+        expect(reparsed.iterations, 210000);
 
-      final decrypted = await service.decrypt(
-        envelope: reparsed,
-        passphrase: testPassphrase,
-      );
-      expect(decrypted, equals(sampleData));
-    });
+        final decrypted = await service.decrypt(
+          envelope: reparsed,
+          passphrase: testPassphrase,
+        );
+        expect(decrypted, equals(sampleData));
+      },
+    );
 
-    test('legacy 2000-iteration backup without iterations field still restores', () async {
-      final legacyJson = _buildLegacyEnvelopeJson(
-        plainBytes: Uint8List.fromList(sampleData),
-        passphrase: testPassphrase,
-      );
+    test(
+      'legacy 2000-iteration backup without iterations field still restores',
+      () async {
+        final legacyJson = _buildLegacyEnvelopeJson(
+          plainBytes: Uint8List.fromList(sampleData),
+          passphrase: testPassphrase,
+        );
 
-      final envelope = EncryptedBackupEnvelope.deserialize(
-        utf8.decode(legacyJson),
-      );
-      expect(envelope.iterations, isNull);
+        final envelope = EncryptedBackupEnvelope.deserialize(
+          utf8.decode(legacyJson),
+        );
+        expect(envelope.iterations, isNull);
 
-      final decrypted = await const BackupEncryptionService().decrypt(
-        envelope: envelope,
-        passphrase: testPassphrase,
-      );
-      expect(decrypted, equals(sampleData));
-    });
+        final decrypted = await const BackupEncryptionService().decrypt(
+          envelope: envelope,
+          passphrase: testPassphrase,
+        );
+        expect(decrypted, equals(sampleData));
+      },
+    );
 
     test('tampered iterations value is rejected', () async {
       final envelope = await const BackupEncryptionService().encrypt(
@@ -216,7 +230,9 @@ Uint8List _buildLegacyEnvelopeJson({
 }) {
   const algorithm = BackupEncryptionService.algorithmName;
   final random = Random.secure();
-  final salt = Uint8List.fromList(List.generate(16, (_) => random.nextInt(256)));
+  final salt = Uint8List.fromList(
+    List.generate(16, (_) => random.nextInt(256)),
+  );
   final nonce = Uint8List.fromList(
     List.generate(16, (_) => random.nextInt(256)),
   );

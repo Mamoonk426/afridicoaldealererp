@@ -261,78 +261,77 @@ void main() {
       );
     }
 
-    test(
-      'reversed freight is excluded from purchase, pending-sale and dispatch reports',
-      () async {
-        final voucher = await postOnAccountFreight(
-          pendingDealId,
-          amountPaisa: 14000000,
-          biltyNumber: 'B-88102',
-        );
+    test('reversed freight is excluded from purchase, pending-sale and dispatch reports', () async {
+      final voucher = await postOnAccountFreight(
+        pendingDealId,
+        amountPaisa: 14000000,
+        biltyNumber: 'B-88102',
+      );
 
-        final purchaseBefore = await purchaseReportService.getPurchaseReport(
-          const PurchaseReportFilter(),
-        );
-        final pendingBefore = await pendingSaleReportService
-            .getPendingSaleReport(const PendingSaleReportFilter());
-        final dispatchBefore = await dispatchReportService.getDispatchReport(
-          const DispatchReportFilter(),
-        );
+      final purchaseBefore = await purchaseReportService.getPurchaseReport(
+        const PurchaseReportFilter(),
+      );
+      final pendingBefore = await pendingSaleReportService.getPendingSaleReport(
+        const PendingSaleReportFilter(),
+      );
+      final dispatchBefore = await dispatchReportService.getDispatchReport(
+        const DispatchReportFilter(),
+      );
 
-        expect(
-          purchaseBefore.items
-              .firstWhere((i) => i.dealId == pendingDealId)
-              .directExpenses
-              .paisa,
-          equals(14000000),
-        );
-        expect(
-          pendingBefore.items
-              .firstWhere((i) => i.dealId == pendingDealId)
-              .directExpenses
-              .paisa,
-          equals(14000000),
-        );
-        final dispatchItemBefore = dispatchBefore.items.firstWhere(
-          (i) => i.dealId == pendingDealId,
-        );
-        expect(dispatchItemBefore.totalFreightPaid.paisa, equals(14000000));
-        expect(dispatchItemBefore.freightVoucherCount, equals(1));
-        expect(dispatchItemBefore.biltyNumbers, contains('B-88102'));
+      expect(
+        purchaseBefore.items
+            .firstWhere((i) => i.dealId == pendingDealId)
+            .directExpenses
+            .paisa,
+        equals(14000000),
+      );
+      expect(
+        pendingBefore.items
+            .firstWhere((i) => i.dealId == pendingDealId)
+            .directExpenses
+            .paisa,
+        equals(14000000),
+      );
+      final dispatchItemBefore = dispatchBefore.items.firstWhere(
+        (i) => i.dealId == pendingDealId,
+      );
+      expect(dispatchItemBefore.totalFreightPaid.paisa, equals(14000000));
+      expect(dispatchItemBefore.freightVoucherCount, equals(1));
+      expect(dispatchItemBefore.biltyNumbers, contains('B-88102'));
 
-        await reverseVoucher(voucher);
+      await reverseVoucher(voucher);
 
-        final purchaseAfter = await purchaseReportService.getPurchaseReport(
-          const PurchaseReportFilter(),
-        );
-        final pendingAfter = await pendingSaleReportService
-            .getPendingSaleReport(const PendingSaleReportFilter());
-        final dispatchAfter = await dispatchReportService.getDispatchReport(
-          const DispatchReportFilter(),
-        );
+      final purchaseAfter = await purchaseReportService.getPurchaseReport(
+        const PurchaseReportFilter(),
+      );
+      final pendingAfter = await pendingSaleReportService.getPendingSaleReport(
+        const PendingSaleReportFilter(),
+      );
+      final dispatchAfter = await dispatchReportService.getDispatchReport(
+        const DispatchReportFilter(),
+      );
 
-        expect(
-          purchaseAfter.items
-              .firstWhere((i) => i.dealId == pendingDealId)
-              .directExpenses
-              .paisa,
-          equals(0),
-        );
-        expect(
-          pendingAfter.items
-              .firstWhere((i) => i.dealId == pendingDealId)
-              .directExpenses
-              .paisa,
-          equals(0),
-        );
-        final dispatchItemAfter = dispatchAfter.items.firstWhere(
-          (i) => i.dealId == pendingDealId,
-        );
-        expect(dispatchItemAfter.totalFreightPaid.paisa, equals(0));
-        expect(dispatchItemAfter.freightVoucherCount, equals(0));
-        expect(dispatchItemAfter.biltyNumbers, isEmpty);
-      },
-    );
+      expect(
+        purchaseAfter.items
+            .firstWhere((i) => i.dealId == pendingDealId)
+            .directExpenses
+            .paisa,
+        equals(0),
+      );
+      expect(
+        pendingAfter.items
+            .firstWhere((i) => i.dealId == pendingDealId)
+            .directExpenses
+            .paisa,
+        equals(0),
+      );
+      final dispatchItemAfter = dispatchAfter.items.firstWhere(
+        (i) => i.dealId == pendingDealId,
+      );
+      expect(dispatchItemAfter.totalFreightPaid.paisa, equals(0));
+      expect(dispatchItemAfter.freightVoucherCount, equals(0));
+      expect(dispatchItemAfter.biltyNumbers, isEmpty);
+    });
 
     test('active on-account (pay-later) freight is still counted', () async {
       await postOnAccountFreight(
@@ -374,50 +373,47 @@ void main() {
       );
     });
 
-    test(
-      'purchase landed cost, sales landed COGS and deal projection stay consistent before and after reversal',
-      () async {
-        final voucher = await postOnAccountFreight(
+    test('purchase landed cost, sales landed COGS and deal projection stay consistent before and after reversal', () async {
+      final voucher = await postOnAccountFreight(
+        completedDealId,
+        amountPaisa: 4000000,
+        biltyNumber: 'C-4411',
+      );
+
+      Future<void> expectConsistentLandedCost(int directPaisa) async {
+        final purchase = await purchaseReportService.getPurchaseReport(
+          const PurchaseReportFilter(),
+        );
+        final sales = await salesReportService.getSalesReport(
+          const SalesReportFilter(),
+        );
+        final projection = await projections.getDealProfitability(
           completedDealId,
-          amountPaisa: 4000000,
-          biltyNumber: 'C-4411',
         );
 
-        Future<void> expectConsistentLandedCost(int directPaisa) async {
-          final purchase = await purchaseReportService.getPurchaseReport(
-            const PurchaseReportFilter(),
-          );
-          final sales = await salesReportService.getSalesReport(
-            const SalesReportFilter(),
-          );
-          final projection = await projections.getDealProfitability(
-            completedDealId,
-          );
+        final purchaseItem = purchase.items.firstWhere(
+          (i) => i.dealId == completedDealId,
+        );
+        final salesItem = sales.items.firstWhere(
+          (i) => i.dealId == completedDealId,
+        );
 
-          final purchaseItem = purchase.items.firstWhere(
-            (i) => i.dealId == completedDealId,
-          );
-          final salesItem = sales.items.firstWhere(
-            (i) => i.dealId == completedDealId,
-          );
+        expect(purchaseItem.directExpenses.paisa, equals(directPaisa));
+        expect(salesItem.directExpenses.paisa, equals(directPaisa));
+        expect(projection.directExpenses.paisa, equals(directPaisa));
+        expect(
+          purchaseItem.totalLandedCost.paisa,
+          equals(salesItem.landedCogs.paisa),
+        );
+        expect(
+          salesItem.landedCogs.paisa,
+          equals(projection.totalLandedCogs.paisa),
+        );
+      }
 
-          expect(purchaseItem.directExpenses.paisa, equals(directPaisa));
-          expect(salesItem.directExpenses.paisa, equals(directPaisa));
-          expect(projection.directExpenses.paisa, equals(directPaisa));
-          expect(
-            purchaseItem.totalLandedCost.paisa,
-            equals(salesItem.landedCogs.paisa),
-          );
-          expect(
-            salesItem.landedCogs.paisa,
-            equals(projection.totalLandedCogs.paisa),
-          );
-        }
-
-        await expectConsistentLandedCost(4000000);
-        await reverseVoucher(voucher);
-        await expectConsistentLandedCost(0);
-      },
-    );
+      await expectConsistentLandedCost(4000000);
+      await reverseVoucher(voucher);
+      await expectConsistentLandedCost(0);
+    });
   });
 }
