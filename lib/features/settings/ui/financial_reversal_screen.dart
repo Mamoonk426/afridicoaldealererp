@@ -1209,6 +1209,18 @@ class ReverseTransactionAction extends ConsumerWidget {
         .watch(contextualReversalImpactProvider(entry.id))
         .valueOrNull;
     if (impact == null) return const SizedBox.shrink();
+    // Payment vouchers, owner drawings and standalone general expenses use
+    // the atomic correction-history/outbox workflow. Deal-linked costs stay on
+    // the complete-deal reversal path below.
+    if (shouldUseAtomicTransactionCorrection(
+      impact.type,
+      dealId: impact.dealId,
+    )) {
+      return TransactionCorrectionAction(
+        operationId: entry.operationId,
+        compact: compact,
+      );
+    }
     // Purchase/sale corrections must use the complete deal workflow rather
     // than inadvertently stranding inventory on a reversed deal.
     if ((impact.type == ReversalDomainType.purchase ||
