@@ -22,8 +22,8 @@ void main() {
       await db.close();
     });
 
-    test('schema version is 8 and PRAGMA foreign_keys is ON', () async {
-      expect(db.schemaVersion, 8);
+    test('schema version is 10 and PRAGMA foreign_keys is ON', () async {
+      expect(db.schemaVersion, 10);
 
       // Verify PRAGMA foreign_keys is active
       final fkResult = await db

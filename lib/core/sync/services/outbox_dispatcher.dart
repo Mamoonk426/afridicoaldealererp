@@ -12,6 +12,7 @@ import '../../security/security_log_sanitizer.dart';
 import '../../supabase_client/database/financial_operation_rpc_service.dart';
 import '../../types/business_date.dart';
 import '../../types/pkr_amount.dart';
+import 'correction_history_outbox.dart';
 import 'remote_financial_references.dart';
 import 'mutable_record_sync.dart';
 
@@ -181,6 +182,46 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
             )
           : <String, dynamic>{};
 
+      if (record.eventType == CorrectionHistoryOutbox.eventType) {
+        final correctionId = payload['correction_id']?.toString();
+        if (correctionId == null || correctionId.isEmpty) {
+          return const OutboxDispatchResult.failure(
+            'Correction history payload is missing its correction ID',
+            isTransient: false,
+          );
+        }
+        if (db != null) {
+          final dependencyError = await _correctionDependencyError(
+            payload,
+            correctionId,
+          );
+          if (dependencyError != null) {
+            return OutboxDispatchResult.failure(
+              dependencyError,
+              isTransient: true,
+            );
+          }
+        }
+        final result = await service.commitCorrectionHistory(
+          operationId: opId,
+          correctionId: correctionId,
+          payload: payload,
+        );
+        if (result.isApplied || result.isDuplicate) {
+          return OutboxDispatchResult.success(
+            remoteCommitId: result.operationId,
+            message: result.message,
+            isDuplicate: result.isDuplicate,
+            processedAt: result.processedAt,
+            rawResponse: result.rawResponse,
+          );
+        }
+        return OutboxDispatchResult.failure(
+          result.message ?? 'Server rejected correction history',
+          isTransient: false,
+        );
+      }
+
       // Retrieve local double-entry journal records if created for this operation (CT-078 / CT-079 journal transmission)
       JournalEntryDraft? journalEntry;
       String? journalMemo;
@@ -300,6 +341,62 @@ class SupabaseOutboxDispatcher implements OutboxDispatcher {
     } catch (e) {
       return OutboxDispatchResult.failure(e.toString(), isTransient: true);
     }
+  }
+
+  Future<String?> _correctionDependencyError(
+    Map<String, dynamic> payload,
+    String correctionId,
+  ) async {
+    final database = db!;
+    for (final key in const [
+      'original_operation_id',
+      'reversal_operation_id',
+      'replacement_operation_id',
+    ]) {
+      final opId = payload[key]?.toString().toLowerCase();
+      if (opId == null || opId.isEmpty) {
+        if (key == 'replacement_operation_id') continue;
+        return 'Correction history is missing $key';
+      }
+      final journal = await (database.select(
+        database.journalEntries,
+      )..where((row) => row.operationId.equals(opId))).getSingleOrNull();
+      if (journal == null) {
+        return 'Correction history local journal reference is missing';
+      }
+      final outbox =
+          await (database.select(database.syncOutbox)..where(
+                (row) =>
+                    row.operationId.equals(opId) &
+                    row.eventType.isNotValue(CorrectionHistoryOutbox.eventType),
+              ))
+              .getSingleOrNull();
+      if (outbox != null && outbox.status != 'synced') {
+        return 'Correction history predecessor operation is not yet synced';
+      }
+    }
+    final previousCorrectionId = payload['previous_correction_id']?.toString();
+    if (previousCorrectionId != null && previousCorrectionId.isNotEmpty) {
+      final previous = await (database.select(
+        database.transactionCorrections,
+      )..where((row) => row.id.equals(previousCorrectionId))).getSingleOrNull();
+      if (previous == null) {
+        return 'Correction history predecessor record is missing';
+      }
+      final previousOperationId = CorrectionHistoryOutbox(db: database)
+          .operationIdFor(previous);
+      final previousOutbox =
+          await (database.select(database.syncOutbox)
+                ..where((row) => row.operationId.equals(previousOperationId)))
+              .getSingleOrNull();
+      if (previousOutbox != null && previousOutbox.status != 'synced') {
+        return 'Correction history predecessor record is not yet synced';
+      }
+    }
+    if (correctionId.isEmpty) {
+      return 'Correction history is missing its correction ID';
+    }
+    return null;
   }
 
   static Map<String, dynamic> _safeJsonMap(String jsonStr) {

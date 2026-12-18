@@ -8,6 +8,7 @@ import '../../accounting/projections_providers.dart';
 import '../../database/app_database.dart';
 import '../../identity/deal_number.dart';
 import '../../identity/uuid_service.dart';
+import '../../types/business_date.dart';
 import '../../supabase_client/providers/supabase_providers.dart';
 import '../models/cloud_sync_event.dart';
 import '../models/payload_hash.dart';
@@ -15,6 +16,7 @@ import '../models/sync_conflict.dart';
 import '../providers/sync_providers.dart';
 import 'cloud_pull_client.dart';
 import 'cloud_master_data_pull.dart';
+import 'correction_history_outbox.dart';
 import 'dependency_ordering_service.dart';
 import 'network_connectivity_service.dart';
 import 'remote_financial_references.dart';
@@ -69,6 +71,19 @@ class CloudPullResult {
 
   /// False when the page limit was reached before the cloud stream was drained.
   final bool isComplete;
+}
+
+/// Thrown when a reversal event fails replay validation before any local
+/// write. [isTransientParent] marks failures caused by a parent record that
+/// has not been replayed yet; those events are requeued instead of flagged.
+class ReversalReplayException implements Exception {
+  const ReversalReplayException(this.message, {this.isTransientParent = false});
+
+  final String message;
+  final bool isTransientParent;
+
+  @override
+  String toString() => message;
 }
 
 /// Service orchestrating incremental cloud event pulls, deduplication, conflict policy, and projection replay (CT-080 / CT-081 / SY-03 / SY-04).
@@ -560,6 +575,7 @@ class CloudPullService {
 
     try {
       await _queueLegacyExpenseDetails(dealerId);
+      await CorrectionHistoryOutbox(db: db).enqueueMissingForDealer(dealerId);
       await _masterDataPublisher?.publishAllMasters();
       await _masterDataPull?.pull(dealerId: dealerId);
       for (final queued in await db.select(db.syncDependencyQueue).get()) {
@@ -608,6 +624,18 @@ class CloudPullService {
           )..where((tbl) => tbl.operationId.equals(opId))).getSingleOrNull();
 
           if (existing != null) {
+            if (existing.payloadHash != null &&
+                existing.payloadHash != _cloudEventIntegrityHash(event)) {
+              totalConflicts++;
+              await _recordIntegrityConflict(
+                event,
+                'Cloud payload differs from the operation already applied '
+                'under this operation ID.',
+              );
+              await _updatePullWatermark(opId, event.cursor);
+              latestCursor = event.cursor;
+              continue;
+            }
             // Event already applied or authored locally
             totalDuplicates++;
             latestCursor = event.cursor;
@@ -626,6 +654,7 @@ class CloudPullService {
                     InboxDedupCompanion.insert(
                       operationId: opId,
                       processedAt: DateTime.now(),
+                      payloadHash: Value(_cloudEventIntegrityHash(event)),
                     ),
                   );
               await _updatePullWatermark(opId, event.cursor);
@@ -674,6 +703,7 @@ class CloudPullService {
                     InboxDedupCompanion.insert(
                       operationId: opId,
                       processedAt: DateTime.now(),
+                      payloadHash: Value(_cloudEventIntegrityHash(event)),
                     ),
                   );
               await _updatePullWatermark(opId, event.cursor);
@@ -696,10 +726,37 @@ class CloudPullService {
             continue;
           }
 
+          // Resolve legacy reversal metadata and verify reversal integrity
+          // before any local write. Invalid reversal events are requeued or
+          // flagged as conflicts; they are never silently applied.
+          CloudSyncEvent replayEvent;
+          try {
+            replayEvent = await _prepareReversalForReplay(event);
+            await _validateReversalIntegrity(replayEvent);
+          } on ReversalReplayException catch (e) {
+            if (e.isTransientParent) {
+              totalRequeued++;
+              await _dependencyService.requeueEvent(
+                event,
+                missingType: 'JOURNAL_ENTRY',
+                missingId:
+                    event.journalEntry?.reversalOfEntryId ??
+                    event.payload['original_entry_id']?.toString() ??
+                    opId,
+              );
+              latestCursor = event.cursor;
+              await _updatePullWatermark(opId, event.cursor);
+              continue;
+            }
+            totalConflicts++;
+            await _recordIntegrityConflict(event, e.message);
+            await _updatePullWatermark(opId, event.cursor);
+            latestCursor = event.cursor;
+            continue;
+          }
+
           // Apply new event atomically in local transaction
           await db.transaction(() async {
-            // Resolve legacy links before inserting the immutable journal.
-            final replayEvent = await _prepareReversalForReplay(event);
             // A. Insert Double-Entry Journal Entry & Lines (if present)
             final je = replayEvent.journalEntry;
             if (je != null) {
@@ -745,6 +802,7 @@ class CloudPullService {
                   InboxDedupCompanion.insert(
                     operationId: opId,
                     processedAt: DateTime.now(),
+                    payloadHash: Value(_cloudEventIntegrityHash(event)),
                   ),
                 );
 
@@ -757,6 +815,19 @@ class CloudPullService {
             event.aggregateType.toUpperCase(),
             event.aggregateId,
           );
+          await _processResolvedDependencies('OPERATION', opId);
+          final appliedJournalId = replayEvent.journalEntry?.id;
+          if (appliedJournalId != null && appliedJournalId.isNotEmpty) {
+            await _processResolvedDependencies(
+              'JOURNAL_ENTRY',
+              appliedJournalId,
+            );
+          }
+          if (event.eventType == CorrectionHistoryOutbox.eventType) {
+            final correctionId =
+                event.payload['correction_id']?.toString() ?? event.aggregateId;
+            await _processResolvedDependencies('CORRECTION', correctionId);
+          }
           if (event.eventType == 'deal.delivery_confirmed') {
             final deliveryId = event.payload['deliveryId']?.toString();
             if (deliveryId != null) {
@@ -904,6 +975,11 @@ class CloudPullService {
   Future<void> _applyDomainPayload(CloudSyncEvent event) async {
     final payload = event.payload;
     if (payload.isEmpty) return;
+
+    if (event.eventType == CorrectionHistoryOutbox.eventType) {
+      await _applyCorrectionHistory(event);
+      return;
+    }
 
     if (event.eventType == 'FINANCIAL_REVERSAL_POSTED' ||
         event.eventType == 'FINANCIAL_REVERSAL_REISSUED') {
@@ -1426,6 +1502,216 @@ class CloudPullService {
     }
   }
 
+  Future<void> _applyCorrectionHistory(CloudSyncEvent event) async {
+    final payload = event.payload;
+    final correctionId = payload['correction_id']?.toString();
+    if (correctionId == null || correctionId.isEmpty) {
+      throw StateError(
+        'Correction history event is missing its correction ID.',
+      );
+    }
+    if (event.aggregateId.isNotEmpty && event.aggregateId != correctionId) {
+      throw StateError(
+        'Correction history event ID does not match its payload.',
+      );
+    }
+    final payloadDealer = payload['dealer_id']?.toString();
+    if (payloadDealer != null &&
+        payloadDealer.isNotEmpty &&
+        payloadDealer.toLowerCase() != event.dealerId.toLowerCase()) {
+      throw StateError('Correction history dealer does not match the event.');
+    }
+    final transactionType = payload['transaction_type']?.toString();
+    final originalTransactionId = payload['original_transaction_id']
+        ?.toString();
+    final reason = payload['reason']?.toString();
+    final postingDateRaw = payload['posting_date']?.toString();
+    final status = payload['status']?.toString() ?? 'completed';
+    if (transactionType == null ||
+        transactionType.isEmpty ||
+        originalTransactionId == null ||
+        originalTransactionId.isEmpty ||
+        reason == null ||
+        reason.isEmpty ||
+        postingDateRaw == null ||
+        postingDateRaw.isEmpty ||
+        status != 'completed') {
+      throw StateError('Correction history event is incomplete.');
+    }
+    final postingDate = BusinessDate.parse(postingDateRaw).formatIso();
+    final rawCreatedAt = payload['created_at']?.toString();
+    final createdAt = (DateTime.tryParse(rawCreatedAt ?? '') ?? event.createdAt)
+        .toUtc();
+
+    final originalOperationId = payload['original_operation_id']
+        ?.toString()
+        .toLowerCase();
+    final reversalOperationId = payload['reversal_operation_id']
+        ?.toString()
+        .toLowerCase();
+    if (originalOperationId == null ||
+        originalOperationId.isEmpty ||
+        reversalOperationId == null ||
+        reversalOperationId.isEmpty) {
+      throw StateError('Correction history event is missing journal links.');
+    }
+    final originalEntry =
+        await (db.select(db.journalEntries)..where(
+              (row) =>
+                  row.operationId.equals(originalOperationId) &
+                  row.reversalOfEntryId.isNull(),
+            ))
+            .getSingleOrNull();
+    final reversalEntry =
+        await (db.select(db.journalEntries)
+              ..where((row) => row.operationId.equals(reversalOperationId)))
+            .getSingleOrNull();
+    if (originalEntry == null ||
+        reversalEntry == null ||
+        reversalEntry.reversalOfEntryId != originalEntry.id) {
+      throw StateError('Correction history reversal links do not match.');
+    }
+
+    final rawReplacementOperationId = payload['replacement_operation_id']
+        ?.toString()
+        .toLowerCase();
+    final replacementOperationId =
+        rawReplacementOperationId == null || rawReplacementOperationId.isEmpty
+        ? null
+        : rawReplacementOperationId;
+    JournalEntry? replacementEntry;
+    if (replacementOperationId != null) {
+      replacementEntry = replacementOperationId == reversalOperationId
+          ? reversalEntry
+          : await (db.select(db.journalEntries)..where(
+                  (row) => row.operationId.equals(replacementOperationId),
+                ))
+                .getSingleOrNull();
+      if (replacementEntry == null ||
+          (replacementEntry.id != reversalEntry.id &&
+              replacementEntry.reversalOfEntryId != null)) {
+        throw StateError('Correction history replacement link is invalid.');
+      }
+    }
+
+    final previousCorrectionId = payload['previous_correction_id']?.toString();
+    if (previousCorrectionId != null &&
+        previousCorrectionId.isNotEmpty &&
+        previousCorrectionId == correctionId) {
+      throw StateError('Correction history cannot reference itself.');
+    }
+    if (previousCorrectionId != null && previousCorrectionId.isNotEmpty) {
+      final seen = <String>{correctionId};
+      String? cursor = previousCorrectionId;
+      while (cursor != null && cursor.isNotEmpty) {
+        if (!seen.add(cursor)) {
+          throw StateError('Correction history contains a predecessor cycle.');
+        }
+        final previous = await (db.select(
+          db.transactionCorrections,
+        )..where((row) => row.id.equals(cursor!))).getSingleOrNull();
+        if (previous == null) {
+          throw StateError('Correction history predecessor is missing.');
+        }
+        cursor = previous.previousCorrectionId;
+      }
+    }
+
+    final relatedDealId = payload['related_deal_id']?.toString();
+    final replacementDealId = payload['replacement_deal_id']?.toString();
+    final replacementTransactionId = payload['replacement_transaction_id']
+        ?.toString();
+    final replacementSummaryJson = payload['replacement_summary_json']
+        ?.toString();
+
+    String? nonEmpty(String? value) =>
+        value == null || value.isEmpty ? null : value;
+
+    final companion = TransactionCorrectionsCompanion.insert(
+      id: correctionId,
+      dealerId: Value(event.dealerId),
+      transactionType: transactionType,
+      originalTransactionId: originalTransactionId,
+      originalOperationId: Value(originalOperationId),
+      originalJournalEntryId: Value(originalEntry.id),
+      reversalJournalEntryId: Value(reversalEntry.id),
+      reversalOperationId: Value(reversalOperationId),
+      replacementTransactionId: Value(nonEmpty(replacementTransactionId)),
+      replacementOperationId: Value(replacementOperationId),
+      replacementJournalEntryId: Value(replacementEntry?.id),
+      relatedDealId: Value(nonEmpty(relatedDealId)),
+      replacementDealId: Value(nonEmpty(replacementDealId)),
+      reason: reason,
+      postingDate: postingDate,
+      status: Value(status),
+      previousCorrectionId: Value(nonEmpty(previousCorrectionId)),
+      replacementSummaryJson: Value(nonEmpty(replacementSummaryJson)),
+      createdAt: createdAt,
+    );
+
+    final existing = await (db.select(
+      db.transactionCorrections,
+    )..where((row) => row.id.equals(correctionId))).getSingleOrNull();
+    if (existing != null) {
+      if (!_sameReplayedCorrection(existing, companion)) {
+        throw StateError(
+          'Correction history $correctionId conflicts with local history.',
+        );
+      }
+      return;
+    }
+    await db.into(db.transactionCorrections).insert(companion);
+    final inserted = await (db.select(
+      db.transactionCorrections,
+    )..where((row) => row.id.equals(correctionId))).getSingle();
+    await CorrectionHistoryOutbox(db: db).trackReplayed(
+      inserted,
+      operationId: event.operationId,
+      payload: payload,
+      dealerId: event.dealerId,
+      syncedAt: event.createdAt,
+    );
+  }
+
+  bool _sameReplayedCorrection(
+    TransactionCorrection existing,
+    TransactionCorrectionsCompanion incoming,
+  ) {
+    bool eq<T>(Value<T> value, T current) {
+      if (!value.present) return true;
+      final incomingValue = value.value;
+      if (incomingValue is DateTime && current is DateTime) {
+        return incomingValue.isAtSameMomentAs(current);
+      }
+      return incomingValue == current;
+    }
+
+    return eq(incoming.transactionType, existing.transactionType) &&
+        eq(incoming.originalTransactionId, existing.originalTransactionId) &&
+        eq(incoming.originalOperationId, existing.originalOperationId) &&
+        eq(incoming.originalJournalEntryId, existing.originalJournalEntryId) &&
+        eq(incoming.reversalJournalEntryId, existing.reversalJournalEntryId) &&
+        eq(incoming.reversalOperationId, existing.reversalOperationId) &&
+        eq(
+          incoming.replacementTransactionId,
+          existing.replacementTransactionId,
+        ) &&
+        eq(incoming.replacementOperationId, existing.replacementOperationId) &&
+        eq(
+          incoming.replacementJournalEntryId,
+          existing.replacementJournalEntryId,
+        ) &&
+        eq(incoming.relatedDealId, existing.relatedDealId) &&
+        eq(incoming.replacementDealId, existing.replacementDealId) &&
+        eq(incoming.reason, existing.reason) &&
+        eq(incoming.postingDate, existing.postingDate) &&
+        eq(incoming.status, existing.status) &&
+        eq(incoming.previousCorrectionId, existing.previousCorrectionId) &&
+        eq(incoming.replacementSummaryJson, existing.replacementSummaryJson) &&
+        eq(incoming.dealerId, existing.dealerId) &&
+        eq(incoming.createdAt, existing.createdAt);
+  }
+
   Future<void> _applyReversalDomainPayload(CloudSyncEvent event) async {
     final payload = event.payload;
     final targetType = payload['domain_target_type']?.toString();
@@ -1539,10 +1825,208 @@ class CloudPullService {
               ..where((row) => row.id.equals(targetId)))
             .write(const OwnerDrawingsCompanion(isReversed: Value(true)));
         break;
+      case 'shortage':
+        final delivery = await (db.select(
+          db.deliveries,
+        )..where((row) => row.id.equals(targetId))).getSingleOrNull();
+        if (delivery == null) {
+          throw StateError('Shortage reversal target delivery is missing.');
+        }
+        if (dealId != null && dealId.isNotEmpty && delivery.dealId != dealId) {
+          throw StateError('Shortage reversal target does not match its deal.');
+        }
+        await (db.update(
+          db.deliveries,
+        )..where((row) => row.id.equals(targetId))).write(
+          DeliveriesCompanion(
+            status: Value(
+              delivery.shortageKg > 0 ? 'delivered_with_shortage' : 'confirmed',
+            ),
+          ),
+        );
+        break;
       case 'journalOnly':
         break;
       default:
         throw StateError('Unsupported reversal domain target: $targetType.');
+    }
+  }
+
+  String _cloudEventIntegrityHash(CloudSyncEvent event) => computePayloadHash({
+    'event_type': event.eventType,
+    'aggregate_type': event.aggregateType,
+    'aggregate_id': event.aggregateId,
+    'payload': event.payload,
+  });
+
+  Future<void> _recordIntegrityConflict(
+    CloudSyncEvent event,
+    String reason,
+  ) async {
+    final operationId = event.operationId.toLowerCase();
+    final existing =
+        await (db.select(db.syncConflicts)..where(
+              (row) =>
+                  row.operationId.equals(operationId) &
+                  row.conflictType.equals(
+                    ConflictType.postedFinancialDivergence.dbValue,
+                  ),
+            ))
+            .getSingleOrNull();
+    if (existing != null) return;
+    await db
+        .into(db.syncConflicts)
+        .insert(
+          SyncConflictsCompanion.insert(
+            id: const UuidService().generate(),
+            operationId: operationId,
+            conflictType: ConflictType.postedFinancialDivergence.dbValue,
+            detailsJson: jsonEncode({
+              'aggregate_type': event.aggregateType,
+              'aggregate_id': event.aggregateId,
+              'event_type': event.eventType,
+              'reason': reason,
+            }),
+            createdAt: DateTime.now(),
+          ),
+        );
+  }
+
+  /// Verifies that a reversal event's original journal link, domain target
+  /// and aggregate identifiers agree with locally replayed records before any
+  /// immutable journal row is written. Posted journals are never modified.
+  Future<void> _validateReversalIntegrity(CloudSyncEvent event) async {
+    if (event.eventType != 'FINANCIAL_REVERSAL_POSTED' &&
+        event.eventType != 'FINANCIAL_REVERSAL_REISSUED') {
+      return;
+    }
+    final payload = event.payload;
+    final targetType = payload['domain_target_type']?.toString() ?? '';
+    final targetId = payload['domain_target_id']?.toString() ?? '';
+    Never fail(String reason) =>
+        throw ReversalReplayException('Reversal ${event.operationId}: $reason');
+    Never missing(String reason) => throw ReversalReplayException(
+      'Reversal ${event.operationId}: $reason',
+      isTransientParent: true,
+    );
+
+    if (targetType.isEmpty || targetId.isEmpty) {
+      fail('event is missing its domain target.');
+    }
+    final originalId = event.journalEntry?.reversalOfEntryId ?? '';
+    if (originalId.isEmpty) {
+      fail('event is missing its original journal link.');
+    }
+    final original = await (db.select(
+      db.journalEntries,
+    )..where((row) => row.id.equals(originalId))).getSingleOrNull();
+    if (original == null) {
+      missing('original journal has not been replayed.');
+    }
+
+    final aggregateType = event.aggregateType.toUpperCase();
+    final aggregateId = event.aggregateId.toLowerCase();
+    final targetLower = targetId.toLowerCase();
+    final dealId = payload['deal_id']?.toString() ?? '';
+
+    switch (targetType) {
+      case 'purchase':
+        final row = await (db.select(
+          db.purchases,
+        )..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        if (row == null) missing('purchase target has not been replayed.');
+        if ((row.operationId ?? '').toLowerCase() !=
+            original.operationId.toLowerCase()) {
+          fail('purchase target does not match its original journal.');
+        }
+        if (dealId.isEmpty || row.dealId != dealId) {
+          fail('purchase target does not match its deal.');
+        }
+        if (aggregateType == 'DEAL' && aggregateId != dealId.toLowerCase()) {
+          fail('aggregate does not match its deal.');
+        }
+        break;
+      case 'sale':
+        final row = await (db.select(
+          db.sales,
+        )..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        if (row == null) missing('sale target has not been replayed.');
+        if ((row.operationId ?? '').toLowerCase() !=
+            original.operationId.toLowerCase()) {
+          fail('sale target does not match its original journal.');
+        }
+        if (dealId.isEmpty || row.dealId != dealId) {
+          fail('sale target does not match its deal.');
+        }
+        if (aggregateType == 'DEAL' && aggregateId != dealId.toLowerCase()) {
+          fail('aggregate does not match its deal.');
+        }
+        break;
+      case 'paymentVoucher':
+        final row = await (db.select(
+          db.paymentVouchers,
+        )..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        if (row == null) missing('payment target has not been replayed.');
+        if (row.operationId.toLowerCase() !=
+            original.operationId.toLowerCase()) {
+          fail('payment target does not match its original journal.');
+        }
+        if (row.dealerId.toLowerCase() != event.dealerId.toLowerCase()) {
+          fail('payment target belongs to another dealer.');
+        }
+        if (aggregateType == 'PAYMENT_VOUCHER' && aggregateId != targetLower) {
+          fail('aggregate does not match its payment target.');
+        }
+        break;
+      case 'expenseVoucher':
+        final row = await (db.select(
+          db.expenseVouchers,
+        )..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        if (row == null) missing('expense target has not been replayed.');
+        if (row.operationId.toLowerCase() !=
+            original.operationId.toLowerCase()) {
+          fail('expense target does not match its original journal.');
+        }
+        if (row.dealerId.toLowerCase() != event.dealerId.toLowerCase()) {
+          fail('expense target belongs to another dealer.');
+        }
+        if (aggregateType == 'EXPENSE_VOUCHER' && aggregateId != targetLower) {
+          fail('aggregate does not match its expense target.');
+        }
+        break;
+      case 'ownerDrawing':
+        final row = await (db.select(
+          db.ownerDrawings,
+        )..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        if (row == null) missing('drawing target has not been replayed.');
+        if (row.operationId.toLowerCase() !=
+            original.operationId.toLowerCase()) {
+          fail('drawing target does not match its original journal.');
+        }
+        if (row.dealerId.toLowerCase() != event.dealerId.toLowerCase()) {
+          fail('drawing target belongs to another dealer.');
+        }
+        if (aggregateType == 'OWNER_DRAWING' && aggregateId != targetLower) {
+          fail('aggregate does not match its drawing target.');
+        }
+        break;
+      case 'shortage':
+        final row = await (db.select(
+          db.deliveries,
+        )..where((r) => r.id.equals(targetId))).getSingleOrNull();
+        if (row == null)
+          missing('shortage delivery target has not been replayed.');
+        if (dealId.isNotEmpty && row.dealId != dealId) {
+          fail('shortage delivery does not match its deal.');
+        }
+        if (aggregateId != targetLower) {
+          fail('aggregate does not match its delivery target.');
+        }
+        break;
+      case 'journalOnly':
+        break;
+      default:
+        fail('has an unsupported domain target: $targetType.');
     }
   }
 
@@ -1591,15 +2075,19 @@ class CloudPullService {
   /// transactions. Recover the target from the original authoritative event,
   /// never by guessing a domain type or skipping a financial posting.
   ///
-  /// The caller's SQLite transaction also contains the reversal journal and
-  /// inbox/watermark writes. A failed resolution rolls all of those back.
+  /// Resolution runs before any local write. Transient parent failures are
+  /// requeued for a later pull; permanent failures become flagged integrity
+  /// conflicts. Posted journals are never modified.
   Future<String> _resolveLegacyReversal(
     CloudSyncEvent event,
     Map<String, dynamic> payload,
   ) async {
-    Never fail(String reason) => throw StateError(
-      'Legacy reversal ${event.operationId}: $reason. Recovery requires review.',
-    );
+    Never fail(String reason, {bool transientParent = false}) =>
+        throw ReversalReplayException(
+          'Legacy reversal ${event.operationId}: $reason. '
+          'Recovery requires review.',
+          isTransientParent: transientParent,
+        );
 
     final reversal = event.journalEntry;
     final oldEntryId = payload['original_entry_id']?.toString();
@@ -1674,12 +2162,14 @@ class CloudPullService {
       }
       if (reachedReversal) break;
       if (page.last.cursor == cursor) {
-        fail('cloud history cursor did not advance');
+        fail('cloud history cursor did not advance', transientParent: true);
       }
       cursor = page.last.cursor;
       if (page.length < 100) break;
     }
-    if (!reachedReversal) fail('original cloud history is incomplete');
+    if (!reachedReversal) {
+      fail('original cloud history is incomplete', transientParent: true);
+    }
 
     bool sameId(String? a, String? b) =>
         a != null && b != null && a.toLowerCase() == b.toLowerCase();
@@ -1708,7 +2198,10 @@ class CloudPullService {
               .toList();
 
     if (candidates.length != 1) {
-      fail('original journal is missing or ambiguous');
+      fail(
+        'original journal is missing or ambiguous',
+        transientParent: candidates.isEmpty,
+      );
     }
     final original = candidates.single;
     final journal = original.journalEntry!;
@@ -1766,7 +2259,9 @@ class CloudPullService {
               (row) => row.id.equals(journal.id) & row.operationId.equals(opId),
             ))
             .getSingleOrNull();
-    if (localJournal == null) fail('original journal has not been replayed');
+    if (localJournal == null) {
+      fail('original journal has not been replayed', transientParent: true);
+    }
     final priorReversals = await (db.select(
       db.journalEntries,
     )..where((row) => row.reversalOfEntryId.equals(journal.id))).get();
@@ -1822,7 +2317,12 @@ class CloudPullService {
       default:
         domainExists = false;
     }
-    if (!domainExists) fail('original domain record has not been replayed');
+    if (!domainExists) {
+      fail(
+        'original domain record has not been replayed',
+        transientParent: true,
+      );
+    }
 
     // Build a normalized envelope for the upcoming INSERT. The original
     // journal remains immutable; the linked reversal represents correction.
@@ -1881,14 +2381,28 @@ class CloudPullService {
                 InboxDedupCompanion.insert(
                   operationId: childEvent.operationId.toLowerCase(),
                   processedAt: DateTime.now(),
+                  payloadHash: Value(_cloudEventIntegrityHash(childEvent)),
                 ),
               );
           await _dependencyService.removeResolvedEvent(childEvent.operationId);
           continue;
         }
         if (!conflict.hasConflict) {
+          CloudSyncEvent replayEvent;
+          try {
+            replayEvent = await _prepareReversalForReplay(childEvent);
+            await _validateReversalIntegrity(replayEvent);
+          } on ReversalReplayException catch (e) {
+            if (e.isTransientParent) {
+              continue;
+            }
+            await _recordIntegrityConflict(childEvent, e.message);
+            await _dependencyService.removeResolvedEvent(
+              childEvent.operationId,
+            );
+            continue;
+          }
           await db.transaction(() async {
-            final replayEvent = await _prepareReversalForReplay(childEvent);
             final je = replayEvent.journalEntry;
             if (je != null) {
               await db
@@ -1928,13 +2442,32 @@ class CloudPullService {
                   InboxDedupCompanion.insert(
                     operationId: childEvent.operationId.toLowerCase(),
                     processedAt: DateTime.now(),
+                    payloadHash: Value(_cloudEventIntegrityHash(childEvent)),
                   ),
                 );
           });
         }
         if (!conflict.hasConflict) {
           await _dependencyService.removeResolvedEvent(childEvent.operationId);
+          final childOperationId = childEvent.operationId.toLowerCase();
+          await _processResolvedDependencies('OPERATION', childOperationId);
+          final childJournalId = childEvent.journalEntry?.id;
+          if (childJournalId != null && childJournalId.isNotEmpty) {
+            await _processResolvedDependencies('JOURNAL_ENTRY', childJournalId);
+          }
+          if (childEvent.eventType == CorrectionHistoryOutbox.eventType) {
+            final childCorrectionId =
+                childEvent.payload['correction_id']?.toString() ??
+                childEvent.aggregateId;
+            await _processResolvedDependencies('CORRECTION', childCorrectionId);
+          }
         }
+      } else {
+        await _dependencyService.requeueEvent(
+          childEvent,
+          missingType: check.missingAggregateType!,
+          missingId: check.missingAggregateId!,
+        );
       }
     }
   }

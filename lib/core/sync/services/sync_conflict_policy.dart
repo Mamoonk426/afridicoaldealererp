@@ -58,6 +58,11 @@ class SyncConflictPolicy {
     final payload = event.payload;
     final type = event.aggregateType.toUpperCase();
 
+    if (event.eventType == 'FINANCIAL_REVERSAL_POSTED' ||
+        event.eventType == 'FINANCIAL_REVERSAL_REISSUED') {
+      return const FinancialConflictEvaluation.noConflict();
+    }
+
     // 1. Payment Voucher conflict evaluation
     if (type == 'PAYMENT_VOUCHER' ||
         event.eventType == 'PAYMENT_RECEIVED' ||
