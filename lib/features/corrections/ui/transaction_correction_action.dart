@@ -3,9 +3,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/accounting/financial_reversal_service.dart';
 import '../../../core/types/business_date.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../providers/correction_providers.dart';
+
+
+/// Whether a journal impact is safe for the standalone correction workflow.
+///
+/// Deal-linked purchases, sales, direct expenses and approved shortages must
+/// continue through their domain-specific workflows so inventory, deliveries,
+/// and linked costs are not left in an inconsistent state.
+bool shouldUseAtomicTransactionCorrection(
+  ReversalDomainType type, {
+  String? dealId,
+}) {
+  return switch (type) {
+    ReversalDomainType.paymentVoucher => true,
+    ReversalDomainType.ownerDrawing => true,
+    ReversalDomainType.expenseVoucher => dealId == null,
+    _ => false,
+  };
+}
 
 /// Transaction-level reverse action backed by the atomic correction service.
 /// The original posted record remains immutable; a linked reversal is created.
