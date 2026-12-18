@@ -55,6 +55,13 @@ class MockDeliveryService implements DeliveryService {
   Future<DeliveryRecord?> getDeliveryForDeal(DealId dealId) async => null;
 
   @override
+  Future<DeliveryRecord> recordCorrectedDelivery({
+    required DeliveryDraft draft,
+    String? previousDeliveryId,
+    OperationId? operationId,
+  }) => throw UnimplementedError();
+
+  @override
   Future<void> approveShortage({
     required DeliveryId deliveryId,
     required BusinessDate reviewDate,

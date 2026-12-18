@@ -17,6 +17,7 @@ void main() {
     return ProviderScope(
       key: ValueKey('${snapshot.level}-${snapshot.folderAvailable}'),
       overrides: [
+        isDesktopBackupPlatformProvider.overrideWithValue(true),
         desktopBackupStatusProvider.overrideWith((_) async => snapshot),
       ],
       child: MaterialApp(

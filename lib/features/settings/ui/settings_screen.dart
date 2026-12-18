@@ -15,6 +15,7 @@ import '../../opening_balances/ui/go_live_wizard_screen.dart';
 import '../../opening_balances/ui/opening_balance_adjustment_screen.dart';
 import '../../sync/providers/sync_dashboard_providers.dart';
 import '../../sync/ui/data_synchronization_screen.dart';
+import '../../corrections/ui/correction_history_screen.dart';
 import 'financial_reversal_screen.dart';
 import '../providers/settings_providers.dart';
 import 'edit_business_profile_screen.dart';
@@ -361,10 +362,22 @@ class SettingsScreen extends ConsumerWidget {
                   subtitle: const Text(
                     'Correct a posted transaction while keeping its original record.',
                   ),
-                  trailing: OutlinedButton.icon(
-                    onPressed: () => FinancialReversalScreen.open(context),
-                    icon: const Icon(LucideIcons.rotateCcw, size: 16),
-                    label: const Text('Create Correction'),
+                  trailing: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.end,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => CorrectionHistoryScreen.open(context),
+                        icon: const Icon(LucideIcons.rotateCcw, size: 16),
+                        label: const Text('View History'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => FinancialReversalScreen.open(context),
+                        icon: const Icon(LucideIcons.rotateCcw, size: 16),
+                        label: const Text('Create Correction'),
+                      ),
+                    ],
                   ),
                 ),
               ),

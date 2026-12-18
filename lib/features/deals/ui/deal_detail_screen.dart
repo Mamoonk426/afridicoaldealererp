@@ -26,6 +26,7 @@ import '../../trucks_drivers/providers/truck_driver_providers.dart';
 import '../../weighbridge/providers/weighbridge_providers.dart';
 import '../../weighbridge/ui/record_weighment_screen.dart';
 import '../providers/deal_providers.dart';
+import '../../corrections/ui/correction_history_screen.dart';
 import '../../settings/ui/financial_reversal_screen.dart';
 
 /// Screen displaying complete read-only deal details, financial breakdown,
@@ -142,6 +143,18 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                       builder: (_) => ReceiptSelectorDialog(aggregate: agg),
                     ),
                   ),
+                  IconButton(
+                    tooltip: 'Correction History',
+                    icon: const Icon(
+                      LucideIcons.rotateCcw,
+                      size: 19,
+                      color: ErpColors.navy,
+                    ),
+                    onPressed: () => CorrectionHistoryScreen.open(
+                      context,
+                      dealId: agg.deal.id,
+                    ),
+                  ),
                   const SizedBox(width: 4),
                 ],
               );
@@ -202,6 +215,21 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                     ),
                     icon: const Icon(LucideIcons.printer, size: 16),
                     label: const Text('Receipts'),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: ErpColors.navy,
+                      side: const BorderSide(color: ErpColors.border),
+                    ),
+                    onPressed: () => CorrectionHistoryScreen.open(
+                      context,
+                      dealId: agg.deal.id,
+                    ),
+                    icon: const Icon(LucideIcons.rotateCcw, size: 16),
+                    label: const Text('Corrections'),
                   ),
                 ),
                 const SizedBox(width: 8),

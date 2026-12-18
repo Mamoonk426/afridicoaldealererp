@@ -23,6 +23,11 @@ bool get isFlutterTestEnvironment =>
 bool get shouldAutoStartDesktopBackup =>
     isDesktopBackupPlatform && !isFlutterTestEnvironment;
 
+/// Overridable desktop-platform check for UI that must render on all hosts.
+final isDesktopBackupPlatformProvider = Provider<bool>(
+  (ref) => isDesktopBackupPlatform,
+);
+
 final desktopFolderBackupConfigServiceProvider =
     Provider<DesktopFolderBackupConfigService>((ref) {
       return DesktopFolderBackupConfigService();

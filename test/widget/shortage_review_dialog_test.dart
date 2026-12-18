@@ -40,6 +40,13 @@ class MockDeliveryServiceForShortageReview implements DeliveryService {
   Future<DeliveryRecord?> getDeliveryForDeal(DealId dealId) async => null;
 
   @override
+  Future<DeliveryRecord> recordCorrectedDelivery({
+    required DeliveryDraft draft,
+    String? previousDeliveryId,
+    OperationId? operationId,
+  }) => throw UnimplementedError();
+
+  @override
   Stream<List<DeliveryRecord>> watchAllDeliveries() => Stream.value([]);
 
   @override

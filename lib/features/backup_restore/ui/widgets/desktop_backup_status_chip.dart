@@ -14,7 +14,7 @@ class DesktopBackupStatusChip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!isDesktopBackupPlatform) {
+    if (!ref.watch(isDesktopBackupPlatformProvider)) {
       return const SizedBox.shrink();
     }
 

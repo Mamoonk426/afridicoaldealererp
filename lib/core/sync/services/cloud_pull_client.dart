@@ -31,6 +31,8 @@ class SupabaseCloudPullClient implements CloudPullClient {
     'DIRECT_EXPENSE_POSTED' ||
     'TRANSPORT_FREIGHT_PAID' ||
     'GENERAL_EXPENSE_POSTED' ||
+    'FINANCIAL_REVERSAL_POSTED' ||
+    'FINANCIAL_REVERSAL_REISSUED' ||
     'deal.shortage_approved' => true,
     _ => false,
   };

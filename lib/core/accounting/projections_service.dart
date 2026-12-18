@@ -843,6 +843,7 @@ class ProjectionsService {
     var soldCoalCostPaisa = 0;
     var directExpensesCogsPaisa = 0;
     var shortageCogsAdjustmentPaisa = 0;
+    final reversedJournalEntryIds = await _reversedJournalEntryIds();
 
     for (final deal in finalizedDeals) {
       totalRevenuePaisa += deal.revenue!.paisa;
@@ -865,7 +866,9 @@ class ProjectionsService {
               ))
               .get();
       for (final r in reclassedCogsRows) {
-        final memo = r.readTable(_db.journalEntries).memo ?? '';
+        final entry = r.readTable(_db.journalEntries);
+        if (reversedJournalEntryIds.contains(entry.id)) continue;
+        final memo = entry.memo ?? '';
         if (memo.contains(deal.dealId.value) ||
             (dealNumber.isNotEmpty && memo.contains(dealNumber))) {
           shortageCogsAdjustmentPaisa += r
@@ -891,6 +894,8 @@ class ProjectionsService {
               ))
               .get();
       for (final row in preSaleShortageRows) {
+        final entry = row.readTable(_db.journalEntries);
+        if (reversedJournalEntryIds.contains(entry.id)) continue;
         if (dealNumber.isNotEmpty &&
             row.readTable(_db.journalLines).memo?.endsWith(dealNumber) ==
                 true) {
@@ -971,6 +976,8 @@ class ProjectionsService {
     final shortageLossRows = await shortageLossQuery.get();
     var recognizedShortageLossPaisa = 0;
     for (final row in shortageLossRows) {
+      final entry = row.readTable(_db.journalEntries);
+      if (reversedJournalEntryIds.contains(entry.id)) continue;
       recognizedShortageLossPaisa += row.readTable(_db.journalLines).debitPaisa;
     }
 
@@ -1041,6 +1048,18 @@ class ProjectionsService {
       shortageCogsAdjustment: PkrAmount.fromPaisa(shortageCogsAdjustmentPaisa),
       pendingDealsCount: pendingDeals.length,
     );
+  }
+
+  Future<Set<String>> _reversedJournalEntryIds() async {
+    final rows =
+        await (_db.selectOnly(_db.journalEntries)
+              ..addColumns([_db.journalEntries.reversalOfEntryId])
+              ..where(_db.journalEntries.reversalOfEntryId.isNotNull()))
+            .get();
+    return rows
+        .map((row) => row.read(_db.journalEntries.reversalOfEntryId))
+        .whereType<String>()
+        .toSet();
   }
 
   /// Streams period Profit & Loss with real-time updates.
