@@ -15,6 +15,10 @@ class UuidService {
   /// Generates a strongly typed [OperationId] for transactional business actions and sync outbox events.
   OperationId generateOperationId() => OperationId(generate());
 
+  OperationId generateDeterministicOperationId(String name) => OperationId(
+    _uuid.v5(Uuid.NAMESPACE_URL, 'afridi-coal-erp:$name').toLowerCase(),
+  );
+
   /// Generates a strongly typed [DealId].
   DealId generateDealId() => DealId(generate());
 

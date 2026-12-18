@@ -34,6 +34,13 @@ class MockDeliveryServiceForShortageReview implements DeliveryService {
   }) => throw UnimplementedError();
 
   @override
+  Future<DeliveryRecord> recordCorrectedDelivery({
+    required DeliveryDraft draft,
+    String? previousDeliveryId,
+    OperationId? operationId,
+  }) => throw UnimplementedError('Not used by this test mock.');
+
+  @override
   Future<List<DeliveryRecord>> getAllDeliveries() async => [];
 
   @override

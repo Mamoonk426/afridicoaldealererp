@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'tables/correction_tables.dart';
 import 'tables/deal_tables.dart';
 import 'tables/identity_tables.dart';
 import 'tables/master_data_tables.dart';
@@ -43,10 +44,11 @@ part 'app_database.g.dart';
     SyncConflicts,
     SyncDependencyQueue,
     AuditLogs,
+    TransactionCorrections,
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  static const currentSchemaVersion = 8;
+  static const currentSchemaVersion = 10;
 
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
@@ -76,6 +78,14 @@ class AppDatabase extends _$AppDatabase {
       // CT-042: posted journals are append-only. Corrections must be
       // represented by a linked reversal journal, never by mutating or
       // deleting the original entry or its lines.
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_transaction_corrections_original '
+        'ON transaction_corrections (original_transaction_id);',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_transaction_corrections_deal '
+        'ON transaction_corrections (related_deal_id);',
+      );
       await customStatement('''
             CREATE TRIGGER IF NOT EXISTS prevent_journal_entries_update
             BEFORE UPDATE ON journal_entries
@@ -142,6 +152,14 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(sales, sales.operationId);
         }
         await _backfillDealPostingOperationIds();
+      }
+      if (from < 9 && !await _tableExists('transaction_corrections')) {
+        await m.createTable(transactionCorrections);
+      }
+      if (from < 10) {
+        if (!await _columnExists('inbox_dedup', 'payload_hash')) {
+          await m.addColumn(inboxDedup, inboxDedup.payloadHash);
+        }
       }
       if (from < 8) {
         if (!await _columnExists('parties', 'is_service_provider')) {

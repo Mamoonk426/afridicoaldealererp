@@ -43,6 +43,7 @@ class SyncWatermarks extends Table {
 class InboxDedup extends Table {
   TextColumn get operationId => text()();
   DateTimeColumn get processedAt => dateTime()();
+  TextColumn get payloadHash => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {operationId};

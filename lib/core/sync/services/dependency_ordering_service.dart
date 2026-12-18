@@ -7,6 +7,7 @@ import '../../database/app_database.dart';
 import '../../identity/uuid_service.dart';
 import '../../security/security_log_sanitizer.dart';
 import '../models/cloud_sync_event.dart';
+import 'correction_history_outbox.dart';
 
 /// Result of checking parent dependencies for a sync event (CT-081).
 class DependencyCheckResult {
@@ -59,6 +60,49 @@ class DependencyOrderingService {
         }
       }
     }
+    if (event.eventType == CorrectionHistoryOutbox.eventType) {
+      final correctionId = payload['correction_id']?.toString();
+      if (correctionId == null || correctionId.isEmpty) {
+        throw StateError(
+          'Correction history event is missing its correction ID.',
+        );
+      }
+      final previousCorrection = payload['previous_correction_id']?.toString();
+      if (previousCorrection != null && previousCorrection.isNotEmpty) {
+        final parent = await (db.select(
+          db.transactionCorrections,
+        )..where((row) => row.id.equals(previousCorrection))).getSingleOrNull();
+        if (parent == null) {
+          return DependencyCheckResult.missingParent(
+            missingAggregateType: 'CORRECTION',
+            missingAggregateId: previousCorrection,
+          );
+        }
+      }
+      for (final key in const [
+        'original_operation_id',
+        'reversal_operation_id',
+        'replacement_operation_id',
+      ]) {
+        final raw = payload[key]?.toString();
+        if (raw == null || raw.isEmpty) {
+          if (key == 'replacement_operation_id') continue;
+          throw StateError('Correction history event is missing $key.');
+        }
+        final operationId = raw.toLowerCase();
+        final journal =
+            await (db.select(db.journalEntries)
+                  ..where((row) => row.operationId.equals(operationId)))
+                .getSingleOrNull();
+        if (journal == null) {
+          return DependencyCheckResult.missingParent(
+            missingAggregateType: 'OPERATION',
+            missingAggregateId: operationId,
+          );
+        }
+      }
+    }
+
     final previous = payload['previous_reversal_operation_id']?.toString();
     if (previous != null && previous.isNotEmpty) {
       final parent =
@@ -215,12 +259,29 @@ class DependencyOrderingService {
       'journal_entry': event.journalEntry?.toJson(),
     });
 
+    final operationId = event.operationId.toLowerCase();
+    final existing = await (db.select(
+      db.syncDependencyQueue,
+    )..where((tbl) => tbl.operationId.equals(operationId))).getSingleOrNull();
+    if (existing != null) {
+      await (db.update(
+        db.syncDependencyQueue,
+      )..where((tbl) => tbl.operationId.equals(operationId))).write(
+        SyncDependencyQueueCompanion(
+          missingAggregateType: Value(missingType),
+          missingAggregateId: Value(missingId),
+          eventJson: Value(eventJson),
+          createdAt: Value(DateTime.now()),
+        ),
+      );
+      return;
+    }
     await db
         .into(db.syncDependencyQueue)
-        .insertOnConflictUpdate(
+        .insert(
           SyncDependencyQueueCompanion.insert(
             id: _uuid.generate(),
-            operationId: event.operationId.toLowerCase(),
+            operationId: operationId,
             missingAggregateType: missingType,
             missingAggregateId: missingId,
             eventJson: eventJson,

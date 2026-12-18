@@ -57,6 +57,22 @@ class MockRpcService implements FinancialOperationRpcService {
     return lastResult!;
   }
 
+  @override
+  Future<RpcOperationResult> commitCorrectionHistory({
+    required OperationId operationId,
+    required String correctionId,
+    required Map<String, dynamic> payload,
+  }) async {
+    calls++;
+    lastResult = RpcOperationResult(
+      status: RpcStatus.applied,
+      operationId: operationId.value,
+      message: 'Correction history committed',
+      processedAt: DateTime.now(),
+    );
+    return lastResult!;
+  }
+
   String? Function(String? localEntryId, String? operationId)?
   resolveJournalIdOverride;
 

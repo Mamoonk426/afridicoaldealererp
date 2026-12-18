@@ -153,6 +153,36 @@ class FinancialOperationRpcService {
     }
   }
 
+  Future<RpcOperationResult> commitCorrectionHistory({
+    required OperationId operationId,
+    required String correctionId,
+    required Map<String, dynamic> payload,
+  }) async {
+    try {
+      final response = await _client.rpc(
+        'commit_correction_history',
+        params: {
+          'p_operation_id': operationId.value.toLowerCase(),
+          'p_correction_id': correctionId,
+          'p_payload': payload,
+        },
+      );
+      if (response is Map<String, dynamic>) {
+        return RpcOperationResult.fromJson(response);
+      } else if (response is Map) {
+        return RpcOperationResult.fromJson(Map<String, dynamic>.from(response));
+      }
+      throw FinancialRpcException(
+        'Unexpected response type from commit_correction_history: ${response.runtimeType}',
+      );
+    } on PostgrestException catch (e) {
+      throw FinancialRpcException(e.message, e.code);
+    } catch (e) {
+      if (e is FinancialRpcException) rethrow;
+      throw FinancialRpcException(e.toString());
+    }
+  }
+
   /// Resolves the cloud `journal_entries.id` for a given local entry ID or operation ID.
   /// Because local SQLite journal entry UUIDs may differ from cloud-assigned UUIDs,
   /// this method bridges the distributed identifier gap using the globally immutable operationId.

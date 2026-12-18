@@ -96,6 +96,7 @@ enum ReversalDomainType {
   paymentVoucher,
   expenseVoucher,
   ownerDrawing,
+  shortage,
   journalOnly,
 }
 
@@ -648,11 +649,15 @@ class FinancialReversalService {
                     row.status.equals('shortage_approved'),
               ))
               .get();
+      final deliveries = await (_db.select(
+        _db.deliveries,
+      )..where((row) => row.dealId.equals(target.dealId!))).get();
       if (linkedPayments.isNotEmpty ||
           linkedExpenses.isNotEmpty ||
-          shortages.isNotEmpty) {
+          shortages.isNotEmpty ||
+          deliveries.isNotEmpty) {
         throw const ValidationFailure(
-          message: 'This purchase has linked payments, expenses or shortage adjustments. Use Reverse Complete Deal.',
+          message: 'This purchase has linked payments, expenses, deliveries or shortage adjustments. Use Reverse Complete Deal.',
         );
       }
     }
@@ -830,6 +835,21 @@ class FinancialReversalService {
       );
     }
 
+    final shortageDelivery = await _resolveShortageDelivery(
+      operationId: normalized,
+    );
+    if (shortageDelivery != null) {
+      final deal = await (_db.select(
+        _db.deals,
+      )..where((row) => row.id.equals(shortageDelivery.dealId))).getSingle();
+      return FinancialReversalImpact(
+        type: ReversalDomainType.shortage,
+        entityId: shortageDelivery.id,
+        dealId: shortageDelivery.dealId,
+        dealNumber: deal.dealNumber,
+      );
+    }
+
     final drawing = await (_db.select(
       _db.ownerDrawings,
     )..where((row) => row.operationId.equals(normalized))).getSingleOrNull();
@@ -846,11 +866,85 @@ class FinancialReversalService {
     );
   }
 
+  Future<Delivery?> _resolveShortageDelivery({
+    required String operationId,
+  }) async {
+    final outbox =
+        await (_db.select(_db.syncOutbox)..where(
+              (row) =>
+                  row.operationId.equals(operationId) &
+                  row.eventType.equals('deal.shortage_approved'),
+            ))
+            .getSingleOrNull();
+    if (outbox != null) {
+      try {
+        final payload = jsonDecode(outbox.payloadJson);
+        if (payload is Map) {
+          final deliveryId = payload['deliveryId']?.toString();
+          if (deliveryId != null && deliveryId.isNotEmpty) {
+            final delivery = await (_db.select(
+              _db.deliveries,
+            )..where((row) => row.id.equals(deliveryId))).getSingleOrNull();
+            if (delivery != null) return delivery;
+          }
+        }
+      } on FormatException {
+        // Fall through to immutable journal memo resolution.
+      }
+    }
+
+    final original =
+        await (_db.select(_db.journalEntries)..where(
+              (row) =>
+                  row.operationId.equals(operationId) &
+                  row.reversalOfEntryId.isNull(),
+            ))
+            .getSingleOrNull();
+    final memo = original?.memo;
+    const prefix = 'Shortage recognition voucher: ';
+    if (memo == null || !memo.startsWith(prefix)) return null;
+
+    Deal? deal;
+    final bracketStart = memo.indexOf(' [');
+    if (bracketStart > 0) {
+      final bracketEnd = memo.indexOf(']', bracketStart);
+      if (bracketEnd > bracketStart) {
+        final dealId = memo.substring(bracketStart + 2, bracketEnd);
+        deal = await (_db.select(
+          _db.deals,
+        )..where((row) => row.id.equals(dealId))).getSingleOrNull();
+      }
+    }
+    if (deal == null) {
+      final tail = memo.substring(prefix.length);
+      final end = tail.indexOf(' (');
+      final dealNumber = (end < 0 ? tail : tail.substring(0, end)).trim();
+      deal = await (_db.select(
+        _db.deals,
+      )..where((row) => row.dealNumber.equals(dealNumber))).getSingleOrNull();
+    }
+    if (deal == null) return null;
+
+    final approved =
+        await (_db.select(_db.deliveries)..where(
+              (row) =>
+                  row.dealId.equals(deal!.id) &
+                  row.status.equals('shortage_approved') &
+                  row.shortageKg.isBiggerThanValue(0),
+            ))
+            .get();
+    if (approved.isEmpty) return null;
+    if (approved.length == 1) return approved.single;
+    approved.sort((a, b) => b.confirmedAt.compareTo(a.confirmedAt));
+    return approved.first;
+  }
+
   String _aggregateTypeFor(FinancialReversalImpact target) =>
       switch (target.type) {
         ReversalDomainType.paymentVoucher => 'payment_voucher',
         ReversalDomainType.expenseVoucher => 'expense_voucher',
         ReversalDomainType.ownerDrawing => 'owner_drawing',
+        ReversalDomainType.shortage => 'deal',
         _ => 'journal_entry',
       };
 
@@ -989,6 +1083,24 @@ class FinancialReversalService {
         await (_db.update(_db.ownerDrawings)
               ..where((row) => row.id.equals(target.entityId)))
             .write(const OwnerDrawingsCompanion(isReversed: Value(true)));
+      case ReversalDomainType.shortage:
+        final delivery = await (_db.select(
+          _db.deliveries,
+        )..where((row) => row.id.equals(target.entityId))).getSingleOrNull();
+        if (delivery == null) {
+          throw const ValidationFailure(
+            message: 'The approved shortage delivery could not be found.',
+          );
+        }
+        await (_db.update(
+          _db.deliveries,
+        )..where((row) => row.id.equals(target.entityId))).write(
+          DeliveriesCompanion(
+            status: Value(
+              delivery.shortageKg > 0 ? 'delivered_with_shortage' : 'confirmed',
+            ),
+          ),
+        );
       case ReversalDomainType.journalOnly:
         break;
     }

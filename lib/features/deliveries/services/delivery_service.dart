@@ -154,6 +154,143 @@ class DeliveryService {
     );
   }
 
+  /// Appends a corrected delivery record without editing the original delivery.
+  ///
+  /// Used by sale corrections when the corrected sold weight changes the
+  /// physical delivered quantity. The previous delivery remains in history and
+  /// the new delivery becomes the latest record for the deal.
+  Future<DeliveryRecord> recordCorrectedDelivery({
+    required DeliveryDraft draft,
+    String? previousDeliveryId,
+    OperationId? operationId,
+  }) async {
+    draft.validate();
+
+    final deal =
+        await (_db.select(_db.deals)
+              ..where((tbl) => tbl.id.equals(draft.dealId.value.toLowerCase())))
+            .getSingleOrNull();
+    if (deal == null) {
+      throw ValidationFailure(
+        fieldName: 'dealId',
+        message: 'Target deal "${draft.dealId.value}" does not exist.',
+      );
+    }
+    if (deal.status == 'draft' || deal.isReversed) {
+      throw const ValidationFailure(
+        fieldName: 'dealId',
+        message: 'Cannot correct a delivery for an unposted or reversed deal.',
+      );
+    }
+
+    final latestDelivery = await getDeliveryForDeal(draft.dealId);
+    if (previousDeliveryId == null) {
+      if (latestDelivery == null) {
+        throw const ValidationFailure(
+          fieldName: 'dealId',
+          message: 'No original delivery exists to correct for this deal.',
+        );
+      }
+    } else {
+      final explicitPrevious = await (_db.select(
+        _db.deliveries,
+      )..where((tbl) => tbl.id.equals(previousDeliveryId))).getSingleOrNull();
+      if (explicitPrevious == null) {
+        throw const ValidationFailure(
+          fieldName: 'dealId',
+          message: 'No original delivery exists to correct for this deal.',
+        );
+      }
+    }
+    final previousId = previousDeliveryId ?? latestDelivery!.id.value;
+
+    final purchase =
+        await (_db.select(_db.purchases)..where(
+              (tbl) => tbl.dealId.equals(draft.dealId.value.toLowerCase()),
+            ))
+            .getSingleOrNull();
+
+    var shortageKg = 0;
+    if (purchase != null &&
+        purchase.purchasedWeightKg > draft.deliveredWeight.inKg) {
+      shortageKg = purchase.purchasedWeightKg - draft.deliveredWeight.inKg;
+    }
+
+    var status = draft.status;
+    if (shortageKg > 0 && status == DeliveryStatus.confirmed) {
+      status = DeliveryStatus.deliveredWithShortage;
+    }
+
+    final deliveryId = _uuidService.generate();
+    final opId = operationId ?? OperationId(_uuidService.generate());
+    final rawNow = DateTime.now();
+    final nextSecond = latestDelivery?.confirmedAt.add(
+      const Duration(seconds: 1),
+    );
+    final now = nextSecond != null && !rawNow.isAfter(nextSecond)
+        ? nextSecond
+        : rawNow;
+
+    await _unitOfWork.executeCommand(
+      operationId: opId,
+      aggregateType: 'deal',
+      aggregateId: draft.dealId.value.toLowerCase(),
+      eventType: 'deal.delivery_confirmed',
+      accountingDate: draft.deliveryDate,
+      payload: {
+        'deliveryId': deliveryId,
+        'dealId': draft.dealId.value.toLowerCase(),
+        'dealNumber': deal.dealNumber,
+        'deliveredWeightKg': draft.deliveredWeight.inKg,
+        'shortageKg': shortageKg,
+        'deliveryDate': draft.deliveryDate.formatIso(),
+        'status': status.dbValue,
+        'receiverName': draft.receiverName?.trim(),
+        'destinationLocation': draft.destinationLocation?.trim(),
+        'receivingSlipNumber': draft.receivingSlipNumber?.trim(),
+        'notes': draft.notes?.trim(),
+        'correctsDeliveryId': previousId,
+        'confirmedAt': now.toIso8601String(),
+      },
+      action: (context) async {
+        await context.db
+            .into(context.db.deliveries)
+            .insert(
+              DeliveriesCompanion.insert(
+                id: deliveryId,
+                dealId: draft.dealId.value.toLowerCase(),
+                deliveredWeightKg: draft.deliveredWeight.inKg,
+                shortageKg: Value(shortageKg),
+                deliveryDate: draft.deliveryDate.formatIso(),
+                status: status.dbValue,
+                receiverName: Value(draft.receiverName?.trim()),
+                destinationLocation: Value(draft.destinationLocation?.trim()),
+                receivingSlipNumber: Value(draft.receivingSlipNumber?.trim()),
+                notes: Value(draft.notes?.trim()),
+                confirmedAt: now,
+                createdAt: now,
+              ),
+            );
+      },
+    );
+
+    return DeliveryRecord(
+      id: DeliveryId(deliveryId),
+      dealId: draft.dealId,
+      dealNumber: deal.dealNumber,
+      deliveredWeight: draft.deliveredWeight,
+      shortage: WeightMt.fromKg(shortageKg),
+      deliveryDate: draft.deliveryDate,
+      status: status,
+      receiverName: draft.receiverName?.trim(),
+      destinationLocation: draft.destinationLocation?.trim(),
+      receivingSlipNumber: draft.receivingSlipNumber?.trim(),
+      notes: draft.notes?.trim(),
+      confirmedAt: now,
+      createdAt: now,
+    );
+  }
+
   /// Reviews and approves a delivery shortage, posting the double-entry accounting voucher (CT-063 / CT-064).
   ///
   /// Invariants (PRD-OPS-03, OP-04, OP-05, CT-063, CT-064):

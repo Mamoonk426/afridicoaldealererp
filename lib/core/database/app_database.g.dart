@@ -13396,8 +13396,19 @@ class $InboxDedupTable extends InboxDedup
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _payloadHashMeta = const VerificationMeta(
+    'payloadHash',
+  );
   @override
-  List<GeneratedColumn> get $columns => [operationId, processedAt];
+  late final GeneratedColumn<String> payloadHash = GeneratedColumn<String>(
+    'payload_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [operationId, processedAt, payloadHash];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -13432,6 +13443,15 @@ class $InboxDedupTable extends InboxDedup
     } else if (isInserting) {
       context.missing(_processedAtMeta);
     }
+    if (data.containsKey('payload_hash')) {
+      context.handle(
+        _payloadHashMeta,
+        payloadHash.isAcceptableOrUnknown(
+          data['payload_hash']!,
+          _payloadHashMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -13449,6 +13469,10 @@ class $InboxDedupTable extends InboxDedup
         DriftSqlType.dateTime,
         data['${effectivePrefix}processed_at'],
       )!,
+      payloadHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_hash'],
+      ),
     );
   }
 
@@ -13461,12 +13485,20 @@ class $InboxDedupTable extends InboxDedup
 class InboxDedupData extends DataClass implements Insertable<InboxDedupData> {
   final String operationId;
   final DateTime processedAt;
-  const InboxDedupData({required this.operationId, required this.processedAt});
+  final String? payloadHash;
+  const InboxDedupData({
+    required this.operationId,
+    required this.processedAt,
+    this.payloadHash,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['operation_id'] = Variable<String>(operationId);
     map['processed_at'] = Variable<DateTime>(processedAt);
+    if (!nullToAbsent || payloadHash != null) {
+      map['payload_hash'] = Variable<String>(payloadHash);
+    }
     return map;
   }
 
@@ -13474,6 +13506,9 @@ class InboxDedupData extends DataClass implements Insertable<InboxDedupData> {
     return InboxDedupCompanion(
       operationId: Value(operationId),
       processedAt: Value(processedAt),
+      payloadHash: payloadHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payloadHash),
     );
   }
 
@@ -13485,6 +13520,7 @@ class InboxDedupData extends DataClass implements Insertable<InboxDedupData> {
     return InboxDedupData(
       operationId: serializer.fromJson<String>(json['operationId']),
       processedAt: serializer.fromJson<DateTime>(json['processedAt']),
+      payloadHash: serializer.fromJson<String?>(json['payloadHash']),
     );
   }
   @override
@@ -13493,14 +13529,19 @@ class InboxDedupData extends DataClass implements Insertable<InboxDedupData> {
     return <String, dynamic>{
       'operationId': serializer.toJson<String>(operationId),
       'processedAt': serializer.toJson<DateTime>(processedAt),
+      'payloadHash': serializer.toJson<String?>(payloadHash),
     };
   }
 
-  InboxDedupData copyWith({String? operationId, DateTime? processedAt}) =>
-      InboxDedupData(
-        operationId: operationId ?? this.operationId,
-        processedAt: processedAt ?? this.processedAt,
-      );
+  InboxDedupData copyWith({
+    String? operationId,
+    DateTime? processedAt,
+    Value<String?> payloadHash = const Value.absent(),
+  }) => InboxDedupData(
+    operationId: operationId ?? this.operationId,
+    processedAt: processedAt ?? this.processedAt,
+    payloadHash: payloadHash.present ? payloadHash.value : this.payloadHash,
+  );
   InboxDedupData copyWithCompanion(InboxDedupCompanion data) {
     return InboxDedupData(
       operationId: data.operationId.present
@@ -13509,6 +13550,9 @@ class InboxDedupData extends DataClass implements Insertable<InboxDedupData> {
       processedAt: data.processedAt.present
           ? data.processedAt.value
           : this.processedAt,
+      payloadHash: data.payloadHash.present
+          ? data.payloadHash.value
+          : this.payloadHash,
     );
   }
 
@@ -13516,44 +13560,51 @@ class InboxDedupData extends DataClass implements Insertable<InboxDedupData> {
   String toString() {
     return (StringBuffer('InboxDedupData(')
           ..write('operationId: $operationId, ')
-          ..write('processedAt: $processedAt')
+          ..write('processedAt: $processedAt, ')
+          ..write('payloadHash: $payloadHash')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(operationId, processedAt);
+  int get hashCode => Object.hash(operationId, processedAt, payloadHash);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is InboxDedupData &&
           other.operationId == this.operationId &&
-          other.processedAt == this.processedAt);
+          other.processedAt == this.processedAt &&
+          other.payloadHash == this.payloadHash);
 }
 
 class InboxDedupCompanion extends UpdateCompanion<InboxDedupData> {
   final Value<String> operationId;
   final Value<DateTime> processedAt;
+  final Value<String?> payloadHash;
   final Value<int> rowid;
   const InboxDedupCompanion({
     this.operationId = const Value.absent(),
     this.processedAt = const Value.absent(),
+    this.payloadHash = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   InboxDedupCompanion.insert({
     required String operationId,
     required DateTime processedAt,
+    this.payloadHash = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : operationId = Value(operationId),
        processedAt = Value(processedAt);
   static Insertable<InboxDedupData> custom({
     Expression<String>? operationId,
     Expression<DateTime>? processedAt,
+    Expression<String>? payloadHash,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (operationId != null) 'operation_id': operationId,
       if (processedAt != null) 'processed_at': processedAt,
+      if (payloadHash != null) 'payload_hash': payloadHash,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -13561,11 +13612,13 @@ class InboxDedupCompanion extends UpdateCompanion<InboxDedupData> {
   InboxDedupCompanion copyWith({
     Value<String>? operationId,
     Value<DateTime>? processedAt,
+    Value<String?>? payloadHash,
     Value<int>? rowid,
   }) {
     return InboxDedupCompanion(
       operationId: operationId ?? this.operationId,
       processedAt: processedAt ?? this.processedAt,
+      payloadHash: payloadHash ?? this.payloadHash,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -13579,6 +13632,9 @@ class InboxDedupCompanion extends UpdateCompanion<InboxDedupData> {
     if (processedAt.present) {
       map['processed_at'] = Variable<DateTime>(processedAt.value);
     }
+    if (payloadHash.present) {
+      map['payload_hash'] = Variable<String>(payloadHash.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -13590,6 +13646,7 @@ class InboxDedupCompanion extends UpdateCompanion<InboxDedupData> {
     return (StringBuffer('InboxDedupCompanion(')
           ..write('operationId: $operationId, ')
           ..write('processedAt: $processedAt, ')
+          ..write('payloadHash: $payloadHash, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -15191,6 +15248,1233 @@ class AuditLogsCompanion extends UpdateCompanion<AuditLog> {
   }
 }
 
+class $TransactionCorrectionsTable extends TransactionCorrections
+    with TableInfo<$TransactionCorrectionsTable, TransactionCorrection> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TransactionCorrectionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dealerIdMeta = const VerificationMeta(
+    'dealerId',
+  );
+  @override
+  late final GeneratedColumn<String> dealerId = GeneratedColumn<String>(
+    'dealer_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _transactionTypeMeta = const VerificationMeta(
+    'transactionType',
+  );
+  @override
+  late final GeneratedColumn<String> transactionType = GeneratedColumn<String>(
+    'transaction_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _originalTransactionIdMeta =
+      const VerificationMeta('originalTransactionId');
+  @override
+  late final GeneratedColumn<String> originalTransactionId =
+      GeneratedColumn<String>(
+        'original_transaction_id',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _originalOperationIdMeta =
+      const VerificationMeta('originalOperationId');
+  @override
+  late final GeneratedColumn<String> originalOperationId =
+      GeneratedColumn<String>(
+        'original_operation_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _originalJournalEntryIdMeta =
+      const VerificationMeta('originalJournalEntryId');
+  @override
+  late final GeneratedColumn<String> originalJournalEntryId =
+      GeneratedColumn<String>(
+        'original_journal_entry_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _reversalJournalEntryIdMeta =
+      const VerificationMeta('reversalJournalEntryId');
+  @override
+  late final GeneratedColumn<String> reversalJournalEntryId =
+      GeneratedColumn<String>(
+        'reversal_journal_entry_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _reversalOperationIdMeta =
+      const VerificationMeta('reversalOperationId');
+  @override
+  late final GeneratedColumn<String> reversalOperationId =
+      GeneratedColumn<String>(
+        'reversal_operation_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _replacementTransactionIdMeta =
+      const VerificationMeta('replacementTransactionId');
+  @override
+  late final GeneratedColumn<String> replacementTransactionId =
+      GeneratedColumn<String>(
+        'replacement_transaction_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _replacementOperationIdMeta =
+      const VerificationMeta('replacementOperationId');
+  @override
+  late final GeneratedColumn<String> replacementOperationId =
+      GeneratedColumn<String>(
+        'replacement_operation_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _replacementJournalEntryIdMeta =
+      const VerificationMeta('replacementJournalEntryId');
+  @override
+  late final GeneratedColumn<String> replacementJournalEntryId =
+      GeneratedColumn<String>(
+        'replacement_journal_entry_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _relatedDealIdMeta = const VerificationMeta(
+    'relatedDealId',
+  );
+  @override
+  late final GeneratedColumn<String> relatedDealId = GeneratedColumn<String>(
+    'related_deal_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _replacementDealIdMeta = const VerificationMeta(
+    'replacementDealId',
+  );
+  @override
+  late final GeneratedColumn<String> replacementDealId =
+      GeneratedColumn<String>(
+        'replacement_deal_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _postingDateMeta = const VerificationMeta(
+    'postingDate',
+  );
+  @override
+  late final GeneratedColumn<String> postingDate = GeneratedColumn<String>(
+    'posting_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('completed'),
+  );
+  static const VerificationMeta _previousCorrectionIdMeta =
+      const VerificationMeta('previousCorrectionId');
+  @override
+  late final GeneratedColumn<String> previousCorrectionId =
+      GeneratedColumn<String>(
+        'previous_correction_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _replacementSummaryJsonMeta =
+      const VerificationMeta('replacementSummaryJson');
+  @override
+  late final GeneratedColumn<String> replacementSummaryJson =
+      GeneratedColumn<String>(
+        'replacement_summary_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    dealerId,
+    transactionType,
+    originalTransactionId,
+    originalOperationId,
+    originalJournalEntryId,
+    reversalJournalEntryId,
+    reversalOperationId,
+    replacementTransactionId,
+    replacementOperationId,
+    replacementJournalEntryId,
+    relatedDealId,
+    replacementDealId,
+    reason,
+    postingDate,
+    status,
+    previousCorrectionId,
+    replacementSummaryJson,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'transaction_corrections';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TransactionCorrection> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('dealer_id')) {
+      context.handle(
+        _dealerIdMeta,
+        dealerId.isAcceptableOrUnknown(data['dealer_id']!, _dealerIdMeta),
+      );
+    }
+    if (data.containsKey('transaction_type')) {
+      context.handle(
+        _transactionTypeMeta,
+        transactionType.isAcceptableOrUnknown(
+          data['transaction_type']!,
+          _transactionTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_transactionTypeMeta);
+    }
+    if (data.containsKey('original_transaction_id')) {
+      context.handle(
+        _originalTransactionIdMeta,
+        originalTransactionId.isAcceptableOrUnknown(
+          data['original_transaction_id']!,
+          _originalTransactionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_originalTransactionIdMeta);
+    }
+    if (data.containsKey('original_operation_id')) {
+      context.handle(
+        _originalOperationIdMeta,
+        originalOperationId.isAcceptableOrUnknown(
+          data['original_operation_id']!,
+          _originalOperationIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('original_journal_entry_id')) {
+      context.handle(
+        _originalJournalEntryIdMeta,
+        originalJournalEntryId.isAcceptableOrUnknown(
+          data['original_journal_entry_id']!,
+          _originalJournalEntryIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reversal_journal_entry_id')) {
+      context.handle(
+        _reversalJournalEntryIdMeta,
+        reversalJournalEntryId.isAcceptableOrUnknown(
+          data['reversal_journal_entry_id']!,
+          _reversalJournalEntryIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reversal_operation_id')) {
+      context.handle(
+        _reversalOperationIdMeta,
+        reversalOperationId.isAcceptableOrUnknown(
+          data['reversal_operation_id']!,
+          _reversalOperationIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('replacement_transaction_id')) {
+      context.handle(
+        _replacementTransactionIdMeta,
+        replacementTransactionId.isAcceptableOrUnknown(
+          data['replacement_transaction_id']!,
+          _replacementTransactionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('replacement_operation_id')) {
+      context.handle(
+        _replacementOperationIdMeta,
+        replacementOperationId.isAcceptableOrUnknown(
+          data['replacement_operation_id']!,
+          _replacementOperationIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('replacement_journal_entry_id')) {
+      context.handle(
+        _replacementJournalEntryIdMeta,
+        replacementJournalEntryId.isAcceptableOrUnknown(
+          data['replacement_journal_entry_id']!,
+          _replacementJournalEntryIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('related_deal_id')) {
+      context.handle(
+        _relatedDealIdMeta,
+        relatedDealId.isAcceptableOrUnknown(
+          data['related_deal_id']!,
+          _relatedDealIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('replacement_deal_id')) {
+      context.handle(
+        _replacementDealIdMeta,
+        replacementDealId.isAcceptableOrUnknown(
+          data['replacement_deal_id']!,
+          _replacementDealIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reasonMeta);
+    }
+    if (data.containsKey('posting_date')) {
+      context.handle(
+        _postingDateMeta,
+        postingDate.isAcceptableOrUnknown(
+          data['posting_date']!,
+          _postingDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_postingDateMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('previous_correction_id')) {
+      context.handle(
+        _previousCorrectionIdMeta,
+        previousCorrectionId.isAcceptableOrUnknown(
+          data['previous_correction_id']!,
+          _previousCorrectionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('replacement_summary_json')) {
+      context.handle(
+        _replacementSummaryJsonMeta,
+        replacementSummaryJson.isAcceptableOrUnknown(
+          data['replacement_summary_json']!,
+          _replacementSummaryJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TransactionCorrection map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TransactionCorrection(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      dealerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dealer_id'],
+      ),
+      transactionType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transaction_type'],
+      )!,
+      originalTransactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original_transaction_id'],
+      )!,
+      originalOperationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original_operation_id'],
+      ),
+      originalJournalEntryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original_journal_entry_id'],
+      ),
+      reversalJournalEntryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reversal_journal_entry_id'],
+      ),
+      reversalOperationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reversal_operation_id'],
+      ),
+      replacementTransactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}replacement_transaction_id'],
+      ),
+      replacementOperationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}replacement_operation_id'],
+      ),
+      replacementJournalEntryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}replacement_journal_entry_id'],
+      ),
+      relatedDealId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}related_deal_id'],
+      ),
+      replacementDealId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}replacement_deal_id'],
+      ),
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      )!,
+      postingDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}posting_date'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      previousCorrectionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}previous_correction_id'],
+      ),
+      replacementSummaryJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}replacement_summary_json'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TransactionCorrectionsTable createAlias(String alias) {
+    return $TransactionCorrectionsTable(attachedDatabase, alias);
+  }
+}
+
+class TransactionCorrection extends DataClass
+    implements Insertable<TransactionCorrection> {
+  final String id;
+  final String? dealerId;
+  final String transactionType;
+  final String originalTransactionId;
+  final String? originalOperationId;
+  final String? originalJournalEntryId;
+  final String? reversalJournalEntryId;
+  final String? reversalOperationId;
+  final String? replacementTransactionId;
+  final String? replacementOperationId;
+  final String? replacementJournalEntryId;
+  final String? relatedDealId;
+  final String? replacementDealId;
+  final String reason;
+  final String postingDate;
+  final String status;
+  final String? previousCorrectionId;
+  final String? replacementSummaryJson;
+  final DateTime createdAt;
+  const TransactionCorrection({
+    required this.id,
+    this.dealerId,
+    required this.transactionType,
+    required this.originalTransactionId,
+    this.originalOperationId,
+    this.originalJournalEntryId,
+    this.reversalJournalEntryId,
+    this.reversalOperationId,
+    this.replacementTransactionId,
+    this.replacementOperationId,
+    this.replacementJournalEntryId,
+    this.relatedDealId,
+    this.replacementDealId,
+    required this.reason,
+    required this.postingDate,
+    required this.status,
+    this.previousCorrectionId,
+    this.replacementSummaryJson,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || dealerId != null) {
+      map['dealer_id'] = Variable<String>(dealerId);
+    }
+    map['transaction_type'] = Variable<String>(transactionType);
+    map['original_transaction_id'] = Variable<String>(originalTransactionId);
+    if (!nullToAbsent || originalOperationId != null) {
+      map['original_operation_id'] = Variable<String>(originalOperationId);
+    }
+    if (!nullToAbsent || originalJournalEntryId != null) {
+      map['original_journal_entry_id'] = Variable<String>(
+        originalJournalEntryId,
+      );
+    }
+    if (!nullToAbsent || reversalJournalEntryId != null) {
+      map['reversal_journal_entry_id'] = Variable<String>(
+        reversalJournalEntryId,
+      );
+    }
+    if (!nullToAbsent || reversalOperationId != null) {
+      map['reversal_operation_id'] = Variable<String>(reversalOperationId);
+    }
+    if (!nullToAbsent || replacementTransactionId != null) {
+      map['replacement_transaction_id'] = Variable<String>(
+        replacementTransactionId,
+      );
+    }
+    if (!nullToAbsent || replacementOperationId != null) {
+      map['replacement_operation_id'] = Variable<String>(
+        replacementOperationId,
+      );
+    }
+    if (!nullToAbsent || replacementJournalEntryId != null) {
+      map['replacement_journal_entry_id'] = Variable<String>(
+        replacementJournalEntryId,
+      );
+    }
+    if (!nullToAbsent || relatedDealId != null) {
+      map['related_deal_id'] = Variable<String>(relatedDealId);
+    }
+    if (!nullToAbsent || replacementDealId != null) {
+      map['replacement_deal_id'] = Variable<String>(replacementDealId);
+    }
+    map['reason'] = Variable<String>(reason);
+    map['posting_date'] = Variable<String>(postingDate);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || previousCorrectionId != null) {
+      map['previous_correction_id'] = Variable<String>(previousCorrectionId);
+    }
+    if (!nullToAbsent || replacementSummaryJson != null) {
+      map['replacement_summary_json'] = Variable<String>(
+        replacementSummaryJson,
+      );
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  TransactionCorrectionsCompanion toCompanion(bool nullToAbsent) {
+    return TransactionCorrectionsCompanion(
+      id: Value(id),
+      dealerId: dealerId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dealerId),
+      transactionType: Value(transactionType),
+      originalTransactionId: Value(originalTransactionId),
+      originalOperationId: originalOperationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalOperationId),
+      originalJournalEntryId: originalJournalEntryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalJournalEntryId),
+      reversalJournalEntryId: reversalJournalEntryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reversalJournalEntryId),
+      reversalOperationId: reversalOperationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reversalOperationId),
+      replacementTransactionId: replacementTransactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(replacementTransactionId),
+      replacementOperationId: replacementOperationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(replacementOperationId),
+      replacementJournalEntryId:
+          replacementJournalEntryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(replacementJournalEntryId),
+      relatedDealId: relatedDealId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(relatedDealId),
+      replacementDealId: replacementDealId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(replacementDealId),
+      reason: Value(reason),
+      postingDate: Value(postingDate),
+      status: Value(status),
+      previousCorrectionId: previousCorrectionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(previousCorrectionId),
+      replacementSummaryJson: replacementSummaryJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(replacementSummaryJson),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory TransactionCorrection.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TransactionCorrection(
+      id: serializer.fromJson<String>(json['id']),
+      dealerId: serializer.fromJson<String?>(json['dealerId']),
+      transactionType: serializer.fromJson<String>(json['transactionType']),
+      originalTransactionId: serializer.fromJson<String>(
+        json['originalTransactionId'],
+      ),
+      originalOperationId: serializer.fromJson<String?>(
+        json['originalOperationId'],
+      ),
+      originalJournalEntryId: serializer.fromJson<String?>(
+        json['originalJournalEntryId'],
+      ),
+      reversalJournalEntryId: serializer.fromJson<String?>(
+        json['reversalJournalEntryId'],
+      ),
+      reversalOperationId: serializer.fromJson<String?>(
+        json['reversalOperationId'],
+      ),
+      replacementTransactionId: serializer.fromJson<String?>(
+        json['replacementTransactionId'],
+      ),
+      replacementOperationId: serializer.fromJson<String?>(
+        json['replacementOperationId'],
+      ),
+      replacementJournalEntryId: serializer.fromJson<String?>(
+        json['replacementJournalEntryId'],
+      ),
+      relatedDealId: serializer.fromJson<String?>(json['relatedDealId']),
+      replacementDealId: serializer.fromJson<String?>(
+        json['replacementDealId'],
+      ),
+      reason: serializer.fromJson<String>(json['reason']),
+      postingDate: serializer.fromJson<String>(json['postingDate']),
+      status: serializer.fromJson<String>(json['status']),
+      previousCorrectionId: serializer.fromJson<String?>(
+        json['previousCorrectionId'],
+      ),
+      replacementSummaryJson: serializer.fromJson<String?>(
+        json['replacementSummaryJson'],
+      ),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'dealerId': serializer.toJson<String?>(dealerId),
+      'transactionType': serializer.toJson<String>(transactionType),
+      'originalTransactionId': serializer.toJson<String>(originalTransactionId),
+      'originalOperationId': serializer.toJson<String?>(originalOperationId),
+      'originalJournalEntryId': serializer.toJson<String?>(
+        originalJournalEntryId,
+      ),
+      'reversalJournalEntryId': serializer.toJson<String?>(
+        reversalJournalEntryId,
+      ),
+      'reversalOperationId': serializer.toJson<String?>(reversalOperationId),
+      'replacementTransactionId': serializer.toJson<String?>(
+        replacementTransactionId,
+      ),
+      'replacementOperationId': serializer.toJson<String?>(
+        replacementOperationId,
+      ),
+      'replacementJournalEntryId': serializer.toJson<String?>(
+        replacementJournalEntryId,
+      ),
+      'relatedDealId': serializer.toJson<String?>(relatedDealId),
+      'replacementDealId': serializer.toJson<String?>(replacementDealId),
+      'reason': serializer.toJson<String>(reason),
+      'postingDate': serializer.toJson<String>(postingDate),
+      'status': serializer.toJson<String>(status),
+      'previousCorrectionId': serializer.toJson<String?>(previousCorrectionId),
+      'replacementSummaryJson': serializer.toJson<String?>(
+        replacementSummaryJson,
+      ),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  TransactionCorrection copyWith({
+    String? id,
+    Value<String?> dealerId = const Value.absent(),
+    String? transactionType,
+    String? originalTransactionId,
+    Value<String?> originalOperationId = const Value.absent(),
+    Value<String?> originalJournalEntryId = const Value.absent(),
+    Value<String?> reversalJournalEntryId = const Value.absent(),
+    Value<String?> reversalOperationId = const Value.absent(),
+    Value<String?> replacementTransactionId = const Value.absent(),
+    Value<String?> replacementOperationId = const Value.absent(),
+    Value<String?> replacementJournalEntryId = const Value.absent(),
+    Value<String?> relatedDealId = const Value.absent(),
+    Value<String?> replacementDealId = const Value.absent(),
+    String? reason,
+    String? postingDate,
+    String? status,
+    Value<String?> previousCorrectionId = const Value.absent(),
+    Value<String?> replacementSummaryJson = const Value.absent(),
+    DateTime? createdAt,
+  }) => TransactionCorrection(
+    id: id ?? this.id,
+    dealerId: dealerId.present ? dealerId.value : this.dealerId,
+    transactionType: transactionType ?? this.transactionType,
+    originalTransactionId: originalTransactionId ?? this.originalTransactionId,
+    originalOperationId: originalOperationId.present
+        ? originalOperationId.value
+        : this.originalOperationId,
+    originalJournalEntryId: originalJournalEntryId.present
+        ? originalJournalEntryId.value
+        : this.originalJournalEntryId,
+    reversalJournalEntryId: reversalJournalEntryId.present
+        ? reversalJournalEntryId.value
+        : this.reversalJournalEntryId,
+    reversalOperationId: reversalOperationId.present
+        ? reversalOperationId.value
+        : this.reversalOperationId,
+    replacementTransactionId: replacementTransactionId.present
+        ? replacementTransactionId.value
+        : this.replacementTransactionId,
+    replacementOperationId: replacementOperationId.present
+        ? replacementOperationId.value
+        : this.replacementOperationId,
+    replacementJournalEntryId: replacementJournalEntryId.present
+        ? replacementJournalEntryId.value
+        : this.replacementJournalEntryId,
+    relatedDealId: relatedDealId.present
+        ? relatedDealId.value
+        : this.relatedDealId,
+    replacementDealId: replacementDealId.present
+        ? replacementDealId.value
+        : this.replacementDealId,
+    reason: reason ?? this.reason,
+    postingDate: postingDate ?? this.postingDate,
+    status: status ?? this.status,
+    previousCorrectionId: previousCorrectionId.present
+        ? previousCorrectionId.value
+        : this.previousCorrectionId,
+    replacementSummaryJson: replacementSummaryJson.present
+        ? replacementSummaryJson.value
+        : this.replacementSummaryJson,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  TransactionCorrection copyWithCompanion(
+    TransactionCorrectionsCompanion data,
+  ) {
+    return TransactionCorrection(
+      id: data.id.present ? data.id.value : this.id,
+      dealerId: data.dealerId.present ? data.dealerId.value : this.dealerId,
+      transactionType: data.transactionType.present
+          ? data.transactionType.value
+          : this.transactionType,
+      originalTransactionId: data.originalTransactionId.present
+          ? data.originalTransactionId.value
+          : this.originalTransactionId,
+      originalOperationId: data.originalOperationId.present
+          ? data.originalOperationId.value
+          : this.originalOperationId,
+      originalJournalEntryId: data.originalJournalEntryId.present
+          ? data.originalJournalEntryId.value
+          : this.originalJournalEntryId,
+      reversalJournalEntryId: data.reversalJournalEntryId.present
+          ? data.reversalJournalEntryId.value
+          : this.reversalJournalEntryId,
+      reversalOperationId: data.reversalOperationId.present
+          ? data.reversalOperationId.value
+          : this.reversalOperationId,
+      replacementTransactionId: data.replacementTransactionId.present
+          ? data.replacementTransactionId.value
+          : this.replacementTransactionId,
+      replacementOperationId: data.replacementOperationId.present
+          ? data.replacementOperationId.value
+          : this.replacementOperationId,
+      replacementJournalEntryId: data.replacementJournalEntryId.present
+          ? data.replacementJournalEntryId.value
+          : this.replacementJournalEntryId,
+      relatedDealId: data.relatedDealId.present
+          ? data.relatedDealId.value
+          : this.relatedDealId,
+      replacementDealId: data.replacementDealId.present
+          ? data.replacementDealId.value
+          : this.replacementDealId,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      postingDate: data.postingDate.present
+          ? data.postingDate.value
+          : this.postingDate,
+      status: data.status.present ? data.status.value : this.status,
+      previousCorrectionId: data.previousCorrectionId.present
+          ? data.previousCorrectionId.value
+          : this.previousCorrectionId,
+      replacementSummaryJson: data.replacementSummaryJson.present
+          ? data.replacementSummaryJson.value
+          : this.replacementSummaryJson,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransactionCorrection(')
+          ..write('id: $id, ')
+          ..write('dealerId: $dealerId, ')
+          ..write('transactionType: $transactionType, ')
+          ..write('originalTransactionId: $originalTransactionId, ')
+          ..write('originalOperationId: $originalOperationId, ')
+          ..write('originalJournalEntryId: $originalJournalEntryId, ')
+          ..write('reversalJournalEntryId: $reversalJournalEntryId, ')
+          ..write('reversalOperationId: $reversalOperationId, ')
+          ..write('replacementTransactionId: $replacementTransactionId, ')
+          ..write('replacementOperationId: $replacementOperationId, ')
+          ..write('replacementJournalEntryId: $replacementJournalEntryId, ')
+          ..write('relatedDealId: $relatedDealId, ')
+          ..write('replacementDealId: $replacementDealId, ')
+          ..write('reason: $reason, ')
+          ..write('postingDate: $postingDate, ')
+          ..write('status: $status, ')
+          ..write('previousCorrectionId: $previousCorrectionId, ')
+          ..write('replacementSummaryJson: $replacementSummaryJson, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    dealerId,
+    transactionType,
+    originalTransactionId,
+    originalOperationId,
+    originalJournalEntryId,
+    reversalJournalEntryId,
+    reversalOperationId,
+    replacementTransactionId,
+    replacementOperationId,
+    replacementJournalEntryId,
+    relatedDealId,
+    replacementDealId,
+    reason,
+    postingDate,
+    status,
+    previousCorrectionId,
+    replacementSummaryJson,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TransactionCorrection &&
+          other.id == this.id &&
+          other.dealerId == this.dealerId &&
+          other.transactionType == this.transactionType &&
+          other.originalTransactionId == this.originalTransactionId &&
+          other.originalOperationId == this.originalOperationId &&
+          other.originalJournalEntryId == this.originalJournalEntryId &&
+          other.reversalJournalEntryId == this.reversalJournalEntryId &&
+          other.reversalOperationId == this.reversalOperationId &&
+          other.replacementTransactionId == this.replacementTransactionId &&
+          other.replacementOperationId == this.replacementOperationId &&
+          other.replacementJournalEntryId == this.replacementJournalEntryId &&
+          other.relatedDealId == this.relatedDealId &&
+          other.replacementDealId == this.replacementDealId &&
+          other.reason == this.reason &&
+          other.postingDate == this.postingDate &&
+          other.status == this.status &&
+          other.previousCorrectionId == this.previousCorrectionId &&
+          other.replacementSummaryJson == this.replacementSummaryJson &&
+          other.createdAt == this.createdAt);
+}
+
+class TransactionCorrectionsCompanion
+    extends UpdateCompanion<TransactionCorrection> {
+  final Value<String> id;
+  final Value<String?> dealerId;
+  final Value<String> transactionType;
+  final Value<String> originalTransactionId;
+  final Value<String?> originalOperationId;
+  final Value<String?> originalJournalEntryId;
+  final Value<String?> reversalJournalEntryId;
+  final Value<String?> reversalOperationId;
+  final Value<String?> replacementTransactionId;
+  final Value<String?> replacementOperationId;
+  final Value<String?> replacementJournalEntryId;
+  final Value<String?> relatedDealId;
+  final Value<String?> replacementDealId;
+  final Value<String> reason;
+  final Value<String> postingDate;
+  final Value<String> status;
+  final Value<String?> previousCorrectionId;
+  final Value<String?> replacementSummaryJson;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const TransactionCorrectionsCompanion({
+    this.id = const Value.absent(),
+    this.dealerId = const Value.absent(),
+    this.transactionType = const Value.absent(),
+    this.originalTransactionId = const Value.absent(),
+    this.originalOperationId = const Value.absent(),
+    this.originalJournalEntryId = const Value.absent(),
+    this.reversalJournalEntryId = const Value.absent(),
+    this.reversalOperationId = const Value.absent(),
+    this.replacementTransactionId = const Value.absent(),
+    this.replacementOperationId = const Value.absent(),
+    this.replacementJournalEntryId = const Value.absent(),
+    this.relatedDealId = const Value.absent(),
+    this.replacementDealId = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.postingDate = const Value.absent(),
+    this.status = const Value.absent(),
+    this.previousCorrectionId = const Value.absent(),
+    this.replacementSummaryJson = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TransactionCorrectionsCompanion.insert({
+    required String id,
+    this.dealerId = const Value.absent(),
+    required String transactionType,
+    required String originalTransactionId,
+    this.originalOperationId = const Value.absent(),
+    this.originalJournalEntryId = const Value.absent(),
+    this.reversalJournalEntryId = const Value.absent(),
+    this.reversalOperationId = const Value.absent(),
+    this.replacementTransactionId = const Value.absent(),
+    this.replacementOperationId = const Value.absent(),
+    this.replacementJournalEntryId = const Value.absent(),
+    this.relatedDealId = const Value.absent(),
+    this.replacementDealId = const Value.absent(),
+    required String reason,
+    required String postingDate,
+    this.status = const Value.absent(),
+    this.previousCorrectionId = const Value.absent(),
+    this.replacementSummaryJson = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       transactionType = Value(transactionType),
+       originalTransactionId = Value(originalTransactionId),
+       reason = Value(reason),
+       postingDate = Value(postingDate),
+       createdAt = Value(createdAt);
+  static Insertable<TransactionCorrection> custom({
+    Expression<String>? id,
+    Expression<String>? dealerId,
+    Expression<String>? transactionType,
+    Expression<String>? originalTransactionId,
+    Expression<String>? originalOperationId,
+    Expression<String>? originalJournalEntryId,
+    Expression<String>? reversalJournalEntryId,
+    Expression<String>? reversalOperationId,
+    Expression<String>? replacementTransactionId,
+    Expression<String>? replacementOperationId,
+    Expression<String>? replacementJournalEntryId,
+    Expression<String>? relatedDealId,
+    Expression<String>? replacementDealId,
+    Expression<String>? reason,
+    Expression<String>? postingDate,
+    Expression<String>? status,
+    Expression<String>? previousCorrectionId,
+    Expression<String>? replacementSummaryJson,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dealerId != null) 'dealer_id': dealerId,
+      if (transactionType != null) 'transaction_type': transactionType,
+      if (originalTransactionId != null)
+        'original_transaction_id': originalTransactionId,
+      if (originalOperationId != null)
+        'original_operation_id': originalOperationId,
+      if (originalJournalEntryId != null)
+        'original_journal_entry_id': originalJournalEntryId,
+      if (reversalJournalEntryId != null)
+        'reversal_journal_entry_id': reversalJournalEntryId,
+      if (reversalOperationId != null)
+        'reversal_operation_id': reversalOperationId,
+      if (replacementTransactionId != null)
+        'replacement_transaction_id': replacementTransactionId,
+      if (replacementOperationId != null)
+        'replacement_operation_id': replacementOperationId,
+      if (replacementJournalEntryId != null)
+        'replacement_journal_entry_id': replacementJournalEntryId,
+      if (relatedDealId != null) 'related_deal_id': relatedDealId,
+      if (replacementDealId != null) 'replacement_deal_id': replacementDealId,
+      if (reason != null) 'reason': reason,
+      if (postingDate != null) 'posting_date': postingDate,
+      if (status != null) 'status': status,
+      if (previousCorrectionId != null)
+        'previous_correction_id': previousCorrectionId,
+      if (replacementSummaryJson != null)
+        'replacement_summary_json': replacementSummaryJson,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TransactionCorrectionsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? dealerId,
+    Value<String>? transactionType,
+    Value<String>? originalTransactionId,
+    Value<String?>? originalOperationId,
+    Value<String?>? originalJournalEntryId,
+    Value<String?>? reversalJournalEntryId,
+    Value<String?>? reversalOperationId,
+    Value<String?>? replacementTransactionId,
+    Value<String?>? replacementOperationId,
+    Value<String?>? replacementJournalEntryId,
+    Value<String?>? relatedDealId,
+    Value<String?>? replacementDealId,
+    Value<String>? reason,
+    Value<String>? postingDate,
+    Value<String>? status,
+    Value<String?>? previousCorrectionId,
+    Value<String?>? replacementSummaryJson,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return TransactionCorrectionsCompanion(
+      id: id ?? this.id,
+      dealerId: dealerId ?? this.dealerId,
+      transactionType: transactionType ?? this.transactionType,
+      originalTransactionId:
+          originalTransactionId ?? this.originalTransactionId,
+      originalOperationId: originalOperationId ?? this.originalOperationId,
+      originalJournalEntryId:
+          originalJournalEntryId ?? this.originalJournalEntryId,
+      reversalJournalEntryId:
+          reversalJournalEntryId ?? this.reversalJournalEntryId,
+      reversalOperationId: reversalOperationId ?? this.reversalOperationId,
+      replacementTransactionId:
+          replacementTransactionId ?? this.replacementTransactionId,
+      replacementOperationId:
+          replacementOperationId ?? this.replacementOperationId,
+      replacementJournalEntryId:
+          replacementJournalEntryId ?? this.replacementJournalEntryId,
+      relatedDealId: relatedDealId ?? this.relatedDealId,
+      replacementDealId: replacementDealId ?? this.replacementDealId,
+      reason: reason ?? this.reason,
+      postingDate: postingDate ?? this.postingDate,
+      status: status ?? this.status,
+      previousCorrectionId: previousCorrectionId ?? this.previousCorrectionId,
+      replacementSummaryJson:
+          replacementSummaryJson ?? this.replacementSummaryJson,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (dealerId.present) {
+      map['dealer_id'] = Variable<String>(dealerId.value);
+    }
+    if (transactionType.present) {
+      map['transaction_type'] = Variable<String>(transactionType.value);
+    }
+    if (originalTransactionId.present) {
+      map['original_transaction_id'] = Variable<String>(
+        originalTransactionId.value,
+      );
+    }
+    if (originalOperationId.present) {
+      map['original_operation_id'] = Variable<String>(
+        originalOperationId.value,
+      );
+    }
+    if (originalJournalEntryId.present) {
+      map['original_journal_entry_id'] = Variable<String>(
+        originalJournalEntryId.value,
+      );
+    }
+    if (reversalJournalEntryId.present) {
+      map['reversal_journal_entry_id'] = Variable<String>(
+        reversalJournalEntryId.value,
+      );
+    }
+    if (reversalOperationId.present) {
+      map['reversal_operation_id'] = Variable<String>(
+        reversalOperationId.value,
+      );
+    }
+    if (replacementTransactionId.present) {
+      map['replacement_transaction_id'] = Variable<String>(
+        replacementTransactionId.value,
+      );
+    }
+    if (replacementOperationId.present) {
+      map['replacement_operation_id'] = Variable<String>(
+        replacementOperationId.value,
+      );
+    }
+    if (replacementJournalEntryId.present) {
+      map['replacement_journal_entry_id'] = Variable<String>(
+        replacementJournalEntryId.value,
+      );
+    }
+    if (relatedDealId.present) {
+      map['related_deal_id'] = Variable<String>(relatedDealId.value);
+    }
+    if (replacementDealId.present) {
+      map['replacement_deal_id'] = Variable<String>(replacementDealId.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (postingDate.present) {
+      map['posting_date'] = Variable<String>(postingDate.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (previousCorrectionId.present) {
+      map['previous_correction_id'] = Variable<String>(
+        previousCorrectionId.value,
+      );
+    }
+    if (replacementSummaryJson.present) {
+      map['replacement_summary_json'] = Variable<String>(
+        replacementSummaryJson.value,
+      );
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransactionCorrectionsCompanion(')
+          ..write('id: $id, ')
+          ..write('dealerId: $dealerId, ')
+          ..write('transactionType: $transactionType, ')
+          ..write('originalTransactionId: $originalTransactionId, ')
+          ..write('originalOperationId: $originalOperationId, ')
+          ..write('originalJournalEntryId: $originalJournalEntryId, ')
+          ..write('reversalJournalEntryId: $reversalJournalEntryId, ')
+          ..write('reversalOperationId: $reversalOperationId, ')
+          ..write('replacementTransactionId: $replacementTransactionId, ')
+          ..write('replacementOperationId: $replacementOperationId, ')
+          ..write('replacementJournalEntryId: $replacementJournalEntryId, ')
+          ..write('relatedDealId: $relatedDealId, ')
+          ..write('replacementDealId: $replacementDealId, ')
+          ..write('reason: $reason, ')
+          ..write('postingDate: $postingDate, ')
+          ..write('status: $status, ')
+          ..write('previousCorrectionId: $previousCorrectionId, ')
+          ..write('replacementSummaryJson: $replacementSummaryJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -15227,6 +16511,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncDependencyQueueTable syncDependencyQueue =
       $SyncDependencyQueueTable(this);
   late final $AuditLogsTable auditLogs = $AuditLogsTable(this);
+  late final $TransactionCorrectionsTable transactionCorrections =
+      $TransactionCorrectionsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -15258,6 +16544,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncConflicts,
     syncDependencyQueue,
     auditLogs,
+    transactionCorrections,
   ];
 }
 
@@ -25969,11 +27256,13 @@ typedef $$SyncWatermarksTableProcessedTableManager =
 typedef $$InboxDedupTableCreateCompanionBuilder = InboxDedupCompanion Function({
   required String operationId,
   required DateTime processedAt,
+  Value<String?> payloadHash,
   Value<int> rowid,
 });
 typedef $$InboxDedupTableUpdateCompanionBuilder = InboxDedupCompanion Function({
   Value<String> operationId,
   Value<DateTime> processedAt,
+  Value<String?> payloadHash,
   Value<int> rowid,
 });
 
@@ -25993,6 +27282,11 @@ class $$InboxDedupTableFilterComposer
 
   ColumnFilters<DateTime> get processedAt => $composableBuilder(
     column: $table.processedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadHash => $composableBuilder(
+    column: $table.payloadHash,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -26015,6 +27309,11 @@ class $$InboxDedupTableOrderingComposer
     column: $table.processedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get payloadHash => $composableBuilder(
+    column: $table.payloadHash,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$InboxDedupTableAnnotationComposer
@@ -26033,6 +27332,11 @@ class $$InboxDedupTableAnnotationComposer
 
   GeneratedColumn<DateTime> get processedAt => $composableBuilder(
     column: $table.processedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payloadHash => $composableBuilder(
+    column: $table.payloadHash,
     builder: (column) => column,
   );
 }
@@ -26070,20 +27374,24 @@ class $$InboxDedupTableTableManager
               ({
                 Value<String> operationId = const Value.absent(),
                 Value<DateTime> processedAt = const Value.absent(),
+                Value<String?> payloadHash = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => InboxDedupCompanion(
                 operationId: operationId,
                 processedAt: processedAt,
+                payloadHash: payloadHash,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String operationId,
                 required DateTime processedAt,
+                Value<String?> payloadHash = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => InboxDedupCompanion.insert(
                 operationId: operationId,
                 processedAt: processedAt,
+                payloadHash: payloadHash,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -26951,6 +28259,531 @@ typedef $$AuditLogsTableProcessedTableManager =
       AuditLog,
       PrefetchHooks Function()
     >;
+typedef $$TransactionCorrectionsTableCreateCompanionBuilder =
+    TransactionCorrectionsCompanion Function({
+      required String id,
+      Value<String?> dealerId,
+      required String transactionType,
+      required String originalTransactionId,
+      Value<String?> originalOperationId,
+      Value<String?> originalJournalEntryId,
+      Value<String?> reversalJournalEntryId,
+      Value<String?> reversalOperationId,
+      Value<String?> replacementTransactionId,
+      Value<String?> replacementOperationId,
+      Value<String?> replacementJournalEntryId,
+      Value<String?> relatedDealId,
+      Value<String?> replacementDealId,
+      required String reason,
+      required String postingDate,
+      Value<String> status,
+      Value<String?> previousCorrectionId,
+      Value<String?> replacementSummaryJson,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$TransactionCorrectionsTableUpdateCompanionBuilder =
+    TransactionCorrectionsCompanion Function({
+      Value<String> id,
+      Value<String?> dealerId,
+      Value<String> transactionType,
+      Value<String> originalTransactionId,
+      Value<String?> originalOperationId,
+      Value<String?> originalJournalEntryId,
+      Value<String?> reversalJournalEntryId,
+      Value<String?> reversalOperationId,
+      Value<String?> replacementTransactionId,
+      Value<String?> replacementOperationId,
+      Value<String?> replacementJournalEntryId,
+      Value<String?> relatedDealId,
+      Value<String?> replacementDealId,
+      Value<String> reason,
+      Value<String> postingDate,
+      Value<String> status,
+      Value<String?> previousCorrectionId,
+      Value<String?> replacementSummaryJson,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$TransactionCorrectionsTableFilterComposer
+    extends Composer<_$AppDatabase, $TransactionCorrectionsTable> {
+  $$TransactionCorrectionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dealerId => $composableBuilder(
+    column: $table.dealerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transactionType => $composableBuilder(
+    column: $table.transactionType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originalTransactionId => $composableBuilder(
+    column: $table.originalTransactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originalOperationId => $composableBuilder(
+    column: $table.originalOperationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originalJournalEntryId => $composableBuilder(
+    column: $table.originalJournalEntryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reversalJournalEntryId => $composableBuilder(
+    column: $table.reversalJournalEntryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reversalOperationId => $composableBuilder(
+    column: $table.reversalOperationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get replacementTransactionId => $composableBuilder(
+    column: $table.replacementTransactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get replacementOperationId => $composableBuilder(
+    column: $table.replacementOperationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get replacementJournalEntryId => $composableBuilder(
+    column: $table.replacementJournalEntryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get relatedDealId => $composableBuilder(
+    column: $table.relatedDealId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get replacementDealId => $composableBuilder(
+    column: $table.replacementDealId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get postingDate => $composableBuilder(
+    column: $table.postingDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get previousCorrectionId => $composableBuilder(
+    column: $table.previousCorrectionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get replacementSummaryJson => $composableBuilder(
+    column: $table.replacementSummaryJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TransactionCorrectionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TransactionCorrectionsTable> {
+  $$TransactionCorrectionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dealerId => $composableBuilder(
+    column: $table.dealerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transactionType => $composableBuilder(
+    column: $table.transactionType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originalTransactionId => $composableBuilder(
+    column: $table.originalTransactionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originalOperationId => $composableBuilder(
+    column: $table.originalOperationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originalJournalEntryId => $composableBuilder(
+    column: $table.originalJournalEntryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reversalJournalEntryId => $composableBuilder(
+    column: $table.reversalJournalEntryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reversalOperationId => $composableBuilder(
+    column: $table.reversalOperationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get replacementTransactionId => $composableBuilder(
+    column: $table.replacementTransactionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get replacementOperationId => $composableBuilder(
+    column: $table.replacementOperationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get replacementJournalEntryId => $composableBuilder(
+    column: $table.replacementJournalEntryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get relatedDealId => $composableBuilder(
+    column: $table.relatedDealId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get replacementDealId => $composableBuilder(
+    column: $table.replacementDealId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get postingDate => $composableBuilder(
+    column: $table.postingDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get previousCorrectionId => $composableBuilder(
+    column: $table.previousCorrectionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get replacementSummaryJson => $composableBuilder(
+    column: $table.replacementSummaryJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TransactionCorrectionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TransactionCorrectionsTable> {
+  $$TransactionCorrectionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get dealerId =>
+      $composableBuilder(column: $table.dealerId, builder: (column) => column);
+
+  GeneratedColumn<String> get transactionType => $composableBuilder(
+    column: $table.transactionType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get originalTransactionId => $composableBuilder(
+    column: $table.originalTransactionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get originalOperationId => $composableBuilder(
+    column: $table.originalOperationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get originalJournalEntryId => $composableBuilder(
+    column: $table.originalJournalEntryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reversalJournalEntryId => $composableBuilder(
+    column: $table.reversalJournalEntryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reversalOperationId => $composableBuilder(
+    column: $table.reversalOperationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get replacementTransactionId => $composableBuilder(
+    column: $table.replacementTransactionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get replacementOperationId => $composableBuilder(
+    column: $table.replacementOperationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get replacementJournalEntryId => $composableBuilder(
+    column: $table.replacementJournalEntryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get relatedDealId => $composableBuilder(
+    column: $table.relatedDealId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get replacementDealId => $composableBuilder(
+    column: $table.replacementDealId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<String> get postingDate => $composableBuilder(
+    column: $table.postingDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get previousCorrectionId => $composableBuilder(
+    column: $table.previousCorrectionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get replacementSummaryJson => $composableBuilder(
+    column: $table.replacementSummaryJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$TransactionCorrectionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TransactionCorrectionsTable,
+          TransactionCorrection,
+          $$TransactionCorrectionsTableFilterComposer,
+          $$TransactionCorrectionsTableOrderingComposer,
+          $$TransactionCorrectionsTableAnnotationComposer,
+          $$TransactionCorrectionsTableCreateCompanionBuilder,
+          $$TransactionCorrectionsTableUpdateCompanionBuilder,
+          (
+            TransactionCorrection,
+            BaseReferences<
+              _$AppDatabase,
+              $TransactionCorrectionsTable,
+              TransactionCorrection
+            >,
+          ),
+          TransactionCorrection,
+          PrefetchHooks Function()
+        > {
+  $$TransactionCorrectionsTableTableManager(
+    _$AppDatabase db,
+    $TransactionCorrectionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TransactionCorrectionsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$TransactionCorrectionsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$TransactionCorrectionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> dealerId = const Value.absent(),
+                Value<String> transactionType = const Value.absent(),
+                Value<String> originalTransactionId = const Value.absent(),
+                Value<String?> originalOperationId = const Value.absent(),
+                Value<String?> originalJournalEntryId = const Value.absent(),
+                Value<String?> reversalJournalEntryId = const Value.absent(),
+                Value<String?> reversalOperationId = const Value.absent(),
+                Value<String?> replacementTransactionId = const Value.absent(),
+                Value<String?> replacementOperationId = const Value.absent(),
+                Value<String?> replacementJournalEntryId = const Value.absent(),
+                Value<String?> relatedDealId = const Value.absent(),
+                Value<String?> replacementDealId = const Value.absent(),
+                Value<String> reason = const Value.absent(),
+                Value<String> postingDate = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> previousCorrectionId = const Value.absent(),
+                Value<String?> replacementSummaryJson = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TransactionCorrectionsCompanion(
+                id: id,
+                dealerId: dealerId,
+                transactionType: transactionType,
+                originalTransactionId: originalTransactionId,
+                originalOperationId: originalOperationId,
+                originalJournalEntryId: originalJournalEntryId,
+                reversalJournalEntryId: reversalJournalEntryId,
+                reversalOperationId: reversalOperationId,
+                replacementTransactionId: replacementTransactionId,
+                replacementOperationId: replacementOperationId,
+                replacementJournalEntryId: replacementJournalEntryId,
+                relatedDealId: relatedDealId,
+                replacementDealId: replacementDealId,
+                reason: reason,
+                postingDate: postingDate,
+                status: status,
+                previousCorrectionId: previousCorrectionId,
+                replacementSummaryJson: replacementSummaryJson,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> dealerId = const Value.absent(),
+                required String transactionType,
+                required String originalTransactionId,
+                Value<String?> originalOperationId = const Value.absent(),
+                Value<String?> originalJournalEntryId = const Value.absent(),
+                Value<String?> reversalJournalEntryId = const Value.absent(),
+                Value<String?> reversalOperationId = const Value.absent(),
+                Value<String?> replacementTransactionId = const Value.absent(),
+                Value<String?> replacementOperationId = const Value.absent(),
+                Value<String?> replacementJournalEntryId = const Value.absent(),
+                Value<String?> relatedDealId = const Value.absent(),
+                Value<String?> replacementDealId = const Value.absent(),
+                required String reason,
+                required String postingDate,
+                Value<String> status = const Value.absent(),
+                Value<String?> previousCorrectionId = const Value.absent(),
+                Value<String?> replacementSummaryJson = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => TransactionCorrectionsCompanion.insert(
+                id: id,
+                dealerId: dealerId,
+                transactionType: transactionType,
+                originalTransactionId: originalTransactionId,
+                originalOperationId: originalOperationId,
+                originalJournalEntryId: originalJournalEntryId,
+                reversalJournalEntryId: reversalJournalEntryId,
+                reversalOperationId: reversalOperationId,
+                replacementTransactionId: replacementTransactionId,
+                replacementOperationId: replacementOperationId,
+                replacementJournalEntryId: replacementJournalEntryId,
+                relatedDealId: relatedDealId,
+                replacementDealId: replacementDealId,
+                reason: reason,
+                postingDate: postingDate,
+                status: status,
+                previousCorrectionId: previousCorrectionId,
+                replacementSummaryJson: replacementSummaryJson,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $TransactionCorrectionsTable,
+                    TransactionCorrection
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $TransactionCorrectionsTable,
+                    TransactionCorrection
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TransactionCorrectionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TransactionCorrectionsTable,
+      TransactionCorrection,
+      $$TransactionCorrectionsTableFilterComposer,
+      $$TransactionCorrectionsTableOrderingComposer,
+      $$TransactionCorrectionsTableAnnotationComposer,
+      $$TransactionCorrectionsTableCreateCompanionBuilder,
+      $$TransactionCorrectionsTableUpdateCompanionBuilder,
+      (
+        TransactionCorrection,
+        BaseReferences<
+          _$AppDatabase,
+          $TransactionCorrectionsTable,
+          TransactionCorrection
+        >,
+      ),
+      TransactionCorrection,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -27007,4 +28840,9 @@ class $AppDatabaseManager {
       $$SyncDependencyQueueTableTableManager(_db, _db.syncDependencyQueue);
   $$AuditLogsTableTableManager get auditLogs =>
       $$AuditLogsTableTableManager(_db, _db.auditLogs);
+  $$TransactionCorrectionsTableTableManager get transactionCorrections =>
+      $$TransactionCorrectionsTableTableManager(
+        _db,
+        _db.transactionCorrections,
+      );
 }
