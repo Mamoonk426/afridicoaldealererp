@@ -120,3 +120,64 @@ class _CorrectionReasonDialog extends StatefulWidget {
   @override
   State<_CorrectionReasonDialog> createState() =>
       _CorrectionReasonDialogState();
+}
+
+class _CorrectionReasonDialogState extends State<_CorrectionReasonDialog> {
+  final _controller = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Correct posted transaction'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Type: ${widget.transactionType.replaceAll('_', ' ')}'),
+          const SizedBox(height: 12),
+          const Text(
+            'The original transaction will stay unchanged. A linked reversal will be posted.',
+            style: TextStyle(color: ErpColors.muted, fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 4,
+            decoration: InputDecoration(
+              labelText: 'Reason (required)',
+              hintText: 'Explain why this transaction is incorrect',
+              errorText: _error,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final reason = _controller.text.trim();
+            if (reason.length < 5) {
+              setState(() => _error = 'Enter at least 5 characters.');
+              return;
+            }
+            Navigator.of(context).pop(reason);
+          },
+          child: const Text('Post reversal'),
+        ),
+      ],
+    );
+  }
+}
