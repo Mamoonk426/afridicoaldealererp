@@ -6,7 +6,6 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/types/business_date.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../providers/correction_providers.dart';
-import 'correction_history_screen.dart';
 
 /// Transaction-level reverse action backed by the atomic correction service.
 /// The original posted record remains immutable; a linked reversal is created.
