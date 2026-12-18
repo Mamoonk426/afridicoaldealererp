@@ -27,6 +27,7 @@ import '../../weighbridge/providers/weighbridge_providers.dart';
 import '../../weighbridge/ui/record_weighment_screen.dart';
 import '../providers/deal_providers.dart';
 import '../../settings/ui/financial_reversal_screen.dart';
+import '../../corrections/ui/correction_history_screen.dart';
 
 /// Screen displaying complete read-only deal details, financial breakdown,
 /// purchase, sale, operational logistics, payment status, and audit references (CT-039).
@@ -221,6 +222,10 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                       value: 'history',
                       child: Text('Deal History'),
                     ),
+                    const PopupMenuItem(
+                      value: 'corrections',
+                      child: Text('Correction History'),
+                    ),
                     if (agg.purchase?.status == 'posted')
                       const PopupMenuItem(
                         value: 'reverse',
@@ -233,6 +238,13 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                   onSelected: (value) async {
                     if (value == 'reverse') {
                       await ReverseDealAction.open(context, agg.deal.id);
+                      return;
+                    }
+                    if (value == 'corrections') {
+                      await CorrectionHistoryScreen.open(
+                        context,
+                        dealId: agg.deal.id,
+                      );
                       return;
                     }
                     if (!context.mounted) return;
