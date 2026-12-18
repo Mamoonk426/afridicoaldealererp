@@ -13,6 +13,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/business_date.dart';
 import '../../../core/types/pkr_amount.dart';
+import '../../corrections/ui/transaction_correction_action.dart';
 
 enum ReversalMode { pureReversal, reissueCorrection }
 
