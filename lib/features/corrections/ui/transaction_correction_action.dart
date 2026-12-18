@@ -8,7 +8,6 @@ import '../../../core/types/business_date.dart';
 import '../../../core/widgets/erp_components.dart';
 import '../providers/correction_providers.dart';
 
-
 /// Whether a journal impact is safe for the standalone correction workflow.
 ///
 /// Deal-linked purchases, sales, direct expenses and approved shortages must
