@@ -104,6 +104,7 @@ void main() {
         uuidServiceProvider.overrideWithValue(uuidService),
         deviceEnrollmentServiceProvider.overrideWithValue(deviceService),
         googleDriveBackupServiceProvider.overrideWithValue(gdriveService),
+        googleDriveBackupUiEnabledProvider.overrideWithValue(true),
         dealerProfileProvider.overrideWith(
           () => FakeDealerProfileNotifier(testProfile),
         ),
@@ -118,9 +119,6 @@ void main() {
 
   group(
     'Google Drive Cloud Backup UI Tests (CT-085)',
-    skip: !BackupRestoreScreen.enableGoogleDriveOAuth
-        ? 'Google Drive OAuth UI is behind feature flag'
-        : false,
     () {
       testWidgets(
         'ACCEPTANCE: displays DISCONNECTED status badge initially until real authorization',
