@@ -12,6 +12,11 @@ import 'restore_providers.dart';
 /// Whether the current platform is a supported desktop OS (Windows or macOS).
 bool get isDesktopBackupPlatform => Platform.isWindows || Platform.isMacOS;
 
+/// Injectable platform capability for desktop backup UI and widget tests.
+final desktopBackupPlatformProvider = Provider<bool>(
+  (ref) => isDesktopBackupPlatform,
+);
+
 /// True when running under `flutter test`.
 ///
 /// Widget tests mount [AppShell], so we must not install real 30s/6h timers
