@@ -52,7 +52,6 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     final exportState = ref.watch(backupExportStateProvider);
     final validationResult = ref.watch(backupValidationStateProvider);
     final showGoogleDriveBackup = ref.watch(googleDriveBackupUiEnabledProvider);
-    final showGoogleDriveBackup = ref.watch(googleDriveBackupUiEnabledProvider);
 
     return ErpContentScaffold(
       body: SingleChildScrollView(
