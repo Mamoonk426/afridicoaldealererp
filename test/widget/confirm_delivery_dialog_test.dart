@@ -42,6 +42,13 @@ class MockDeliveryService implements DeliveryService {
   }
 
   @override
+  Future<DeliveryRecord> recordCorrectedDelivery({
+    required DeliveryDraft draft,
+    String? previousDeliveryId,
+    OperationId? operationId,
+  }) => throw UnimplementedError('Not used by this test mock.');
+
+  @override
   Stream<DeliveryRecord?> watchDeliveryForDeal(DealId dealId) =>
       Stream.value(null);
 
