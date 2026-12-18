@@ -7,27 +7,21 @@ void main() {
   group('shouldUseAtomicTransactionCorrection', () {
     test('routes payment vouchers through correction history', () {
       expect(
-        shouldUseAtomicTransactionCorrection(
-          ReversalDomainType.paymentVoucher,
-        ),
+        shouldUseAtomicTransactionCorrection(ReversalDomainType.paymentVoucher),
         isTrue,
       );
     });
 
     test('routes owner drawings through correction history', () {
       expect(
-        shouldUseAtomicTransactionCorrection(
-          ReversalDomainType.ownerDrawing,
-        ),
+        shouldUseAtomicTransactionCorrection(ReversalDomainType.ownerDrawing),
         isTrue,
       );
     });
 
     test('routes standalone general expenses through correction history', () {
       expect(
-        shouldUseAtomicTransactionCorrection(
-          ReversalDomainType.expenseVoucher,
-        ),
+        shouldUseAtomicTransactionCorrection(ReversalDomainType.expenseVoucher),
         isTrue,
       );
     });

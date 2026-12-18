@@ -30,9 +30,7 @@ void main() {
         const ProviderScope(
           child: MaterialApp(
             home: Scaffold(
-              body: TransactionCorrectionAction(
-                operationId: 'operation-123',
-              ),
+              body: TransactionCorrectionAction(operationId: 'operation-123'),
             ),
           ),
         ),

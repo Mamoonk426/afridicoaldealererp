@@ -125,172 +125,169 @@ void main() {
     );
   }
 
-  group(
-    'Google Drive Cloud Backup UI Tests (CT-085)',
-    () {
-      testWidgets(
-        'ACCEPTANCE: displays DISCONNECTED status badge initially until real authorization',
-        (tester) async {
-          tester.view.physicalSize = const Size(1440, 900);
-          tester.view.devicePixelRatio = 1.0;
+  group('Google Drive Cloud Backup UI Tests (CT-085)', () {
+    testWidgets(
+      'ACCEPTANCE: displays DISCONNECTED status badge initially until real authorization',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
 
-          await tester.pumpWidget(buildTestApp());
-          await _pumpUi(tester);
+        await tester.pumpWidget(buildTestApp());
+        await _pumpUi(tester);
 
-          expect(find.text('Google Drive Cloud Backup'), findsOneWidget);
-          expect(find.text('DISCONNECTED'), findsOneWidget);
-          expect(
-            find.byKey(const ValueKey('connect_gdrive_button')),
-            findsOneWidget,
-          );
+        expect(find.text('Google Drive Cloud Backup'), findsOneWidget);
+        expect(find.text('DISCONNECTED'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('connect_gdrive_button')),
+          findsOneWidget,
+        );
 
-          await tester.pumpWidget(const SizedBox());
-          await tester.pump(const Duration(milliseconds: 100));
-        },
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 100));
+      },
+    );
+
+    testWidgets('authorizing desktop folder transitions status to CONNECTED', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+
+      await tester.pumpWidget(buildTestApp());
+      await _pumpUi(tester);
+
+      // Tap Authorize Google Drive button
+      await tester.tap(find.byKey(const ValueKey('connect_gdrive_button')));
+      await _pumpUi(tester);
+
+      // Enter real valid directory path into dialog
+      expect(find.text('Connect Google Drive'), findsOneWidget);
+      final input = find.byKey(const ValueKey('gdrive_folder_input'));
+      await tester.enterText(input, tempCloudDir.path);
+      await _pumpUi(tester);
+
+      // Confirm
+      await tester.tap(
+        find.byKey(const ValueKey('confirm_connect_gdrive_button')),
+      );
+      await _pumpUi(tester);
+
+      expect(find.text('CONNECTED'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('upload_to_gdrive_button')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('disconnect_gdrive_button')),
+        findsOneWidget,
       );
 
-      testWidgets(
-        'authorizing desktop folder transitions status to CONNECTED',
-        (tester) async {
-          tester.view.physicalSize = const Size(1440, 900);
-          tester.view.devicePixelRatio = 1.0;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 100));
+    });
 
-          await tester.pumpWidget(buildTestApp());
-          await _pumpUi(tester);
+    testWidgets(
+      'shows success banner with remote file and preserved local path on upload',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
 
-          // Tap Authorize Google Drive button
-          await tester.tap(find.byKey(const ValueKey('connect_gdrive_button')));
-          await _pumpUi(tester);
-
-          // Enter real valid directory path into dialog
-          expect(find.text('Connect Google Drive'), findsOneWidget);
-          final input = find.byKey(const ValueKey('gdrive_folder_input'));
-          await tester.enterText(input, tempCloudDir.path);
-          await _pumpUi(tester);
-
-          // Confirm
-          await tester.tap(
-            find.byKey(const ValueKey('confirm_connect_gdrive_button')),
-          );
-          await _pumpUi(tester);
-
-          expect(find.text('CONNECTED'), findsOneWidget);
-          expect(
-            find.byKey(const ValueKey('upload_to_gdrive_button')),
-            findsOneWidget,
-          );
-          expect(
-            find.byKey(const ValueKey('disconnect_gdrive_button')),
-            findsOneWidget,
-          );
-
-          await tester.pumpWidget(const SizedBox());
-          await tester.pump(const Duration(milliseconds: 100));
-        },
-      );
-
-      testWidgets(
-        'shows success banner with remote file and preserved local path on upload',
-        (tester) async {
-          tester.view.physicalSize = const Size(1440, 900);
-          tester.view.devicePixelRatio = 1.0;
-
-          await tester.pumpWidget(
-            buildTestApp(
-              overrides: [
-                googleDriveConnectionStateProvider.overrideWith(
-                  () => _FakeConnectedNotifier(
-                    GoogleDriveConnectionStatus.connected,
-                  ),
+        await tester.pumpWidget(
+          buildTestApp(
+            overrides: [
+              googleDriveConnectionStateProvider.overrideWith(
+                () => _FakeConnectedNotifier(
+                  GoogleDriveConnectionStatus.connected,
                 ),
-                googleDriveUploadStateProvider.overrideWith(
-                  () => _FakeUploadNotifier(
-                    GoogleDriveUploadResult.success(
-                      uploadedFile: GoogleDriveBackupFile(
-                        fileId: '/cloud/backup_DSK1_12345.cdeb.enc',
-                        fileName: 'backup_DSK1_12345.cdeb.enc',
-                        sizeBytes: 8192,
-                        modifiedAt: DateTime.utc(2026, 1, 15),
-                        isEncrypted: true,
-                        source: GoogleDriveAuthType.desktopFolder,
-                      ),
-                      localBackupPath: '/local/AfridiCoalBackups/backup_DSK1_12345.cdeb.json',
+              ),
+              googleDriveUploadStateProvider.overrideWith(
+                () => _FakeUploadNotifier(
+                  GoogleDriveUploadResult.success(
+                    uploadedFile: GoogleDriveBackupFile(
+                      fileId: '/cloud/backup_DSK1_12345.cdeb.enc',
+                      fileName: 'backup_DSK1_12345.cdeb.enc',
+                      sizeBytes: 8192,
+                      modifiedAt: DateTime.utc(2026, 1, 15),
+                      isEncrypted: true,
+                      source: GoogleDriveAuthType.desktopFolder,
                     ),
+                    localBackupPath:
+                        '/local/AfridiCoalBackups/backup_DSK1_12345.cdeb.json',
                   ),
                 ),
-              ],
-            ),
-          );
-          await _pumpUi(tester);
+              ),
+            ],
+          ),
+        );
+        await _pumpUi(tester);
 
-          expect(
-            find.text('Backup Encrypted & Uploaded Successfully'),
-            findsOneWidget,
-          );
-          expect(
-            find.textContaining('Remote File: backup_DSK1_12345.cdeb.enc'),
-            findsOneWidget,
-          );
-          expect(
-            find.textContaining(
-              'Local Preserved Copy: /local/AfridiCoalBackups/',
-            ),
-            findsOneWidget,
-          );
+        expect(
+          find.text('Backup Encrypted & Uploaded Successfully'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Remote File: backup_DSK1_12345.cdeb.enc'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining(
+            'Local Preserved Copy: /local/AfridiCoalBackups/',
+          ),
+          findsOneWidget,
+        );
 
-          await tester.pumpWidget(const SizedBox());
-          await tester.pump(const Duration(milliseconds: 100));
-        },
-      );
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 100));
+      },
+    );
 
-      testWidgets(
-        'ACCEPTANCE: shows failure banner and confirms local backup was preserved',
-        (tester) async {
-          tester.view.physicalSize = const Size(1440, 900);
-          tester.view.devicePixelRatio = 1.0;
+    testWidgets(
+      'ACCEPTANCE: shows failure banner and confirms local backup was preserved',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
 
-          await tester.pumpWidget(
-            buildTestApp(
-              overrides: [
-                googleDriveConnectionStateProvider.overrideWith(
-                  () => _FakeConnectedNotifier(
-                    GoogleDriveConnectionStatus.connected,
+        await tester.pumpWidget(
+          buildTestApp(
+            overrides: [
+              googleDriveConnectionStateProvider.overrideWith(
+                () => _FakeConnectedNotifier(
+                  GoogleDriveConnectionStatus.connected,
+                ),
+              ),
+              googleDriveUploadStateProvider.overrideWith(
+                () => _FakeUploadNotifier(
+                  GoogleDriveUploadResult.failure(
+                    errorMessage: 'Network pipe closed unexpectedly during Google Drive upload.',
+                    localBackupPath: '/local/AfridiCoalBackups/backup_DSK1_safe_copy.cdeb.json',
                   ),
                 ),
-                googleDriveUploadStateProvider.overrideWith(
-                  () => _FakeUploadNotifier(
-                    GoogleDriveUploadResult.failure(
-                      errorMessage: 'Network pipe closed unexpectedly during Google Drive upload.',
-                      localBackupPath: '/local/AfridiCoalBackups/backup_DSK1_safe_copy.cdeb.json',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-          await _pumpUi(tester);
+              ),
+            ],
+          ),
+        );
+        await _pumpUi(tester);
 
-          expect(
-            find.text('Cloud Upload Failed — Local Backup Safely Preserved'),
-            findsOneWidget,
-          );
-          expect(
-            find.textContaining('Network pipe closed unexpectedly'),
-            findsOneWidget,
-          );
-          expect(
-            find.textContaining(
-              'Local Preserved Copy: /local/AfridiCoalBackups/backup_DSK1_safe_copy.cdeb.json',
-            ),
-            findsOneWidget,
-          );
+        expect(
+          find.text('Cloud Upload Failed — Local Backup Safely Preserved'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Network pipe closed unexpectedly'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining(
+            'Local Preserved Copy: /local/AfridiCoalBackups/backup_DSK1_safe_copy.cdeb.json',
+          ),
+          findsOneWidget,
+        );
 
-          await tester.pumpWidget(const SizedBox());
-          await tester.pump(const Duration(milliseconds: 100));
-        },
-      );
-    },
-  );
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 100));
+      },
+    );
+  });
 }
 
 class _FakeConnectedNotifier extends GoogleDriveConnectionNotifier {

@@ -65,7 +65,10 @@ class TransactionCorrectionAction extends ConsumerWidget {
         await showDialog<void>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            icon: const Icon(LucideIcons.alertTriangle, color: ErpColors.warning),
+            icon: const Icon(
+              LucideIcons.alertTriangle,
+              color: ErpColors.warning,
+            ),
             title: const Text('Correction posted with a warning'),
             content: Text(result.warning!),
             actions: [

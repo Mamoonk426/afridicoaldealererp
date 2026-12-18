@@ -18,8 +18,6 @@ export '../services/google_drive_backup_service.dart';
 /// override this provider to exercise the UI with fake services.
 final googleDriveBackupUiEnabledProvider = Provider<bool>((ref) => false);
 
-
-
 /// Provider for [BackupEncryptionService].
 final backupEncryptionServiceProvider = Provider<BackupEncryptionService>((
   ref,
