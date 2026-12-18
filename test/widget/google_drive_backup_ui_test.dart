@@ -23,6 +23,14 @@ class FakeDealerProfileNotifier extends DealerProfileNotifier {
   Future<DealerProfile> build() async => _profile;
 }
 
+Future<void> _pumpUi(WidgetTester tester) async {
+  // The backup screen may contain indeterminate progress indicators. Pump a
+  // bounded number of frames instead of waiting for every animation to stop.
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -127,7 +135,7 @@ void main() {
           tester.view.devicePixelRatio = 1.0;
 
           await tester.pumpWidget(buildTestApp());
-          await tester.pumpAndSettle();
+          await _pumpUi(tester);
 
           expect(find.text('Google Drive Cloud Backup'), findsOneWidget);
           expect(find.text('DISCONNECTED'), findsOneWidget);
@@ -148,23 +156,23 @@ void main() {
           tester.view.devicePixelRatio = 1.0;
 
           await tester.pumpWidget(buildTestApp());
-          await tester.pumpAndSettle();
+          await _pumpUi(tester);
 
           // Tap Authorize Google Drive button
           await tester.tap(find.byKey(const ValueKey('connect_gdrive_button')));
-          await tester.pumpAndSettle();
+          await _pumpUi(tester);
 
           // Enter real valid directory path into dialog
           expect(find.text('Connect Google Drive'), findsOneWidget);
           final input = find.byKey(const ValueKey('gdrive_folder_input'));
           await tester.enterText(input, tempCloudDir.path);
-          await tester.pumpAndSettle();
+          await _pumpUi(tester);
 
           // Confirm
           await tester.tap(
             find.byKey(const ValueKey('confirm_connect_gdrive_button')),
           );
-          await tester.pumpAndSettle();
+          await _pumpUi(tester);
 
           expect(find.text('CONNECTED'), findsOneWidget);
           expect(
@@ -213,7 +221,7 @@ void main() {
               ],
             ),
           );
-          await tester.pumpAndSettle();
+          await _pumpUi(tester);
 
           expect(
             find.text('Backup Encrypted & Uploaded Successfully'),
@@ -260,7 +268,7 @@ void main() {
               ],
             ),
           );
-          await tester.pumpAndSettle();
+          await _pumpUi(tester);
 
           expect(
             find.text('Cloud Upload Failed — Local Backup Safely Preserved'),
