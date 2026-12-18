@@ -2014,8 +2014,9 @@ class CloudPullService {
         final row = await (db.select(
           db.deliveries,
         )..where((r) => r.id.equals(targetId))).getSingleOrNull();
-        if (row == null)
+        if (row == null) {
           missing('shortage delivery target has not been replayed.');
+        }
         if (dealId.isNotEmpty && row.dealId != dealId) {
           fail('shortage delivery does not match its deal.');
         }
