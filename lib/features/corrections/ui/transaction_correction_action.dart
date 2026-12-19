@@ -101,14 +101,14 @@ class TransactionCorrectionAction extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final child = compact
         ? IconButton(
-            tooltip: 'Correct transaction',
+            tooltip: 'Reverse transaction',
             onPressed: () => _correct(context, ref),
             icon: const Icon(LucideIcons.rotateCcw, color: ErpColors.error),
           )
         : OutlinedButton.icon(
             onPressed: () => _correct(context, ref),
             icon: const Icon(LucideIcons.rotateCcw, size: 16),
-            label: const Text('Correct transaction'),
+            label: const Text('Reverse transaction'),
             style: OutlinedButton.styleFrom(foregroundColor: ErpColors.error),
           );
     return child;
@@ -138,7 +138,7 @@ class _CorrectionReasonDialogState extends State<_CorrectionReasonDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Correct posted transaction'),
+      title: const Text('Reverse posted transaction'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,7 +146,7 @@ class _CorrectionReasonDialogState extends State<_CorrectionReasonDialog> {
           Text('Type: ${widget.transactionType.replaceAll('_', ' ')}'),
           const SizedBox(height: 12),
           const Text(
-            'The original transaction will stay unchanged. A linked reversal will be posted.',
+            'This posts a linked reversal. The original transaction remains unchanged. This action does not create a replacement transaction; enter the corrected transaction separately after reviewing the reversal.',
             style: TextStyle(color: ErpColors.muted, fontSize: 13),
           ),
           const SizedBox(height: 12),
