@@ -30,9 +30,6 @@ import '../../authentication/providers/auth_state_provider.dart';
 class BackupRestoreScreen extends ConsumerStatefulWidget {
   const BackupRestoreScreen({super.key, this.recoveryOnly = false});
 
-  /// Feature flag for legacy Google Drive OAuth UI (default off).
-  static const bool enableGoogleDriveOAuth = false;
-
   final bool recoveryOnly;
 
   @override
@@ -54,6 +51,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
   Widget build(BuildContext context) {
     final exportState = ref.watch(backupExportStateProvider);
     final validationResult = ref.watch(backupValidationStateProvider);
+    final showGoogleDriveBackup = ref.watch(googleDriveBackupUiEnabledProvider);
 
     return ErpContentScaffold(
       body: SingleChildScrollView(
@@ -100,7 +98,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
               const SizedBox(height: 24),
             ],
 
-            if (BackupRestoreScreen.enableGoogleDriveOAuth) ...[
+            if (showGoogleDriveBackup) ...[
               // Card 2: Google Drive Cloud Backup (CT-085)
               _buildGoogleDriveCard(context),
               const SizedBox(height: 24),

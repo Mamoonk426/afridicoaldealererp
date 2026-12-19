@@ -157,11 +157,10 @@ void main() {
           find.byKey(const ValueKey('validate_backup_button')),
           findsOneWidget,
         );
+        // Google Drive UI is disabled by default until OAuth is configured.
         expect(
           find.byKey(const ValueKey('connect_gdrive_button')),
-          BackupRestoreScreen.enableGoogleDriveOAuth
-              ? findsOneWidget
-              : findsNothing,
+          findsNothing,
         );
       },
     );

@@ -12,7 +12,7 @@ import '../../reports/export/report_export_dialog.dart';
 import '../../reports/export/report_export_models.dart';
 import '../providers/expense_providers.dart';
 import 'add_general_expense_screen.dart';
-import '../../settings/ui/financial_reversal_screen.dart';
+import '../../corrections/ui/transaction_correction_action.dart';
 
 /// Screen for recording, viewing, and tracking itemized paid general operating expenses (CT-052)
 /// and Owner Drawings (CT-053).
@@ -617,7 +617,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                 else
                   Align(
                     alignment: Alignment.centerRight,
-                    child: ReverseTransactionAction(
+                    child: TransactionCorrectionAction(
                       operationId: voucher.operationId.value,
                     ),
                   ),
