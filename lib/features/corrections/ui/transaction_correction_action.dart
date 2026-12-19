@@ -6,7 +6,9 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/accounting/financial_reversal_service.dart';
 import '../../../core/types/business_date.dart';
 import '../../../core/widgets/erp_components.dart';
+import '../models/transaction_correction.dart';
 import '../providers/correction_providers.dart';
+import '../services/transaction_correction_service.dart';
 
 /// Whether a journal impact is safe for the standalone correction workflow.
 ///
@@ -26,6 +28,7 @@ bool shouldUseAtomicTransactionCorrection(
 }
 
 /// Transaction-level reverse action backed by the atomic correction service.
+///
 /// The original posted record remains immutable; a linked reversal is created.
 class TransactionCorrectionAction extends ConsumerWidget {
   const TransactionCorrectionAction({
@@ -45,14 +48,10 @@ class TransactionCorrectionAction extends ConsumerWidget {
       );
       if (!context.mounted) return;
 
-      final reason = await showDialog<String>(
-        context: context,
-        builder: (dialogContext) => _CorrectionReasonDialog(
-          transactionType: preview.target.transactionType,
-        ),
-      );
+      final reason = await _showReasonDialog(context, preview.target.transactionType);
       if (reason == null || !context.mounted) return;
 
+      // For now, post reversal only (replacement will be added later)
       final result = await service.correctTransaction(
         originalOperationId: operationId,
         reason: reason,
@@ -62,29 +61,25 @@ class TransactionCorrectionAction extends ConsumerWidget {
       if (!context.mounted) return;
 
       if (result.warning != null && result.warning!.trim().isNotEmpty) {
-        await showDialog<void>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            icon: const Icon(
-              LucideIcons.alertTriangle,
-              color: ErpColors.warning,
-            ),
-            title: const Text('Correction posted with a warning'),
-            content: Text(result.warning!),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('OK'),
-              ),
-            ],
-          ),
-        );
+        _showWarningDialog(context, result.warning!);
       }
-      if (context.mounted) {
+      if (!context.mounted) return;
+
+      // Show success feedback
+      if (result.correction.hasReplacement) {
+        ErpToast.success(
+          context,
+          title: 'Correction posted',
+          message:
+              'Original transaction reversed and replacement posted. '
+              'Correction ID: ${result.correction.id}',
+        );
+      } else {
         ErpToast.success(
           context,
           title: 'Transaction reversed',
-          message: 'A linked reversal was posted. The original record was preserved.',
+          message:
+              'A linked reversal was posted. The original record was preserved.',
         );
       }
     } catch (error) {
@@ -95,6 +90,39 @@ class TransactionCorrectionAction extends ConsumerWidget {
         message: error.toString(),
       );
     }
+  }
+
+  Future<String?> _showReasonDialog(
+    BuildContext context,
+    String transactionType,
+  ) async {
+    return showDialog<String>(
+      context: context,
+      builder: (dialogContext) => _CorrectionReasonDialog(
+        transactionType: transactionType,
+      ),
+    ) ??
+        null;
+  }
+
+  void _showWarningDialog(BuildContext context, String warning) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(
+          LucideIcons.alertTriangle,
+          color: ErpColors.warning,
+        ),
+        title: const Text('Correction posted with a warning'),
+        content: Text(warning),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -146,7 +174,8 @@ class _CorrectionReasonDialogState extends State<_CorrectionReasonDialog> {
           Text('Type: ${widget.transactionType.replaceAll('_', ' ')}'),
           const SizedBox(height: 12),
           const Text(
-            'This posts a linked reversal. The original transaction remains unchanged. This action does not create a replacement transaction; enter the corrected transaction separately after reviewing the reversal.',
+            'This posts a linked reversal. The original transaction remains unchanged. '
+            'This action does not create a replacement transaction; enter the corrected transaction separately after reviewing the reversal.',
             style: TextStyle(color: ErpColors.muted, fontSize: 13),
           ),
           const SizedBox(height: 12),
