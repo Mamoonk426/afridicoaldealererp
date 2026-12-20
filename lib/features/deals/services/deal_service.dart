@@ -1655,6 +1655,7 @@ class DealService {
     return DealPurchase(
       id: PurchaseId(row.id as String),
       dealId: DealId(row.dealId as String),
+      operationId: row.operationId as String?,
       supplierPartyId: PartyId(row.supplierPartyId as String),
       truckId: row.truckId != null ? TruckId(row.truckId as String) : null,
       driverId: row.driverId != null ? DriverId(row.driverId as String) : null,
@@ -1672,6 +1673,7 @@ class DealService {
     return DealSale(
       id: SaleId(row.id as String),
       dealId: DealId(row.dealId as String),
+      operationId: row.operationId as String?,
       customerPartyId: PartyId(row.customerPartyId as String),
       saleDate: BusinessDate.parse(row.saleDate as String),
       soldWeight: WeightMt.fromKg(row.soldWeightKg as int),

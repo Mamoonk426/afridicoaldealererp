@@ -236,3 +236,60 @@ class CorrectionTarget {
   final String? dealId;
   final String? dealNumber;
 }
+
+/// Original posted transaction values loaded to prefill a replacement form.
+sealed class CorrectionSource {
+  const CorrectionSource({required this.operationId});
+
+  final String operationId;
+}
+
+final class PurchaseCorrectionSource extends CorrectionSource {
+  const PurchaseCorrectionSource({
+    required super.operationId,
+    required this.purchaseId,
+    required this.dealId,
+    required this.supplierPartyId,
+    required this.purchaseDate,
+    required this.purchasedWeight,
+    required this.ratePaisaPerMt,
+    this.dealNumber,
+    this.mineName,
+    this.truckId,
+    this.driverId,
+  });
+
+  final String purchaseId;
+  final String dealId;
+  final String? dealNumber;
+  final PartyId supplierPartyId;
+  final BusinessDate purchaseDate;
+  final WeightMt purchasedWeight;
+  final int ratePaisaPerMt;
+  final String? mineName;
+  final TruckId? truckId;
+  final DriverId? driverId;
+}
+
+final class SaleCorrectionSource extends CorrectionSource {
+  const SaleCorrectionSource({
+    required super.operationId,
+    required this.saleId,
+    required this.dealId,
+    required this.customerPartyId,
+    required this.saleDate,
+    required this.soldWeight,
+    required this.ratePaisaPerMt,
+    this.dealNumber,
+    this.mineNo,
+  });
+
+  final String saleId;
+  final String dealId;
+  final String? dealNumber;
+  final PartyId customerPartyId;
+  final BusinessDate saleDate;
+  final WeightMt soldWeight;
+  final int ratePaisaPerMt;
+  final String? mineNo;
+}

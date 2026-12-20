@@ -28,6 +28,7 @@ import '../../weighbridge/ui/record_weighment_screen.dart';
 import '../providers/deal_providers.dart';
 import '../../settings/ui/financial_reversal_screen.dart';
 import '../../corrections/ui/correction_history_screen.dart';
+import '../../corrections/ui/transaction_correction_wizard.dart';
 
 /// Screen displaying complete read-only deal details, financial breakdown,
 /// purchase, sale, operational logistics, payment status, and audit references (CT-039).
@@ -907,6 +908,24 @@ class _PurchaseSaleTab extends StatelessWidget {
                           label: 'Mine / Source',
                           value: purchase?.mineName ?? '—',
                         ),
+                        if (purchase != null &&
+                            !purchase.isReversed &&
+                            !aggregate.deal.isReversed &&
+                            purchase.operationId != null) ...[
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: OutlinedButton.icon(
+                              key: const ValueKey('correct_purchase_action'),
+                              onPressed: () => TransactionCorrectionWizard.open(
+                                context,
+                                originalOperationId: purchase.operationId!,
+                              ),
+                              icon: const Icon(LucideIcons.rotateCcw, size: 16),
+                              label: const Text('Correct Purchase'),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -993,7 +1012,26 @@ class _PurchaseSaleTab extends StatelessWidget {
                             const SizedBox(height: 12),
                             Align(
                               alignment: Alignment.centerRight,
-                              child: CancelSaleAction(saleId: sale.id),
+                              child:
+                                  sale.operationId != null &&
+                                      !aggregate.deal.isReversed
+                                  ? OutlinedButton.icon(
+                                      key: const ValueKey(
+                                        'correct_sale_action',
+                                      ),
+                                      onPressed: () =>
+                                          TransactionCorrectionWizard.open(
+                                            context,
+                                            originalOperationId:
+                                                sale.operationId!,
+                                          ),
+                                      icon: const Icon(
+                                        LucideIcons.rotateCcw,
+                                        size: 16,
+                                      ),
+                                      label: const Text('Correct Sale'),
+                                    )
+                                  : CancelSaleAction(saleId: sale.id),
                             ),
                           ],
                         ] else ...[

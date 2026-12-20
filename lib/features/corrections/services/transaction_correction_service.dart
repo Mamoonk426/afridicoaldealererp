@@ -9,6 +9,7 @@ import '../../../core/identity/identifiers.dart';
 import '../../../core/identity/uuid_service.dart';
 import '../../../core/sync/services/correction_history_outbox.dart';
 import '../../../core/types/business_date.dart';
+import '../../../core/types/weight_mt.dart';
 import '../../deals/services/deal_service.dart';
 import '../../deliveries/models/delivery_draft.dart';
 import '../../deliveries/services/delivery_service.dart';
@@ -87,6 +88,101 @@ class TransactionCorrectionService {
       target: resolved.target,
       warning: null,
       affectsDeal: resolved.impact.affectsDeal,
+    );
+  }
+
+  /// Loads the original posted transaction values for prefilling a replacement
+  /// form. Only purchase and sale currently expose replacement forms.
+  Future<CorrectionSource?> loadCorrectionSourceForOperation(
+    String originalOperationId,
+  ) async {
+    final resolved = await _resolveEntry(originalOperationId);
+    return switch (resolved.target.transactionType) {
+      'purchase' => _loadPurchaseSource(resolved.target),
+      'sale' => _loadSaleSource(resolved.target),
+      _ => null,
+    };
+  }
+
+  Future<PurchaseCorrectionSource?> loadPurchaseCorrectionSourceForDeal(
+    DealId dealId,
+  ) async {
+    final row = await (_db.select(
+      _db.purchases,
+    )..where((r) => r.dealId.equals(dealId.value))).getSingleOrNull();
+    if (row == null) return null;
+    final deal = await (_db.select(
+      _db.deals,
+    )..where((r) => r.id.equals(dealId.value))).getSingleOrNull();
+    return _purchaseSource(row, dealNumber: deal?.dealNumber);
+  }
+
+  Future<SaleCorrectionSource?> loadSaleCorrectionSourceForDeal(
+    DealId dealId,
+  ) async {
+    final row = await (_db.select(
+      _db.sales,
+    )..where((r) => r.dealId.equals(dealId.value))).getSingleOrNull();
+    if (row == null) return null;
+    final deal = await (_db.select(
+      _db.deals,
+    )..where((r) => r.id.equals(dealId.value))).getSingleOrNull();
+    return _saleSource(row, dealNumber: deal?.dealNumber);
+  }
+
+  Future<PurchaseCorrectionSource?> _loadPurchaseSource(
+    CorrectionTarget target,
+  ) async {
+    final row = await (_db.select(
+      _db.purchases,
+    )..where((r) => r.id.equals(target.entityId))).getSingleOrNull();
+    if (row == null) return null;
+    return _purchaseSource(row, target: target);
+  }
+
+  Future<SaleCorrectionSource?> _loadSaleSource(CorrectionTarget target) async {
+    final row = await (_db.select(
+      _db.sales,
+    )..where((r) => r.id.equals(target.entityId))).getSingleOrNull();
+    if (row == null) return null;
+    return _saleSource(row, target: target);
+  }
+
+  PurchaseCorrectionSource _purchaseSource(
+    Purchase row, {
+    CorrectionTarget? target,
+    String? dealNumber,
+  }) {
+    return PurchaseCorrectionSource(
+      operationId: (target?.operationId ?? row.operationId ?? '').toLowerCase(),
+      purchaseId: row.id,
+      dealId: row.dealId,
+      dealNumber: target?.dealNumber ?? dealNumber,
+      supplierPartyId: PartyId(row.supplierPartyId),
+      purchaseDate: BusinessDate.parse(row.purchaseDate),
+      purchasedWeight: WeightMt.fromKg(row.purchasedWeightKg),
+      ratePaisaPerMt: row.ratePaisaPerMt,
+      mineName: row.mineName,
+      truckId: row.truckId == null ? null : TruckId(row.truckId!),
+      driverId: row.driverId == null ? null : DriverId(row.driverId!),
+    );
+  }
+
+  SaleCorrectionSource _saleSource(
+    Sale row, {
+    CorrectionTarget? target,
+    String? dealNumber,
+  }) {
+    return SaleCorrectionSource(
+      operationId: (target?.operationId ?? row.operationId ?? '').toLowerCase(),
+      saleId: row.id,
+      dealId: row.dealId,
+      dealNumber: target?.dealNumber ?? dealNumber,
+      customerPartyId: PartyId(row.customerPartyId),
+      saleDate: BusinessDate.parse(row.saleDate),
+      soldWeight: WeightMt.fromKg(row.soldWeightKg),
+      ratePaisaPerMt: row.ratePaisaPerMt,
+      mineNo: row.mineNo,
     );
   }
 

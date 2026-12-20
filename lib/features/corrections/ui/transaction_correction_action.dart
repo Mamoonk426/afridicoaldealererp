@@ -6,9 +6,8 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/accounting/financial_reversal_service.dart';
 import '../../../core/types/business_date.dart';
 import '../../../core/widgets/erp_components.dart';
-import '../models/transaction_correction.dart';
 import '../providers/correction_providers.dart';
-import '../services/transaction_correction_service.dart';
+import 'transaction_correction_wizard.dart';
 
 /// Whether a journal impact is safe for the standalone correction workflow.
 ///
@@ -48,10 +47,18 @@ class TransactionCorrectionAction extends ConsumerWidget {
       );
       if (!context.mounted) return;
 
-      final reason = await _showReasonDialog(context, preview.target.transactionType);
+      final transactionType = preview.target.transactionType;
+      if (transactionType == 'purchase' || transactionType == 'sale') {
+        await TransactionCorrectionWizard.open(
+          context,
+          originalOperationId: operationId,
+        );
+        return;
+      }
+
+      final reason = await _showReasonDialog(context, transactionType);
       if (reason == null || !context.mounted) return;
 
-      // For now, post reversal only (replacement will be added later)
       final result = await service.correctTransaction(
         originalOperationId: operationId,
         reason: reason,
@@ -78,8 +85,7 @@ class TransactionCorrectionAction extends ConsumerWidget {
         ErpToast.success(
           context,
           title: 'Transaction reversed',
-          message:
-              'A linked reversal was posted. The original record was preserved.',
+          message: 'A linked reversal was posted. The original record was preserved.',
         );
       }
     } catch (error) {
@@ -98,21 +104,16 @@ class TransactionCorrectionAction extends ConsumerWidget {
   ) async {
     return showDialog<String>(
       context: context,
-      builder: (dialogContext) => _CorrectionReasonDialog(
-        transactionType: transactionType,
-      ),
-    ) ??
-        null;
+      builder: (dialogContext) =>
+          _CorrectionReasonDialog(transactionType: transactionType),
+    );
   }
 
   void _showWarningDialog(BuildContext context, String warning) {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        icon: const Icon(
-          LucideIcons.alertTriangle,
-          color: ErpColors.warning,
-        ),
+        icon: const Icon(LucideIcons.alertTriangle, color: ErpColors.warning),
         title: const Text('Correction posted with a warning'),
         content: Text(warning),
         actions: [
@@ -127,22 +128,23 @@ class TransactionCorrectionAction extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final child = compact
-        ? IconButton(
-            tooltip: 'Reverse transaction',
-            onPressed: () => _correct(context, ref),
-            icon: const Icon(LucideIcons.rotateCcw, color: ErpColors.error),
-          )
-        : OutlinedButton.icon(
-            onPressed: () => _correct(context, ref),
-            icon: const Icon(LucideIcons.rotateCcw, size: 16),
-            label: const Text('Reverse transaction'),
-            style: OutlinedButton.styleFrom(foregroundColor: ErpColors.error),
-          );
-    return child;
+    if (compact) {
+      return IconButton(
+        tooltip: 'Reverse transaction',
+        onPressed: () => _correct(context, ref),
+        icon: const Icon(LucideIcons.rotateCcw, color: ErpColors.error),
+      );
+    }
+    return OutlinedButton.icon(
+      onPressed: () => _correct(context, ref),
+      icon: const Icon(LucideIcons.rotateCcw, size: 16),
+      label: const Text('Reverse transaction'),
+      style: OutlinedButton.styleFrom(foregroundColor: ErpColors.error),
+    );
   }
 }
 
+/// Dialog for entering the correction reason (minimum 5 characters).
 class _CorrectionReasonDialog extends StatefulWidget {
   const _CorrectionReasonDialog({required this.transactionType});
 
