@@ -100,7 +100,24 @@ class TransactionCorrectionService {
   Future<CorrectionSource?> loadCorrectionSourceForOperation(
     String originalOperationId,
   ) async {
-    final resolved = await _resolveEntry(originalOperationId);
+    final normalized = originalOperationId.trim().toLowerCase();
+    if (normalized.isEmpty) return null;
+
+    // Loading a correction form is a read-only lookup. An unknown operation
+    // should produce no source (so the UI can show its unsupported/missing
+    // transaction state) rather than throwing the posting validation error
+    // used by preview/correction commands.
+    final originalEntry = await (_db.select(_db.journalEntries)
+          ..where(
+            (row) =>
+                row.operationId.equals(normalized) &
+                row.reversalOfEntryId.isNull(),
+          )
+          ..limit(1))
+        .getSingleOrNull();
+    if (originalEntry == null) return null;
+
+    final resolved = await _resolveEntry(normalized);
     return switch (resolved.target.transactionType) {
       'purchase' => _loadPurchaseSource(resolved.target),
       'sale' => _loadSaleSource(resolved.target),
