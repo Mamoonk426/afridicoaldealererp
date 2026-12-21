@@ -296,6 +296,26 @@ final class SaleCorrectionSource extends CorrectionSource {
   final String? mineNo;
 }
 
+/// Original posted internal transfer values for reverse-and-replace.
+final class InternalTransferCorrectionSource extends CorrectionSource {
+  const InternalTransferCorrectionSource({
+    required super.operationId,
+    required this.voucherId,
+    required this.sourceAccountId,
+    required this.destinationAccountId,
+    required this.amount,
+    required this.transferDate,
+    this.notes,
+  });
+
+  final String voucherId;
+  final AccountId sourceAccountId;
+  final AccountId destinationAccountId;
+  final PkrAmount amount;
+  final BusinessDate transferDate;
+  final String? notes;
+}
+
 /// Original posted customer receipt values for reverse-and-replace.
 final class CustomerReceiptCorrectionSource extends CorrectionSource {
   const CustomerReceiptCorrectionSource({
