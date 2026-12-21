@@ -11,6 +11,7 @@ import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_p
 import 'package:afridicoaldealererp/features/corrections/ui/transaction_correction_wizard.dart';
 import 'package:afridicoaldealererp/features/payments/models/make_payment_draft.dart';
 import 'package:afridicoaldealererp/features/payments/models/receive_payment_draft.dart';
+import 'package:afridicoaldealererp/features/payments/models/internal_transfer_draft.dart';
 import 'package:afridicoaldealererp/core/accounting/financial_reversal_providers.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
 import 'package:afridicoaldealererp/core/database/app_database.dart'
@@ -176,6 +177,7 @@ void main() {
   tearDown(() => db.close());
 
   final correctionAccountId = AccountId('55555555-5555-4555-8555-555555555555');
+  final correctionDestinationAccountId = AccountId('66666666-6666-4666-8666-666666666666');
   final correctionDealId = DealId('66666666-6666-4666-8666-666666666666');
 
   Future<void> seedCorrectionFinancialContext({
@@ -195,6 +197,15 @@ void main() {
             createdAt: now,
           ),
         );
+    await db.into(db.bankAccounts).insert(
+      BankAccountsCompanion.insert(
+        id: correctionDestinationAccountId.value,
+        dealerId: dealerId,
+        accountType: 'CASH',
+        accountLabel: 'Correction Test Cash',
+        createdAt: now,
+      ),
+    );
     await unitOfWork.executeCommand(
       operationId: uuidService.generateOperationId(),
       aggregateType: 'account',
@@ -247,6 +258,16 @@ void main() {
       isSystemCash: false,
       createdAt: DateTime(2026, 12, 1, 9, 0),
     );
+    final destinationAccount = OwnedAccount(
+      id: correctionDestinationAccountId,
+      dealerId: dealerId,
+      type: OwnedAccountType.cash,
+      label: 'Correction Test Cash',
+      bankName: null,
+      accountNumber: null,
+      isSystemCash: false,
+      createdAt: DateTime(2026, 12, 1, 9, 0),
+    );
     return ProviderScope(
       overrides: [
         transactionCorrectionServiceProvider.overrideWithValue(
@@ -256,7 +277,7 @@ void main() {
           (ref) => Stream.value([supplier, customer]),
         ),
         ownedAccountsStreamProvider.overrideWith(
-          (ref) => Stream.value([account]),
+          (ref) => Stream.value([account, destinationAccount]),
         ),
       ],
       child: MaterialApp(
@@ -820,6 +841,76 @@ void main() {
           (await db.select(db.transactionCorrections).get()).single;
       expect(correction.transactionType, 'direct_expense');
       expect(correction.replacementSummaryJson, contains('freight_expense'));
+    },
+  );
+
+
+  testWidgets(
+    'internal transfer correction is prefilled, editable, validated and posted',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      await seedCorrectionFinancialContext();
+      const operationId = 'cccccccc-dddd-4eee-8fff-000000000001';
+      final paymentService = PaymentService(
+        db: db,
+        unitOfWork: unitOfWork,
+        uuidService: uuidService,
+      );
+      await paymentService.postInternalTransferVoucher(
+        draft: InternalTransferDraft(
+          sourceAccountId: correctionAccountId,
+          destinationAccountId: correctionDestinationAccountId,
+          amount: PkrAmount.fromRupees(25000),
+          transferDate: BusinessDate(2026, 12, 5),
+          notes: 'Original cash transfer',
+        ),
+        operationId: OperationId(operationId),
+      );
+
+      await tester.pumpWidget(buildCorrectionWizardHost(operationId));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Correct Internal Transfer'), findsOneWidget);
+      expect(find.text('Original posted internal transfer'), findsOneWidget);
+      expect(find.byKey(const ValueKey('correction_transfer_source_account_field')), findsOneWidget);
+      expect(find.byKey(const ValueKey('correction_transfer_destination_account_field')), findsOneWidget);
+      expect(
+        tester.widget<TextFormField>(
+          find.byKey(const ValueKey('correction_amount_field')),
+        ).controller!.text,
+        '25000.00',
+      );
+
+      await tester.enterText(
+        find.byKey(const ValueKey('correction_amount_field')),
+        '26000.00',
+      );
+      await submitStageTwoCorrection(tester);
+
+      final correction =
+          (await db.select(db.transactionCorrections).get()).single;
+      expect(correction.transactionType, 'internal_transfer');
+      expect(correction.originalOperationId, operationId);
+      expect(correction.reversalJournalEntryId, isNotNull);
+      expect(correction.replacementTransactionId, isNotNull);
+      expect(correction.replacementSummaryJson, contains('internal_transfer'));
+
+      final vouchers = await db.select(db.paymentVouchers).get();
+      expect(vouchers.length, 2);
+      expect(
+        vouchers.where((voucher) => voucher.operationId == operationId).single.isReversed,
+        isTrue,
+      );
+      final replacement = vouchers.singleWhere(
+        (voucher) => voucher.operationId == correction.replacementOperationId,
+      );
+      expect(replacement.amountPaisa, 2600000);
+      expect(
+        replacement.destinationAccountId,
+        correctionDestinationAccountId.value,
+      );
     },
   );
 
