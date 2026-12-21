@@ -139,7 +139,7 @@ class TransactionCorrectionAction extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (compact) {
       return IconButton(
-        tooltip: 'Reverse transaction',
+        tooltip: 'Correct or reverse transaction',
         onPressed: () => _correct(context, ref),
         icon: const Icon(LucideIcons.rotateCcw, color: ErpColors.error),
       );
@@ -147,7 +147,7 @@ class TransactionCorrectionAction extends ConsumerWidget {
     return OutlinedButton.icon(
       onPressed: () => _correct(context, ref),
       icon: const Icon(LucideIcons.rotateCcw, size: 16),
-      label: const Text('Reverse transaction'),
+      label: const Text('Correct or reverse transaction'),
       style: OutlinedButton.styleFrom(foregroundColor: ErpColors.error),
     );
   }
