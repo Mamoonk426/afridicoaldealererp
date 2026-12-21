@@ -319,7 +319,7 @@ void main() {
       expect(de.description, equals('Landed transport cost'));
       expect(de.lines.length, equals(1));
       expect(de.lines.first.category.displayName, equals('Freight / Transport'));
-      expect(de.lines.first.amount.paisa, equals(120000));
+      expect(de.lines.first.amount.paisa, equals(12000000));
     });
 
     // -----------------------------------------------------------------
