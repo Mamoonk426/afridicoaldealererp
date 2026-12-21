@@ -107,14 +107,15 @@ class TransactionCorrectionService {
     // should produce no source (so the UI can show its unsupported/missing
     // transaction state) rather than throwing the posting validation error
     // used by preview/correction commands.
-    final originalEntry = await (_db.select(_db.journalEntries)
-          ..where(
-            (row) =>
-                row.operationId.equals(normalized) &
-                row.reversalOfEntryId.isNull(),
-          )
-          ..limit(1))
-        .getSingleOrNull();
+    final originalEntry =
+        await (_db.select(_db.journalEntries)
+              ..where(
+                (row) =>
+                    row.operationId.equals(normalized) &
+                    row.reversalOfEntryId.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
     if (originalEntry == null) return null;
 
     final resolved = await _resolveEntry(normalized);
@@ -762,7 +763,8 @@ class TransactionCorrectionService {
             break;
           }
         }
-        final linkedDealNumber = impact.dealNumber ??
+        final linkedDealNumber =
+            impact.dealNumber ??
             await _dealNumberFor(
               linkedDealId == null ? null : DealId(linkedDealId),
             );

@@ -175,26 +175,26 @@ void main() {
 
   tearDown(() => db.close());
 
-  final correctionAccountId = AccountId(
-    '55555555-5555-4555-8555-555555555555',
-  );
-  final correctionDealId = DealId(
-    '66666666-6666-4666-8666-666666666666',
-  );
+  final correctionAccountId = AccountId('55555555-5555-4555-8555-555555555555');
+  final correctionDealId = DealId('66666666-6666-4666-8666-666666666666');
 
-  Future<void> seedCorrectionFinancialContext({bool includeDeal = false}) async {
+  Future<void> seedCorrectionFinancialContext({
+    bool includeDeal = false,
+  }) async {
     final now = DateTime(2026, 12, 1, 9, 0);
-    await db.into(db.bankAccounts).insert(
-      BankAccountsCompanion.insert(
-        id: correctionAccountId.value,
-        dealerId: dealerId,
-        accountType: 'BANK',
-        accountLabel: 'Correction Test Bank',
-        bankName: const Value('Correction Test Bank'),
-        accountNumber: const Value('TEST-001'),
-        createdAt: now,
-      ),
-    );
+    await db
+        .into(db.bankAccounts)
+        .insert(
+          BankAccountsCompanion.insert(
+            id: correctionAccountId.value,
+            dealerId: dealerId,
+            accountType: 'BANK',
+            accountLabel: 'Correction Test Bank',
+            bankName: const Value('Correction Test Bank'),
+            accountNumber: const Value('TEST-001'),
+            createdAt: now,
+          ),
+        );
     await unitOfWork.executeCommand(
       operationId: uuidService.generateOperationId(),
       aggregateType: 'account',
@@ -219,18 +219,20 @@ void main() {
       action: (_) async {},
     );
     if (includeDeal) {
-      await db.into(db.deals).insert(
-        DealsCompanion.insert(
-          id: correctionDealId.value,
-          dealerId: dealerId,
-          dealNumber: 'D-DSK-000099',
-          devicePrefix: 'DSK',
-          localSequence: 99,
-          status: DealStatus.completed.name,
-          createdAt: now,
-          updatedAt: now,
-        ),
-      );
+      await db
+          .into(db.deals)
+          .insert(
+            DealsCompanion.insert(
+              id: correctionDealId.value,
+              dealerId: dealerId,
+              dealNumber: 'D-DSK-000099',
+              devicePrefix: 'DSK',
+              localSequence: 99,
+              status: DealStatus.completed.name,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
     }
   }
 
@@ -259,9 +261,7 @@ void main() {
       ],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: TransactionCorrectionWizard(
-          originalOperationId: operationId,
-        ),
+        home: TransactionCorrectionWizard(originalOperationId: operationId),
       ),
     );
   }
@@ -647,9 +647,12 @@ void main() {
       await tester.pumpWidget(buildCorrectionWizardHost(operationId));
       await tester.pumpAndSettle();
       expect(
-        tester.widget<TextFormField>(
-          find.byKey(const ValueKey('correction_amount_field')),
-        ).controller!.text,
+        tester
+            .widget<TextFormField>(
+              find.byKey(const ValueKey('correction_amount_field')),
+            )
+            .controller!
+            .text,
         '50000.00',
       );
       await tester.enterText(
@@ -657,7 +660,8 @@ void main() {
         '51000.00',
       );
       await submitStageTwoCorrection(tester);
-      final correction = (await db.select(db.transactionCorrections).get()).single;
+      final correction =
+          (await db.select(db.transactionCorrections).get()).single;
       expect(correction.transactionType, 'customer_receipt');
       expect(correction.replacementSummaryJson, contains('customer_receipt'));
     },
@@ -689,9 +693,12 @@ void main() {
       await tester.pumpWidget(buildCorrectionWizardHost(operationId));
       await tester.pumpAndSettle();
       expect(
-        tester.widget<TextFormField>(
-          find.byKey(const ValueKey('correction_amount_field')),
-        ).controller!.text,
+        tester
+            .widget<TextFormField>(
+              find.byKey(const ValueKey('correction_amount_field')),
+            )
+            .controller!
+            .text,
         '40000.00',
       );
       await tester.enterText(
@@ -699,7 +706,8 @@ void main() {
         '41000.00',
       );
       await submitStageTwoCorrection(tester);
-      final correction = (await db.select(db.transactionCorrections).get()).single;
+      final correction =
+          (await db.select(db.transactionCorrections).get()).single;
       expect(correction.transactionType, 'supplier_payment');
       expect(correction.replacementSummaryJson, contains('supplier_payment'));
     },
@@ -737,9 +745,12 @@ void main() {
       await tester.pumpWidget(buildCorrectionWizardHost(operationId));
       await tester.pumpAndSettle();
       expect(
-        tester.widget<TextFormField>(
-          find.byKey(const ValueKey('correction_amount_field')),
-        ).controller!.text,
+        tester
+            .widget<TextFormField>(
+              find.byKey(const ValueKey('correction_amount_field')),
+            )
+            .controller!
+            .text,
         '120000.00',
       );
       await tester.enterText(
@@ -747,7 +758,8 @@ void main() {
         '121000.00',
       );
       await submitStageTwoCorrection(tester);
-      final correction = (await db.select(db.transactionCorrections).get()).single;
+      final correction =
+          (await db.select(db.transactionCorrections).get()).single;
       expect(correction.transactionType, 'direct_expense');
       expect(correction.replacementSummaryJson, contains('direct_expense'));
     },
@@ -782,15 +794,21 @@ void main() {
       await tester.pumpWidget(buildCorrectionWizardHost(operationId));
       await tester.pumpAndSettle();
       expect(
-        tester.widget<TextFormField>(
-          find.byKey(const ValueKey('correction_amount_field')),
-        ).controller!.text,
+        tester
+            .widget<TextFormField>(
+              find.byKey(const ValueKey('correction_amount_field')),
+            )
+            .controller!
+            .text,
         '65000.00',
       );
       expect(
-        tester.widget<TextFormField>(
-          find.byKey(const ValueKey('correction_bilty_field')),
-        ).controller!.text,
+        tester
+            .widget<TextFormField>(
+              find.byKey(const ValueKey('correction_bilty_field')),
+            )
+            .controller!
+            .text,
         'BL-1001',
       );
       await tester.enterText(
@@ -798,7 +816,8 @@ void main() {
         '66000.00',
       );
       await submitStageTwoCorrection(tester);
-      final correction = (await db.select(db.transactionCorrections).get()).single;
+      final correction =
+          (await db.select(db.transactionCorrections).get()).single;
       expect(correction.transactionType, 'direct_expense');
       expect(correction.replacementSummaryJson, contains('freight_expense'));
     },
@@ -834,9 +853,12 @@ void main() {
       await tester.pumpWidget(buildCorrectionWizardHost(operationId));
       await tester.pumpAndSettle();
       expect(
-        tester.widget<TextFormField>(
-          find.byKey(const ValueKey('correction_amount_field')),
-        ).controller!.text,
+        tester
+            .widget<TextFormField>(
+              find.byKey(const ValueKey('correction_amount_field')),
+            )
+            .controller!
+            .text,
         '30000.00',
       );
       await tester.enterText(
@@ -844,7 +866,8 @@ void main() {
         '31000.00',
       );
       await submitStageTwoCorrection(tester);
-      final correction = (await db.select(db.transactionCorrections).get()).single;
+      final correction =
+          (await db.select(db.transactionCorrections).get()).single;
       expect(correction.transactionType, 'general_expense');
       expect(correction.replacementSummaryJson, contains('general_expense'));
     },

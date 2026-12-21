@@ -318,41 +318,47 @@ void main() {
       expect(de.dealId.value, equals(dealId.value));
       expect(de.description, equals('Landed transport cost'));
       expect(de.lines.length, equals(1));
-      expect(de.lines.first.category.displayName, equals('Freight / Transport'));
+      expect(
+        de.lines.first.category.displayName,
+        equals('Freight / Transport'),
+      );
       expect(de.lines.first.amount.paisa, equals(12000000));
     });
 
     // -----------------------------------------------------------------
     // 4️⃣ Freight expense source (outbox payload)
     // -----------------------------------------------------------------
-    test('loads freight source from its posted voucher and outbox payload', () async {
-      const operationId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
-      await expenseService.postTransportFreightPayment(
-        draft: FreightPaymentDraft(
-          dealId: dealId,
-          accountId: accountId,
-          amount: PkrAmount.fromRupees(65000),
-          paymentDate: BusinessDate(2026, 12, 5),
-          truckPlate: 'TK-8899',
-          driverName: 'Sher Khan',
-          biltyNumber: 'BL-1001',
-          transporterName: 'Quetta Goods',
-          notes: 'Freight test',
-        ),
-        operationId: OperationId(operationId),
-      );
+    test(
+      'loads freight source from its posted voucher and outbox payload',
+      () async {
+        const operationId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+        await expenseService.postTransportFreightPayment(
+          draft: FreightPaymentDraft(
+            dealId: dealId,
+            accountId: accountId,
+            amount: PkrAmount.fromRupees(65000),
+            paymentDate: BusinessDate(2026, 12, 5),
+            truckPlate: 'TK-8899',
+            driverName: 'Sher Khan',
+            biltyNumber: 'BL-1001',
+            transporterName: 'Quetta Goods',
+            notes: 'Freight test',
+          ),
+          operationId: OperationId(operationId),
+        );
 
-      final source = await correctionService.loadCorrectionSourceForOperation(
-        operationId,
-      );
-      expect(source, isA<FreightExpenseCorrectionSource>());
-      final freight = source as FreightExpenseCorrectionSource;
-      expect(freight.operationId, operationId);
-      expect(freight.amount.paisa, PkrAmount.fromRupees(65000).paisa);
-      expect(freight.biltyNumber, 'BL-1001');
-      expect(freight.truckPlate, 'TK-8899');
-      expect(freight.transporterName, 'Quetta Goods');
-    });
+        final source = await correctionService.loadCorrectionSourceForOperation(
+          operationId,
+        );
+        expect(source, isA<FreightExpenseCorrectionSource>());
+        final freight = source as FreightExpenseCorrectionSource;
+        expect(freight.operationId, operationId);
+        expect(freight.amount.paisa, PkrAmount.fromRupees(65000).paisa);
+        expect(freight.biltyNumber, 'BL-1001');
+        expect(freight.truckPlate, 'TK-8899');
+        expect(freight.transporterName, 'Quetta Goods');
+      },
+    );
 
     // -----------------------------------------------------------------
     // 5️⃣ General expense source
