@@ -182,10 +182,10 @@ void main() {
 
   tearDown(() => db.close());
 
-  const correctionAccountId = AccountId(
+  final correctionAccountId = AccountId(
     '55555555-5555-4555-8555-555555555555',
   );
-  const correctionDealId = DealId(
+  final correctionDealId = DealId(
     '66666666-6666-4666-8666-666666666666',
   );
 
