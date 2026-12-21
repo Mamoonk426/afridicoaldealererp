@@ -177,7 +177,9 @@ void main() {
   tearDown(() => db.close());
 
   final correctionAccountId = AccountId('55555555-5555-4555-8555-555555555555');
-  final correctionDestinationAccountId = AccountId('66666666-6666-4666-8666-666666666666');
+  final correctionDestinationAccountId = AccountId(
+    '66666666-6666-4666-8666-666666666666',
+  );
   final correctionDealId = DealId('66666666-6666-4666-8666-666666666666');
 
   Future<void> seedCorrectionFinancialContext({
@@ -197,15 +199,17 @@ void main() {
             createdAt: now,
           ),
         );
-    await db.into(db.bankAccounts).insert(
-      BankAccountsCompanion.insert(
-        id: correctionDestinationAccountId.value,
-        dealerId: dealerId,
-        accountType: 'CASH',
-        accountLabel: 'Correction Test Cash',
-        createdAt: now,
-      ),
-    );
+    await db
+        .into(db.bankAccounts)
+        .insert(
+          BankAccountsCompanion.insert(
+            id: correctionDestinationAccountId.value,
+            dealerId: dealerId,
+            accountType: 'CASH',
+            accountLabel: 'Correction Test Cash',
+            createdAt: now,
+          ),
+        );
     await unitOfWork.executeCommand(
       operationId: uuidService.generateOperationId(),
       aggregateType: 'account',
@@ -844,7 +848,6 @@ void main() {
     },
   );
 
-
   testWidgets(
     'internal transfer correction is prefilled, editable, validated and posted',
     (tester) async {
@@ -874,12 +877,23 @@ void main() {
 
       expect(find.text('Correct Internal Transfer'), findsOneWidget);
       expect(find.text('Original posted internal transfer'), findsOneWidget);
-      expect(find.byKey(const ValueKey('correction_transfer_source_account_field')), findsOneWidget);
-      expect(find.byKey(const ValueKey('correction_transfer_destination_account_field')), findsOneWidget);
       expect(
-        tester.widget<TextFormField>(
-          find.byKey(const ValueKey('correction_amount_field')),
-        ).controller!.text,
+        find.byKey(const ValueKey('correction_transfer_source_account_field')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(
+          const ValueKey('correction_transfer_destination_account_field'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<TextFormField>(
+              find.byKey(const ValueKey('correction_amount_field')),
+            )
+            .controller!
+            .text,
         '25000.00',
       );
 
@@ -900,7 +914,10 @@ void main() {
       final vouchers = await db.select(db.paymentVouchers).get();
       expect(vouchers.length, 2);
       expect(
-        vouchers.where((voucher) => voucher.operationId == operationId).single.isReversed,
+        vouchers
+            .where((voucher) => voucher.operationId == operationId)
+            .single
+            .isReversed,
         isTrue,
       );
       final replacement = vouchers.singleWhere(

@@ -39,7 +39,9 @@ void main() {
     late TransactionCorrectionService correctionService;
 
     final accountId = AccountId('11111111-1111-4111-8111-111111111111');
-    final destinationAccountId = AccountId('55555555-5555-4555-8555-555555555555');
+    final destinationAccountId = AccountId(
+      '55555555-5555-4555-8555-555555555555',
+    );
     final customerId = PartyId('22222222-2222-4222-8222-222222222222');
     final supplierId = PartyId('33333333-3333-4333-8333-333333333333');
     final dealId = DealId('44444444-4444-4444-8444-444444444444');
@@ -304,31 +306,34 @@ void main() {
     // -----------------------------------------------------------------
     // 3️⃣ Internal transfer source
     // -----------------------------------------------------------------
-    test('loads internal transfer source with both accounts and values', () async {
-      const operationId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
-      await paymentService.postInternalTransferVoucher(
-        draft: InternalTransferDraft(
-          sourceAccountId: accountId,
-          destinationAccountId: destinationAccountId,
-          amount: PkrAmount.fromRupees(25000),
-          transferDate: BusinessDate(2026, 12, 5),
-          notes: 'Cash replenishment',
-        ),
-        operationId: OperationId(operationId),
-      );
+    test(
+      'loads internal transfer source with both accounts and values',
+      () async {
+        const operationId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+        await paymentService.postInternalTransferVoucher(
+          draft: InternalTransferDraft(
+            sourceAccountId: accountId,
+            destinationAccountId: destinationAccountId,
+            amount: PkrAmount.fromRupees(25000),
+            transferDate: BusinessDate(2026, 12, 5),
+            notes: 'Cash replenishment',
+          ),
+          operationId: OperationId(operationId),
+        );
 
-      final source = await correctionService.loadCorrectionSourceForOperation(
-        operationId,
-      );
-      expect(source, isA<InternalTransferCorrectionSource>());
-      final transfer = source as InternalTransferCorrectionSource;
-      expect(transfer.operationId, operationId);
-      expect(transfer.sourceAccountId, accountId);
-      expect(transfer.destinationAccountId, destinationAccountId);
-      expect(transfer.amount, PkrAmount.fromRupees(25000));
-      expect(transfer.transferDate, BusinessDate(2026, 12, 5));
-      expect(transfer.notes, 'Cash replenishment');
-    });
+        final source = await correctionService.loadCorrectionSourceForOperation(
+          operationId,
+        );
+        expect(source, isA<InternalTransferCorrectionSource>());
+        final transfer = source as InternalTransferCorrectionSource;
+        expect(transfer.operationId, operationId);
+        expect(transfer.sourceAccountId, accountId);
+        expect(transfer.destinationAccountId, destinationAccountId);
+        expect(transfer.amount, PkrAmount.fromRupees(25000));
+        expect(transfer.transferDate, BusinessDate(2026, 12, 5));
+        expect(transfer.notes, 'Cash replenishment');
+      },
+    );
 
     // -----------------------------------------------------------------
     // 4️⃣ Direct expense source

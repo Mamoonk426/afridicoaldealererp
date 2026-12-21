@@ -274,7 +274,9 @@ class _TransactionCorrectionWizardState
   String get _title {
     if (_source is PurchaseCorrectionSource) return 'Correct Purchase';
     if (_source is SaleCorrectionSource) return 'Correct Sale';
-    if (_source is InternalTransferCorrectionSource) return 'Correct Internal Transfer';
+    if (_source is InternalTransferCorrectionSource) {
+      return 'Correct Internal Transfer';
+    }
     if (_source is CustomerReceiptCorrectionSource) {
       return 'Correct Customer Receipt';
     }
@@ -547,7 +549,9 @@ class _TransactionCorrectionWizardState
       final sourceAccountId = _accountId;
       final destinationAccountId = _destinationAccountId;
       final amount = _parsePositiveAmount(_amountController.text);
-      if (sourceAccountId == null || destinationAccountId == null || amount == null) {
+      if (sourceAccountId == null ||
+          destinationAccountId == null ||
+          amount == null) {
         return null;
       }
       return InternalTransferReplacement(
@@ -852,7 +856,8 @@ class _TransactionCorrectionWizardState
     }
 
     final source = _source!;
-    final needsParties = source is! GeneralExpenseCorrectionSource &&
+    final needsParties =
+        source is! GeneralExpenseCorrectionSource &&
         source is! InternalTransferCorrectionSource;
     final isPurchase = source is PurchaseCorrectionSource;
     final needsAccounts = !isPurchase && source is! SaleCorrectionSource;
@@ -1520,13 +1525,16 @@ class _TransactionCorrectionWizardState
             const SizedBox(width: 12),
             Expanded(
               child: ErpSelectFormField<String>(
-                key: const ValueKey('correction_transfer_destination_account_field'),
+                key: const ValueKey(
+                  'correction_transfer_destination_account_field',
+                ),
                 initialValue: _destinationAccountId,
                 label: 'To account *',
                 showFloatingLabel: true,
                 isRequired: true,
                 items: accountItems,
-                onChanged: (value) => setState(() => _destinationAccountId = value),
+                onChanged: (value) =>
+                    setState(() => _destinationAccountId = value),
                 validator: (value) {
                   final requiredError = _validateRequiredSelection(
                     value,
@@ -1549,7 +1557,9 @@ class _TransactionCorrectionWizardState
               child: TextFormField(
                 key: const ValueKey('correction_amount_field'),
                 controller: _amountController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: const InputDecoration(labelText: 'Amount (PKR) *'),
                 validator: _validatePositiveAmount,
                 onChanged: (_) => setState(() {}),
@@ -1575,7 +1585,9 @@ class _TransactionCorrectionWizardState
         TextFormField(
           key: const ValueKey('correction_notes_field'),
           controller: _notesController,
-          decoration: const InputDecoration(labelText: 'Transfer reference / notes (Optional)'),
+          decoration: const InputDecoration(
+            labelText: 'Transfer reference / notes (Optional)',
+          ),
           maxLines: 2,
         ),
       ],
@@ -2439,16 +2451,25 @@ class _TransactionCorrectionWizardState
 
     if (source is InternalTransferCorrectionSource) {
       if (newAmount != null && newAmount != source.amount) {
-        changes.add('Amount: ${source.amount.formatPkr()} → ${newAmount.formatPkr()}');
+        changes.add(
+          'Amount: ${source.amount.formatPkr()} → ${newAmount.formatPkr()}',
+        );
       }
       if (_accountId != null && _accountId != source.sourceAccountId.value) {
-        changes.add('From account: ${accountName(source.sourceAccountId.value)} → ${accountName(_accountId)}');
+        changes.add(
+          'From account: ${accountName(source.sourceAccountId.value)} → ${accountName(_accountId)}',
+        );
       }
-      if (_destinationAccountId != null && _destinationAccountId != source.destinationAccountId.value) {
-        changes.add('To account: ${accountName(source.destinationAccountId.value)} → ${accountName(_destinationAccountId)}');
+      if (_destinationAccountId != null &&
+          _destinationAccountId != source.destinationAccountId.value) {
+        changes.add(
+          'To account: ${accountName(source.destinationAccountId.value)} → ${accountName(_destinationAccountId)}',
+        );
       }
       if (newDate != source.transferDate.formatIso()) {
-        changes.add('Transfer date: ${source.transferDate.formatIso()} → $newDate');
+        changes.add(
+          'Transfer date: ${source.transferDate.formatIso()} → $newDate',
+        );
       }
       if (newNotes != source.notes) {
         changes.add('Notes: ${source.notes ?? '—'} → ${newNotes ?? '—'}');
