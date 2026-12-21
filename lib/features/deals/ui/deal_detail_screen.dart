@@ -1006,7 +1006,7 @@ class _PurchaseSaleTab extends StatelessWidget {
                           const Divider(height: 20),
                           _DetailRow(
                             label: 'Price per Ton',
-                            value: breakdown.saleRate!.format(),
+                            value: PkrAmount.fromPaisa(sale.ratePaisaPerMt).format(),
                           ),
                           const Divider(height: 20),
                           _DetailRow(
