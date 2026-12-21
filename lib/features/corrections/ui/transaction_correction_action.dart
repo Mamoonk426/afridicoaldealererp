@@ -52,6 +52,7 @@ class TransactionCorrectionAction extends ConsumerWidget {
       final wizardTypes = {
         'purchase',
         'sale',
+        'internal_transfer',
         'customer_receipt',
         'supplier_payment',
         'direct_expense',
