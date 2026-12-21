@@ -228,7 +228,9 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                       value: 'corrections',
                       child: Text('Correction History'),
                     ),
-                    if (agg.purchase?.status == 'posted')
+                    if (agg.purchase?.status == 'posted' &&
+                        !agg.deal.isReversed &&
+                        agg.deal.status != DealStatus.reversed)
                       const PopupMenuItem(
                         value: 'reverse',
                         child: Text(
@@ -1022,8 +1024,12 @@ class _PurchaseSaleTab extends StatelessWidget {
                             Align(
                               alignment: Alignment.centerRight,
                               child:
-                                  sale.operationId != null &&
-                                      !aggregate.deal.isReversed
+                                  sale.isReversed ||
+                                      aggregate.deal.isReversed ||
+                                      aggregate.deal.status ==
+                                          DealStatus.reversed
+                                  ? const SizedBox.shrink()
+                                  : sale.operationId != null
                                   ? OutlinedButton.icon(
                                       key: const ValueKey(
                                         'correct_sale_action',
