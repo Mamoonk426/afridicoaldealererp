@@ -275,6 +275,7 @@ void main() {
 
   Future<void> submitStageTwoCorrection(WidgetTester tester) async {
     expect(find.text('Preview before posting'), findsOneWidget);
+    final submit = find.byKey(const ValueKey('correction_submit_button'));
     await tester.ensureVisible(submit);
     await tester.tap(submit);
     await tester.pump();
@@ -287,7 +288,6 @@ void main() {
       'Corrected after checking the original transaction record.',
     );
     await tester.pump();
-    final submit = find.byKey(const ValueKey('correction_submit_button'));
     await tester.ensureVisible(submit);
     await tester.tap(submit);
     await tester.pumpAndSettle();
