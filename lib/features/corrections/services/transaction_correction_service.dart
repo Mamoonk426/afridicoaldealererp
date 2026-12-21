@@ -122,6 +122,7 @@ class TransactionCorrectionService {
     return switch (resolved.target.transactionType) {
       'purchase' => _loadPurchaseSource(resolved.target),
       'sale' => _loadSaleSource(resolved.target),
+      'internal_transfer' => _loadPaymentSource(resolved.target),
       'customer_receipt' => _loadPaymentSource(resolved.target),
       'supplier_payment' => _loadPaymentSource(resolved.target),
       'direct_expense' => _loadExpenseSource(resolved.target),
@@ -161,10 +162,26 @@ class TransactionCorrectionService {
         await (_db.select(_db.paymentVouchers)
               ..where((row) => row.id.equals(target.entityId.toLowerCase())))
             .getSingleOrNull();
-    if (voucher == null || voucher.partyId == null) return null;
-    final dealId = voucher.dealId == null ? null : DealId(voucher.dealId!);
+    if (voucher == null) return null;
     final operationId = (target.operationId ?? voucher.operationId)
         .toLowerCase();
+    if (target.transactionType == 'internal_transfer') {
+      final destinationAccountId = voucher.destinationAccountId;
+      if (destinationAccountId == null || destinationAccountId.isEmpty) {
+        return null;
+      }
+      return InternalTransferCorrectionSource(
+        operationId: operationId,
+        voucherId: voucher.id,
+        sourceAccountId: AccountId(voucher.accountId),
+        destinationAccountId: AccountId(destinationAccountId),
+        amount: PkrAmount.fromPaisa(voucher.amountPaisa),
+        transferDate: BusinessDate.parse(voucher.paymentDate),
+        notes: voucher.notes,
+      );
+    }
+    if (voucher.partyId == null) return null;
+    final dealId = voucher.dealId == null ? null : DealId(voucher.dealId!);
     final dealNumber = target.dealNumber ?? await _dealNumberFor(dealId);
     final amount = PkrAmount.fromPaisa(voucher.amountPaisa);
     final paymentDate = BusinessDate.parse(voucher.paymentDate);
