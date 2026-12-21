@@ -755,13 +755,24 @@ class TransactionCorrectionService {
           _db.expenseLines,
         )..where((row) => row.expenseVoucherId.equals(impact.entityId))).get();
         final isDirect = lines.any((line) => line.dealId != null);
+        String? linkedDealId = impact.dealId;
+        for (final line in lines) {
+          if (line.dealId != null) {
+            linkedDealId ??= line.dealId;
+            break;
+          }
+        }
+        final linkedDealNumber = impact.dealNumber ??
+            await _dealNumberFor(
+              linkedDealId == null ? null : DealId(linkedDealId),
+            );
         return CorrectionTarget(
           transactionType: isDirect ? 'direct_expense' : 'general_expense',
           entityId: impact.entityId,
           operationId: entry.operationId,
           originalJournalEntryId: entry.id,
-          dealId: impact.dealId,
-          dealNumber: impact.dealNumber,
+          dealId: linkedDealId,
+          dealNumber: linkedDealNumber,
         );
       case ReversalDomainType.ownerDrawing:
         return CorrectionTarget(
