@@ -492,8 +492,9 @@ class FinancialReversalService {
     });
   }
 
-  /// Contextual actions must not independently reverse deal-linked costs
-  /// that may have been capitalized before the sale.
+  /// Contextual actions may correct an expense voucher when all its lines
+  /// belong to one deal (or are standalone). Mixed-deal attribution is
+  /// intentionally rejected so one correction cannot affect multiple deals.
   Future<FinancialReversalImpact?> getContextualReversalImpact(
     JournalEntry entry,
   ) async {
