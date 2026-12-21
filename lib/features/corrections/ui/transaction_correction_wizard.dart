@@ -19,6 +19,7 @@ import '../../expenses/models/freight_payment_draft.dart';
 import '../../parties/providers/party_providers.dart';
 import '../../payments/models/make_payment_draft.dart';
 import '../../payments/models/receive_payment_draft.dart';
+import '../../payments/models/internal_transfer_draft.dart';
 import '../../purchases/providers/purchase_providers.dart';
 import '../../sales/providers/sale_providers.dart';
 import '../../trucks_drivers/providers/truck_driver_providers.dart';
@@ -105,6 +106,7 @@ class _TransactionCorrectionWizardState
   String? _truckId;
   String? _driverId;
   String? _accountId;
+  String? _destinationAccountId;
   String? _payeeId;
   DealId? _dealId;
   bool _isOnAccount = false;
@@ -203,6 +205,12 @@ class _TransactionCorrectionWizardState
           _rateController.text = (source.ratePaisaPerMt / 100.0)
               .toStringAsFixed(2);
           _mineController.text = source.mineNo ?? '';
+        } else if (source is InternalTransferCorrectionSource) {
+          _accountId = source.sourceAccountId.value;
+          _destinationAccountId = source.destinationAccountId.value;
+          _transactionDate = source.transferDate;
+          _amountController.text = _rupeeInput(source.amount);
+          _notesController.text = source.notes ?? '';
         } else if (source is CustomerReceiptCorrectionSource) {
           _accountId = source.accountId.value;
           _partyId = source.partyId.value;
@@ -266,6 +274,7 @@ class _TransactionCorrectionWizardState
   String get _title {
     if (_source is PurchaseCorrectionSource) return 'Correct Purchase';
     if (_source is SaleCorrectionSource) return 'Correct Sale';
+    if (_source is InternalTransferCorrectionSource) return 'Correct Internal Transfer';
     if (_source is CustomerReceiptCorrectionSource) {
       return 'Correct Customer Receipt';
     }
@@ -288,6 +297,7 @@ class _TransactionCorrectionWizardState
     final source = _source;
     if (source is PurchaseCorrectionSource) return 'purchase';
     if (source is SaleCorrectionSource) return 'sale';
+    if (source is InternalTransferCorrectionSource) return 'internal transfer';
     if (source is CustomerReceiptCorrectionSource) return 'customer receipt';
     if (source is SupplierPaymentCorrectionSource) return 'supplier payment';
     if (source is DirectExpenseCorrectionSource) return 'direct expense';
@@ -300,7 +310,8 @@ class _TransactionCorrectionWizardState
     final source = _source;
     if (source is PurchaseCorrectionSource) return 'Purchase date *';
     if (source is SaleCorrectionSource) return 'Sale date *';
-    if (source is CustomerReceiptCorrectionSource ||
+    if (source is InternalTransferCorrectionSource ||
+        source is CustomerReceiptCorrectionSource ||
         source is SupplierPaymentCorrectionSource) {
       return 'Payment date *';
     }
@@ -482,7 +493,8 @@ class _TransactionCorrectionWizardState
       final totalPaisa = (weight.inKg * ratePaisa / 1000).round();
       return PkrAmount.fromPaisa(totalPaisa);
     }
-    if (source is CustomerReceiptCorrectionSource ||
+    if (source is InternalTransferCorrectionSource ||
+        source is CustomerReceiptCorrectionSource ||
         source is SupplierPaymentCorrectionSource ||
         source is FreightExpenseCorrectionSource) {
       return _parsePositiveAmount(_amountController.text);
@@ -530,6 +542,23 @@ class _TransactionCorrectionWizardState
     final source = _source;
     if (source == null || _mode == CorrectionWizardMode.reverseOnly) {
       return null;
+    }
+    if (source is InternalTransferCorrectionSource) {
+      final sourceAccountId = _accountId;
+      final destinationAccountId = _destinationAccountId;
+      final amount = _parsePositiveAmount(_amountController.text);
+      if (sourceAccountId == null || destinationAccountId == null || amount == null) {
+        return null;
+      }
+      return InternalTransferReplacement(
+        InternalTransferDraft(
+          sourceAccountId: AccountId(sourceAccountId),
+          destinationAccountId: AccountId(destinationAccountId),
+          amount: amount,
+          transferDate: _transactionDate,
+          notes: _optionalText(_notesController),
+        ),
+      );
     }
     if (source is CustomerReceiptCorrectionSource) {
       final accountId = _accountId;
@@ -822,7 +851,8 @@ class _TransactionCorrectionWizardState
     }
 
     final source = _source!;
-    final needsParties = source is! GeneralExpenseCorrectionSource;
+    final needsParties = source is! GeneralExpenseCorrectionSource &&
+        source is! InternalTransferCorrectionSource;
     final isPurchase = source is PurchaseCorrectionSource;
     final needsAccounts = !isPurchase && source is! SaleCorrectionSource;
     final partiesAsync = needsParties
@@ -988,6 +1018,15 @@ class _TransactionCorrectionWizardState
         _infoRow('Rate', (source.ratePaisaPerMt / 100.0).toStringAsFixed(2)),
         _infoRow('Mine No.', source.mineNo ?? '—'),
       ]);
+    } else if (source is InternalTransferCorrectionSource) {
+      rows.addAll([
+        _infoRow('From account', accountName(source.sourceAccountId.value)),
+        _infoRow('To account', accountName(source.destinationAccountId.value)),
+        _infoRow('Amount', source.amount.formatPkr()),
+        _infoRow('Transfer date', source.transferDate.formatIso()),
+        if (source.notes != null && source.notes!.trim().isNotEmpty)
+          _infoRow('Notes', source.notes!),
+      ]);
     } else if (source is CustomerReceiptCorrectionSource) {
       rows.addAll([
         _infoRow('Customer / Party', partyName(source.partyId.value)),
@@ -1085,6 +1124,7 @@ class _TransactionCorrectionWizardState
     }
     final dealNumber = switch (source) {
       PurchaseCorrectionSource s => s.dealNumber,
+      InternalTransferCorrectionSource _ => null,
       SaleCorrectionSource s => s.dealNumber,
       CustomerReceiptCorrectionSource s => s.dealNumber,
       SupplierPaymentCorrectionSource s => s.dealNumber,
@@ -1221,6 +1261,9 @@ class _TransactionCorrectionWizardState
     required AsyncValue<List<Driver>> driversAsync,
     required List<OwnedAccount> accounts,
   }) {
+    if (source is InternalTransferCorrectionSource) {
+      return _buildInternalTransferCorrectionCard(accounts: accounts);
+    }
     if (source is CustomerReceiptCorrectionSource) {
       return _buildPaymentCorrectionCard(
         isReceipt: true,
@@ -1446,6 +1489,95 @@ class _TransactionCorrectionWizardState
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildInternalTransferCorrectionCard({
+    required List<OwnedAccount> accounts,
+  }) {
+    final accountItems = _accountSelectItems(accounts);
+    return _replacementCardShell(
+      description: 'Edit the source account, destination account, amount, and date. The original transfer will be reversed and a corrected transfer posted.',
+      children: [
+        ErpResponsiveRow(
+          children: [
+            Expanded(
+              child: ErpSelectFormField<String>(
+                key: const ValueKey('correction_transfer_source_account_field'),
+                initialValue: _accountId,
+                label: 'From account *',
+                showFloatingLabel: true,
+                isRequired: true,
+                items: accountItems,
+                onChanged: (value) => setState(() => _accountId = value),
+                validator: (value) => _validateRequiredSelection(
+                  value,
+                  'Please select the source account',
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: ErpSelectFormField<String>(
+                key: const ValueKey('correction_transfer_destination_account_field'),
+                initialValue: _destinationAccountId,
+                label: 'To account *',
+                showFloatingLabel: true,
+                isRequired: true,
+                items: accountItems,
+                onChanged: (value) => setState(() => _destinationAccountId = value),
+                validator: (value) {
+                  final requiredError = _validateRequiredSelection(
+                    value,
+                    'Please select the destination account',
+                  );
+                  if (requiredError != null) return requiredError;
+                  if (value == _accountId) {
+                    return 'Choose a different destination account';
+                  }
+                  return null;
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        ErpResponsiveRow(
+          children: [
+            Expanded(
+              child: TextFormField(
+                key: const ValueKey('correction_amount_field'),
+                controller: _amountController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'Amount (PKR) *'),
+                validator: _validatePositiveAmount,
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: InkWell(
+                key: const ValueKey('correction_transaction_date'),
+                onTap: _saving ? null : _pickTransactionDate,
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: _dateFieldLabel,
+                    suffixIcon: const Icon(LucideIcons.calendar, size: 18),
+                  ),
+                  child: Text(_transactionDate.formatIso()),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        TextFormField(
+          key: const ValueKey('correction_notes_field'),
+          controller: _notesController,
+          decoration: const InputDecoration(labelText: 'Transfer reference / notes (Optional)'),
+          maxLines: 2,
+        ),
+      ],
     );
   }
 
@@ -2304,7 +2436,23 @@ class _TransactionCorrectionWizardState
     final newNotes = trimOrNull(_notesController.text);
     final newDescription = trimOrNull(_descriptionController.text);
 
-    if (source is CustomerReceiptCorrectionSource) {
+    if (source is InternalTransferCorrectionSource) {
+      if (newAmount != null && newAmount != source.amount) {
+        changes.add('Amount: ${source.amount.formatPkr()} → ${newAmount.formatPkr()}');
+      }
+      if (_accountId != null && _accountId != source.sourceAccountId.value) {
+        changes.add('From account: ${accountName(source.sourceAccountId.value)} → ${accountName(_accountId)}');
+      }
+      if (_destinationAccountId != null && _destinationAccountId != source.destinationAccountId.value) {
+        changes.add('To account: ${accountName(source.destinationAccountId.value)} → ${accountName(_destinationAccountId)}');
+      }
+      if (newDate != source.transferDate.formatIso()) {
+        changes.add('Transfer date: ${source.transferDate.formatIso()} → $newDate');
+      }
+      if (newNotes != source.notes) {
+        changes.add('Notes: ${source.notes ?? '—'} → ${newNotes ?? '—'}');
+      }
+    } else if (source is CustomerReceiptCorrectionSource) {
       if (newAmount != null && newAmount != source.amount) {
         changes.add(
           'Amount: ${source.amount.formatPkr()} → ${newAmount.formatPkr()}',
