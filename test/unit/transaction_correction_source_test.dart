@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/core/accounting/financial_reversal_service.dart';
+import 'package:afridicoaldealererp/core/accounting/journal_draft.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_service.dart';
 import 'package:afridicoaldealererp/core/database/app_database.dart';
 import 'package:afridicoaldealererp/core/database/unit_of_work.dart';
@@ -16,6 +17,9 @@ import 'package:afridicoaldealererp/features/expenses/models/expense_line_draft.
 import 'package:afridicoaldealererp/features/expenses/models/expense_voucher_draft.dart';
 import 'package:afridicoaldealererp/features/expenses/services/expense_service.dart';
 import 'package:afridicoaldealererp/features/payments/services/payment_service.dart';
+import 'package:afridicoaldealererp/features/payments/models/receive_payment_draft.dart';
+import 'package:afridicoaldealererp/features/payments/models/make_payment_draft.dart';
+import 'package:afridicoaldealererp/features/expenses/models/freight_payment_draft.dart';
 import 'package:afridicoaldealererp/features/corrections/models/transaction_correction.dart';
 import 'package:afridicoaldealererp/features/corrections/services/transaction_correction_service.dart';
 import 'package:afridicoaldealererp/core/types/business_date.dart';
@@ -30,6 +34,7 @@ void main() {
     late UnitOfWork uow;
     late ProjectionsService projections;
     late ExpenseService expenseService;
+    late PaymentService paymentService;
     late TransactionCorrectionService correctionService;
 
     final accountId = AccountId('11111111-1111-4111-8111-111111111111');
@@ -51,10 +56,11 @@ void main() {
         secureStorage: secureStorage,
       );
 
-      final paymentService = PaymentService(
+      paymentService = PaymentService(
         db: db,
         unitOfWork: uow,
         uuidService: uuidService,
+        projectionsService: projections,
       );
 
       final reversalService = FinancialReversalService(
@@ -183,45 +189,56 @@ void main() {
             ),
           );
 
-      // ---- payment voucher for customer receipt (CT‑044) ----------------
-      await db
-          .into(db.paymentVouchers)
-          .insert(
-            PaymentVouchersCompanion.insert(
-              id: 'receipt-001',
-              operationId: 'receipt-001'.toLowerCase(),
-              dealerId: 'dealer-1',
-              voucherType: 'party_receipt_received',
-              accountId: accountId.value,
-              partyId: Value(customerId.value),
-              dealId: Value(dealId.value),
-              amountPaisa: 5000000,
-              paymentDate: '2026-12-03',
-              notes: Value('Test receipt'),
-              isReversed: Value(false),
-              createdAt: now,
+      // Seed an opening balance so paid expense and supplier-payment posting
+      // services can enforce their normal insufficient-funds checks.
+      await uow.executeCommand(
+        operationId: OperationId('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+        aggregateType: 'account',
+        aggregateId: accountId.value,
+        eventType: 'OPENING_BALANCE_ACCOUNT',
+        accountingDate: BusinessDate(2026, 12, 1),
+        journalEntry: JournalEntryDraft(
+          memo: 'Test opening balance',
+          lines: [
+            JournalLineDraft.debit(
+              accountId: accountId,
+              accountType: AccountType.asset,
+              amount: PkrAmount.fromRupees(1000000),
             ),
-          );
+            JournalLineDraft.credit(
+              accountType: AccountType.equity,
+              amount: PkrAmount.fromRupees(1000000),
+            ),
+          ],
+        ),
+        payload: const {},
+        action: (_) async {},
+      );
 
-      // ---- payment voucher for supplier payment (CT‑045) ----------------
-      await db
-          .into(db.paymentVouchers)
-          .insert(
-            PaymentVouchersCompanion.insert(
-              id: 'payment-001',
-              operationId: 'payment-001'.toLowerCase(),
-              dealerId: 'dealer-1',
-              voucherType: 'party_payment_made',
-              accountId: accountId.value,
-              partyId: Value(supplierId.value),
-              dealId: Value(dealId.value),
-              amountPaisa: 4000000,
-              paymentDate: '2026-12-04',
-              notes: Value('Test payment'),
-              isReversed: Value(false),
-              createdAt: now,
-            ),
-          );
+      // Post receipts/payments through PaymentService so voucher and original
+      // journal rows are created atomically, as they are in production.
+      await paymentService.postReceivePaymentVoucher(
+        draft: ReceivePaymentDraft(
+          accountId: accountId,
+          partyId: customerId,
+          dealId: dealId,
+          amount: PkrAmount.fromPaisa(5000000),
+          paymentDate: BusinessDate(2026, 12, 3),
+          notes: 'Test receipt',
+        ),
+        operationId: OperationId('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
+      );
+      await paymentService.postMakePaymentVoucher(
+        draft: MakePaymentDraft(
+          accountId: accountId,
+          partyId: supplierId,
+          dealId: dealId,
+          amount: PkrAmount.fromPaisa(4000000),
+          paymentDate: BusinessDate(2026, 12, 4),
+          notes: 'Test payment',
+        ),
+        operationId: OperationId('cccccccc-cccc-4ccc-8ccc-cccccccccccc'),
+      );
     });
 
     tearDown(() => db.close());
@@ -231,11 +248,11 @@ void main() {
     // -----------------------------------------------------------------
     test('loads correct source and preserves all values', () async {
       final source = await correctionService.loadCorrectionSourceForOperation(
-        'receipt-001',
+        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
       );
       expect(source, isA<CustomerReceiptCorrectionSource>());
       final cs = source as CustomerReceiptCorrectionSource;
-      expect(cs.operationId, equals('receipt-001'));
+      expect(cs.operationId, equals('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'));
       expect(cs.partyId.value, equals('22222222-2222-4222-8222-222222222222'));
       expect(
         cs.accountId.value,
@@ -253,11 +270,11 @@ void main() {
     // -----------------------------------------------------------------
     test('loads correct source and preserves all values', () async {
       final source = await correctionService.loadCorrectionSourceForOperation(
-        'payment-001',
+        'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
       );
       expect(source, isA<SupplierPaymentCorrectionSource>());
       final sp = source as SupplierPaymentCorrectionSource;
-      expect(sp.operationId, equals('payment-001'));
+      expect(sp.operationId, equals('cccccccc-cccc-4ccc-8ccc-cccccccccccc'));
       expect(sp.partyId.value, equals('33333333-3333-4333-8333-333333333333'));
       expect(
         sp.accountId.value,
@@ -308,13 +325,33 @@ void main() {
     // -----------------------------------------------------------------
     // 4️⃣ Freight expense source (outbox payload)
     // -----------------------------------------------------------------
-    test('loads freight source from outbox payload', () async {
+    test('loads freight source from its posted voucher and outbox payload', () async {
+      const operationId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+      await expenseService.postTransportFreightPayment(
+        draft: FreightPaymentDraft(
+          dealId: dealId,
+          accountId: accountId,
+          amount: PkrAmount.fromRupees(65000),
+          paymentDate: BusinessDate(2026, 12, 5),
+          truckPlate: 'TK-8899',
+          driverName: 'Sher Khan',
+          biltyNumber: 'BL-1001',
+          transporterName: 'Quetta Goods',
+          notes: 'Freight test',
+        ),
+        operationId: const OperationId(operationId),
+      );
+
       final source = await correctionService.loadCorrectionSourceForOperation(
-        'ff-001',
+        operationId,
       );
       expect(source, isA<FreightExpenseCorrectionSource>());
-      final fe = source as FreightExpenseCorrectionSource;
-      expect(fe.amount.paisa, greaterThan(0));
+      final freight = source as FreightExpenseCorrectionSource;
+      expect(freight.operationId, operationId);
+      expect(freight.amount.paisa, PkrAmount.fromRupees(65000).paisa);
+      expect(freight.biltyNumber, 'BL-1001');
+      expect(freight.truckPlate, 'TK-8899');
+      expect(freight.transporterName, 'Quetta Goods');
     });
 
     // -----------------------------------------------------------------
