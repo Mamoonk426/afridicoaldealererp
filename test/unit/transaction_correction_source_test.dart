@@ -339,7 +339,7 @@ void main() {
           transporterName: 'Quetta Goods',
           notes: 'Freight test',
         ),
-        operationId: const OperationId(operationId),
+        operationId: OperationId(operationId),
       );
 
       final source = await correctionService.loadCorrectionSourceForOperation(
