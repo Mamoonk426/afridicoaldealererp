@@ -22,7 +22,7 @@ void main() {
         ),
       );
 
-      expect(find.byTooltip('Reverse transaction'), findsOneWidget);
+      expect(find.byTooltip('Correct or reverse transaction'), findsOneWidget);
     });
 
     testWidgets('renders the full correction action label', (tester) async {
@@ -36,7 +36,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Reverse transaction'), findsOneWidget);
+      expect(find.text('Correct or reverse transaction'), findsOneWidget);
     });
   });
 }
