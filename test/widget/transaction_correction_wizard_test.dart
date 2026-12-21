@@ -625,6 +625,8 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('correction_result_done')));
       await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets(
     'customer receipt correction is prefilled, editable, validated and posted',
@@ -852,8 +854,6 @@ void main() {
       final correction = (await db.select(db.transactionCorrections).get()).single;
       expect(correction.transactionType, 'general_expense');
       expect(correction.replacementSummaryJson, contains('general_expense'));
-    },
-  );
     },
   );
 }
