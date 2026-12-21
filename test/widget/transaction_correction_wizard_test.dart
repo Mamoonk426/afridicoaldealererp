@@ -6,6 +6,18 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/app/theme/app_theme.dart';
+import 'package:afridicoaldealererp/core/accounting/journal_draft.dart';
+import 'package:afridicoaldealererp/features/bank_cash/models/owned_account.dart';
+import 'package:afridicoaldealererp/features/bank_cash/providers/owned_account_providers.dart';
+import 'package:afridicoaldealererp/features/corrections/ui/transaction_correction_wizard.dart';
+import 'package:afridicoaldealererp/features/deals/models/deal_status.dart';
+import 'package:afridicoaldealererp/features/expenses/models/expense_category.dart';
+import 'package:afridicoaldealererp/features/expenses/models/expense_line_draft.dart';
+import 'package:afridicoaldealererp/features/expenses/models/expense_voucher_draft.dart';
+import 'package:afridicoaldealererp/features/expenses/models/freight_payment_draft.dart';
+import 'package:afridicoaldealererp/features/expenses/services/expense_service.dart';
+import 'package:afridicoaldealererp/features/payments/models/make_payment_draft.dart';
+import 'package:afridicoaldealererp/features/payments/models/receive_payment_draft.dart';
 import 'package:afridicoaldealererp/core/accounting/financial_reversal_providers.dart';
 import 'package:afridicoaldealererp/core/accounting/projections_providers.dart';
 import 'package:afridicoaldealererp/core/database/app_database.dart'
@@ -169,6 +181,121 @@ void main() {
   });
 
   tearDown(() => db.close());
+
+  const correctionAccountId = AccountId(
+    '55555555-5555-4555-8555-555555555555',
+  );
+  const correctionDealId = DealId(
+    '66666666-6666-4666-8666-666666666666',
+  );
+
+  Future<void> seedCorrectionFinancialContext({bool includeDeal = false}) async {
+    final now = DateTime(2026, 12, 1, 9, 0);
+    await db.into(db.bankAccounts).insert(
+      BankAccountsCompanion.insert(
+        id: correctionAccountId.value,
+        dealerId: dealerId,
+        accountType: 'BANK',
+        accountLabel: 'Correction Test Bank',
+        bankName: const Value('Correction Test Bank'),
+        accountNumber: const Value('TEST-001'),
+        createdAt: now,
+      ),
+    );
+    await unitOfWork.executeCommand(
+      operationId: uuidService.generateOperationId(),
+      aggregateType: 'account',
+      aggregateId: correctionAccountId.value,
+      eventType: 'OPENING_BALANCE_ACCOUNT',
+      accountingDate: BusinessDate(2026, 12, 1),
+      journalEntry: JournalEntryDraft(
+        memo: 'Correction test opening balance',
+        lines: [
+          JournalLineDraft.debit(
+            accountId: correctionAccountId,
+            accountType: AccountType.asset,
+            amount: PkrAmount.fromRupees(1000000),
+          ),
+          JournalLineDraft.credit(
+            accountType: AccountType.equity,
+            amount: PkrAmount.fromRupees(1000000),
+          ),
+        ],
+      ),
+      payload: const <String, dynamic>{},
+      action: (_) async {},
+    );
+    if (includeDeal) {
+      await db.into(db.deals).insert(
+        DealsCompanion.insert(
+          id: correctionDealId.value,
+          dealerId: dealerId,
+          dealNumber: 'D-DSK-000099',
+          devicePrefix: 'DSK',
+          localSequence: 99,
+          status: DealStatus.completed.name,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+    }
+  }
+
+  Widget buildCorrectionWizardHost(String operationId) {
+    final account = OwnedAccount(
+      id: correctionAccountId,
+      dealerId: dealerId,
+      type: OwnedAccountType.bank,
+      label: 'Correction Test Bank',
+      bankName: 'Correction Test Bank',
+      accountNumber: 'TEST-001',
+      isSystemCash: false,
+      createdAt: DateTime(2026, 12, 1, 9, 0),
+    );
+    return ProviderScope(
+      overrides: [
+        transactionCorrectionServiceProvider.overrideWithValue(
+          correctionService,
+        ),
+        partiesStreamProvider.overrideWith(
+          (ref) => Stream.value([supplier, customer]),
+        ),
+        ownedAccountsStreamProvider.overrideWith(
+          (ref) => Stream.value([account]),
+        ),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light,
+        home: TransactionCorrectionWizard(
+          originalOperationId: operationId,
+        ),
+      ),
+    );
+  }
+
+  Future<void> submitStageTwoCorrection(WidgetTester tester) async {
+    expect(find.text('Preview before posting'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('correction_submit_button')));
+    await tester.pump();
+    expect(
+      find.text('Enter at least 5 characters explaining the correction.'),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('correction_reason_field')),
+      'Corrected after checking the original transaction record.',
+    );
+    await tester.pump();
+    final submit = find.byKey(const ValueKey('correction_submit_button'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('correction_result_dialog')),
+      findsOneWidget,
+    );
+    expect(find.text('Reversal and replacement posted'), findsOneWidget);
+  }
 
   Widget buildHost({
     required DealId dealId,
@@ -497,6 +624,235 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('correction_result_done')));
       await tester.pumpAndSettle();
+
+  testWidgets(
+    'customer receipt correction is prefilled, editable, validated and posted',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      await seedCorrectionFinancialContext();
+      const operationId = '77777777-7777-4777-8777-777777777777';
+      final paymentService = PaymentService(
+        db: db,
+        unitOfWork: unitOfWork,
+        uuidService: uuidService,
+      );
+      await paymentService.postReceivePaymentVoucher(
+        draft: ReceivePaymentDraft(
+          accountId: correctionAccountId,
+          partyId: customerPartyId,
+          amount: PkrAmount.fromRupees(50000),
+          paymentDate: BusinessDate(2026, 12, 3),
+          notes: 'Original receipt reference',
+        ),
+        operationId: OperationId(operationId),
+      );
+      await tester.pumpWidget(buildCorrectionWizardHost(operationId));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextFormField>(
+          find.byKey(const ValueKey('correction_amount_field')),
+        ).controller!.text,
+        '50000.00',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('correction_amount_field')),
+        '51000.00',
+      );
+      await submitStageTwoCorrection(tester);
+      final correction = (await db.select(db.transactionCorrections).get()).single;
+      expect(correction.transactionType, 'customer_receipt');
+      expect(correction.replacementSummaryJson, contains('customer_receipt'));
+    },
+  );
+
+  testWidgets(
+    'supplier payment correction is prefilled, editable, validated and posted',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      await seedCorrectionFinancialContext();
+      const operationId = '88888888-8888-4888-8888-888888888888';
+      final paymentService = PaymentService(
+        db: db,
+        unitOfWork: unitOfWork,
+        uuidService: uuidService,
+      );
+      await paymentService.postMakePaymentVoucher(
+        draft: MakePaymentDraft(
+          accountId: correctionAccountId,
+          partyId: supplierPartyId,
+          amount: PkrAmount.fromRupees(40000),
+          paymentDate: BusinessDate(2026, 12, 4),
+          notes: 'Original supplier payment',
+        ),
+        operationId: OperationId(operationId),
+      );
+      await tester.pumpWidget(buildCorrectionWizardHost(operationId));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextFormField>(
+          find.byKey(const ValueKey('correction_amount_field')),
+        ).controller!.text,
+        '40000.00',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('correction_amount_field')),
+        '41000.00',
+      );
+      await submitStageTwoCorrection(tester);
+      final correction = (await db.select(db.transactionCorrections).get()).single;
+      expect(correction.transactionType, 'supplier_payment');
+      expect(correction.replacementSummaryJson, contains('supplier_payment'));
+    },
+  );
+
+  testWidgets(
+    'direct expense correction is prefilled, editable, validated and posted',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      await seedCorrectionFinancialContext(includeDeal: true);
+      const operationId = '99999999-9999-4999-8999-999999999999';
+      final expenseService = ExpenseService(
+        db: db,
+        unitOfWork: unitOfWork,
+        uuidService: uuidService,
+      );
+      await expenseService.postDirectExpenseVoucher(
+        draft: ExpenseVoucherDraft(
+          accountId: correctionAccountId,
+          expenseDate: BusinessDate(2026, 12, 5),
+          description: 'Original direct expense',
+          lines: [
+            ExpenseLineDraft(
+              category: ExpenseCategory.freight,
+              amount: PkrAmount.fromRupees(120000),
+              dealId: correctionDealId,
+            ),
+          ],
+        ),
+        dealId: correctionDealId,
+        operationId: OperationId(operationId),
+      );
+      await tester.pumpWidget(buildCorrectionWizardHost(operationId));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextFormField>(
+          find.byKey(const ValueKey('correction_amount_field')),
+        ).controller!.text,
+        '120000.00',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('correction_amount_field')),
+        '121000.00',
+      );
+      await submitStageTwoCorrection(tester);
+      final correction = (await db.select(db.transactionCorrections).get()).single;
+      expect(correction.transactionType, 'direct_expense');
+      expect(correction.replacementSummaryJson, contains('direct_expense'));
+    },
+  );
+
+  testWidgets(
+    'freight expense correction is prefilled, editable, validated and posted',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      await seedCorrectionFinancialContext(includeDeal: true);
+      const operationId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+      final expenseService = ExpenseService(
+        db: db,
+        unitOfWork: unitOfWork,
+        uuidService: uuidService,
+      );
+      await expenseService.postTransportFreightPayment(
+        draft: FreightPaymentDraft(
+          dealId: correctionDealId,
+          accountId: correctionAccountId,
+          amount: PkrAmount.fromRupees(65000),
+          paymentDate: BusinessDate(2026, 12, 6),
+          truckPlate: 'TK-1001',
+          driverName: 'Sher Khan',
+          biltyNumber: 'BL-1001',
+          transporterName: 'Quetta Goods',
+        ),
+        operationId: OperationId(operationId),
+      );
+      await tester.pumpWidget(buildCorrectionWizardHost(operationId));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextFormField>(
+          find.byKey(const ValueKey('correction_amount_field')),
+        ).controller!.text,
+        '65000.00',
+      );
+      expect(
+        tester.widget<TextFormField>(
+          find.byKey(const ValueKey('correction_bilty_field')),
+        ).controller!.text,
+        'BL-1001',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('correction_amount_field')),
+        '66000.00',
+      );
+      await submitStageTwoCorrection(tester);
+      final correction = (await db.select(db.transactionCorrections).get()).single;
+      expect(correction.transactionType, 'direct_expense');
+      expect(correction.replacementSummaryJson, contains('freight_expense'));
+    },
+  );
+
+  testWidgets(
+    'general expense correction is prefilled, editable, validated and posted',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      await seedCorrectionFinancialContext();
+      const operationId = 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff';
+      final expenseService = ExpenseService(
+        db: db,
+        unitOfWork: unitOfWork,
+        uuidService: uuidService,
+      );
+      await expenseService.postGeneralExpenseVoucher(
+        draft: ExpenseVoucherDraft(
+          accountId: correctionAccountId,
+          expenseDate: BusinessDate(2026, 12, 7),
+          description: 'Original office rent',
+          lines: [
+            ExpenseLineDraft(
+              category: ExpenseCategory.officeRent,
+              amount: PkrAmount.fromRupees(30000),
+            ),
+          ],
+        ),
+        operationId: OperationId(operationId),
+      );
+      await tester.pumpWidget(buildCorrectionWizardHost(operationId));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextFormField>(
+          find.byKey(const ValueKey('correction_amount_field')),
+        ).controller!.text,
+        '30000.00',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('correction_amount_field')),
+        '31000.00',
+      );
+      await submitStageTwoCorrection(tester);
+      final correction = (await db.select(db.transactionCorrections).get()).single;
+      expect(correction.transactionType, 'general_expense');
+      expect(correction.replacementSummaryJson, contains('general_expense'));
+    },
+  );
     },
   );
 }
