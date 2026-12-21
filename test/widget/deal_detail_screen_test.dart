@@ -348,6 +348,14 @@ void main() {
           expect(find.byTooltip('Record Sale'), findsNothing);
           expect(find.text('Edit Draft'), findsNothing);
           expect(find.byTooltip('Edit Draft'), findsNothing);
+
+          await tester.tap(find.widgetWithText(Tab, 'Buy & Sell'));
+          await tester.pumpAndSettle();
+          expect(find.text('Correct Sale'), findsNothing);
+
+          await tester.tap(find.byTooltip('More options'));
+          await tester.pumpAndSettle();
+          expect(find.text('Reverse Complete Deal'), findsNothing);
         },
       );
     }
