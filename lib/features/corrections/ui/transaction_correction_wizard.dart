@@ -181,7 +181,7 @@ class _TransactionCorrectionWizardState
       if (source == null) {
         setState(() {
           _loading = false;
-          _loadError = 'This correction form supports posted purchases, sales, receipts, payments, direct/freight expenses, and general expenses.';
+          _loadError = 'This correction form supports posted purchases, sales, internal transfers, receipts, payments, direct/freight expenses, and general expenses.';
         });
         return;
       }
@@ -700,6 +700,7 @@ class _TransactionCorrectionWizardState
         replacement: replacement,
         postingDate: _postingDate,
       );
+      ref.invalidate(correctionHistoryStreamProvider);
       if (!mounted) return;
       await _showResultDialog(result);
       if (!mounted) return;
