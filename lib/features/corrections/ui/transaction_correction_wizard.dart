@@ -10,13 +10,42 @@ import '../../../core/types/business_date.dart';
 import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/weight_mt.dart';
 import '../../../core/widgets/erp_components.dart';
+import '../../bank_cash/models/owned_account.dart';
+import '../../bank_cash/providers/owned_account_providers.dart';
+import '../../expenses/models/expense_category.dart';
+import '../../expenses/models/expense_line_draft.dart';
+import '../../expenses/models/expense_voucher_draft.dart';
+import '../../expenses/models/freight_payment_draft.dart';
 import '../../parties/providers/party_providers.dart';
+import '../../payments/models/make_payment_draft.dart';
+import '../../payments/models/receive_payment_draft.dart';
 import '../../purchases/providers/purchase_providers.dart';
 import '../../sales/providers/sale_providers.dart';
 import '../../trucks_drivers/providers/truck_driver_providers.dart';
 import '../providers/correction_providers.dart';
 
 enum CorrectionWizardMode { reverseAndReplace, reverseOnly }
+
+String _rupeeInput(PkrAmount amount) =>
+    (amount.paisa / 100.0).toStringAsFixed(2);
+
+class _EditableExpenseLine {
+  _EditableExpenseLine({
+    required this.category,
+    required PkrAmount amount,
+    String? notes,
+  }) : amountController = TextEditingController(text: _rupeeInput(amount)),
+       notesController = TextEditingController(text: notes ?? '');
+
+  ExpenseCategory category;
+  final TextEditingController amountController;
+  final TextEditingController notesController;
+
+  void dispose() {
+    amountController.dispose();
+    notesController.dispose();
+  }
+}
 
 /// Full correction workflow for a posted purchase or sale.
 ///
@@ -56,6 +85,16 @@ class _TransactionCorrectionWizardState
   final _rateController = TextEditingController();
   final _mineController = TextEditingController();
   final _reasonController = TextEditingController();
+  final _amountController = TextEditingController();
+  final _notesController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final _biltyController = TextEditingController();
+  final _truckPlateController = TextEditingController();
+  final _driverNameController = TextEditingController();
+  final _driverPhoneController = TextEditingController();
+  final _transporterController = TextEditingController();
+  final _freightRateController = TextEditingController();
+  final _freightWeightController = TextEditingController();
 
   CorrectionSource? _source;
   bool _loading = true;
@@ -65,6 +104,11 @@ class _TransactionCorrectionWizardState
   String? _partyId;
   String? _truckId;
   String? _driverId;
+  String? _accountId;
+  String? _payeeId;
+  DealId? _dealId;
+  bool _isOnAccount = false;
+  final List<_EditableExpenseLine> _expenseLines = [];
   BusinessDate _transactionDate = BusinessDate.today();
   BusinessDate _postingDate = BusinessDate.today();
   CorrectionWizardMode _mode = CorrectionWizardMode.reverseAndReplace;
@@ -88,11 +132,41 @@ class _TransactionCorrectionWizardState
     _rateController.dispose();
     _mineController.dispose();
     _reasonController.dispose();
+    _amountController.dispose();
+    _notesController.dispose();
+    _descriptionController.dispose();
+    _biltyController.dispose();
+    _truckPlateController.dispose();
+    _driverNameController.dispose();
+    _driverPhoneController.dispose();
+    _transporterController.dispose();
+    _freightRateController.dispose();
+    _freightWeightController.dispose();
+    for (final line in _expenseLines) {
+      line.dispose();
+    }
     super.dispose();
   }
 
   void _onFieldChanged() {
     if (mounted) setState(() {});
+  }
+
+  void _setExpenseLines(List<ExpenseLineDraft> lines) {
+    for (final line in _expenseLines) {
+      line.dispose();
+    }
+    _expenseLines
+      ..clear()
+      ..addAll(
+        lines.map(
+          (line) => _EditableExpenseLine(
+            category: line.category,
+            amount: line.amount,
+            notes: line.notes,
+          ),
+        ),
+      );
   }
 
   Future<void> _loadSource() async {
@@ -105,7 +179,7 @@ class _TransactionCorrectionWizardState
       if (source == null) {
         setState(() {
           _loading = false;
-          _loadError = 'This correction form supports posted purchase and sale transactions.';
+          _loadError = 'This correction form supports posted purchases, sales, receipts, payments, direct/freight expenses, and general expenses.';
         });
         return;
       }
@@ -129,6 +203,53 @@ class _TransactionCorrectionWizardState
           _rateController.text = (source.ratePaisaPerMt / 100.0)
               .toStringAsFixed(2);
           _mineController.text = source.mineNo ?? '';
+        } else if (source is CustomerReceiptCorrectionSource) {
+          _accountId = source.accountId.value;
+          _partyId = source.partyId.value;
+          _dealId = source.dealId;
+          _transactionDate = source.paymentDate;
+          _amountController.text = _rupeeInput(source.amount);
+          _notesController.text = source.notes ?? '';
+        } else if (source is SupplierPaymentCorrectionSource) {
+          _accountId = source.accountId.value;
+          _partyId = source.partyId.value;
+          _dealId = source.dealId;
+          _transactionDate = source.paymentDate;
+          _amountController.text = _rupeeInput(source.amount);
+          _notesController.text = source.notes ?? '';
+        } else if (source is DirectExpenseCorrectionSource) {
+          _dealId = source.dealId;
+          _isOnAccount = source.payeeId != null;
+          _accountId = source.accountId?.value;
+          _payeeId = source.payeeId?.value;
+          _transactionDate = source.expenseDate;
+          _descriptionController.text = source.description ?? '';
+          _setExpenseLines(source.lines);
+        } else if (source is FreightExpenseCorrectionSource) {
+          _dealId = source.dealId;
+          _isOnAccount = source.payeeId != null;
+          _accountId = source.accountId?.value;
+          _payeeId = source.payeeId?.value;
+          _transactionDate = source.paymentDate;
+          _amountController.text = _rupeeInput(source.amount);
+          _notesController.text = source.notes ?? '';
+          _biltyController.text = source.biltyNumber ?? '';
+          _truckPlateController.text = source.truckPlate ?? '';
+          _driverNameController.text = source.driverName ?? '';
+          _driverPhoneController.text = source.driverPhone ?? '';
+          _transporterController.text = source.transporterName ?? '';
+          if (source.ratePerMt != null) {
+            _freightRateController.text = _rupeeInput(source.ratePerMt!);
+          }
+          if (source.weightMt != null) {
+            _freightWeightController.text = source.weightMt!.inMt.toString();
+          }
+        } else if (source is GeneralExpenseCorrectionSource) {
+          _isOnAccount = false;
+          _accountId = source.accountId.value;
+          _transactionDate = source.expenseDate;
+          _descriptionController.text = source.description ?? '';
+          _setExpenseLines(source.lines);
         }
       });
     } catch (error) {
@@ -145,7 +266,95 @@ class _TransactionCorrectionWizardState
   String get _title {
     if (_source is PurchaseCorrectionSource) return 'Correct Purchase';
     if (_source is SaleCorrectionSource) return 'Correct Sale';
+    if (_source is CustomerReceiptCorrectionSource) {
+      return 'Correct Customer Receipt';
+    }
+    if (_source is SupplierPaymentCorrectionSource) {
+      return 'Correct Supplier Payment';
+    }
+    if (_source is DirectExpenseCorrectionSource) {
+      return 'Correct Direct Expense';
+    }
+    if (_source is FreightExpenseCorrectionSource) {
+      return 'Correct Freight Expense';
+    }
+    if (_source is GeneralExpenseCorrectionSource) {
+      return 'Correct General Expense';
+    }
     return 'Correct Transaction';
+  }
+
+  String get _transactionLabel {
+    final source = _source;
+    if (source is PurchaseCorrectionSource) return 'purchase';
+    if (source is SaleCorrectionSource) return 'sale';
+    if (source is CustomerReceiptCorrectionSource) return 'customer receipt';
+    if (source is SupplierPaymentCorrectionSource) return 'supplier payment';
+    if (source is DirectExpenseCorrectionSource) return 'direct expense';
+    if (source is FreightExpenseCorrectionSource) return 'freight expense';
+    if (source is GeneralExpenseCorrectionSource) return 'general expense';
+    return 'transaction';
+  }
+
+  String get _dateFieldLabel {
+    final source = _source;
+    if (source is PurchaseCorrectionSource) return 'Purchase date *';
+    if (source is SaleCorrectionSource) return 'Sale date *';
+    if (source is CustomerReceiptCorrectionSource ||
+        source is SupplierPaymentCorrectionSource) {
+      return 'Payment date *';
+    }
+    if (source is FreightExpenseCorrectionSource) return 'Payment date *';
+    return 'Expense date *';
+  }
+
+  PkrAmount? _parsePositiveAmount(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return null;
+    final parsed = PkrAmount.tryParse(text);
+    if (parsed == null || !parsed.isPositive) return null;
+    return parsed;
+  }
+
+  WeightMt? _parsePositiveWeight(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return null;
+    final parsed = WeightMt.tryParse(text);
+    if (parsed == null || !parsed.isPositive) return null;
+    return parsed;
+  }
+
+  String? _optionalText(TextEditingController controller) {
+    final text = controller.text.trim();
+    return text.isEmpty ? null : text;
+  }
+
+  String? _validatePositiveAmount(String? value) {
+    if (_parsePositiveAmount(value) == null) {
+      return 'Enter an amount greater than zero';
+    }
+    return null;
+  }
+
+  String? _validateOptionalPositiveAmount(String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+    if (_parsePositiveAmount(value) == null) {
+      return 'Enter an amount greater than zero';
+    }
+    return null;
+  }
+
+  String? _validateOptionalPositiveWeight(String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+    if (_parsePositiveWeight(value) == null) {
+      return 'Enter a weight greater than zero';
+    }
+    return null;
+  }
+
+  String? _validateRequiredSelection(String? value, String message) {
+    if (value == null || value.trim().isEmpty) return message;
+    return null;
   }
 
   Future<void> _pickTransactionDate() async {
@@ -252,20 +461,156 @@ class _TransactionCorrectionWizardState
   WeightMt? get _enteredWeight =>
       WeightMt.tryParse(_weightController.text.trim());
 
+  PkrAmount? get _expenseLinesTotal {
+    var totalPaisa = 0;
+    for (final line in _expenseLines) {
+      final amount = _parsePositiveAmount(line.amountController.text);
+      if (amount == null) return null;
+      totalPaisa += amount.paisa;
+    }
+    return totalPaisa > 0 ? PkrAmount.fromPaisa(totalPaisa) : null;
+  }
+
   PkrAmount? get _replacementTotal {
-    final weight = _enteredWeight;
-    if (weight == null || !weight.isPositive) return null;
-    final rateRupees = double.tryParse(_rateController.text.trim());
-    if (rateRupees == null || rateRupees <= 0) return null;
-    final ratePaisa = (rateRupees * 100).round();
-    final totalPaisa = (weight.inKg * ratePaisa / 1000).round();
-    return PkrAmount.fromPaisa(totalPaisa);
+    final source = _source;
+    if (source is PurchaseCorrectionSource || source is SaleCorrectionSource) {
+      final weight = _enteredWeight;
+      if (weight == null || !weight.isPositive) return null;
+      final rateRupees = double.tryParse(_rateController.text.trim());
+      if (rateRupees == null || rateRupees <= 0) return null;
+      final ratePaisa = (rateRupees * 100).round();
+      final totalPaisa = (weight.inKg * ratePaisa / 1000).round();
+      return PkrAmount.fromPaisa(totalPaisa);
+    }
+    if (source is CustomerReceiptCorrectionSource ||
+        source is SupplierPaymentCorrectionSource ||
+        source is FreightExpenseCorrectionSource) {
+      return _parsePositiveAmount(_amountController.text);
+    }
+    if (source is DirectExpenseCorrectionSource ||
+        source is GeneralExpenseCorrectionSource) {
+      return _expenseLinesTotal;
+    }
+    return null;
+  }
+
+  ExpenseVoucherDraft? _buildExpenseDraft({
+    required bool allowOnAccount,
+    required DealId? dealId,
+  }) {
+    final onAccount = allowOnAccount && _isOnAccount;
+    final accountId = onAccount ? null : _accountId;
+    final payeeId = onAccount ? _payeeId : null;
+    if (onAccount && (payeeId == null || payeeId.isEmpty)) return null;
+    if (!onAccount && (accountId == null || accountId.isEmpty)) return null;
+    if (_expenseLines.isEmpty) return null;
+    final lines = <ExpenseLineDraft>[];
+    for (final line in _expenseLines) {
+      final amount = _parsePositiveAmount(line.amountController.text);
+      if (amount == null) return null;
+      lines.add(
+        ExpenseLineDraft(
+          category: line.category,
+          amount: amount,
+          dealId: dealId,
+          notes: _optionalText(line.notesController),
+        ),
+      );
+    }
+    return ExpenseVoucherDraft(
+      accountId: accountId == null ? null : AccountId(accountId),
+      payeeId: payeeId == null ? null : PartyId(payeeId),
+      expenseDate: _transactionDate,
+      description: _optionalText(_descriptionController),
+      lines: lines,
+    );
   }
 
   CorrectionReplacement? _buildReplacement() {
     final source = _source;
     if (source == null || _mode == CorrectionWizardMode.reverseOnly) {
       return null;
+    }
+    if (source is CustomerReceiptCorrectionSource) {
+      final accountId = _accountId;
+      final partyId = _partyId;
+      final amount = _parsePositiveAmount(_amountController.text);
+      if (accountId == null || partyId == null || amount == null) return null;
+      return ReceivePaymentReplacement(
+        ReceivePaymentDraft(
+          accountId: AccountId(accountId),
+          partyId: PartyId(partyId),
+          dealId: _dealId,
+          amount: amount,
+          paymentDate: _transactionDate,
+          notes: _optionalText(_notesController),
+        ),
+      );
+    }
+    if (source is SupplierPaymentCorrectionSource) {
+      final accountId = _accountId;
+      final partyId = _partyId;
+      final amount = _parsePositiveAmount(_amountController.text);
+      if (accountId == null || partyId == null || amount == null) return null;
+      return MakePaymentReplacement(
+        MakePaymentDraft(
+          accountId: AccountId(accountId),
+          partyId: PartyId(partyId),
+          dealId: _dealId,
+          amount: amount,
+          paymentDate: _transactionDate,
+          notes: _optionalText(_notesController),
+        ),
+      );
+    }
+    if (source is DirectExpenseCorrectionSource) {
+      final draft = _buildExpenseDraft(
+        allowOnAccount: true,
+        dealId: source.dealId,
+      );
+      if (draft == null) return null;
+      return DirectExpenseReplacement(draft: draft, dealId: source.dealId);
+    }
+    if (source is FreightExpenseCorrectionSource) {
+      final onAccount = _isOnAccount;
+      final accountId = onAccount ? null : _accountId;
+      final payeeId = onAccount ? _payeeId : null;
+      final amount = _parsePositiveAmount(_amountController.text);
+      if (onAccount && (payeeId == null || payeeId.isEmpty)) return null;
+      if (!onAccount && (accountId == null || accountId.isEmpty)) return null;
+      if (amount == null) return null;
+      final rateText = _freightRateController.text.trim();
+      final weightText = _freightWeightController.text.trim();
+      final ratePerMt = rateText.isEmpty
+          ? null
+          : _parsePositiveAmount(rateText);
+      final weightMt = weightText.isEmpty
+          ? null
+          : _parsePositiveWeight(weightText);
+      if (rateText.isNotEmpty && ratePerMt == null) return null;
+      if (weightText.isNotEmpty && weightMt == null) return null;
+      return FreightExpenseReplacement(
+        FreightPaymentDraft(
+          dealId: source.dealId,
+          accountId: accountId == null ? null : AccountId(accountId),
+          payeeId: payeeId == null ? null : PartyId(payeeId),
+          amount: amount,
+          paymentDate: _transactionDate,
+          truckPlate: _optionalText(_truckPlateController),
+          driverName: _optionalText(_driverNameController),
+          driverPhone: _optionalText(_driverPhoneController),
+          transporterName: _optionalText(_transporterController),
+          biltyNumber: _optionalText(_biltyController),
+          ratePerMt: ratePerMt,
+          weightMt: weightMt,
+          notes: _optionalText(_notesController),
+        ),
+      );
+    }
+    if (source is GeneralExpenseCorrectionSource) {
+      final draft = _buildExpenseDraft(allowOnAccount: false, dealId: null);
+      if (draft == null) return null;
+      return GeneralExpenseReplacement(draft);
     }
     if (_partyId == null) return null;
     if (source is PurchaseCorrectionSource) {
@@ -306,12 +651,19 @@ class _TransactionCorrectionWizardState
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    final replacement = _buildReplacement();
+    if (_mode == CorrectionWizardMode.reverseAndReplace &&
+        replacement == null) {
+      setState(() {
+        _submitError = 'Complete valid replacement details before posting the reversal and replacement.';
+      });
+      return;
+    }
     setState(() {
       _saving = true;
       _submitError = null;
     });
     try {
-      final replacement = _buildReplacement();
       final service = ref.read(transactionCorrectionServiceProvider);
       final result = await service.correctTransaction(
         originalOperationId: widget.originalOperationId,
@@ -434,12 +786,61 @@ class _TransactionCorrectionWizardState
 
   @override
   Widget build(BuildContext context) {
-    final partiesAsync = ref.watch(partiesStreamProvider);
-    final trucksAsync = ref.watch(trucksStreamProvider);
-    final driversAsync = ref.watch(driversStreamProvider);
+    if (_loading || _loadError != null || _source == null) {
+      return ErpContentScaffold(
+        backgroundColor: ErpColors.canvas,
+        maxWidth: 920,
+        heading: Text(_title),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(ErpSpacing.xl),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        LucideIcons.alertTriangle,
+                        color: ErpColors.warning,
+                        size: 32,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        _loadError ?? 'Unable to load the posted transaction.',
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      OutlinedButton(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        child: const Text('Go Back'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+      );
+    }
+
+    final source = _source!;
+    final needsParties = source is! GeneralExpenseCorrectionSource;
+    final isPurchase = source is PurchaseCorrectionSource;
+    final needsAccounts = !isPurchase && source is! SaleCorrectionSource;
+    final partiesAsync = needsParties
+        ? ref.watch(partiesStreamProvider)
+        : AsyncValue<List<Party>>.data(const <Party>[]);
+    final trucksAsync = isPurchase
+        ? ref.watch(trucksStreamProvider)
+        : AsyncValue<List<Truck>>.data(const <Truck>[]);
+    final driversAsync = isPurchase
+        ? ref.watch(driversStreamProvider)
+        : AsyncValue<List<Driver>>.data(const <Driver>[]);
+    final accountsAsync = needsAccounts
+        ? ref.watch(ownedAccountsStreamProvider)
+        : AsyncValue<List<OwnedAccount>>.data(const <OwnedAccount>[]);
     final parties = partiesAsync.valueOrNull ?? const <Party>[];
     final trucks = trucksAsync.valueOrNull ?? const <Truck>[];
     final drivers = driversAsync.valueOrNull ?? const <Driver>[];
+    final accounts = accountsAsync.valueOrNull ?? const <OwnedAccount>[];
 
     return ErpContentScaffold(
       backgroundColor: ErpColors.canvas,
@@ -448,38 +849,6 @@ class _TransactionCorrectionWizardState
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isMobile = constraints.maxWidth < 600;
-          if (_loading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (_loadError != null || _source == null) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(ErpSpacing.xl),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      LucideIcons.alertTriangle,
-                      color: ErpColors.warning,
-                      size: 32,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      _loadError ?? 'Unable to load the posted transaction.',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    OutlinedButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      child: const Text('Go Back'),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          final source = _source!;
           return SingleChildScrollView(
             padding: EdgeInsets.all(
               isMobile ? ErpSpacing.compactPage : ErpSpacing.page,
@@ -489,7 +858,13 @@ class _TransactionCorrectionWizardState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildOriginalCard(source, parties, trucks, drivers),
+                  _buildOriginalCard(
+                    source,
+                    parties,
+                    trucks,
+                    drivers,
+                    accounts,
+                  ),
                   const SizedBox(height: 16),
                   _buildModeSelector(),
                   const SizedBox(height: 16),
@@ -499,9 +874,10 @@ class _TransactionCorrectionWizardState
                       partiesAsync: partiesAsync,
                       trucksAsync: trucksAsync,
                       driversAsync: driversAsync,
+                      accounts: accounts,
                     ),
                     const SizedBox(height: 16),
-                    _buildPreviewCard(source, parties),
+                    _buildPreviewCard(source, parties, accounts),
                     const SizedBox(height: 16),
                   ],
                   _buildCorrectionDetailsCard(isMobile),
@@ -564,9 +940,17 @@ class _TransactionCorrectionWizardState
     List<Party> parties,
     List<Truck> trucks,
     List<Driver> drivers,
+    List<OwnedAccount> accounts,
   ) {
     String partyName(String id) =>
         parties.where((p) => p.id.value == id).map((p) => p.name).firstOrNull ??
+        id;
+
+    String accountName(String id) =>
+        accounts
+            .where((a) => a.id.value == id)
+            .map((a) => a.label)
+            .firstOrNull ??
         id;
 
     String? truckName(String? id) => id == null
@@ -604,10 +988,109 @@ class _TransactionCorrectionWizardState
         _infoRow('Rate', (source.ratePaisaPerMt / 100.0).toStringAsFixed(2)),
         _infoRow('Mine No.', source.mineNo ?? '—'),
       ]);
+    } else if (source is CustomerReceiptCorrectionSource) {
+      rows.addAll([
+        _infoRow('Customer / Party', partyName(source.partyId.value)),
+        _infoRow('Amount', source.amount.formatPkr()),
+        _infoRow('Payment date', source.paymentDate.formatIso()),
+        _infoRow('Receiving account', accountName(source.accountId.value)),
+        _infoRow(
+          'Deal reference',
+          source.dealId == null
+              ? 'No deal reference'
+              : (source.dealNumber ?? source.dealId!.value),
+        ),
+        if (source.notes != null && source.notes!.trim().isNotEmpty)
+          _infoRow('Notes', source.notes!),
+      ]);
+    } else if (source is SupplierPaymentCorrectionSource) {
+      rows.addAll([
+        _infoRow('Supplier / Party', partyName(source.partyId.value)),
+        _infoRow('Amount', source.amount.formatPkr()),
+        _infoRow('Payment date', source.paymentDate.formatIso()),
+        _infoRow('Paying account', accountName(source.accountId.value)),
+        _infoRow(
+          'Deal reference',
+          source.dealId == null
+              ? 'No deal reference'
+              : (source.dealNumber ?? source.dealId!.value),
+        ),
+        if (source.notes != null && source.notes!.trim().isNotEmpty)
+          _infoRow('Notes', source.notes!),
+      ]);
+    } else if (source is DirectExpenseCorrectionSource) {
+      final total = _sumSourceLines(source.lines);
+      rows.addAll([
+        _infoRow('Deal', source.dealNumber ?? source.dealId.value),
+        _infoRow(
+          'Settlement',
+          source.payeeId != null
+              ? 'On account • ${partyName(source.payeeId!.value)}'
+              : 'Paid • ${accountName(source.accountId?.value ?? '')}',
+        ),
+        _infoRow('Expense date', source.expenseDate.formatIso()),
+        _infoRow('Description', source.description ?? '—'),
+        for (var i = 0; i < source.lines.length; i++)
+          _infoRow(
+            'Line ${i + 1}',
+            '${source.lines[i].category.displayName}: '
+                '${source.lines[i].amount.formatPkr()}'
+                '${source.lines[i].notes == null ? '' : ' — ${source.lines[i].notes}'}',
+          ),
+        _infoRow('Total', total.formatPkr()),
+      ]);
+    } else if (source is FreightExpenseCorrectionSource) {
+      rows.addAll([
+        _infoRow('Deal', source.dealNumber ?? source.dealId.value),
+        _infoRow(
+          'Settlement',
+          source.payeeId != null
+              ? 'On account • ${partyName(source.payeeId!.value)}'
+              : 'Paid • ${accountName(source.accountId?.value ?? '')}',
+        ),
+        _infoRow('Amount', source.amount.formatPkr()),
+        _infoRow('Payment date', source.paymentDate.formatIso()),
+        _infoRow('Bilty / LR', source.biltyNumber ?? '—'),
+        _infoRow('Truck', source.truckPlate ?? '—'),
+        _infoRow('Driver', source.driverName ?? '—'),
+        if (source.driverPhone != null)
+          _infoRow('Driver phone', source.driverPhone!),
+        _infoRow('Transporter', source.transporterName ?? '—'),
+        _infoRow(
+          'Rate / MT',
+          source.ratePerMt == null ? '—' : source.ratePerMt!.formatPkr(),
+        ),
+        _infoRow(
+          'Weight',
+          source.weightMt == null ? '—' : source.weightMt!.format(),
+        ),
+        if (source.notes != null && source.notes!.trim().isNotEmpty)
+          _infoRow('Notes', source.notes!),
+      ]);
+    } else if (source is GeneralExpenseCorrectionSource) {
+      final total = _sumSourceLines(source.lines);
+      rows.addAll([
+        _infoRow('Paying account', accountName(source.accountId.value)),
+        _infoRow('Expense date', source.expenseDate.formatIso()),
+        _infoRow('Description', source.description ?? '—'),
+        for (var i = 0; i < source.lines.length; i++)
+          _infoRow(
+            'Line ${i + 1}',
+            '${source.lines[i].category.displayName}: '
+                '${source.lines[i].amount.formatPkr()}'
+                '${source.lines[i].notes == null ? '' : ' — ${source.lines[i].notes}'}',
+          ),
+        _infoRow('Total', total.formatPkr()),
+      ]);
     }
     final dealNumber = switch (source) {
       PurchaseCorrectionSource s => s.dealNumber,
       SaleCorrectionSource s => s.dealNumber,
+      CustomerReceiptCorrectionSource s => s.dealNumber,
+      SupplierPaymentCorrectionSource s => s.dealNumber,
+      DirectExpenseCorrectionSource s => s.dealNumber,
+      FreightExpenseCorrectionSource s => s.dealNumber,
+      GeneralExpenseCorrectionSource _ => null,
     };
 
     return Card(
@@ -627,7 +1110,7 @@ class _TransactionCorrectionWizardState
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Original posted ${_isPurchase ? 'purchase' : 'sale'}'
+                    'Original posted $_transactionLabel'
                     '${dealNumber == null ? '' : ' • $dealNumber'}',
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
@@ -648,6 +1131,14 @@ class _TransactionCorrectionWizardState
         ),
       ),
     );
+  }
+
+  PkrAmount _sumSourceLines(List<ExpenseLineDraft> lines) {
+    var totalPaisa = 0;
+    for (final line in lines) {
+      totalPaisa += line.amount.paisa;
+    }
+    return PkrAmount.fromPaisa(totalPaisa);
   }
 
   Widget _infoRow(String label, String value) {
@@ -728,7 +1219,42 @@ class _TransactionCorrectionWizardState
     required AsyncValue<List<Party>> partiesAsync,
     required AsyncValue<List<Truck>> trucksAsync,
     required AsyncValue<List<Driver>> driversAsync,
+    required List<OwnedAccount> accounts,
   }) {
+    if (source is CustomerReceiptCorrectionSource) {
+      return _buildPaymentCorrectionCard(
+        isReceipt: true,
+        partiesAsync: partiesAsync,
+        accounts: accounts,
+      );
+    }
+    if (source is SupplierPaymentCorrectionSource) {
+      return _buildPaymentCorrectionCard(
+        isReceipt: false,
+        partiesAsync: partiesAsync,
+        accounts: accounts,
+      );
+    }
+    if (source is DirectExpenseCorrectionSource) {
+      return _buildExpenseCorrectionCard(
+        source: source,
+        partiesAsync: partiesAsync,
+        accounts: accounts,
+      );
+    }
+    if (source is FreightExpenseCorrectionSource) {
+      return _buildFreightCorrectionCard(
+        partiesAsync: partiesAsync,
+        accounts: accounts,
+      );
+    }
+    if (source is GeneralExpenseCorrectionSource) {
+      return _buildExpenseCorrectionCard(
+        source: source,
+        partiesAsync: partiesAsync,
+        accounts: accounts,
+      );
+    }
     final isPurchase = source is PurchaseCorrectionSource;
     final partyLabel = isPurchase ? 'Supplier *' : 'Customer *';
     final partyItems = partiesAsync.when(
@@ -923,7 +1449,699 @@ class _TransactionCorrectionWizardState
     );
   }
 
-  Widget _buildPreviewCard(CorrectionSource source, List<Party> parties) {
+  Widget _buildPaymentCorrectionCard({
+    required bool isReceipt,
+    required AsyncValue<List<Party>> partiesAsync,
+    required List<OwnedAccount> accounts,
+  }) {
+    final parties = partiesAsync.valueOrNull ?? const <Party>[];
+    final accountItems = _accountSelectItems(accounts);
+    final partyItems = _partySelectItems(parties);
+    return _replacementCardShell(
+      description: 'Edit the posted receipt or payment values. A new voucher will be posted alongside the linked reversal.',
+      children: [
+        ErpResponsiveRow(
+          children: [
+            Expanded(
+              child: ErpSelectFormField<String>(
+                key: const ValueKey('correction_account_field'),
+                initialValue: _accountId,
+                label: isReceipt ? 'Receiving account *' : 'Paying account *',
+                showFloatingLabel: true,
+                isRequired: true,
+                items: accountItems,
+                onChanged: (value) => setState(() => _accountId = value),
+                validator: (value) => _validateRequiredSelection(
+                  value,
+                  'Please select an owned account',
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: ErpSelectFormField<String>(
+                key: const ValueKey('correction_party_field'),
+                initialValue: _partyId,
+                label: isReceipt ? 'Customer / Party *' : 'Supplier / Payee *',
+                showFloatingLabel: true,
+                isRequired: true,
+                items: partyItems,
+                onChanged: (value) => setState(() => _partyId = value),
+                validator: (value) => _validateRequiredSelection(
+                  value,
+                  isReceipt
+                      ? 'Please select the paying party'
+                      : 'Please select the payee party',
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        ErpResponsiveRow(
+          children: [
+            Expanded(
+              child: TextFormField(
+                key: const ValueKey('correction_amount_field'),
+                controller: _amountController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(labelText: 'Amount (PKR) *'),
+                validator: _validatePositiveAmount,
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: InkWell(
+                key: const ValueKey('correction_transaction_date'),
+                onTap: _saving ? null : _pickTransactionDate,
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: _dateFieldLabel,
+                    suffixIcon: const Icon(LucideIcons.calendar, size: 18),
+                  ),
+                  child: Text(_transactionDate.formatIso()),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        TextFormField(
+          key: const ValueKey('correction_notes_field'),
+          controller: _notesController,
+          decoration: const InputDecoration(
+            labelText: 'Cheque / Reference / Notes (Optional)',
+          ),
+          maxLines: 2,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildExpenseCorrectionCard({
+    required CorrectionSource source,
+    required AsyncValue<List<Party>> partiesAsync,
+    required List<OwnedAccount> accounts,
+  }) {
+    final isDirect = source is DirectExpenseCorrectionSource;
+    final parties = partiesAsync.valueOrNull ?? const <Party>[];
+    final accountItems = _accountSelectItems(accounts);
+    final payeeItems = _payeeSelectItems(parties);
+    final availableCategories = isDirect
+        ? ExpenseCategory.directCategories
+        : ExpenseCategory.generalCategories;
+    return _replacementCardShell(
+      description: 'Edit the itemized expense lines and settlement details. A new voucher will be posted alongside the linked reversal.',
+      children: [
+        if (isDirect) ...[
+          _buildSettlementToggle(accounts: accounts),
+          const SizedBox(height: 14),
+          if (_isOnAccount)
+            ErpSelectFormField<String>(
+              key: const ValueKey('correction_payee_field'),
+              initialValue: _payeeId,
+              label: 'On-account payee (transporter / service provider) *',
+              showFloatingLabel: true,
+              isRequired: true,
+              items: payeeItems,
+              onChanged: (value) => setState(() => _payeeId = value),
+              validator: (value) => _validateRequiredSelection(
+                value,
+                'Please select a transporter or service provider',
+              ),
+            )
+          else
+            ErpSelectFormField<String>(
+              key: const ValueKey('correction_account_field'),
+              initialValue: _accountId,
+              label: 'Paying account *',
+              showFloatingLabel: true,
+              isRequired: true,
+              items: accountItems,
+              onChanged: (value) => setState(() => _accountId = value),
+              validator: (value) => _validateRequiredSelection(
+                value,
+                'Please select a paying account',
+              ),
+            ),
+          const SizedBox(height: 14),
+        ] else ...[
+          ErpSelectFormField<String>(
+            key: const ValueKey('correction_account_field'),
+            initialValue: _accountId,
+            label: 'Paying account *',
+            showFloatingLabel: true,
+            isRequired: true,
+            items: accountItems,
+            onChanged: (value) => setState(() => _accountId = value),
+            validator: (value) => _validateRequiredSelection(
+              value,
+              'Please select a paying account',
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+        ErpResponsiveRow(
+          children: [
+            Expanded(
+              child: InkWell(
+                key: const ValueKey('correction_transaction_date'),
+                onTap: _saving ? null : _pickTransactionDate,
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: _dateFieldLabel,
+                    suffixIcon: const Icon(LucideIcons.calendar, size: 18),
+                  ),
+                  child: Text(_transactionDate.formatIso()),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextFormField(
+                key: const ValueKey('correction_description_field'),
+                controller: _descriptionController,
+                decoration: const InputDecoration(
+                  labelText: 'Voucher description / memo (Optional)',
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Itemized expense lines',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+              ),
+            ),
+            TextButton.icon(
+              key: const ValueKey('correction_add_line_button'),
+              onPressed:
+                  _saving ||
+                      _expenseLines.isEmpty ||
+                      availableCategories.isEmpty
+                  ? null
+                  : () {
+                      setState(() {
+                        _expenseLines.add(
+                          _EditableExpenseLine(
+                            category: availableCategories.first,
+                            amount: const PkrAmount.zero(),
+                          ),
+                        );
+                      });
+                    },
+              icon: const Icon(LucideIcons.plus, size: 14),
+              label: const Text('Add line'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ..._expenseLines.indexed.map((item) {
+          final (index, line) = item;
+          final categoryItems = <ErpSelectItem<ExpenseCategory>>[
+            ...availableCategories.map(
+              (category) => ErpSelectItem<ExpenseCategory>(
+                value: category,
+                label: category.displayName,
+              ),
+            ),
+            if (!availableCategories.contains(line.category))
+              ErpSelectItem<ExpenseCategory>(
+                value: line.category,
+                label: line.category.displayName,
+              ),
+          ];
+          return Padding(
+            key: ValueKey('correction_line_$index'),
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: ErpColors.canvas,
+                borderRadius: BorderRadius.circular(ErpRadii.small),
+                border: Border.all(color: ErpColors.border),
+              ),
+              child: Column(
+                children: [
+                  ErpResponsiveRow(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: ErpSelectFormField<ExpenseCategory>(
+                          key: ValueKey(
+                            index == 0
+                                ? 'correction_category_field'
+                                : 'correction_line_${index}_category',
+                          ),
+                          initialValue: line.category,
+                          label: 'Category *',
+                          showFloatingLabel: true,
+                          isRequired: true,
+                          items: categoryItems,
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setState(() => line.category = value);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: TextFormField(
+                          key: ValueKey(
+                            index == 0
+                                ? 'correction_amount_field'
+                                : 'correction_line_${index}_amount',
+                          ),
+                          controller: line.amountController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Amount (PKR) *',
+                          ),
+                          validator: _validatePositiveAmount,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          key: ValueKey(
+                            index == 0
+                                ? 'correction_line_notes_field'
+                                : 'correction_line_${index}_notes',
+                          ),
+                          controller: line.notesController,
+                          decoration: const InputDecoration(
+                            labelText: 'Line notes (Optional)',
+                          ),
+                        ),
+                      ),
+                      if (_expenseLines.length > 1) ...[
+                        const SizedBox(width: 8),
+                        IconButton(
+                          key: ValueKey('correction_remove_line_$index'),
+                          tooltip: 'Remove line',
+                          onPressed: _saving
+                              ? null
+                              : () {
+                                  setState(() {
+                                    final removed = _expenseLines.removeAt(
+                                      index,
+                                    );
+                                    removed.dispose();
+                                  });
+                                },
+                          icon: const Icon(
+                            LucideIcons.trash2,
+                            color: ErpColors.error,
+                            size: 18,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildFreightCorrectionCard({
+    required AsyncValue<List<Party>> partiesAsync,
+    required List<OwnedAccount> accounts,
+  }) {
+    final parties = partiesAsync.valueOrNull ?? const <Party>[];
+    final accountItems = _accountSelectItems(accounts);
+    final payeeItems = _payeeSelectItems(parties);
+    return _replacementCardShell(
+      description: 'Edit the transport freight payment details. A new freight voucher will be posted alongside the linked reversal.',
+      children: [
+        _buildSettlementToggle(accounts: accounts),
+        const SizedBox(height: 14),
+        if (_isOnAccount)
+          ErpSelectFormField<String>(
+            key: const ValueKey('correction_payee_field'),
+            initialValue: _payeeId,
+            label: 'On-account payee (transporter / service provider) *',
+            showFloatingLabel: true,
+            isRequired: true,
+            items: payeeItems,
+            onChanged: (value) => setState(() => _payeeId = value),
+            validator: (value) => _validateRequiredSelection(
+              value,
+              'Please select a transporter or service provider',
+            ),
+          )
+        else
+          ErpSelectFormField<String>(
+            key: const ValueKey('correction_account_field'),
+            initialValue: _accountId,
+            label: 'Paying account *',
+            showFloatingLabel: true,
+            isRequired: true,
+            items: accountItems,
+            onChanged: (value) => setState(() => _accountId = value),
+            validator: (value) => _validateRequiredSelection(
+              value,
+              'Please select a paying account',
+            ),
+          ),
+        const SizedBox(height: 14),
+        ErpResponsiveRow(
+          children: [
+            Expanded(
+              child: TextFormField(
+                key: const ValueKey('correction_amount_field'),
+                controller: _amountController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(labelText: 'Amount (PKR) *'),
+                validator: _validatePositiveAmount,
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: InkWell(
+                key: const ValueKey('correction_transaction_date'),
+                onTap: _saving ? null : _pickTransactionDate,
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: _dateFieldLabel,
+                    suffixIcon: const Icon(LucideIcons.calendar, size: 18),
+                  ),
+                  child: Text(_transactionDate.formatIso()),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        ErpResponsiveRow(
+          children: [
+            Expanded(
+              child: TextFormField(
+                key: const ValueKey('correction_bilty_field'),
+                controller: _biltyController,
+                decoration: const InputDecoration(
+                  labelText: 'Bilty / LR number (Optional)',
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextFormField(
+                key: const ValueKey('correction_truck_plate_field'),
+                controller: _truckPlateController,
+                decoration: const InputDecoration(
+                  labelText: 'Truck plate (Optional)',
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        ErpResponsiveRow(
+          children: [
+            Expanded(
+              child: TextFormField(
+                key: const ValueKey('correction_driver_name_field'),
+                controller: _driverNameController,
+                decoration: const InputDecoration(
+                  labelText: 'Driver name (Optional)',
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextFormField(
+                key: const ValueKey('correction_driver_phone_field'),
+                controller: _driverPhoneController,
+                decoration: const InputDecoration(
+                  labelText: 'Driver phone (Optional)',
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        TextFormField(
+          key: const ValueKey('correction_transporter_field'),
+          controller: _transporterController,
+          decoration: const InputDecoration(
+            labelText: 'Transporter name (Optional)',
+          ),
+        ),
+        const SizedBox(height: 14),
+        ErpResponsiveRow(
+          children: [
+            Expanded(
+              child: TextFormField(
+                key: const ValueKey('correction_freight_rate_field'),
+                controller: _freightRateController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Rate per MT (PKR, Optional)',
+                ),
+                validator: _validateOptionalPositiveAmount,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextFormField(
+                key: const ValueKey('correction_freight_weight_field'),
+                controller: _freightWeightController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Weight (MT, Optional)',
+                ),
+                validator: _validateOptionalPositiveWeight,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        TextFormField(
+          key: const ValueKey('correction_notes_field'),
+          controller: _notesController,
+          decoration: const InputDecoration(
+            labelText: 'Freight notes / reference (Optional)',
+          ),
+          maxLines: 2,
+        ),
+      ],
+    );
+  }
+
+  Widget _replacementCardShell({
+    required String description,
+    required List<Widget> children,
+  }) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ErpRadii.card),
+        side: const BorderSide(color: ErpColors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(LucideIcons.pencil, color: ErpColors.navy),
+                SizedBox(width: 8),
+                Text(
+                  'Replacement details',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              description,
+              style: const TextStyle(color: ErpColors.muted, fontSize: 12.5),
+            ),
+            const SizedBox(height: 14),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSettlementToggle({required List<OwnedAccount> accounts}) {
+    return Wrap(
+      key: const ValueKey('correction_settlement_toggle'),
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        ChoiceChip(
+          key: const ValueKey('correction_paid_chip'),
+          label: const Text('Paid from owned account'),
+          selected: !_isOnAccount,
+          onSelected: _saving
+              ? null
+              : (_) {
+                  setState(() {
+                    _isOnAccount = false;
+                    final active = accounts
+                        .where((account) => !account.isArchived)
+                        .firstOrNull;
+                    if ((_accountId == null || _accountId!.isEmpty) &&
+                        active != null) {
+                      _accountId = active.id.value;
+                    }
+                  });
+                },
+        ),
+        ChoiceChip(
+          key: const ValueKey('correction_on_account_chip'),
+          label: const Text('On account (pay later)'),
+          selected: _isOnAccount,
+          onSelected: _saving
+              ? null
+              : (_) => setState(() => _isOnAccount = true),
+        ),
+      ],
+    );
+  }
+
+  List<ErpSelectItem<String>> _accountSelectItems(List<OwnedAccount> accounts) {
+    final selected = _accountId;
+    final items = accounts
+        .where((account) => !account.isArchived)
+        .map(
+          (account) => ErpSelectItem<String>(
+            value: account.id.value,
+            label: account.label,
+          ),
+        )
+        .toList();
+    if (selected != null && selected.isNotEmpty) {
+      final selectedAccount = accounts
+          .where((account) => account.id.value == selected)
+          .firstOrNull;
+      if (selectedAccount != null &&
+          !items.any((item) => item.value == selected)) {
+        items.add(
+          ErpSelectItem<String>(
+            value: selected,
+            label:
+                '${selectedAccount.label}${selectedAccount.isArchived ? ' (Archived)' : ''}',
+          ),
+        );
+      } else if (selectedAccount == null &&
+          !items.any((item) => item.value == selected)) {
+        items.add(
+          ErpSelectItem<String>(
+            value: selected,
+            label: 'Selected account ($selected)',
+          ),
+        );
+      }
+    }
+    return items;
+  }
+
+  List<ErpSelectItem<String>> _partySelectItems(List<Party> parties) {
+    final selected = _partyId;
+    final items = parties
+        .where((party) => party.isActive)
+        .map(
+          (party) =>
+              ErpSelectItem<String>(value: party.id.value, label: party.name),
+        )
+        .toList();
+    if (selected != null && selected.isNotEmpty) {
+      final selectedParty = parties
+          .where((party) => party.id.value == selected)
+          .firstOrNull;
+      if (selectedParty != null &&
+          !items.any((item) => item.value == selected)) {
+        items.add(
+          ErpSelectItem<String>(value: selected, label: selectedParty.name),
+        );
+      } else if (selectedParty == null &&
+          !items.any((item) => item.value == selected)) {
+        items.add(
+          ErpSelectItem<String>(
+            value: selected,
+            label: 'Selected party ($selected)',
+          ),
+        );
+      }
+    }
+    return items;
+  }
+
+  List<ErpSelectItem<String>> _payeeSelectItems(List<Party> parties) {
+    final selected = _payeeId;
+    final items = parties
+        .where(
+          (party) =>
+              party.isActive &&
+              (party.isTransporter || party.isServiceProvider),
+        )
+        .map(
+          (party) =>
+              ErpSelectItem<String>(value: party.id.value, label: party.name),
+        )
+        .toList();
+    if (selected != null && selected.isNotEmpty) {
+      final selectedParty = parties
+          .where((party) => party.id.value == selected)
+          .firstOrNull;
+      if (selectedParty != null &&
+          !items.any((item) => item.value == selected)) {
+        items.add(
+          ErpSelectItem<String>(value: selected, label: selectedParty.name),
+        );
+      } else if (selectedParty == null &&
+          !items.any((item) => item.value == selected)) {
+        items.add(
+          ErpSelectItem<String>(
+            value: selected,
+            label: 'Selected payee ($selected)',
+          ),
+        );
+      }
+    }
+    return items;
+  }
+
+  Widget _buildPreviewCard(
+    CorrectionSource source,
+    List<Party> parties,
+    List<OwnedAccount> accounts,
+  ) {
+    if (source is! PurchaseCorrectionSource &&
+        source is! SaleCorrectionSource) {
+      return _buildNonTradePreviewCard(source, parties, accounts);
+    }
     String partyName(String id) =>
         parties.where((p) => p.id.value == id).map((p) => p.name).firstOrNull ??
         id;
@@ -1051,6 +2269,259 @@ class _TransactionCorrectionWizardState
             _infoRow(
               'Replacement total',
               total == null ? 'Enter valid weight and rate' : total.formatPkr(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNonTradePreviewCard(
+    CorrectionSource source,
+    List<Party> parties,
+    List<OwnedAccount> accounts,
+  ) {
+    String partyName(String id) =>
+        parties.where((p) => p.id.value == id).map((p) => p.name).firstOrNull ??
+        id;
+    String accountName(String? id) {
+      if (id == null) return '—';
+      return accounts
+              .where((account) => account.id.value == id)
+              .map((account) => account.label)
+              .firstOrNull ??
+          id;
+    }
+
+    String? trimOrNull(String value) {
+      final trimmed = value.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+
+    final changes = <String>[];
+    final newAmount = _parsePositiveAmount(_amountController.text);
+    final newDate = _transactionDate.formatIso();
+    final newNotes = trimOrNull(_notesController.text);
+    final newDescription = trimOrNull(_descriptionController.text);
+
+    if (source is CustomerReceiptCorrectionSource) {
+      if (newAmount != null && newAmount != source.amount) {
+        changes.add(
+          'Amount: ${source.amount.formatPkr()} → ${newAmount.formatPkr()}',
+        );
+      }
+      if (_partyId != null && _partyId != source.partyId.value) {
+        changes.add(
+          'Customer / Party: ${partyName(source.partyId.value)} → ${partyName(_partyId!)}',
+        );
+      }
+      if (_accountId != null && _accountId != source.accountId.value) {
+        changes.add(
+          'Account: ${accountName(source.accountId.value)} → ${accountName(_accountId)}',
+        );
+      }
+      if (newDate != source.paymentDate.formatIso()) {
+        changes.add(
+          'Payment date: ${source.paymentDate.formatIso()} → $newDate',
+        );
+      }
+      if (newNotes != source.notes) {
+        changes.add('Notes: ${source.notes ?? '—'} → ${newNotes ?? '—'}');
+      }
+    } else if (source is SupplierPaymentCorrectionSource) {
+      if (newAmount != null && newAmount != source.amount) {
+        changes.add(
+          'Amount: ${source.amount.formatPkr()} → ${newAmount.formatPkr()}',
+        );
+      }
+      if (_partyId != null && _partyId != source.partyId.value) {
+        changes.add(
+          'Supplier / Party: ${partyName(source.partyId.value)} → ${partyName(_partyId!)}',
+        );
+      }
+      if (_accountId != null && _accountId != source.accountId.value) {
+        changes.add(
+          'Account: ${accountName(source.accountId.value)} → ${accountName(_accountId)}',
+        );
+      }
+      if (newDate != source.paymentDate.formatIso()) {
+        changes.add(
+          'Payment date: ${source.paymentDate.formatIso()} → $newDate',
+        );
+      }
+      if (newNotes != source.notes) {
+        changes.add('Notes: ${source.notes ?? '—'} → ${newNotes ?? '—'}');
+      }
+    } else if (source is DirectExpenseCorrectionSource) {
+      final newTotal = _replacementTotal;
+      final oldTotal = _sumSourceLines(source.lines);
+      if (newTotal != null && newTotal != oldTotal) {
+        changes.add('Total: ${oldTotal.formatPkr()} → ${newTotal.formatPkr()}');
+      }
+      if (newDescription != source.description) {
+        changes.add(
+          'Description: ${source.description ?? '—'} → ${newDescription ?? '—'}',
+        );
+      }
+      if (newDate != source.expenseDate.formatIso()) {
+        changes.add(
+          'Expense date: ${source.expenseDate.formatIso()} → $newDate',
+        );
+      }
+      if (_isOnAccount &&
+          source.payeeId != null &&
+          _payeeId != null &&
+          _payeeId != source.payeeId!.value) {
+        changes.add(
+          'Payee: ${partyName(source.payeeId!.value)} → ${partyName(_payeeId!)}',
+        );
+      } else if (!_isOnAccount &&
+          source.accountId != null &&
+          _accountId != null &&
+          _accountId != source.accountId!.value) {
+        changes.add(
+          'Account: ${accountName(source.accountId!.value)} → ${accountName(_accountId)}',
+        );
+      }
+    } else if (source is FreightExpenseCorrectionSource) {
+      if (newAmount != null && newAmount != source.amount) {
+        changes.add(
+          'Amount: ${source.amount.formatPkr()} → ${newAmount.formatPkr()}',
+        );
+      }
+      if (newDate != source.paymentDate.formatIso()) {
+        changes.add(
+          'Payment date: ${source.paymentDate.formatIso()} → $newDate',
+        );
+      }
+      if (_isOnAccount &&
+          source.payeeId != null &&
+          _payeeId != null &&
+          _payeeId != source.payeeId!.value) {
+        changes.add(
+          'Payee: ${partyName(source.payeeId!.value)} → ${partyName(_payeeId!)}',
+        );
+      } else if (!_isOnAccount &&
+          source.accountId != null &&
+          _accountId != null &&
+          _accountId != source.accountId!.value) {
+        changes.add(
+          'Account: ${accountName(source.accountId!.value)} → ${accountName(_accountId)}',
+        );
+      }
+      final bilty = trimOrNull(_biltyController.text);
+      if (bilty != source.biltyNumber) {
+        changes.add(
+          'Bilty / LR: ${source.biltyNumber ?? '—'} → ${bilty ?? '—'}',
+        );
+      }
+      final truck = trimOrNull(_truckPlateController.text);
+      if (truck != source.truckPlate) {
+        changes.add('Truck: ${source.truckPlate ?? '—'} → ${truck ?? '—'}');
+      }
+      final driver = trimOrNull(_driverNameController.text);
+      if (driver != source.driverName) {
+        changes.add('Driver: ${source.driverName ?? '—'} → ${driver ?? '—'}');
+      }
+      final transporter = trimOrNull(_transporterController.text);
+      if (transporter != source.transporterName) {
+        changes.add(
+          'Transporter: ${source.transporterName ?? '—'} → ${transporter ?? '—'}',
+        );
+      }
+    } else if (source is GeneralExpenseCorrectionSource) {
+      final newTotal = _replacementTotal;
+      final oldTotal = _sumSourceLines(source.lines);
+      if (newTotal != null && newTotal != oldTotal) {
+        changes.add('Total: ${oldTotal.formatPkr()} → ${newTotal.formatPkr()}');
+      }
+      if (newDescription != source.description) {
+        changes.add(
+          'Description: ${source.description ?? '—'} → ${newDescription ?? '—'}',
+        );
+      }
+      if (newDate != source.expenseDate.formatIso()) {
+        changes.add(
+          'Expense date: ${source.expenseDate.formatIso()} → $newDate',
+        );
+      }
+      if (_accountId != null && _accountId != source.accountId.value) {
+        changes.add(
+          'Account: ${accountName(source.accountId.value)} → ${accountName(_accountId)}',
+        );
+      }
+    }
+
+    final total = _replacementTotal;
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ErpRadii.card),
+        side: const BorderSide(color: ErpColors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(LucideIcons.eye, color: ErpColors.navy),
+                SizedBox(width: 8),
+                Text(
+                  'Preview before posting',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'The original posted $_transactionLabel remains unchanged. '
+              'Posting creates a linked reversal and a replacement $_transactionLabel.',
+              style: const TextStyle(color: ErpColors.muted, fontSize: 12.5),
+            ),
+            const SizedBox(height: 12),
+            if (changes.isEmpty)
+              const Text(
+                'No replacement value has been changed yet.',
+                style: TextStyle(color: ErpColors.muted),
+              )
+            else
+              ...changes.map(
+                (change) => Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        LucideIcons.arrowRight,
+                        size: 14,
+                        color: ErpColors.navy,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          change,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            const Divider(height: 24),
+            _infoRow(
+              'Reversal',
+              'Linked reversal posts on ${_postingDate.formatIso()}',
+            ),
+            _infoRow(
+              'Replacement total',
+              total == null
+                  ? 'Enter valid replacement details'
+                  : total.formatPkr(),
             ),
           ],
         ),

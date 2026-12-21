@@ -9,10 +9,14 @@ import '../../../core/identity/identifiers.dart';
 import '../../../core/identity/uuid_service.dart';
 import '../../../core/sync/services/correction_history_outbox.dart';
 import '../../../core/types/business_date.dart';
+import '../../../core/types/pkr_amount.dart';
 import '../../../core/types/weight_mt.dart';
 import '../../deals/services/deal_service.dart';
 import '../../deliveries/models/delivery_draft.dart';
 import '../../deliveries/services/delivery_service.dart';
+import '../../expenses/models/expense_category.dart';
+import '../../expenses/models/expense_line_draft.dart';
+import '../../expenses/models/freight_payment_draft.dart';
 import '../../expenses/services/expense_service.dart';
 import '../../payments/services/payment_service.dart';
 import '../models/transaction_correction.dart';
@@ -92,7 +96,7 @@ class TransactionCorrectionService {
   }
 
   /// Loads the original posted transaction values for prefilling a replacement
-  /// form. Only purchase and sale currently expose replacement forms.
+  /// form.
   Future<CorrectionSource?> loadCorrectionSourceForOperation(
     String originalOperationId,
   ) async {
@@ -100,6 +104,10 @@ class TransactionCorrectionService {
     return switch (resolved.target.transactionType) {
       'purchase' => _loadPurchaseSource(resolved.target),
       'sale' => _loadSaleSource(resolved.target),
+      'customer_receipt' => _loadPaymentSource(resolved.target),
+      'supplier_payment' => _loadPaymentSource(resolved.target),
+      'direct_expense' => _loadExpenseSource(resolved.target),
+      'general_expense' => _loadExpenseSource(resolved.target),
       _ => null,
     };
   }
@@ -128,6 +136,235 @@ class TransactionCorrectionService {
       _db.deals,
     )..where((r) => r.id.equals(dealId.value))).getSingleOrNull();
     return _saleSource(row, dealNumber: deal?.dealNumber);
+  }
+
+  Future<CorrectionSource?> _loadPaymentSource(CorrectionTarget target) async {
+    final voucher =
+        await (_db.select(_db.paymentVouchers)
+              ..where((row) => row.id.equals(target.entityId.toLowerCase())))
+            .getSingleOrNull();
+    if (voucher == null || voucher.partyId == null) return null;
+    final dealId = voucher.dealId == null ? null : DealId(voucher.dealId!);
+    final operationId = (target.operationId ?? voucher.operationId)
+        .toLowerCase();
+    final dealNumber = target.dealNumber ?? await _dealNumberFor(dealId);
+    final amount = PkrAmount.fromPaisa(voucher.amountPaisa);
+    final paymentDate = BusinessDate.parse(voucher.paymentDate);
+    if (target.transactionType == 'customer_receipt') {
+      return CustomerReceiptCorrectionSource(
+        operationId: operationId,
+        voucherId: voucher.id,
+        accountId: AccountId(voucher.accountId),
+        partyId: PartyId(voucher.partyId!),
+        dealId: dealId,
+        dealNumber: dealNumber,
+        amount: amount,
+        paymentDate: paymentDate,
+        notes: voucher.notes,
+      );
+    }
+    if (target.transactionType == 'supplier_payment') {
+      return SupplierPaymentCorrectionSource(
+        operationId: operationId,
+        voucherId: voucher.id,
+        accountId: AccountId(voucher.accountId),
+        partyId: PartyId(voucher.partyId!),
+        dealId: dealId,
+        dealNumber: dealNumber,
+        amount: amount,
+        paymentDate: paymentDate,
+        notes: voucher.notes,
+      );
+    }
+    return null;
+  }
+
+  Future<CorrectionSource?> _loadExpenseSource(CorrectionTarget target) async {
+    final voucher =
+        await (_db.select(_db.expenseVouchers)
+              ..where((row) => row.id.equals(target.entityId.toLowerCase())))
+            .getSingleOrNull();
+    if (voucher == null) return null;
+    final rows = await (_db.select(
+      _db.expenseLines,
+    )..where((row) => row.expenseVoucherId.equals(voucher.id))).get();
+    if (rows.isEmpty) return null;
+    final operationId = (target.operationId ?? voucher.operationId)
+        .toLowerCase();
+    final expenseDate = BusinessDate.parse(voucher.expenseDate);
+    final accountId = voucher.accountId == null
+        ? null
+        : AccountId(voucher.accountId!);
+    final payeeId = voucher.payeePartyId == null
+        ? null
+        : PartyId(voucher.payeePartyId!);
+    final directRows = rows.where((row) => row.dealId != null).toList();
+    if (directRows.isEmpty) {
+      if (accountId == null) return null;
+      return GeneralExpenseCorrectionSource(
+        operationId: operationId,
+        voucherId: voucher.id,
+        accountId: accountId,
+        expenseDate: expenseDate,
+        description: voucher.description,
+        lines: rows.map(_lineDraftFromRow).toList(),
+      );
+    }
+
+    final dealId = DealId(directRows.first.dealId!);
+    final dealNumber = target.dealNumber ?? await _dealNumberFor(dealId);
+    final freightPayload = await _freightPayloadFor(voucher.operationId);
+    if (freightPayload != null) {
+      final amount = PkrAmount.fromPaisa(voucher.totalAmountPaisa);
+      final biltyNumber = _payloadString(freightPayload, 'bilty_number');
+      final truckPlate = _payloadString(freightPayload, 'truck_plate');
+      final driverName = _payloadString(freightPayload, 'driver_name');
+      final driverPhone = _payloadString(freightPayload, 'driver_phone');
+      final transporterName = _payloadString(
+        freightPayload,
+        'transporter_name',
+      );
+      final ratePaisa = _payloadInt(freightPayload, 'rate_paisa_per_mt');
+      final weightKg = _payloadInt(freightPayload, 'weight_kg');
+      final ratePerMt = ratePaisa == null || ratePaisa <= 0
+          ? null
+          : PkrAmount.fromPaisa(ratePaisa);
+      final weightMt = weightKg == null || weightKg <= 0
+          ? null
+          : WeightMt.fromKg(weightKg);
+      final notes = _extractFreightNotes(
+        rows.first.notes,
+        dealId: dealId,
+        amount: amount,
+        paymentDate: expenseDate,
+        biltyNumber: biltyNumber,
+        truckPlate: truckPlate,
+        driverName: driverName,
+        driverPhone: driverPhone,
+        transporterName: transporterName,
+        ratePerMt: ratePerMt,
+        weightMt: weightMt,
+      );
+      return FreightExpenseCorrectionSource(
+        operationId: operationId,
+        voucherId: voucher.id,
+        dealId: dealId,
+        dealNumber: dealNumber,
+        accountId: accountId,
+        payeeId: payeeId,
+        amount: amount,
+        paymentDate: expenseDate,
+        notes: notes,
+        biltyNumber: biltyNumber,
+        truckPlate: truckPlate,
+        driverName: driverName,
+        driverPhone: driverPhone,
+        transporterName: transporterName,
+        ratePerMt: ratePerMt,
+        weightMt: weightMt,
+      );
+    }
+
+    return DirectExpenseCorrectionSource(
+      operationId: operationId,
+      voucherId: voucher.id,
+      dealId: dealId,
+      dealNumber: dealNumber,
+      accountId: accountId,
+      payeeId: payeeId,
+      expenseDate: expenseDate,
+      description: voucher.description,
+      lines: rows.map(_lineDraftFromRow).toList(),
+    );
+  }
+
+  ExpenseLineDraft _lineDraftFromRow(ExpenseLine row) {
+    return ExpenseLineDraft(
+      category: ExpenseCategory.parse(row.category),
+      amount: PkrAmount.fromPaisa(row.amountPaisa),
+      dealId: row.dealId == null ? null : DealId(row.dealId!),
+      notes: row.notes,
+    );
+  }
+
+  Future<String?> _dealNumberFor(DealId? dealId) async {
+    if (dealId == null) return null;
+    final deal =
+        await (_db.select(_db.deals)
+              ..where((row) => row.id.equals(dealId.value.toLowerCase())))
+            .getSingleOrNull();
+    return deal?.dealNumber;
+  }
+
+  Future<Map<String, dynamic>?> _freightPayloadFor(String operationId) async {
+    final row =
+        await (_db.select(_db.syncOutbox)..where(
+              (r) =>
+                  r.operationId.equals(operationId.toLowerCase()) &
+                  r.eventType.equals('TRANSPORT_FREIGHT_PAID'),
+            ))
+            .getSingleOrNull();
+    if (row == null) return null;
+    try {
+      final decoded = jsonDecode(row.payloadJson);
+      if (decoded is Map<String, dynamic>) return decoded;
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
+
+  String? _payloadString(Map<String, dynamic> payload, String key) {
+    final value = payload[key];
+    if (value == null) return null;
+    final text = value.toString().trim();
+    return text.isEmpty ? null : text;
+  }
+
+  int? _payloadInt(Map<String, dynamic> payload, String key) {
+    final value = payload[key];
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
+  String? _extractFreightNotes(
+    String? storedNotes, {
+    required DealId dealId,
+    required PkrAmount amount,
+    required BusinessDate paymentDate,
+    String? biltyNumber,
+    String? truckPlate,
+    String? driverName,
+    String? driverPhone,
+    String? transporterName,
+    PkrAmount? ratePerMt,
+    WeightMt? weightMt,
+  }) {
+    final trimmed = storedNotes?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    final metadata = FreightPaymentDraft(
+      dealId: dealId,
+      amount: amount,
+      paymentDate: paymentDate,
+      biltyNumber: biltyNumber,
+      truckPlate: truckPlate,
+      driverName: driverName,
+      driverPhone: driverPhone,
+      transporterName: transporterName,
+      ratePerMt: ratePerMt,
+      weightMt: weightMt,
+    ).formatNotes();
+    if (metadata.isEmpty) return trimmed;
+    if (trimmed == metadata) return null;
+    final prefix = '$metadata | ';
+    if (trimmed.startsWith(prefix)) {
+      final remainder = trimmed.substring(prefix.length).trim();
+      return remainder.isEmpty ? null : remainder;
+    }
+    return trimmed;
   }
 
   Future<PurchaseCorrectionSource?> _loadPurchaseSource(

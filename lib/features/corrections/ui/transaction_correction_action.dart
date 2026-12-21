@@ -11,9 +11,10 @@ import 'transaction_correction_wizard.dart';
 
 /// Whether a journal impact is safe for the standalone correction workflow.
 ///
-/// Deal-linked purchases, sales, direct expenses and approved shortages must
-/// continue through their domain-specific workflows so inventory, deliveries,
-/// and linked costs are not left in an inconsistent state.
+/// Purchases, sales, shortages and journal-only entries must continue through
+/// their domain-specific workflows so inventory, deliveries, and linked costs
+/// are not left in an inconsistent state. Payments, receipts, expenses and
+/// owner drawings are corrected atomically through the correction service.
 bool shouldUseAtomicTransactionCorrection(
   ReversalDomainType type, {
   String? dealId,
@@ -21,7 +22,7 @@ bool shouldUseAtomicTransactionCorrection(
   return switch (type) {
     ReversalDomainType.paymentVoucher => true,
     ReversalDomainType.ownerDrawing => true,
-    ReversalDomainType.expenseVoucher => dealId == null,
+    ReversalDomainType.expenseVoucher => true,
     _ => false,
   };
 }
@@ -48,7 +49,15 @@ class TransactionCorrectionAction extends ConsumerWidget {
       if (!context.mounted) return;
 
       final transactionType = preview.target.transactionType;
-      if (transactionType == 'purchase' || transactionType == 'sale') {
+      final wizardTypes = {
+        'purchase',
+        'sale',
+        'customer_receipt',
+        'supplier_payment',
+        'direct_expense',
+        'general_expense',
+      };
+      if (wizardTypes.contains(transactionType)) {
         await TransactionCorrectionWizard.open(
           context,
           originalOperationId: operationId,

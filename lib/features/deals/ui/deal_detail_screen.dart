@@ -28,6 +28,7 @@ import '../../weighbridge/ui/record_weighment_screen.dart';
 import '../providers/deal_providers.dart';
 import '../../settings/ui/financial_reversal_screen.dart';
 import '../../corrections/ui/correction_history_screen.dart';
+import '../../corrections/ui/transaction_correction_action.dart';
 import '../../corrections/ui/transaction_correction_wizard.dart';
 
 /// Screen displaying complete read-only deal details, financial breakdown,
@@ -776,6 +777,14 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                                       fontSize: 13,
                                     ),
                                   ),
+                                  if (line.operationId != null)
+                                    TransactionCorrectionAction(
+                                      key: ValueKey(
+                                        'correct_direct_expense_${line.id}',
+                                      ),
+                                      operationId: line.operationId!,
+                                      compact: true,
+                                    ),
                                 ],
                               ),
                             ],
@@ -2133,6 +2142,14 @@ class _OperationsTab extends ConsumerWidget {
                                         color: ErpColors.navy,
                                       ),
                                     ),
+                                    if (line.operationId != null)
+                                      TransactionCorrectionAction(
+                                        key: ValueKey(
+                                          'correct_freight_expense_${line.id}',
+                                        ),
+                                        operationId: line.operationId!,
+                                        compact: true,
+                                      ),
                                   ],
                                 ),
                               );

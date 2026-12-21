@@ -274,6 +274,7 @@ class ExpenseService {
         dealId: dealId,
         amount: l.amount,
         notes: l.notes,
+        operationId: effectiveOpId.value,
       );
     }).toList();
 
@@ -503,6 +504,7 @@ class ExpenseService {
         dealId: null,
         amount: l.amount,
         notes: l.notes,
+        operationId: effectiveOpId.value,
       );
     }).toList();
 
@@ -522,14 +524,21 @@ class ExpenseService {
 
   /// Streams all transport freight expense lines for a specific deal (CT-065).
   Stream<List<ExpenseLine>> watchFreightExpensesForDeal(DealId dealId) {
-    return (_db.select(_db.expenseLines)..where(
-          (tbl) =>
-              tbl.dealId.equals(dealId.value.toLowerCase()) &
-              tbl.category.equals(ExpenseCategory.freight.name),
+    return (_db.select(_db.expenseLines).join([
+          innerJoin(
+            _db.expenseVouchers,
+            _db.expenseVouchers.id.equalsExp(_db.expenseLines.expenseVoucherId),
+          ),
+        ])..where(
+          _db.expenseLines.dealId.equals(dealId.value.toLowerCase()) &
+              _db.expenseLines.category.equals(ExpenseCategory.freight.name) &
+              _db.expenseVouchers.isReversed.equals(false),
         ))
         .watch()
         .map((rows) {
-          return rows.map((r) {
+          return rows.map((row) {
+            final r = row.readTable(_db.expenseLines);
+            final voucher = row.readTable(_db.expenseVouchers);
             return ExpenseLine(
               id: r.id,
               expenseVoucherId: r.expenseVoucherId,
@@ -537,6 +546,7 @@ class ExpenseService {
               dealId: dealId,
               amount: PkrAmount.fromPaisa(r.amountPaisa),
               notes: r.notes,
+              operationId: voucher.operationId,
             );
           }).toList();
         });
@@ -558,6 +568,7 @@ class ExpenseService {
         .map((rows) {
           return rows.map((row) {
             final r = row.readTable(_db.expenseLines);
+            final voucher = row.readTable(_db.expenseVouchers);
             return ExpenseLine(
               id: r.id,
               expenseVoucherId: r.expenseVoucherId,
@@ -565,6 +576,7 @@ class ExpenseService {
               dealId: dealId,
               amount: PkrAmount.fromPaisa(r.amountPaisa),
               notes: r.notes,
+              operationId: voucher.operationId,
             );
           }).toList();
         });
@@ -683,6 +695,7 @@ class ExpenseService {
                         dealId: l.dealId != null ? DealId(l.dealId!) : null,
                         amount: PkrAmount.fromPaisa(l.amountPaisa),
                         notes: l.notes,
+                        operationId: v.operationId,
                       ),
                     )
                     .toList(),

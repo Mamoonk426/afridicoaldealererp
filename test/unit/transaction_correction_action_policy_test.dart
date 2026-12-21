@@ -26,13 +26,13 @@ void main() {
       );
     });
 
-    test('keeps deal-linked direct expenses on the complete-deal workflow', () {
+    test('routes deal-linked direct and freight expenses through correction history', () {
       expect(
         shouldUseAtomicTransactionCorrection(
           ReversalDomainType.expenseVoucher,
           dealId: 'deal-123',
         ),
-        isFalse,
+        isTrue,
       );
     });
 

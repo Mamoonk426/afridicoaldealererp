@@ -15,6 +15,7 @@ class ExpenseLine {
     this.dealId,
     required this.amount,
     this.notes,
+    this.operationId,
   });
 
   final String id;
@@ -23,6 +24,9 @@ class ExpenseLine {
   final DealId? dealId;
   final PkrAmount amount;
   final String? notes;
+
+  /// Operation ID of the owning voucher, used for transaction correction actions.
+  final String? operationId;
 
   bool get isDirectLandedCost => dealId != null && category.isDirectLandedCost;
 
