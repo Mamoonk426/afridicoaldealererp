@@ -50,17 +50,20 @@ void main() {
       );
     });
 
-    test('keeps shortages and journal-only entries on restricted workflows', () {
-      for (final type in [
-        ReversalDomainType.shortage,
-        ReversalDomainType.journalOnly,
-      ]) {
-        expect(
-          shouldUseAtomicTransactionCorrection(type),
-          isFalse,
-          reason: 'Unexpected transaction correction routing for $type',
-        );
-      }
-    });
+    test(
+      'keeps shortages and journal-only entries on restricted workflows',
+      () {
+        for (final type in [
+          ReversalDomainType.shortage,
+          ReversalDomainType.journalOnly,
+        ]) {
+          expect(
+            shouldUseAtomicTransactionCorrection(type),
+            isFalse,
+            reason: 'Unexpected transaction correction routing for $type',
+          );
+        }
+      },
+    );
   });
 }
