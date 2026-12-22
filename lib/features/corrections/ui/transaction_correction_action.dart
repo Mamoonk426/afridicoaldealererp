@@ -9,17 +9,18 @@ import '../../../core/widgets/erp_components.dart';
 import '../providers/correction_providers.dart';
 import 'transaction_correction_wizard.dart';
 
-/// Whether a journal impact is safe for the standalone correction workflow.
-///
-/// Purchases, sales, shortages and journal-only entries must continue through
-/// their domain-specific workflows so inventory, deliveries, and linked costs
-/// are not left in an inconsistent state. Payments, receipts, expenses and
-/// owner drawings are corrected atomically through the correction service.
+/// Whether a journal impact can use the shared transaction correction
+/// workflow. Purchases and sales have domain-specific editable replacement
+/// forms, while payments, receipts, expenses and owner drawings use their
+/// corresponding atomic correction handlers. Shortages and journal-only
+/// entries remain on their restricted workflows.
 bool shouldUseAtomicTransactionCorrection(
   ReversalDomainType type, {
   String? dealId,
 }) {
   return switch (type) {
+    ReversalDomainType.purchase => true,
+    ReversalDomainType.sale => true,
     ReversalDomainType.paymentVoucher => true,
     ReversalDomainType.ownerDrawing => true,
     ReversalDomainType.expenseVoucher => true,
