@@ -13,6 +13,11 @@ export '../services/backup_encryption_service.dart';
 export '../services/google_drive_adapter.dart';
 export '../services/google_drive_backup_service.dart';
 
+/// Controls visibility of the legacy Google Drive backup UI.
+/// Disabled in production until OAuth configuration is ready; tests can
+/// override this provider to exercise the UI with fake services.
+final googleDriveBackupUiEnabledProvider = Provider<bool>((ref) => false);
+
 /// Provider for [BackupEncryptionService].
 final backupEncryptionServiceProvider = Provider<BackupEncryptionService>((
   ref,

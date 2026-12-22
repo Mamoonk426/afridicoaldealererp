@@ -49,3 +49,25 @@ final correctionSyncInfoProvider = FutureProvider.autoDispose
           .watch(transactionCorrectionServiceProvider)
           .getSyncInfo(operationId);
     });
+
+/// Original posted transaction values for prefilling a replacement form.
+final correctionSourceProvider = FutureProvider.autoDispose
+    .family<CorrectionSource?, String>((ref, originalOperationId) {
+      return ref
+          .watch(transactionCorrectionServiceProvider)
+          .loadCorrectionSourceForOperation(originalOperationId);
+    });
+
+final purchaseCorrectionSourceForDealProvider = FutureProvider.autoDispose
+    .family<PurchaseCorrectionSource?, DealId>((ref, dealId) {
+      return ref
+          .watch(transactionCorrectionServiceProvider)
+          .loadPurchaseCorrectionSourceForDeal(dealId);
+    });
+
+final saleCorrectionSourceForDealProvider = FutureProvider.autoDispose
+    .family<SaleCorrectionSource?, DealId>((ref, dealId) {
+      return ref
+          .watch(transactionCorrectionServiceProvider)
+          .loadSaleCorrectionSourceForDeal(dealId);
+    });

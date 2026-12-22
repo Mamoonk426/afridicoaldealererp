@@ -12,6 +12,7 @@ class DealPurchase {
   const DealPurchase({
     required this.id,
     required this.dealId,
+    this.operationId,
     required this.supplierPartyId,
     this.truckId,
     this.driverId,
@@ -26,6 +27,7 @@ class DealPurchase {
 
   final PurchaseId id;
   final DealId dealId;
+  final String? operationId;
   final PartyId supplierPartyId;
   final TruckId? truckId;
   final DriverId? driverId;

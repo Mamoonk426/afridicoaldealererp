@@ -13,6 +13,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/identity/identifiers.dart';
 import '../../../core/types/business_date.dart';
 import '../../../core/types/pkr_amount.dart';
+import '../../corrections/ui/transaction_correction_action.dart';
 
 enum ReversalMode { pureReversal, reissueCorrection }
 
@@ -1209,13 +1210,16 @@ class ReverseTransactionAction extends ConsumerWidget {
         .watch(contextualReversalImpactProvider(entry.id))
         .valueOrNull;
     if (impact == null) return const SizedBox.shrink();
-    // Purchase/sale corrections must use the complete deal workflow rather
-    // than inadvertently stranding inventory on a reversed deal.
-    if ((impact.type == ReversalDomainType.purchase ||
-            impact.type == ReversalDomainType.expenseVoucher) &&
-        impact.dealId != null) {
-      return ReverseDealAction(
-        dealId: DealId(impact.dealId!),
+    // Purchases and sales now use the same editable correction wizard.
+    // Payments, owner drawings and expense vouchers use their atomic
+    // correction-history/outbox workflow. Mixed-deal expenses are rejected
+    // before this action can be reached.
+    if (shouldUseAtomicTransactionCorrection(
+      impact.type,
+      dealId: impact.dealId,
+    )) {
+      return TransactionCorrectionAction(
+        operationId: entry.operationId,
         compact: compact,
       );
     }

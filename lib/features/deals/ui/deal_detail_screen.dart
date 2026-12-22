@@ -27,6 +27,9 @@ import '../../weighbridge/providers/weighbridge_providers.dart';
 import '../../weighbridge/ui/record_weighment_screen.dart';
 import '../providers/deal_providers.dart';
 import '../../settings/ui/financial_reversal_screen.dart';
+import '../../corrections/ui/correction_history_screen.dart';
+import '../../corrections/ui/transaction_correction_action.dart';
+import '../../corrections/ui/transaction_correction_wizard.dart';
 
 /// Screen displaying complete read-only deal details, financial breakdown,
 /// purchase, sale, operational logistics, payment status, and audit references (CT-039).
@@ -221,7 +224,13 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                       value: 'history',
                       child: Text('Deal History'),
                     ),
-                    if (agg.purchase?.status == 'posted')
+                    const PopupMenuItem(
+                      value: 'corrections',
+                      child: Text('Correction History'),
+                    ),
+                    if (agg.purchase?.status == 'posted' &&
+                        !agg.deal.isReversed &&
+                        agg.deal.status != DealStatus.reversed)
                       const PopupMenuItem(
                         value: 'reverse',
                         child: Text(
@@ -233,6 +242,13 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                   onSelected: (value) async {
                     if (value == 'reverse') {
                       await ReverseDealAction.open(context, agg.deal.id);
+                      return;
+                    }
+                    if (value == 'corrections') {
+                      await CorrectionHistoryScreen.open(
+                        context,
+                        dealId: agg.deal.id,
+                      );
                       return;
                     }
                     if (!context.mounted) return;
@@ -763,6 +779,14 @@ class _FinancialBreakdownTab extends ConsumerWidget {
                                       fontSize: 13,
                                     ),
                                   ),
+                                  if (line.operationId != null)
+                                    TransactionCorrectionAction(
+                                      key: ValueKey(
+                                        'correct_direct_expense_${line.id}',
+                                      ),
+                                      operationId: line.operationId!,
+                                      compact: true,
+                                    ),
                                 ],
                               ),
                             ],
@@ -895,6 +919,24 @@ class _PurchaseSaleTab extends StatelessWidget {
                           label: 'Mine / Source',
                           value: purchase?.mineName ?? '—',
                         ),
+                        if (purchase != null &&
+                            !purchase.isReversed &&
+                            !aggregate.deal.isReversed &&
+                            purchase.operationId != null) ...[
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: OutlinedButton.icon(
+                              key: const ValueKey('correct_purchase_action'),
+                              onPressed: () => TransactionCorrectionWizard.open(
+                                context,
+                                originalOperationId: purchase.operationId!,
+                              ),
+                              icon: const Icon(LucideIcons.rotateCcw, size: 16),
+                              label: const Text('Correct Purchase'),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -964,7 +1006,8 @@ class _PurchaseSaleTab extends StatelessWidget {
                           const Divider(height: 20),
                           _DetailRow(
                             label: 'Price per Ton',
-                            value: breakdown.saleRate!.format(),
+                            value: PkrAmount.fromPaisa(sale.ratePaisaPerMt)
+                                .format(),
                           ),
                           const Divider(height: 20),
                           _DetailRow(
@@ -981,7 +1024,30 @@ class _PurchaseSaleTab extends StatelessWidget {
                             const SizedBox(height: 12),
                             Align(
                               alignment: Alignment.centerRight,
-                              child: CancelSaleAction(saleId: sale.id),
+                              child:
+                                  sale.isReversed ||
+                                      aggregate.deal.isReversed ||
+                                      aggregate.deal.status ==
+                                          DealStatus.reversed
+                                  ? const SizedBox.shrink()
+                                  : sale.operationId != null
+                                  ? OutlinedButton.icon(
+                                      key: const ValueKey(
+                                        'correct_sale_action',
+                                      ),
+                                      onPressed: () =>
+                                          TransactionCorrectionWizard.open(
+                                            context,
+                                            originalOperationId:
+                                                sale.operationId!,
+                                          ),
+                                      icon: const Icon(
+                                        LucideIcons.rotateCcw,
+                                        size: 16,
+                                      ),
+                                      label: const Text('Correct Sale'),
+                                    )
+                                  : CancelSaleAction(saleId: sale.id),
                             ),
                           ],
                         ] else ...[
@@ -2083,6 +2149,14 @@ class _OperationsTab extends ConsumerWidget {
                                         color: ErpColors.navy,
                                       ),
                                     ),
+                                    if (line.operationId != null)
+                                      TransactionCorrectionAction(
+                                        key: ValueKey(
+                                          'correct_freight_expense_${line.id}',
+                                        ),
+                                        operationId: line.operationId!,
+                                        compact: true,
+                                      ),
                                   ],
                                 ),
                               );

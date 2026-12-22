@@ -305,9 +305,7 @@ void main() {
           await tester.pumpAndSettle();
         }
         final openControl = switch (entry.key) {
-          '29_drive_connection'
-              when BackupRestoreScreen.enableGoogleDriveOAuth =>
-            find.byKey(const ValueKey('connect_gdrive_button')),
+          // Google Drive connection UI is disabled by default until OAuth is configured.
           'extra_truck_form' => find.text('Add Truck').first,
           'extra_driver_form' => find.text('Add Driver').first,
           'extra_sync_operation' => find.byTooltip('View change details').first,

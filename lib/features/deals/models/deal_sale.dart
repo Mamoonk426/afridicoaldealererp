@@ -12,6 +12,7 @@ class DealSale {
   const DealSale({
     required this.id,
     required this.dealId,
+    this.operationId,
     required this.customerPartyId,
     required this.saleDate,
     required this.soldWeight,
@@ -25,6 +26,7 @@ class DealSale {
 
   final SaleId id;
   final DealId dealId;
+  final String? operationId;
   final PartyId customerPartyId;
   final BusinessDate saleDate;
   final WeightMt soldWeight;
