@@ -36,18 +36,29 @@ void main() {
       );
     });
 
-    test('keeps purchases, sales, shortages and journal-only entries on their '
-        'domain-specific workflows', () {
+    test('routes purchases through the editable purchase correction form', () {
+      expect(
+        shouldUseAtomicTransactionCorrection(ReversalDomainType.purchase),
+        isTrue,
+      );
+    });
+
+    test('routes sales through the editable sale correction form', () {
+      expect(
+        shouldUseAtomicTransactionCorrection(ReversalDomainType.sale),
+        isTrue,
+      );
+    });
+
+    test('keeps shortages and journal-only entries on restricted workflows', () {
       for (final type in [
-        ReversalDomainType.purchase,
-        ReversalDomainType.sale,
         ReversalDomainType.shortage,
         ReversalDomainType.journalOnly,
       ]) {
         expect(
           shouldUseAtomicTransactionCorrection(type),
           isFalse,
-          reason: 'Unexpected standalone correction routing for $type',
+          reason: 'Unexpected transaction correction routing for $type',
         );
       }
     });
