@@ -117,23 +117,14 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
           isVerifying: false,
           enteredPin: '',
           needsRecovery: true,
-          errorMessage: 'Saved PIN data could not be read. Please recover your PIN with your account password.',
+          errorMessage:
+              'Saved PIN data could not be read. Please recover your PIN with your account password.',
         );
         return PinVerificationResult.notEnrolled;
       }
 
-      if (result == PinVerificationResult.notEnrolled) {
-        state = state.copyWith(
-          isVerifying: false,
-          enteredPin: '',
-          needsRecovery: true,
-          errorMessage: 'Saved PIN data could not be read. Please recover your PIN with your account password.',
-        );
-        return PinVerificationResult.notEnrolled;
-      }
-
-      final attempts = await service.getFailedAttempts();
-
+      // Do not perform additional storage reads after a successful verification.
+      // The storage service has already reset the failed-attempt counter.
       if (result == PinVerificationResult.success) {
         _countdownTimer?.cancel();
         state = state.copyWith(
@@ -142,9 +133,12 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
           failedAttempts: 0,
           lockoutRemaining: Duration.zero,
           needsRecovery: false,
+          clearError: true,
         );
         return PinVerificationResult.success;
-      } else if (result == PinVerificationResult.lockedOut) {
+      }
+
+      if (result == PinVerificationResult.lockedOut) {
         final remaining = await service.getRemainingLockout();
         _startCountdown(remaining);
         state = state.copyWith(
@@ -154,19 +148,28 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
           errorMessage: 'Locked out after 5 incorrect attempts.',
         );
         return PinVerificationResult.lockedOut;
-      } else {
-        final remainingAttempts = 5 - attempts;
-        state = state.copyWith(
-          isVerifying: false,
-          enteredPin: '',
-          failedAttempts: attempts,
-          errorMessage: 'Incorrect PIN. $remainingAttempts attempts remaining.',
-        );
-        return PinVerificationResult.incorrect;
       }
+
+      final attempts = await service.getFailedAttempts();
+      final remainingAttempts = (PinStorageService.maxFailedAttempts - attempts)
+          .clamp(0, PinStorageService.maxFailedAttempts);
+      state = state.copyWith(
+        isVerifying: false,
+        enteredPin: '',
+        failedAttempts: attempts,
+        errorMessage: 'Incorrect PIN. $remainingAttempts attempts remaining.',
+      );
+      return PinVerificationResult.incorrect;
     } catch (_) {
-      state = state.copyWith(isVerifying: false);
-      rethrow;
+      // A storage/platform failure is not evidence of an incorrect PIN.
+      // Keep the attempt count unchanged and show an actionable error.
+      state = state.copyWith(
+        isVerifying: false,
+        enteredPin: '',
+        errorMessage:
+            'PIN could not be verified because secure storage is unavailable. Please try again. If this continues, sign in with your account password.',
+      );
+      return PinVerificationResult.incorrect;
     }
   }
 
