@@ -144,32 +144,35 @@ void main() {
       expect(container.read(pinUnlockProvider).failedAttempts, equals(0));
     });
 
-    test('storage exception shows an error without consuming a PIN attempt', () async {
-      final throwingService = _ThrowingVerifyPinStorageService(
-        storage: const FlutterSecureStorage(),
-      );
-      final errorContainer = ProviderContainer(
-        overrides: [
-          pinStorageServiceProvider.overrideWithValue(throwingService),
-          authenticationServiceProvider.overrideWithValue(mockAuth),
-        ],
-      );
-      addTearDown(errorContainer.dispose);
+    test(
+      'storage exception shows an error without consuming a PIN attempt',
+      () async {
+        final throwingService = _ThrowingVerifyPinStorageService(
+          storage: const FlutterSecureStorage(),
+        );
+        final errorContainer = ProviderContainer(
+          overrides: [
+            pinStorageServiceProvider.overrideWithValue(throwingService),
+            authenticationServiceProvider.overrideWithValue(mockAuth),
+          ],
+        );
+        addTearDown(errorContainer.dispose);
 
-      final notifier = errorContainer.read(pinUnlockProvider.notifier);
-      await Future<void>.delayed(Duration.zero);
-      for (final digit in '654321'.split('')) {
-        notifier.addDigit(digit);
-      }
+        final notifier = errorContainer.read(pinUnlockProvider.notifier);
+        await Future<void>.delayed(Duration.zero);
+        for (final digit in '654321'.split('')) {
+          notifier.addDigit(digit);
+        }
 
-      final result = await notifier.verify();
-      final state = errorContainer.read(pinUnlockProvider);
-      expect(result, equals(PinVerificationResult.incorrect));
-      expect(state.isVerifying, isFalse);
-      expect(state.enteredPin, isEmpty);
-      expect(state.errorMessage, contains('Unable to verify PIN'));
-      expect(state.failedAttempts, equals(0));
-    });
+        final result = await notifier.verify();
+        final state = errorContainer.read(pinUnlockProvider);
+        expect(result, equals(PinVerificationResult.incorrect));
+        expect(state.isVerifying, isFalse);
+        expect(state.enteredPin, isEmpty);
+        expect(state.errorMessage, contains('Unable to verify PIN'));
+        expect(state.failedAttempts, equals(0));
+      },
+    );
 
     test('verify with wrong PIN increments attempts and shows error', () async {
       final notifier = container.read(pinUnlockProvider.notifier);

@@ -39,9 +39,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: const MaterialApp(
-          home: Scaffold(
-            body: DesktopSidebar(collapsed: true),
-          ),
+          home: Scaffold(body: DesktopSidebar(collapsed: true)),
         ),
       ),
     );
@@ -49,10 +47,7 @@ void main() {
     await tester.tap(find.byTooltip('Lock Terminal'));
     await tester.pump();
 
-    expect(
-      container.read(appAuthStateProvider).status,
-      AuthStatus.locked,
-    );
+    expect(container.read(appAuthStateProvider).status, AuthStatus.locked);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });

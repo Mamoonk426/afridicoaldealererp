@@ -160,8 +160,7 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
       state = state.copyWith(
         isVerifying: false,
         enteredPin: '',
-        errorMessage:
-            'Unable to verify PIN right now. Please try again. If the problem continues, restart the app or recover your PIN using your account password.',
+        errorMessage: 'Unable to verify PIN right now. Please try again. If the problem continues, restart the app or recover your PIN using your account password.',
       );
       return PinVerificationResult.incorrect;
     }
