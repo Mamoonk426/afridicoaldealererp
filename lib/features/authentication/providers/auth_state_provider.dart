@@ -149,7 +149,12 @@ class AppAuthNotifier extends Notifier<AppAuthState> {
       return;
     }
 
-    if (event == AuthChangeEvent.signedOut || newSession == null) {
+    // Only an explicit sign-out should revoke the locally unlocked terminal.
+    // Supabase can emit INITIAL_SESSION with a null session during startup or
+    // restoration. Treating every null-session event as sign-out can race a
+    // successful local PIN unlock and immediately put the terminal back on
+    // the PIN screen.
+    if (event == AuthChangeEvent.signedOut) {
       final enrolled = await _readHasEnrolledPinFromStorage();
       if (_disposed) return;
       state = state.copyWith(
@@ -160,6 +165,10 @@ class AppAuthNotifier extends Notifier<AppAuthState> {
       );
       return;
     }
+
+    // A null INITIAL_SESSION (or another non-sign-out event) is not evidence
+    // that the user signed out. Keep the current local lock/unlock decision.
+    if (newSession == null) return;
 
     if (event == AuthChangeEvent.signedIn ||
         event == AuthChangeEvent.tokenRefreshed ||
