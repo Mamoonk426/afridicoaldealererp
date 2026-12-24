@@ -33,17 +33,31 @@ class _PinUnlockScreenState extends ConsumerState<PinUnlockScreen> {
   }
 
   Future<void> _unlock(BuildContext context, WidgetRef ref) async {
-    final result = await ref.read(pinUnlockProvider.notifier).verify();
-    if (!context.mounted) return;
+    try {
+      final result = await ref.read(pinUnlockProvider.notifier).verify();
+      if (!context.mounted) return;
 
-    if (result == PinVerificationResult.success) {
-      // AuthGate is the route root; unlocking just flips the auth state and
-      // the gate swaps in AppShell itself.
-      ref.read(appAuthStateProvider.notifier).markUnlocked();
-    } else if (result == PinVerificationResult.lockedOut) {
+      if (result == PinVerificationResult.success) {
+        // AuthGate is the route root; unlocking just flips the auth state and
+        // the gate swaps in AppShell itself.
+        ref.read(appAuthStateProvider.notifier).markUnlocked();
+      } else if (result == PinVerificationResult.lockedOut) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Too many attempts. Device locked for 10 minutes.'),
+            backgroundColor: ErpColors.error,
+          ),
+        );
+      }
+    } catch (_) {
+      if (!context.mounted) return;
+      // Last-resort UI protection: unexpected failures must never look like
+      // a successful tap that did nothing.
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Too many attempts. Device locked for 10 minutes.'),
+          content: Text(
+            'PIN verification failed. Please try again or sign in with your password.',
+          ),
           backgroundColor: ErpColors.error,
         ),
       );
@@ -299,14 +313,23 @@ class _UnlockPanel extends StatelessWidget {
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: (!isBlocked && state.enteredPin.length == 6)
+                      onPressed:
+                          (!isBlocked &&
+                              !state.isVerifying &&
+                              state.enteredPin.length == 6)
                           ? onUnlock
                           : null,
-                      child: Text(
-                        state.isLockedOut
-                            ? 'Locked (${_formatDuration(state.lockoutRemaining)})'
-                            : 'Unlock',
-                      ),
+                      child: state.isVerifying
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(
+                              state.isLockedOut
+                                  ? 'Locked (${_formatDuration(state.lockoutRemaining)})'
+                                  : 'Unlock',
+                            ),
                     ),
                   ),
                   const SizedBox(height: 12),
