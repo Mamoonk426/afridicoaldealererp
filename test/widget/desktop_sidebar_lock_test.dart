@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afridicoaldealererp/app/shell/widgets/desktop_sidebar.dart';
 import 'package:afridicoaldealererp/features/authentication/providers/auth_state_provider.dart';
+import 'package:afridicoaldealererp/features/sync/models/sync_summary_stats.dart';
+import 'package:afridicoaldealererp/features/sync/providers/sync_dashboard_providers.dart';
 
 class _AuthenticatedAuthNotifier extends AppAuthNotifier {
   @override
@@ -13,11 +15,22 @@ class _AuthenticatedAuthNotifier extends AppAuthNotifier {
   );
 }
 
+class _IdleManualSyncController extends ManualSyncController {
+  @override
+  AsyncValue<SyncExecutionResult?> build() => const AsyncData(null);
+}
+
 void main() {
   testWidgets('Lock Terminal changes auth state to locked', (tester) async {
     final container = ProviderContainer(
       overrides: [
         appAuthStateProvider.overrideWith(_AuthenticatedAuthNotifier.new),
+        syncSummaryStatsProvider.overrideWith(
+          (ref) => const SyncSummaryStats.empty(),
+        ),
+        manualSyncControllerProvider.overrideWith(
+          _IdleManualSyncController.new,
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -38,7 +51,9 @@ void main() {
 
     expect(
       container.read(appAuthStateProvider).status,
-      equals(AuthStatus.locked),
+      AuthStatus.locked,
     );
+
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
