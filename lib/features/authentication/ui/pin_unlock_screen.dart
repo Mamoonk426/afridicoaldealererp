@@ -304,7 +304,7 @@ class _UnlockPanel extends StatelessWidget {
                   ),
                   const SizedBox(height: 26),
                   _Keypad(
-                    enabled: !isBlocked,
+                    enabled: !isBlocked && !state.isVerifying,
                     onDigit: onDigit,
                     onBackspace: onBackspace,
                   ),
