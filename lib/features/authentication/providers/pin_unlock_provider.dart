@@ -122,16 +122,6 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
         return PinVerificationResult.notEnrolled;
       }
 
-      if (result == PinVerificationResult.notEnrolled) {
-        state = state.copyWith(
-          isVerifying: false,
-          enteredPin: '',
-          needsRecovery: true,
-          errorMessage: 'Saved PIN data could not be read. Please recover your PIN with your account password.',
-        );
-        return PinVerificationResult.notEnrolled;
-      }
-
       final attempts = await service.getFailedAttempts();
 
       if (result == PinVerificationResult.success) {
@@ -165,8 +155,14 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
         return PinVerificationResult.incorrect;
       }
     } catch (_) {
-      state = state.copyWith(isVerifying: false);
-      rethrow;
+      // Do not let a secure-storage/platform exception escape the button
+      // callback. It is not an incorrect PIN and must not consume an attempt.
+      state = state.copyWith(
+        isVerifying: false,
+        enteredPin: '',
+        errorMessage: 'Unable to verify PIN right now. Please try again. If the problem continues, restart the app or recover your PIN using your account password.',
+      );
+      return PinVerificationResult.incorrect;
     }
   }
 

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../features/authentication/ui/pin_unlock_screen.dart';
+import '../../../features/authentication/providers/auth_state_provider.dart';
 import '../../../features/sync/ui/widgets/sync_indicator.dart';
 import '../../theme/app_theme.dart';
 import '../../../core/widgets/erp_motion.dart';
@@ -229,9 +229,7 @@ class DesktopSidebar extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: InkWell(
               onTap: () {
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => const PinUnlockScreen()),
-                );
+                ref.read(appAuthStateProvider.notifier).lockTerminal();
               },
               borderRadius: BorderRadius.circular(ErpRadii.control),
               child: Container(
@@ -377,9 +375,8 @@ class DesktopSidebar extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: IconButton(
             tooltip: 'Lock Terminal',
-            onPressed: () => Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => const PinUnlockScreen()),
-            ),
+            onPressed: () =>
+                ref.read(appAuthStateProvider.notifier).lockTerminal(),
             icon: const Icon(
               LucideIcons.lock,
               size: 18,
