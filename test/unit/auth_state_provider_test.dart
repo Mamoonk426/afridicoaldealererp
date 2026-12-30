@@ -308,6 +308,32 @@ void main() {
       expect(state.session, isNotNull);
     });
 
+    test('null INITIAL_SESSION after local unlock does not re-lock terminal', () async {
+      final fakePin = FakePinStorageService(enrolled: true);
+      final fakeAuth = FakeAuthenticationService();
+      final container = ProviderContainer(
+        overrides: [
+          pinStorageServiceProvider.overrideWithValue(fakePin),
+          authenticationServiceProvider.overrideWithValue(fakeAuth),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(appAuthStateProvider.notifier);
+      await notifier.initialize();
+      expect(container.read(appAuthStateProvider).isLocked, isTrue);
+
+      notifier.markUnlocked();
+      expect(container.read(appAuthStateProvider).isAuthenticated, isTrue);
+
+      // Supabase may emit this during auth restoration after the local unlock.
+      fakeAuth.emitAuthChange(AuthChangeEvent.initialSession, null);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      expect(container.read(appAuthStateProvider).isAuthenticated, isTrue);
+      expect(container.read(appAuthStateProvider).isLocked, isFalse);
+    });
+
     test('signedOut consults stored enrollment for the locked route', () async {
       final fakePin = FakePinStorageService(enrolled: true);
       final fakeAuth = FakeAuthenticationService();

@@ -117,8 +117,7 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
           isVerifying: false,
           enteredPin: '',
           needsRecovery: true,
-          errorMessage:
-              'Saved PIN data could not be read. Please recover your PIN with your account password.',
+          errorMessage: 'Saved PIN data could not be read. Please recover your PIN with your account password.',
         );
         return PinVerificationResult.notEnrolled;
       }
@@ -161,13 +160,12 @@ class PinUnlockNotifier extends Notifier<PinUnlockState> {
       );
       return PinVerificationResult.incorrect;
     } catch (_) {
-      // A storage/platform failure is not evidence of an incorrect PIN.
-      // Keep the attempt count unchanged and show an actionable error.
+      // Do not let a secure-storage/platform exception escape the button
+      // callback. It is not an incorrect PIN and must not consume an attempt.
       state = state.copyWith(
         isVerifying: false,
         enteredPin: '',
-        errorMessage:
-            'PIN could not be verified because secure storage is unavailable. Please try again. If this continues, sign in with your account password.',
+        errorMessage: 'Unable to verify PIN because secure storage is unavailable. Please try again. If this continues, restart the app or sign in with your account password.',
       );
       return PinVerificationResult.incorrect;
     }
