@@ -111,6 +111,34 @@ void main() {
       container.dispose();
     });
 
+    test('verification storage exception is surfaced without counting as wrong PIN', () async {
+      final throwingService = _ThrowingVerifyPinStorageService(
+        storage: const FlutterSecureStorage(),
+      );
+      final errorContainer = ProviderContainer(
+        overrides: [
+          pinStorageServiceProvider.overrideWithValue(throwingService),
+          authenticationServiceProvider.overrideWithValue(mockAuth),
+        ],
+      );
+      addTearDown(errorContainer.dispose);
+
+      final notifier = errorContainer.read(pinUnlockProvider.notifier);
+      await Future<void>.delayed(Duration.zero);
+      for (final digit in '654321'.split('')) {
+        notifier.addDigit(digit);
+      }
+
+      final result = await notifier.verify();
+      final state = errorContainer.read(pinUnlockProvider);
+
+      expect(result, equals(PinVerificationResult.incorrect));
+      expect(state.isVerifying, isFalse);
+      expect(state.enteredPin, isEmpty);
+      expect(state.failedAttempts, equals(0));
+      expect(state.errorMessage, contains('secure storage is unavailable'));
+    });
+
     test('addDigit appends digits up to 6', () {
       final notifier = container.read(pinUnlockProvider.notifier);
       for (var i = 1; i <= 8; i++) {
@@ -459,6 +487,6 @@ class _ThrowingVerifyPinStorageService extends PinStorageService {
 
   @override
   Future<PinVerificationResult> verifyPin(String enteredPin) async {
-    throw StateError('secure storage unavailable');
+    throw StateError('native secure storage unavailable');
   }
 }
